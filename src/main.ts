@@ -5,6 +5,7 @@ import type { LightId, Point } from './board'
 import { HZ, Simulation, WARNING } from './simulation'
 import type { Command } from './simulation'
 import { TownView } from './view'
+import { SWIPE_DISTANCE, swipePath } from './swipe'
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const map = byId('map')
@@ -29,13 +30,16 @@ let mode: 'ready' | 'running' | 'paused' | 'lost' = 'ready'
 let view: TownView
 let queued: Command[] = []
 let path: LightId[] = []
-let drag: { pointer: number; start: LightId; x: number; y: number; active: boolean; valid: boolean } | undefined
+let drag: { pointer: number; start?: LightId; x: number; y: number; active: boolean } | undefined
+let swipeDirections: Record<'east' | 'north', Point>
 let toastUntil = 0
 let attempts = 0
 let waveUsed = false
 let accumulator = 0
 let previous = performance.now()
 let dirty = true
+let best = 0
+const bestKey = tapsOnly ? 'gridlock.best.1.taps' : 'gridlock.best.1.wave'
 let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function setText(node: HTMLElement, value: string) {
@@ -50,6 +54,8 @@ function toastFor(text: string, seconds = 2.0) {
 
 try {
   const settings = JSON.parse(localStorage.getItem(optionsKey) ?? '{}')
+  const record = Number(localStorage.getItem(bestKey))
+  if (Number.isSafeInteger(record) && record > 0) best = record
   if (typeof settings.sound === 'boolean') audio.enabled = settings.sound
   if (typeof settings.motion === 'boolean') reduced = settings.motion
 } catch { /* Preferences are optional. */ }
@@ -92,7 +98,7 @@ function begin(showPrompt: boolean) {
   mode = 'running'
   previous = performance.now()
   accumulator = 0
-  if (showPrompt && attempts === 0) toastFor('Try the light at Ferry', 3)
+  if (showPrompt && attempts === 0) toastFor(tapsOnly ? 'Tap the light at Ferry' : 'Swipe right to send the ferry cars', 3)
   renderHud()
 }
 
@@ -124,8 +130,14 @@ function setMode(next: typeof mode) {
   if (mode === 'lost') {
     const approach = routes[simulation.lost!].name
     setText(byId('message-title'), `${approach} backed up`)
-    setText(byId('message-copy'), `The entrance stayed full too long. You delivered ${simulation.deliveries} vehicles for ${simulation.score} points.`)
-    setText(primary, 'Retry shift')
+    const newBest = fixture === 'opening' && simulation.score > best
+    if (newBest) {
+      best = simulation.score
+      try { localStorage.setItem(bestKey, String(best)) } catch { /* Keep the record for this session. */ }
+    }
+    const score = newBest ? `${simulation.score} points. New best!` : `${simulation.score} points.`
+    setText(byId('message-copy'), `The entrance stayed full too long. ${score}`)
+    setText(primary, 'Play again')
     restart.hidden = true
   }
   if (!message.hidden) primary.focus({ preventScroll: true })
@@ -141,8 +153,7 @@ function resume() {
 }
 
 function submit(command: Command) {
-  if (mode === 'ready') begin(false)
-  if (mode !== 'running') return
+  if (mode !== 'ready' && mode !== 'running') return
   if (command.kind === 'wave') {
     const plan = simulation.plan(command.path)
     if (typeof plan === 'string') {
@@ -158,9 +169,10 @@ function submit(command: Command) {
       return
     }
     if (attempts === 0 && command.id === 'W' && simulation.tick < 7 * HZ && !waveUsed && !tapsOnly) {
-      toastFor('Try dragging Market → Station next', 3)
+      toastFor('Swipe right to send a Green Wave', 3)
     }
   }
+  if (mode === 'ready') begin(false)
   queued.push(command)
 }
 
@@ -255,6 +267,10 @@ function drawLines() {
 
 function layout() {
   view.resize()
+  const center = view.signalPoint('M')
+  const east = view.signalPoint('E')
+  const north = view.signalPoint('N')
+  swipeDirections = { east: [east.x - center.x, east.y - center.y], north: [north.x - center.x, north.y - center.y] }
   lightIds.forEach(id => place(buttons[id], view.signalPoint(id)))
   routes.forEach((route, i) => {
     const label = pointOn(route, 1.6)
@@ -264,15 +280,6 @@ function layout() {
   })
   clearGesture()
   dirty = true
-}
-
-function pathTo(from: LightId, to: LightId) {
-  for (const avenue of Object.values(avenues)) {
-    const start = avenue.indexOf(from)
-    const end = avenue.indexOf(to)
-    if (start >= 0 && end > start) return avenue.slice(start, end + 1)
-  }
-  return []
 }
 
 function hit(x: number, y: number, reach = 26) {
@@ -292,22 +299,21 @@ function hit(x: number, y: number, reach = 26) {
 map.addEventListener('pointerdown', event => {
   if (drag || !event.isPrimary || event.button !== 0 || (mode !== 'ready' && mode !== 'running')) return
   const id = hit(event.clientX, event.clientY)
-  if (!id) return
+  if (!id && tapsOnly) return
   event.preventDefault()
   audio.unlock()
-  buttons[id].focus({ preventScroll: true })
+  if (id) buttons[id].focus({ preventScroll: true })
   path = []
-  drag = { pointer: event.pointerId, start: id, x: event.clientX, y: event.clientY, active: false, valid: true }
+  drag = { pointer: event.pointerId, start: id, x: event.clientX, y: event.clientY, active: false }
   map.setPointerCapture(event.pointerId)
 })
 
 function movePointer(event: PointerEvent) {
   if (!drag || event.pointerId !== drag.pointer) return
-  if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 9) drag.active = true
+  const delta: Point = [event.clientX - drag.x, event.clientY - drag.y]
+  if (Math.hypot(...delta) >= SWIPE_DISTANCE) drag.active = true
   if (!drag.active || tapsOnly) return
-  const target = hit(event.clientX, event.clientY, 30)
-  drag.valid = target !== undefined
-  if (target) path = pathTo(drag.start, target)
+  path = swipePath(delta, swipeDirections, drag.start)
   renderSignals()
 }
 
@@ -315,12 +321,12 @@ map.addEventListener('pointermove', movePointer)
 map.addEventListener('pointerup', event => {
   if (!drag || event.pointerId !== drag.pointer) return
   movePointer(event)
-  if (!drag.active && hit(event.clientX, event.clientY) === drag.start) {
+  if (!drag.active && drag.start && hit(event.clientX, event.clientY) === drag.start) {
     submit({ kind: 'tap', id: drag.start })
-  } else if (drag.valid && path.length >= 2 && !tapsOnly) {
+  } else if (path.length >= 2 && !tapsOnly) {
     submit({ kind: 'wave', path: [...path] })
-  } else if (drag.active && !tapsOnly && hit(event.clientX, event.clientY) !== drag.start) {
-    toastFor('Release on the next light along the avenue')
+  } else if (drag.active && !tapsOnly && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) >= SWIPE_DISTANCE) {
+    toastFor('Swipe right or up')
   }
   clearGesture()
   renderSignals()
@@ -400,9 +406,13 @@ function renderSignals() {
 }
 
 function renderHud() {
-  const state = { ready: 'Ready to play', running: 'Shift in progress', paused: 'Shift paused', lost: 'Shift ended' }
-  setText(byId('board-state'), state[mode])
+  const state = { ready: tapsOnly ? 'Tap a light to start' : 'Swipe right or up to start', running: 'Shift in progress', paused: 'Shift paused', lost: 'Shift ended' }
+  const label = mode === 'running' && simulation.waveActive ? 'Green Wave rolling' : state[mode]
+  setText(byId('board-state'), label)
   setText(byId('score'), String(simulation.score).padStart(3, '0'))
+  setText(byId('mobile-score'), String(simulation.score))
+  setText(byId('best'), best > 0 ? String(best) : '—')
+  byId('ready-hint').hidden = mode !== 'ready' || tapsOnly
   setText(byId('delivered'), String(simulation.deliveries))
   setText(byId('links'), String(simulation.links))
   const seconds = Math.floor(simulation.tick / HZ)

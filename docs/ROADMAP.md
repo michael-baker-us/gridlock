@@ -2,11 +2,13 @@
 
 ## M1 · Playable slice
 
-The local build provides Bellweather Quay, authored arrivals, tap and Green Wave, clean-link scoring, queue warnings, pause, results and same-schedule retry. A tap-only comparison and a development jam fixture support repeatable observation. Eight simulation tests and the production build pass. Chromium smoke checks covered mouse drag, keyboard waves, emulated touch, pause, retry after a forced overflow and loading the production bundle under a project subpath. The Market fixture delivers more traffic in 15 seconds when Station opens first.
+The local build provides Bellweather Quay, authored arrivals, tap and Green Wave, clean-link scoring, queue warnings, pause, results and same-schedule retry. A tap-only comparison and a development jam fixture support repeatable observation. The Market fixture delivers more traffic in 15 seconds when Station opens first.
 
-**Remaining gate** — Compare the builds with six fresh players, alternating which version they see first. Give them equal time and offer an optional retry. Ask what they expected the convoy to do, what blocked it and what they would change. Record deliberate second waves, preference, voluntary retries, mistaken gestures, blocked-green recognition and loss explanations. Proceed if at least four of six intentionally use a second wave, prefer it and retry, and at least five identify the cause of the loss or a supplied loss replay. Check whether the best choice changes across traffic patterns.
+The first control revision uses short right or upward swipes from anywhere on the board. The first valid swipe starts the run. The opening wave and one-press replay should establish the feel of the game in the first minute. Test these before adding scenarios.
 
-If long waves dominate, tighten route conflicts and retest. If the drag feels awkward, compare endpoint selection. If players understand the loop and choose to stop, test a short score attack before investing in art or generation.
+**Remaining gate** — First show the normal build to six fresh players with the on-board hints and no spoken instructions. Check whether at least five can launch a wave within ten seconds, then watch for direction errors and accidental taps on phones. Compare the wave and tap-only builds in alternating order with equal time and an optional retry. Aim for four of six to use a second wave deliberately, prefer it and retry. At least five should identify the cause of a loss or a supplied loss replay. Check whether the best move changes across traffic patterns.
+
+If players trigger the wrong avenue, adjust direction tolerance and retest on the same board. If they understand the loop and choose to stop, test a short score attack before investing in art or generation.
 
 ## M2 · Repeatable Endless
 

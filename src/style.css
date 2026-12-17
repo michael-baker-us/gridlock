@@ -141,3 +141,16 @@ input { accent-color: #34634e; }
   .rail { align-items: start; }
 }
 .wave-dot { position: absolute; z-index: 1; transform: translate(-50%, -50%); width: 10px; height: 10px; border: 2px solid #faffd3; background: #b7e875; border-radius: 50%; box-shadow: 0 0 8px #daf49a; }
+.board-stats, .score-head { display: flex; justify-content: space-between; align-items: center; gap: 11px; }
+.mobile-score { display: none; font-size: 10px; white-space: nowrap; }
+.mobile-score b { font: 800 12px ui-monospace, monospace; margin-left: 3px; }
+.best { color: #dce8c1; font-size: 11px; white-space: nowrap; }
+.best b { font: 750 12px ui-monospace, monospace; padding-left: 4px; color: #f3f8d8; }
+.ready-hint { position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid #b2c6a6; border-radius: 8px; background: #fff9eb; color: #243d37; box-shadow: 0 2px 5px #203e4460; font-size: 11px; font-weight: 800; pointer-events: none; }
+.ready-hint b { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 4px; background: #d5e8aa; font-size: 15px; }
+.ready-hint b:nth-of-type(2) { margin-left: 5px; }
+.map:has(.map-toast:not([hidden])) .ready-hint { visibility: hidden; }
+@media (max-width: 720px) {
+  .mobile-score { display: inline; }
+  .board-stats #clock { display: none; }
+}

@@ -76,7 +76,7 @@ export class Simulation {
   waiting = routes.map(() => 0)
   danger = routes.map(() => 0)
   signals = Object.fromEntries(lightIds.map(id => [id, {
-    axis: lights[id].initial, since: id === 'W' ? -MIN_GREEN : 0,
+    axis: lights[id].initial, since: id === 'W' || id === 'S' ? -MIN_GREEN : 0,
     opens: 0, pending: false,
   }])) as Record<LightId, Signal>
   cues: Cue[] = []
@@ -87,7 +87,7 @@ export class Simulation {
   constructor(readonly fixture: 'opening' | 'jam' | 'empty' = 'opening') {
     if (fixture === 'opening') {
       this.seedCars(0, [7.8, 6.72, 5.64, 4.56])
-      this.seedCars(1, [16.5, 15.42])
+      this.seedCars(1, [7.8, 6.72, 5.64])
       this.seedCars(2, [5.7])
     }
     if (fixture === 'jam') {

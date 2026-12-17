@@ -60,9 +60,17 @@ describe('traffic', () => {
     expect(cleared.deliveries).toBeGreaterThan(swept.deliveries)
   })
 
-  it('rewards clean links exactly once at delivery', () => {
+  it.each<Command>([
+    { kind: 'wave', path: ['W', 'M', 'E'] },
+    { kind: 'wave', path: ['S', 'M', 'N'] },
+  ])('rewards a clean opening wave exactly once at delivery', command => {
     const sim = new Simulation()
-    run(sim, 12, new Map([[0, [{ kind: 'wave', path: ['W', 'M', 'E'] }]]]))
+    let cleanChain = false
+    for (let tick = 0; tick < 12 * HZ; tick++) {
+      sim.step(tick === 0 ? [command] : [])
+      if (sim.cues.includes('chain')) cleanChain = true
+    }
+    expect(cleanChain).toBe(true)
     expect(sim.links).toBeGreaterThanOrEqual(2)
     expect(sim.score).toBe(sim.deliveries * 10 + sim.links * 2)
   })
