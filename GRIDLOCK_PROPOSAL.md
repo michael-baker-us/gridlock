@@ -1,7 +1,9 @@
 # Gridlock
 ## Game design and development proposal
 
-**Draft for review · 17 December 2026 · Planning only**
+**Original proposal · 17 December 2026**
+
+Current rules, status and run instructions are indexed in the [README](README.md).
 
 > Draw a string of greens across a tiny seaside town. Watch the first car pull away, hear the next light click just in time, and see the whole queue slip through the market square. Now the ferry has unloaded on the other side of town.
 
