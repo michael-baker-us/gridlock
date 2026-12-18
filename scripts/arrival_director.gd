@@ -1,0 +1,32 @@
+class_name ArrivalDirector
+extends RefCounted
+## Reproducible independent streams, with more demanding later boards.
+
+const PATTERNS := [[0.78, 1.16, 1.06], [0.58, 0.84, 1.58], [0.72, 0.76, 1.52]]
+var randomizers: Array[RandomNumberGenerator] = []
+var patterns: Array[int] = []
+var positions: Array[int] = []
+var level: int
+
+func _init(run_seed: int, count: int = 4, board: int = 0) -> void:
+	level = board
+	for lane in range(count):
+		var generator := RandomNumberGenerator.new()
+		generator.seed = run_seed * 104729 + lane * 7919 + 31
+		randomizers.append(generator)
+		patterns.append(0)
+		positions.append(0)
+
+func next(lane: int, tick: int) -> Vector2i:
+	var elapsed := tick / 60.0
+	var interval := maxf(1.25, [3.5, 3.8, 4.1, 4.2][level] - maxf(0.0, elapsed - 22.0) * 0.022)
+	var generator := randomizers[lane]
+	var pattern: Array = PATTERNS[patterns[lane]]
+	var factor: float = pattern[positions[lane]]
+	positions[lane] += 1
+	if positions[lane] == pattern.size():
+		positions[lane] = 0
+		patterns[lane] = (patterns[lane] + generator.randi_range(1, 2)) % PATTERNS.size()
+	var delay := maxi(1, roundi(interval * factor * generator.randf_range(0.90, 1.10) * 60))
+	var units := 2 if (level >= 2 or elapsed >= 35.0) and generator.randf() < 0.20 else 1
+	return Vector2i(delay, units)

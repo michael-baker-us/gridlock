@@ -1,0 +1,38 @@
+# Architecture
+
+## Engine decision
+
+Godot 4.7.2 with typed GDScript and the Mobile renderer is the approved starting stack. Pin matching export templates. The original proposal records the Unity, Swift/SpriteKit, RealityKit and Three.js/Capacitor trade-offs. The choice remains subject to physical iPhone profiling.
+
+## Runtime
+
+- `Traffic` in scripts/traffic.gd owns run state, reservations, motion, scoring and warnings. `ArrivalDirector` supplies seeded per-lane arrival patterns. It is a RefCounted model with no scene or platform dependencies.
+- `main.gd` connects the fixed 60 Hz engine tick, normal touch input, desktop test controls, model events, reset, lifecycle and user settings. Model commands are logged with tick and seed.
+- `Town` in scripts/town.gd constructs chamfered 3D geometry, merges opaque stationary scenery by vertex color and batches reusable vehicle details. Pooled vehicle visuals interpolate previous and current model positions. Gradient shadows use a separate lightweight batch.
+- `StreetHUD` projects model stops, brackets, and capacity cues through the orthographic camera, with travel arrows painted on the roads. Cardinal and projected swipe directions map to the same global command. `Traffic.swipe` snapshots all legal crossing groups, reserves them simultaneously and reports the number of releases. Camera framing uses the actual board extents and safe area.
+- Audio is bundled PCM synthesized by tools/generate_audio.py. A bounded three-voice player prioritizes important cues. Godot handheld vibration uses event-specific duration and amplitude on mobile, with practical haptic feel subject to device validation.
+
+```mermaid
+flowchart LR
+    Input[Touch and desktop input] --> Main[Run controller]
+    Main --> Traffic[Traffic model]
+    Traffic --> Main
+    Main --> Town[3D board]
+    Main --> HUD[Road cues and score]
+    Main --> Audio[Sound and haptics]
+    Main --> Local[Local preferences and best]
+```
+
+## State and recovery
+
+Store per-level best scores, unlocked levels, selected level and settings in `user://gridlock.cfg`. Pause simulation on focus loss and resume deliberately. A fresh run replaces the model and reuses the environment for the same level. Switching levels regenerates scenery from the new road layout. Save record improvements with a short coalescing interval and atomic same-directory replacement. Flush settings and dirty records on suspension, loss, retry or exit. Persist learned directional cues to reduce prompts. No elapsed wall-clock time affects the model.
+
+Use the same seed and ordered commands for deterministic regression fixtures. Explicit playtest launches write local JSONL logs with tuning version, seed, command tick and result, warning, crossing release and level completion events, and run summaries. Ordinary launches do not create playtest logs. A test replays the recorded commands against the model; a visual replay viewer can follow if useful. The test scripts exercise the model and the real input path. The app uses a portrait design viewport and adapts the HUD to mobile safe insets. Explicit device size tests remain necessary.
+
+## Performance and offline validation
+
+The regular app caps active rendering at 60 fps and reduces the cap on idle and pause screens. On application focus loss it stops gameplay processing and audio. An explicit resume is required. It does not request network data. The opt-in `StressRun` drives the same model/controller and renderer for a specified wall-clock interval, using the shared `GapPolicy`. Its data and save path are separate from regular play. Reports include frame intervals, renderer, GPU memory monitor, command outcomes and completed runs.
+
+## Deployment
+
+See README for Xcode export steps. tools/build_release.py exports a temporary source snapshot, prepares the Mac archive, verifies local signing and builds the unsigned arm64 iPhone Release app without modifying the repository's signing configuration. Keep generated output outside version control. No Apple credentials or signing secrets belong in source. The release target is 60 fps on the eventual oldest supported phone.

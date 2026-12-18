@@ -1,0 +1,62 @@
+# Gridlock 1.1.1
+
+A portrait arcade traffic game set in an original, colorful isometric-style town. One swipe moves traffic in the same direction throughout the entire board. Keep the roads flowing before a queue becomes gridlocked.
+
+## Play
+
+Open `build/release-1.1.1/macos/Gridlock.app` on this Mac or use the archive `build/release-1.1.1/Gridlock-macOS.zip`.
+
+- Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work.
+- Every ready group traveling in that direction advances in the same gesture. Painted road arrows show travel direction and brackets identify available traffic. Occupied crossings and full downstream queues wait safely.
+- Clear the car target to unlock each of the first three levels. The fourth is an escalating endless city grid.
+- A full waiting queue has a three-second visible warning. Swipe up after a jam to retry, or after a clear to enter the next level.
+- Pause to choose any unlocked level or change sound, haptics and reduced motion. Records and unlocked levels save locally.
+
+| Level | Crossings | Goal |
+| --- | ---: | --- |
+| Market Corner | 1 | 12 cars |
+| Park Avenue | 2 | 22 cars |
+| Bakery District | 3 | 35 cars |
+| Downtown | 4 | Endless |
+
+Desktop controls are mouse drag, arrow keys or WASD. Escape pauses. The game uses Godot 4.7.2 stable, the Mobile renderer, original block-built 3D geometry and bundled audio, and runs offline.
+
+## Development and verification
+
+Use Godot 4.7.2 and matching export templates. On this Mac the executable is `/Applications/Godot 4.7.2.app/Contents/MacOS/Godot`.
+
+```sh
+godot --headless --path . --editor --import --quit
+godot --headless --path . --script tests/traffic_test.gd
+godot --headless --path . --script tests/playtest_test.gd
+godot --headless --path . --script tests/interaction_test.gd
+godot --headless --path . --script tests/endurance_test.gd
+godot --headless --path . --script tests/policy_test.gd
+godot --path . --resolution 375x667 --script tests/playable_test.gd -- --left-thumb
+godot --path . --resolution 430x932 --script tests/playable_test.gd -- --projected-smoke
+godot --path . --script tests/responsiveness_test.gd
+godot --path . --resolution 390x844 --script tests/capture_previews.gd
+```
+
+The screenshots in `build/release-1.1.1/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+
+## Rebuild releases
+
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.1.1/`.
+
+For iPhone, open `build/release-1.1.1/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for device and release status.
+
+An opt-in stress run benchmarks the busiest board using the actual renderer and a separate preferences file.
+
+```sh
+build/release-1.1.1/macos/Gridlock.app/Contents/MacOS/Gridlock -- --stress-seconds=900 --stress-report="$PWD/build/release-1.1.1/verification/stress-900s.json"
+```
+
+## Design
+
+- [Game design](docs/GAME_DESIGN.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Traffic simulation](docs/TRAFFIC_SIMULATION.md)
+- [Art direction](docs/ART_DIRECTION.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Original proposal](docs/PROPOSAL.md)

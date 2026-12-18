@@ -1,0 +1,57 @@
+extends SceneTree
+
+var checks := 0
+var failures := 0
+func check(condition: bool, description: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error(description)
+
+func _initialize() -> void:
+	var one := ArrivalDirector.new(1701)
+	var two := ArrivalDirector.new(1701)
+	for tick in range(200, 7200, 120):
+		one.next(2, tick)
+		for lane in [0, 1]:
+			check(one.next(lane, tick) == two.next(lane, tick), "Road sequences remain independent")
+	var model := Traffic.new(6, 3)
+	var path := "user://gridlock-global-replay.jsonl"
+	var session := PlaytestSession.new("global", path)
+	session.begin_run(model)
+	for i in range(1500):
+		if i % 15 == 0:
+			var heading := GapPolicy.choose(model)
+			if heading >= 0:
+				var accepted := model.swipe(heading)
+				session.gesture(model, heading, "accepted" if accepted else "unavailable", "touch", accepted)
+		model.step()
+		for event in model.take_events():
+			session.event(model, event)
+		if model.failed_lane >= 0:
+			break
+	session.end_run(model, "quit")
+	session.close()
+	var file := FileAccess.open(path, FileAccess.READ)
+	check(file != null, "Log saved")
+	if file != null:
+		var replay := Traffic.new(6, 3)
+		while not file.eof_reached():
+			var line := file.get_line()
+			if line.is_empty():
+				continue
+			var value: Variant = JSON.parse_string(line)
+			check(value is Dictionary, "Valid JSONL record")
+			if not value is Dictionary:
+				continue
+			if value.type == "gesture" and value.outcome == "accepted":
+				while replay.tick < int(value.tick) and replay.failed_lane < 0 and replay.started:
+					replay.step()
+				check(replay.tick == int(value.tick) and replay.swipe(int(value.direction)) == int(value.crossings), "Replay accepted global swipe")
+			elif value.type == "run_end":
+				while replay.tick < int(value.tick) and replay.failed_lane < 0 and replay.started:
+					replay.step()
+				check(replay.tick == int(value.tick) and replay.score == int(value.score), "Replay matches ending")
+		file.close()
+	print("Playtest: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures else 0)

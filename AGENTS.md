@@ -1,0 +1,34 @@
+# Gridlock development guide
+
+Gridlock is an iPhone-first portrait game in Godot 4.7.2 stable with typed GDScript and the Mobile renderer. Read the relevant approved design document in docs/ before changing its mechanics.
+
+## Work conventions
+
+- Keep one primary gesture. A short swipe anywhere sends all eligible marked groups in one travel direction across the board.
+- Make simulation rules deterministic at 60 Hz. Preserve separation between rules, presentation and phone services.
+- Use conservative reservations and bumper-based clearance. Score exactly once per vehicle on final crossing clearance.
+- Preserve the three-second visible jam warning, offline persistence and a one-swipe retry. Check behavior at the deadline tick.
+- Keep the complete board visible in portrait, with large targets, visual cues independent of sound/color and lightweight geometry. Preserve the angled orthographic composition and both projected-axis and cardinal swipes.
+- Keep progression to the four approved street layouts, without accounts or broad dependencies.
+- Update the relevant design and roadmap when an implementation changes an approved rule. Treat tuning values as experimental until tested.
+
+## Verification
+
+Use the pinned Godot release and templates. Import resources after asset changes.
+
+```sh
+godot --headless --path . --editor --import --quit
+godot --headless --path . --script tests/traffic_test.gd
+godot --headless --path . --script tests/policy_test.gd
+godot --headless --path . --script tests/playtest_test.gd
+godot --headless --path . --script tests/interaction_test.gd
+godot --headless --path . --script tests/endurance_test.gd
+godot --path . --script tests/playable_test.gd
+godot --path . --script tests/playable_test.gd -- --left-thumb
+godot --path . --script tests/playable_test.gd -- --projected-smoke
+godot --path . --script tests/responsiveness_test.gd
+```
+
+Add a focused fixture for rule regressions. Check a visible phone-sized game after HUD or interaction changes. Real-device and human playtest evidence are necessary to validate the design goals. Record actual results and outstanding checks in docs/ROADMAP.md.
+
+Release exports use `python3 tools/build_release.py` and the pinned engine. The `--stress-seconds` and `--playtest` launch arguments use separate local data and remain opt-in. See docs/RELEASE.md for benchmark instructions.

@@ -1,0 +1,267 @@
+class_name StreetHUD
+extends Control
+
+const INK := Color("#203c40")
+const CREAM := Color("#fff6df")
+const MINT := Color("#baf3ad")
+const AMBER := Color("#ffcb77")
+const RED := Color("#e76653")
+var game: Node3D
+const TYPEFACE := preload("res://assets/Nunito-Bold.ttf")
+const HEAVY_TYPEFACE := preload("res://assets/Nunito-Black.ttf")
+var font: Font = TYPEFACE
+var bold: Font = HEAVY_TYPEFACE
+var styles: Dictionary = {}
+var safe_top := 20.0
+var safe_bottom := 20.0
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func screen(lane: int, progress: float) -> Vector2:
+	var position: Vector3 = game.model.world(lane, progress) + Vector3(0, 0.10, 0)
+	return game.town.camera.unproject_position(position)
+
+func junction(which: int) -> Vector2:
+	return game.town.camera.unproject_position(game.model.centers[which] + Vector3(0, 0.10, 0))
+
+func travel_direction(direction: int) -> Vector2:
+	var camera: Camera3D = game.town.camera
+	return (camera.unproject_position(Traffic.DIRECTIONS[direction]) - camera.unproject_position(Vector3.ZERO)).normalized()
+
+func road_direction(lane: int) -> Vector2:
+	return travel_direction(game.model.roads[lane].direction)
+
+func road_normal(lane: int) -> Vector2:
+	return road_direction(lane).orthogonal()
+
+func road_offset(lane: int) -> float:
+	var world_point: Vector3 = game.model.world(lane, 0.0) + Vector3(0, 0.10, 0)
+	var travel: Vector3 = Traffic.DIRECTIONS[game.model.roads[lane].direction]
+	var edge: Vector2 = game.town.camera.unproject_position(world_point + travel.cross(Vector3.UP) * Traffic.CROSS_HALF)
+	return absf((edge - screen(lane, 0.0)).dot(road_normal(lane))) + 5.0
+
+func panel(rect: Rect2, color: Color, radius: int = 16) -> void:
+	var key := Vector4(color.r, color.g, color.b, color.a)
+	var cache_key := str(key) + ":" + str(radius)
+	if not styles.has(cache_key):
+		var style := StyleBoxFlat.new()
+		style.bg_color = color
+		style.set_corner_radius_all(radius)
+		styles[cache_key] = style
+	draw_style_box(styles[cache_key], rect)
+
+func label(at: Vector2, value: String, size_px: int, color: Color = INK, centered: bool = false, heavy: bool = false) -> void:
+	var face := bold if heavy else font
+	var offset := face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x / 2.0 if centered else 0.0
+	draw_string(face, at - Vector2(offset, 0), value, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color)
+
+func card(rect: Rect2, color: Color, radius: int = 18) -> void:
+	panel(Rect2(rect.position + Vector2(0, 4), rect.size), Color(INK, 0.22), radius)
+	panel(rect, color, radius)
+
+func direction_arrow(at: Vector2, direction: Vector2, color: Color, scale_factor: float = 1.0) -> void:
+	var normal := Vector2(-direction.y, direction.x)
+	var tip := at + direction * 9.0 * scale_factor
+	var tail := at - direction * 9.0 * scale_factor
+	draw_line(tail, tip, color, 3.0 * scale_factor, true)
+	draw_line(tip, tip - direction * 7.0 * scale_factor + normal * 6.0 * scale_factor, color, 3.0 * scale_factor, true)
+	draw_line(tip, tip - direction * 7.0 * scale_factor - normal * 6.0 * scale_factor, color, 3.0 * scale_factor, true)
+
+func pause_rect() -> Rect2:
+	return Rect2(size.x - 64, safe_top + 15, 46, 46)
+
+func toggle_rect(row: int) -> Rect2:
+	return Rect2(size.x / 2.0 - 125, size.y / 2.0 - 65 + row * 48, 250, 42)
+
+func level_rect(index: int) -> Rect2:
+	return Rect2(size.x / 2.0 - 125 + index * 64, size.y / 2.0 + 113, 58, 44)
+
+func retry_rect() -> Rect2:
+	return Rect2(23, size.y - safe_bottom - 68, size.x - 46, 53)
+
+func resume_rect() -> Rect2:
+	return Rect2(size.x / 2.0 - 125, size.y / 2.0 + 171, 250, 49)
+
+func _draw() -> void:
+	if game == null or game.model == null or game.town == null:
+		return
+	var model: Traffic = game.model
+	for lane in range(model.lane_count()):
+		for segment in range(model.segment_count(lane)):
+			_draw_queue(lane, segment)
+	for crossing in range(model.crossing_count()):
+		_draw_available_groups(crossing)
+	_draw_feedback()
+	_draw_scoreboard(size.x)
+	_draw_direction_hint(size.x, size.y)
+	if game.finger != -2 and not game.committed and not game.suspended and game.preview_direction < 0:
+		draw_arc(game.origin, 13, 0, TAU, 24, Color(CREAM, 0.48), 2, true)
+	if model.failed_lane >= 0 or model.completed:
+		_draw_result(size.x)
+	if game.suspended:
+		_draw_pause(size.x, size.y)
+
+func _draw_queue(lane: int, segment: int) -> void:
+	var model: Traffic = game.model
+	var stop := model.stop_for(lane, segment)
+	var end := stop - Traffic.CAPACITY * Traffic.UNIT
+	var used := model.occupancy(lane, segment)
+	var warning: int = model.warning[lane][segment]
+	var outward := -road_direction(lane)
+	var normal := road_normal(lane)
+	var shoulder := road_offset(lane)
+	for i in range(Traffic.CAPACITY):
+		var at := screen(lane, stop - (i + 0.5) * Traffic.UNIT) + normal * shoulder
+		var color := AMBER if i < used and warning > 0 else (INK if i < used else Color(INK, 0.22))
+		draw_line(at - outward * 5, at + outward * 5, color, 3.2, true)
+	var tail := screen(lane, end)
+	if segment == 0 and model.blocked[lane] > 0:
+		var ghost := tail + outward * 7
+		panel(Rect2(ghost - Vector2(8, 7), Vector2(16, 14)), AMBER, 4)
+		label(ghost + Vector2(0, 4), str(model.blocked[lane]), 11, INK, true)
+	elif segment == 0 and model.started and model.due[lane] - model.tick <= 60:
+		var phase := 1.0 - clampf((model.due[lane] - model.tick) / 60.0, 0, 1)
+		var ghost := tail + outward * 7
+		draw_circle(ghost, 3 + 2 * phase, CREAM)
+		if model.upcoming[lane] == 2:
+			draw_arc(ghost, 7, 0, TAU, 20, CREAM, 1.5, true)
+	if warning > 0:
+		var anchor := tail - normal * shoulder
+		for i in range(3):
+			var remaining := clampf(3.0 - warning / 60.0 - i, 0.0, 1.0)
+			var start := anchor - outward * (i * 12.0 + 4)
+			draw_line(start, start - outward * 9, Color(RED, 0.3), 6, true)
+			if remaining > 0:
+				draw_line(start, start - outward * 9 * remaining, RED, 6, true)
+
+func _draw_available_groups(crossing: int) -> void:
+	var model: Traffic = game.model
+	if model.owners[crossing] != null:
+		return
+	var selected: int = game.preview_direction if not game.committed else -1
+	for direction in range(Traffic.DIRECTIONS.size()):
+		var group := model.candidates(crossing, direction)
+		if group.is_empty():
+			continue
+		var first: Traffic.Vehicle = group.front()
+		var last: Traffic.Vehicle = group.back()
+		var p1 := screen(first.lane, first.front)
+		var p2 := screen(last.lane, last.rear)
+		var orth := (p2 - p1).normalized().orthogonal()
+		var bracket := MINT if selected == direction else Color(CREAM, 0.84)
+		for side in [-1, 1]:
+			var offset: Vector2 = orth * 11.0 * side
+			draw_line(p1 + offset, p2 + offset, bracket, 2, true)
+			draw_line(p1 + offset, p1 + offset - orth * side * 4, bracket, 2, true)
+			draw_line(p2 + offset, p2 + offset - orth * side * 4, bracket, 2, true)
+
+func _draw_feedback() -> void:
+	for crossing in range(game.model.crossing_count()):
+		var pulse: float = game.ring_pulses[crossing]
+		if pulse <= 0:
+			continue
+		var kind: String = game.ring_kinds[crossing]
+		var tint := RED if kind == "loss" else (AMBER if kind == "warning" else MINT)
+		var radius := 25.0 if game.reduced_motion else 21.0 + (1.0 - pulse) * 27.0
+		draw_arc(junction(crossing), radius, 0, TAU, 48, Color(tint, pulse), 3.5, true)
+
+func _draw_scoreboard(width: float) -> void:
+	var model: Traffic = game.model
+	card(Rect2(14, safe_top, width - 28, 105), INK, 21)
+	label(Vector2(28, safe_top + 22), "LEVEL %d  ·  %s" % [model.level + 1, Traffic.LEVEL_NAMES[model.level]], 13, CREAM, false, true)
+	label(Vector2(28, safe_top + 65), str(model.score), 36, CREAM, false, true)
+	var best_x := width - 137
+	label(Vector2(best_x, safe_top + 30), "BEST", 11, Color("#b7cfbe"), false, true)
+	label(Vector2(best_x, safe_top + 55), str(game.best), 21, CREAM, false, true)
+	panel(pause_rect(), Color("#446463"), 14)
+	var center := pause_rect().get_center()
+	for x in [-4, 4]:
+		draw_line(center + Vector2(x, -8), center + Vector2(x, 8), CREAM, 3.5, true)
+	if model.goal() > 0:
+		var bar_width := width - 150.0
+		var progress := clampf(float(model.cleared) / model.goal(), 0, 1)
+		panel(Rect2(28, safe_top + 83, bar_width, 7), Color("#446463"), 4)
+		if progress > 0:
+			panel(Rect2(28, safe_top + 83, bar_width * progress, 7), MINT, 4)
+		label(Vector2(width - 110, safe_top + 92), "%d / %d cars" % [mini(model.cleared, model.goal()), model.goal()], 12, MINT, false, true)
+	else:
+		label(Vector2(28, safe_top + 91), "%d cars cleared  ·  Endless" % model.cleared, 12, MINT, false, true)
+	if game.score_pulse > 0 and model.failed_lane < 0:
+		var score_width := bold.get_string_size(str(model.score), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+		var x := 35.0 + score_width
+		if x + 43 < best_x:
+			label(Vector2(x, safe_top + 59), "+%d" % game.score_gain, 14, MINT, false, true)
+
+func _draw_direction_hint(width: float, height: float) -> void:
+	var model: Traffic = game.model
+	if model.failed_lane >= 0 or model.completed:
+		return
+	if not model.started:
+		var intro := Rect2(18, height - safe_bottom - 76, width - 36, 62)
+		card(intro, INK, 19)
+		direction_arrow(intro.position + Vector2(28, 31), Vector2.UP, MINT, 1.1)
+		label(Vector2(width / 2 + 9, intro.position.y + 25), "SWIPE TO MOVE TRAFFIC", 15, CREAM, true, true)
+		label(Vector2(width / 2 + 9, intro.position.y + 45), "Every crossing follows your direction", 12, MINT, true)
+		return
+	if game.batch_pulse > 0 and game.last_batch > 1:
+		var rect := Rect2(width / 2 - 96, height - safe_bottom - 54, 192, 38)
+		card(rect, INK, 15)
+		label(rect.get_center() + Vector2(0, 5), "%d crossings flowing!" % game.last_batch, 14, MINT, true, true)
+		return
+	if model.tick >= 900:
+		return
+	for direction in range(Traffic.DIRECTIONS.size()):
+		if (int(game.learned_directions) & (1 << direction)) != 0 or not model.available(direction):
+			continue
+		var rect := Rect2(31, height - safe_bottom - 55, width - 62, 40)
+		card(rect, INK, 15)
+		direction_arrow(rect.position + Vector2(26, 20), game.CARDINALS[direction], MINT, 0.9)
+		label(rect.get_center() + Vector2(9, 5), "Swipe %s to move traffic" % Traffic.NAMES[direction], 14, CREAM, true, true)
+		break
+
+func _draw_result(width: float) -> void:
+	var model: Traffic = game.model
+	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.27))
+	if model.failed_lane >= 0:
+		var failed := model.failed_lane
+		var stop := model.stop_for(failed, maxi(0, model.failed_segment))
+		var from := screen(failed, stop)
+		var to := screen(failed, stop - Traffic.CAPACITY * Traffic.UNIT)
+		var norm := (to - from).normalized().orthogonal() * road_offset(failed)
+		for side in [-1, 1]:
+			draw_line(from + norm * side, to + norm * side, RED, 4, true)
+	var rect := Rect2(22, safe_top + 119, width - 44, 160)
+	card(rect, INK, 24)
+	label(Vector2(width / 2, rect.position.y + 31), "LEVEL CLEAR!" if model.completed else "GRIDLOCK!", 23, MINT if model.completed else AMBER, true, true)
+	label(Vector2(width / 2, rect.position.y + 56), "%d cars cleared" % model.cleared, 16, CREAM, true)
+	label(Vector2(width / 2, rect.position.y + 107), str(model.score), 42, CREAM, true, true)
+	var result := "NEW BEST!" if model.score > game.starting_best else "BEST  %d" % game.best
+	label(Vector2(width / 2, rect.position.y + 137), result, 14, MINT, true, true)
+	var retry := retry_rect()
+	card(retry, MINT, 19)
+	direction_arrow(retry.position + Vector2(30, 27), Vector2.UP, INK, 1.15)
+	label(retry.get_center() + Vector2(10, 6), "Swipe up for next level" if model.completed else "Swipe up anywhere to retry", 17, INK, true, true)
+
+func _draw_pause(width: float, height: float) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.65))
+	card(Rect2(width / 2 - 145, height / 2 - 145, 290, 383), INK, 24)
+	label(Vector2(width / 2, height / 2 - 99), "Take a breather", 26, CREAM, true, true)
+	for row in range(3):
+		var values := [game.sound_enabled, game.haptics_enabled, game.reduced_motion]
+		var labels := ["Sound", "Haptics", "Reduced motion"]
+		var rect := toggle_rect(row)
+		panel(rect, Color("#466565"), 12)
+		label(rect.position + Vector2(14, 27), labels[row], 16, CREAM)
+		var toggle := Rect2(rect.end.x - 66, rect.position.y + 6, 55, 30)
+		panel(toggle, MINT if values[row] else Color("#29494c"), 12)
+		label(toggle.get_center() + Vector2(0, 5), "ON" if values[row] else "OFF", 13, INK if values[row] else CREAM, true, true)
+	label(Vector2(width / 2, height / 2 + 102), "Choose a level", 14, CREAM, true, true)
+	for index in range(Traffic.LEVEL_COUNT):
+		var rect := level_rect(index)
+		var open: bool = index <= game.unlocked_level
+		panel(rect, MINT if index == game.level else (Color("#466565") if open else Color("#29494c")), 12)
+		label(rect.get_center() + Vector2(0, 6), str(index + 1) if open else "–", 18, INK if index == game.level else CREAM, true, true)
+	panel(resume_rect(), MINT, 15)
+	label(resume_rect().get_center() + Vector2(0, 7), "Resume", 20, INK, true, true)

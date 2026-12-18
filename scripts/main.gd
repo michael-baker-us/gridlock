@@ -1,0 +1,464 @@
+extends Node3D
+
+var save_path := "user://gridlock.cfg"
+const SWIPE := 24.0
+const COS_35 := 0.819152
+const CARDINALS := [Vector2.UP, Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]
+var model: Traffic
+var town: Town
+var hud: StreetHUD
+var audio: GameAudio
+var best := 0
+var starting_best := 0
+var level := 0
+var unlocked_level := 0
+var level_bests: Array[int] = [0, 0, 0, 0]
+var learned_directions := 0
+var save_dirty := false
+var last_save_ms := 0
+var score_gain := 0
+var score_pulse := 0.0
+var last_haptic_ms := -1000
+var sound_enabled := true
+var haptics_enabled := true
+var reduced_motion := false
+var suspended := false
+var preview_direction := -1
+var finger := -2
+var origin := Vector2.ZERO
+var committed := false
+var ring_pulses: Array[float] = []
+var ring_kinds: Array[String] = []
+var last_batch := 0
+var batch_pulse := 0.0
+var run_seed := 1701
+var window_active := true
+var quitting := false
+var playtest: PlaytestSession
+var stress: StressRun
+var touch_started_suspended := false
+var touch_moved := false
+var requested_level := -1
+
+func _ready() -> void:
+	var setup_started := Time.get_ticks_msec()
+	_configure_run()
+	get_tree().auto_accept_quit = false
+	_load()
+	if requested_level >= 0:
+		level = requested_level
+		unlocked_level = maxi(level, unlocked_level)
+	if playtest != null:
+		level_bests.fill(0)
+		learned_directions = 0
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = StreetHUD.new()
+	hud.game = self
+	layer.add_child(hud)
+	audio = GameAudio.new()
+	add_child(audio)
+	_reset()
+	_update_safe_area()
+	get_viewport().size_changed.connect(_update_safe_area)
+	call_deferred("_update_safe_area")
+	if stress != null:
+		stress.board_ready(Time.get_ticks_msec() - setup_started)
+
+func _configure_run() -> void:
+	var layout := ""
+	var seed_set := false
+	var stress_seconds := 0
+	var report_path := "user://gridlock-stress-%d.json" % OS.get_process_id()
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--playtest="):
+			layout = argument.trim_prefix("--playtest=")
+		elif argument.begins_with("--level="):
+			var value := argument.trim_prefix("--level=")
+			if value.is_valid_int():
+				requested_level = clampi(value.to_int() - 1, 0, Traffic.LEVEL_COUNT - 1)
+		elif argument.begins_with("--stress-seconds="):
+			var value := argument.trim_prefix("--stress-seconds=")
+			if value.is_valid_int():
+				stress_seconds = clampi(value.to_int(), 1, 3600)
+		elif argument.begins_with("--stress-report="):
+			report_path = argument.trim_prefix("--stress-report=")
+		elif argument.begins_with("--seed="):
+			var value := argument.trim_prefix("--seed=")
+			if value.is_valid_int():
+				run_seed = clampi(value.to_int(), 0, 2147483647)
+				seed_set = true
+	if stress_seconds > 0:
+		stress = StressRun.new(stress_seconds, report_path)
+		requested_level = 3 if requested_level < 0 else requested_level
+		save_path = "user://gridlock-stress-%d.cfg" % OS.get_process_id()
+		return
+	if layout == "single" or layout == "linked" or layout == "global":
+		requested_level = 0 if layout == "single" else (1 if layout == "linked" else maxi(0, requested_level))
+		save_path = "user://gridlock-playtest-%s.cfg" % layout
+		playtest = PlaytestSession.new(layout)
+	elif requested_level >= 0:
+		save_path = "user://gridlock-preview-level-%d.cfg" % requested_level
+	if not seed_set and playtest == null:
+		var generator := RandomNumberGenerator.new()
+		generator.randomize()
+		run_seed = generator.randi_range(1, 2147483647)
+
+func _reset() -> void:
+	if save_dirty:
+		_save()
+	if playtest != null and model != null:
+		playtest.end_run(model, "restart")
+	var rebuild := town == null or model == null or model.level != level
+	model = Traffic.new(run_seed, level)
+	run_seed += 1
+	if rebuild:
+		if town != null:
+			remove_child(town)
+			town.queue_free()
+		town = Town.new()
+		town.board = model
+		add_child(town)
+	else:
+		town.clear_vehicles()
+		town.board = model
+	best = level_bests[level]
+	starting_best = best
+	ring_pulses.resize(model.crossing_count())
+	ring_pulses.fill(0.0)
+	ring_kinds.resize(model.crossing_count())
+	ring_kinds.fill("")
+	last_batch = 0
+	batch_pulse = 0.0
+	score_gain = 0
+	score_pulse = 0.0
+	town.sync(model, 1.0, reduced_motion)
+	_update_safe_area()
+	if playtest != null:
+		playtest.begin_run(model)
+
+func _load() -> void:
+	var config := ConfigFile.new()
+	if config.load(save_path) != OK:
+		return
+	var records: Variant = config.get_value("player", "level_bests", [])
+	if records is Array:
+		for i in range(mini(records.size(), Traffic.LEVEL_COUNT)):
+			if records[i] is int:
+				level_bests[i] = maxi(0, records[i])
+	var unlocked: Variant = config.get_value("player", "unlocked_level", 0)
+	unlocked_level = clampi(unlocked, 0, Traffic.LEVEL_COUNT - 1) if unlocked is int else 0
+	var selected: Variant = config.get_value("player", "selected_level", 0)
+	level = clampi(selected, 0, unlocked_level) if selected is int else 0
+	var stored_sound: Variant = config.get_value("settings", "sound", true)
+	var stored_haptics: Variant = config.get_value("settings", "haptics", true)
+	var stored_motion: Variant = config.get_value("settings", "reduced_motion", false)
+	var stored_directions: Variant = config.get_value("player", "global_directions", 0)
+	sound_enabled = stored_sound if stored_sound is bool else true
+	haptics_enabled = stored_haptics if stored_haptics is bool else true
+	reduced_motion = stored_motion if stored_motion is bool else false
+	learned_directions = clampi(stored_directions, 0, 15) if stored_directions is int else 0
+
+func _save() -> void:
+	var config := ConfigFile.new()
+	# Retain earlier settings and records when migrating existing installations.
+	config.load(save_path)
+	config.set_value("player", "level_bests", level_bests)
+	config.set_value("player", "unlocked_level", unlocked_level)
+	config.set_value("player", "selected_level", level)
+	config.set_value("player", "global_directions", learned_directions)
+	config.set_value("settings", "sound", sound_enabled)
+	config.set_value("settings", "haptics", haptics_enabled)
+	config.set_value("settings", "reduced_motion", reduced_motion)
+	var temporary := save_path + ".%d.tmp" % OS.get_process_id()
+	var error := config.save(temporary)
+	if error == OK:
+		error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(save_path))
+	if error != OK:
+		push_warning("Could not save Gridlock settings: %s" % error_string(error))
+		save_dirty = true
+	else:
+		save_dirty = false
+	last_save_ms = Time.get_ticks_msec()
+
+func _update_safe_area() -> void:
+	if hud == null or town == null:
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	if OS.has_feature("mobile"):
+		var safe := DisplayServer.get_display_safe_area()
+		var window := DisplayServer.window_get_size()
+		if window.y > 0:
+			hud.safe_top = maxf(16, safe.position.y * viewport_size.y / window.y)
+			hud.safe_bottom = maxf(16, (window.y - safe.end.y) * viewport_size.y / window.y)
+	if viewport_size.x > 0 and viewport_size.y > 0:
+		town.fit_board(viewport_size, hud.safe_top + 116.0, hud.safe_bottom + 84.0)
+		hud.queue_redraw()
+
+func _physics_process(_delta: float) -> void:
+	if model == null or suspended or not window_active:
+		return
+	if stress != null:
+		var direction := stress.command(model)
+		if direction >= 0:
+			_attempt(direction, "stress")
+	model.step()
+	var terminal := false
+	for event in model.take_events():
+		var kind: String = event.kind
+		if stress != null:
+			stress.record_event(model, event)
+		if playtest != null:
+			playtest.event(model, event)
+		if kind == "warning" or kind == "loss":
+			_feedback(kind, int(event.crossing))
+		elif kind == "score":
+			score_gain = score_gain + int(event.value) if score_pulse > 0 else int(event.value)
+			score_pulse = 1.0
+		elif kind == "complete":
+			unlocked_level = maxi(unlocked_level, mini(level + 1, Traffic.LEVEL_COUNT - 1))
+			save_dirty = true
+			if sound_enabled:
+				audio.play_cue("bonus", 3)
+		if kind == "loss" or kind == "complete":
+			terminal = true
+			committed = true
+			if playtest != null:
+				playtest.end_run(model, kind)
+	if model.score > best:
+		best = model.score
+		level_bests[level] = best
+		save_dirty = true
+	if save_dirty and (terminal or Time.get_ticks_msec() - last_save_ms >= 450):
+		_save()
+
+func _process(delta: float) -> void:
+	if model == null or not window_active or suspended:
+		return
+	var animating := score_pulse > 0 or batch_pulse > 0
+	for crossing in range(model.crossing_count()):
+		animating = animating or ring_pulses[crossing] > 0
+		ring_pulses[crossing] = maxf(0.0, ring_pulses[crossing] - delta * 3.0)
+	score_pulse = maxf(0.0, score_pulse - delta * 1.8)
+	batch_pulse = maxf(0.0, batch_pulse - delta * 1.65)
+	var running := model.started and model.failed_lane < 0 and not model.completed
+	Engine.max_fps = 60 if running or animating or finger != -2 or stress != null else 30
+	if running or animating:
+		town.sync(model, Engine.get_physics_interpolation_fraction() if running else 1.0, reduced_motion)
+		hud.queue_redraw()
+	if stress != null and stress.frame(model, get_viewport()):
+		_shutdown()
+
+func _cue(kind: String) -> void:
+	if sound_enabled:
+		audio.play_cue(kind, 1)
+	var now := Time.get_ticks_msec()
+	if haptics_enabled and OS.has_feature("mobile") and kind != "reject" and (now - last_haptic_ms >= 70 or kind == "loss"):
+		Input.vibrate_handheld(45 if kind == "loss" else 13, 0.75 if kind == "loss" else 0.35)
+		last_haptic_ms = now
+
+func _feedback(kind: String, crossing: int) -> void:
+	ring_pulses[crossing] = 1.0
+	ring_kinds[crossing] = kind
+	_cue(kind)
+	hud.queue_redraw()
+
+func _suspend() -> void:
+	if model == null:
+		return
+	if not suspended and playtest != null:
+		playtest.mark(model, "pause")
+	suspended = true
+	_cancel_touch()
+	audio.stop_all()
+	Engine.max_fps = 30
+	_save()
+	hud.queue_redraw()
+
+func _shutdown() -> void:
+	if quitting:
+		return
+	quitting = true
+	set_process(false)
+	set_physics_process(false)
+	if is_instance_valid(audio):
+		audio.stop_all()
+	if save_dirty:
+		_save()
+	await get_tree().create_timer(0.14).timeout
+	get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if stress != null and model != null:
+			stress.finish_partial(model, get_viewport())
+		_shutdown()
+		return
+	if stress != null and not OS.has_feature("mobile"):
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		window_active = false
+		_suspend()
+		set_process(false)
+		set_physics_process(false)
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		window_active = true
+		set_process(true)
+		set_physics_process(true)
+		_update_safe_area()
+
+func _exit_tree() -> void:
+	if save_dirty:
+		_save()
+	if playtest != null and model != null:
+		playtest.end_run(model, "quit")
+		playtest.close()
+
+func _resume() -> void:
+	suspended = false
+	Engine.max_fps = 60
+	hud.queue_redraw()
+	if playtest != null:
+		playtest.mark(model, "resume")
+
+func _select_level(index: int) -> void:
+	if index < 0 or index > unlocked_level:
+		return
+	level = index
+	save_dirty = true
+	_reset()
+	_resume()
+
+func _cancel_touch() -> void:
+	finger = -2
+	preview_direction = -1
+	committed = false
+	touch_moved = false
+	touch_started_suspended = false
+
+func _begin(at: Vector2, id: int) -> void:
+	if finger != -2:
+		return
+	finger = id
+	Engine.max_fps = 60
+	origin = at
+	committed = false
+	touch_moved = false
+	touch_started_suspended = suspended
+	if suspended:
+		committed = true
+		if hud.resume_rect().has_point(at):
+			_resume()
+		elif hud.toggle_rect(0).has_point(at):
+			sound_enabled = not sound_enabled
+			_save()
+		elif hud.toggle_rect(1).has_point(at):
+			haptics_enabled = not haptics_enabled
+			_save()
+		elif hud.toggle_rect(2).has_point(at):
+			reduced_motion = not reduced_motion
+			_save()
+		else:
+			for index in range(Traffic.LEVEL_COUNT):
+				if hud.level_rect(index).has_point(at):
+					_select_level(index)
+		hud.queue_redraw()
+		return
+	if hud.pause_rect().has_point(at):
+		_suspend()
+		finger = id
+		committed = true
+		return
+	preview_direction = -1
+	hud.queue_redraw()
+
+func _drag(at: Vector2, id: int) -> void:
+	if finger != id or committed or suspended:
+		return
+	var movement := at - origin
+	touch_moved = touch_moved or movement.length() >= SWIPE
+	preview_direction = -1 if movement.length() < 7.0 else _direction_for_swipe(movement.normalized())
+	hud.queue_redraw()
+	if preview_direction < 0 or movement.length() < SWIPE:
+		return
+	committed = true
+	_attempt(preview_direction, "drag" if id == -1 else "touch")
+
+func _direction_for_swipe(direction: Vector2) -> int:
+	var best_direction := -1
+	var alignment := COS_35
+	for heading in range(Traffic.DIRECTIONS.size()):
+		var score := maxf(direction.dot(hud.travel_direction(heading)), direction.dot(CARDINALS[heading]))
+		if score > alignment:
+			alignment = score
+			best_direction = heading
+	return best_direction
+
+func _attempt(direction: int, source: String) -> void:
+	if model.failed_lane >= 0 or model.completed:
+		if direction != Traffic.NORTH:
+			return
+		if model.completed:
+			level = mini(level + 1, Traffic.LEVEL_COUNT - 1)
+			save_dirty = true
+		_reset()
+	var ready: Array[int] = []
+	for crossing in range(model.crossing_count()):
+		if not model.candidates(crossing, direction).is_empty():
+			ready.append(crossing)
+	var accepted := model.swipe(direction)
+	if accepted > 0:
+		learned_directions |= 1 << direction
+		save_dirty = true
+		for crossing in ready:
+			ring_pulses[crossing] = 1.0
+			ring_kinds[crossing] = "release"
+		last_batch = accepted
+		batch_pulse = 1.0
+		_cue("release" if accepted == 1 else "catch")
+	else:
+		_cue("reject")
+	if playtest != null:
+		playtest.gesture(model, direction, "accepted" if accepted > 0 else "unavailable", source, accepted)
+		hud.queue_redraw()
+
+func _end(id: int, cancelled: bool = false) -> void:
+	if finger != id:
+		return
+	if playtest != null and not committed and not touch_started_suspended and not suspended:
+		var outcome := "cancelled" if cancelled else ("wrong_direction" if touch_moved else "short")
+		playtest.gesture(model, preview_direction, outcome, "drag" if id == -1 else "touch")
+	_cancel_touch()
+	hud.queue_redraw()
+
+func _input(event: InputEvent) -> void:
+	if model == null or not window_active or stress != null:
+		return
+	if event is InputEventScreenTouch:
+		if event.canceled:
+			_end(event.index, true)
+		elif event.pressed:
+			_begin(event.position, event.index)
+		else:
+			_drag(event.position, event.index)
+			_end(event.index)
+	elif event is InputEventScreenDrag:
+		_drag(event.position, event.index)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_begin(event.position, -1)
+		else:
+			_drag(event.position, -1)
+			_end(-1)
+	elif event is InputEventMouseMotion and finger == -1:
+		_drag(event.position, -1)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if suspended:
+				_resume()
+			else:
+				_suspend()
+		elif not suspended:
+			var direction: int = {KEY_W: Traffic.NORTH, KEY_UP: Traffic.NORTH, KEY_D: Traffic.EAST, KEY_RIGHT: Traffic.EAST, KEY_A: Traffic.WEST, KEY_LEFT: Traffic.WEST, KEY_S: Traffic.SOUTH, KEY_DOWN: Traffic.SOUTH}.get(event.keycode, -1)
+			if direction >= 0:
+				_attempt(direction, "keyboard")

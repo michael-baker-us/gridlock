@@ -1,0 +1,21 @@
+class_name GapPolicy
+extends RefCounted
+## Bounded directional policy used by tests and the optional stress runner.
+
+static func choose(model: Traffic) -> int:
+	var best := -1
+	var best_value := -1.0
+	for direction in range(Traffic.DIRECTIONS.size()):
+		var value := 0.0
+		for crossing in range(model.crossing_count()):
+			var group := model.candidates(crossing, direction)
+			if group.is_empty():
+				continue
+			var lead: Traffic.Vehicle = group.front()
+			value += 3.0 + group.size() + model.warning[lead.lane][lead.segment] * 0.18
+			if lead.segment + 1 == model.segment_count(lead.lane):
+				value += 1.5
+		if value > best_value and value > 0.0:
+			best = direction
+			best_value = value
+	return best
