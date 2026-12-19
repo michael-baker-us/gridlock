@@ -30,17 +30,22 @@ func travel_direction(direction: int) -> Vector2:
 	var camera: Camera3D = game.town.camera
 	return (camera.unproject_position(Traffic.DIRECTIONS[direction]) - camera.unproject_position(Vector3.ZERO)).normalized()
 
-func road_direction(lane: int) -> Vector2:
+func road_direction(lane: int, progress: float = INF) -> Vector2:
+	if not is_inf(progress) and (game.model.roads[lane].route != null or (game.model.roads[lane].bend != null and progress < game.model.roads[lane].bend_end)):
+		return (screen(lane, progress + 0.04) - screen(lane, progress - 0.04)).normalized()
 	return travel_direction(game.model.roads[lane].direction)
 
-func road_normal(lane: int) -> Vector2:
-	return road_direction(lane).orthogonal()
+func road_normal(lane: int, progress: float = INF) -> Vector2:
+	return road_direction(lane, progress).orthogonal()
 
-func road_offset(lane: int) -> float:
-	var world_point: Vector3 = game.model.world(lane, 0.0) + Vector3(0, 0.10, 0)
+func road_offset(lane: int, progress: float = INF) -> float:
+	var at := 0.0 if is_inf(progress) else progress
+	var world_point: Vector3 = game.model.world(lane, at) + Vector3(0, 0.10, 0)
 	var travel: Vector3 = Traffic.DIRECTIONS[game.model.roads[lane].direction]
-	var edge: Vector2 = game.town.camera.unproject_position(world_point + travel.cross(Vector3.UP) * Traffic.CROSS_HALF)
-	return absf((edge - screen(lane, 0.0)).dot(road_normal(lane))) + 5.0
+	if not is_inf(progress) and (game.model.roads[lane].route != null or (game.model.roads[lane].bend != null and progress < game.model.roads[lane].bend_end)):
+		travel = game.model.heading_at(lane, at)
+	var edge: Vector2 = game.town.camera.unproject_position(world_point + travel.cross(Vector3.UP).normalized() * Traffic.CROSS_HALF)
+	return absf((edge - screen(lane, at)).dot(road_normal(lane, progress))) + 5.0
 
 func panel(rect: Rect2, color: Color, radius: int = 16) -> void:
 	var key := Vector4(color.r, color.g, color.b, color.a)
@@ -76,13 +81,16 @@ func toggle_rect(row: int) -> Rect2:
 	return Rect2(size.x / 2.0 - 125, size.y / 2.0 - 65 + row * 48, 250, 42)
 
 func level_rect(index: int) -> Rect2:
-	return Rect2(size.x / 2.0 - 125 + index * 64, size.y / 2.0 + 113, 58, 44)
+	var row := size.y / 2.0 + 113 + (index / 4) * 49
+	if index >= Traffic.ORIGINAL_LEVEL_COUNT:
+		row = size.y / 2.0 + 230
+	return Rect2(size.x / 2.0 - 125 + (index % 4) * 64, row, 58, 44)
 
 func retry_rect() -> Rect2:
 	return Rect2(23, size.y - safe_bottom - 68, size.x - 46, 53)
 
 func resume_rect() -> Rect2:
-	return Rect2(size.x / 2.0 - 125, size.y / 2.0 + 171, 250, 49)
+	return Rect2(size.x / 2.0 - 125, size.y / 2.0 + 288, 250, 49)
 
 func _draw() -> void:
 	if game == null or game.model == null or game.town == null:
@@ -95,6 +103,10 @@ func _draw() -> void:
 		_draw_available_groups(crossing)
 		if model.blocked_crossings[crossing]:
 			_draw_blocked_crossing(crossing, AMBER)
+		if model.gate_blocked(crossing):
+			var badge := Rect2(junction(crossing) + Vector2(-27, -26), Vector2(54, 18))
+			panel(badge, INK, 6)
+			label(badge.get_center() + Vector2(0, 4), "CLOSED" if model.gate_state == Traffic.CLOSED else "WAIT", 11, AMBER, true, true)
 	_draw_feedback()
 	_draw_scoreboard(size.x)
 	_draw_direction_hint(size.x, size.y)
@@ -112,13 +124,17 @@ func _draw_queue(lane: int, segment: int) -> void:
 	var end := stop - capacity * Traffic.UNIT
 	var used := model.occupancy(lane, segment)
 	var warning: int = model.warning[lane][segment]
-	var outward := -road_direction(lane)
-	var normal := road_normal(lane)
-	var shoulder := road_offset(lane)
+	var outward := -road_direction(lane, end)
+	var bent := model.roads[lane].curves_between(end, stop)
+	var straight_normal := road_normal(lane, stop - 0.05)
+	var straight_shoulder := road_offset(lane, stop - 0.05)
 	for i in range(capacity):
-		var at := screen(lane, stop - (i + 0.5) * Traffic.UNIT) + normal * shoulder
+		var progress := stop - (i + 0.5) * Traffic.UNIT
+		var heading := road_direction(lane, progress) if bent else -outward
+		var offset := road_normal(lane, progress) * road_offset(lane, progress) if bent else straight_normal * straight_shoulder
+		var at := screen(lane, progress) + offset
 		var color := AMBER if i < used and warning > 0 else (INK if i < used else Color(INK, 0.22))
-		draw_line(at - outward * 5, at + outward * 5, color, 3.2, true)
+		draw_line(at - heading * 5, at + heading * 5, color, 3.2, true)
 	var tail := screen(lane, end)
 	if segment == 0 and model.blocked[lane] > 0:
 		var ghost := tail + outward * 7
@@ -132,9 +148,14 @@ func _draw_queue(lane: int, segment: int) -> void:
 			draw_arc(ghost, 7, 0, TAU, 20, CREAM, 1.5, true)
 	if warning > 0:
 		# A full approach stays marked until traffic makes room again.
-		var near := screen(lane, stop) - normal * shoulder
-		var anchor := tail - normal * shoulder
-		draw_line(near, anchor, AMBER, 4.0, true)
+		if bent:
+			var shoulder := PackedVector2Array()
+			for i in range(13):
+				var progress := lerpf(end, stop, i / 12.0)
+				shoulder.append(screen(lane, progress) - road_normal(lane, progress) * road_offset(lane, progress))
+			draw_polyline(shoulder, AMBER, 4.0, true)
+		else:
+			draw_line(screen(lane, stop) - straight_normal * straight_shoulder, tail - straight_normal * straight_shoulder, AMBER, 4.0, true)
 
 func _draw_blocked_crossing(crossing: int, tint: Color) -> void:
 	var center: Vector3 = game.model.centers[crossing] + Vector3(0, 0.10, 0)
@@ -145,8 +166,8 @@ func _draw_blocked_crossing(crossing: int, tint: Color) -> void:
 		draw_arc(junction(crossing), radius, 0, TAU, 48, tint, 3, true)
 		return
 	var corners := PackedVector2Array()
-	for offset in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
-		corners.append(camera.unproject_position(center + offset))
+	for point in game.model.crossing_corners(crossing, 1.0):
+		corners.append(camera.unproject_position(point + Vector3(0, 0.10, 0)))
 	for i in range(4):
 		var corner := corners[i]
 		var before := corner.lerp(corners[(i + 3) % 4], 0.36)
@@ -173,10 +194,19 @@ func _draw_available_groups(crossing: int) -> void:
 		if model.spill_risk(group) > 0:
 			bracket = AMBER
 		for side in [-1, 1]:
-			var offset: Vector2 = orth * 11.0 * side
-			draw_line(p1 + offset, p2 + offset, bracket, 2, true)
-			draw_line(p1 + offset, p1 + offset - orth * side * 4, bracket, 2, true)
-			draw_line(p2 + offset, p2 + offset - orth * side * 4, bracket, 2, true)
+			if model.roads[first.lane].curves_between(last.rear, first.front):
+				var path := PackedVector2Array()
+				for i in range(11):
+					var progress := lerpf(last.rear, first.front, i / 10.0)
+					path.append(screen(first.lane, progress) + road_normal(first.lane, progress) * 11.0 * side)
+				draw_polyline(path, bracket, 2, true)
+				draw_line(path[0], path[0] - road_normal(first.lane, last.rear) * side * 4, bracket, 2, true)
+				draw_line(path[-1], path[-1] - road_normal(first.lane, first.front) * side * 4, bracket, 2, true)
+			else:
+				var offset: Vector2 = orth * 11.0 * side
+				draw_line(p1 + offset, p2 + offset, bracket, 2, true)
+				draw_line(p1 + offset, p1 + offset - orth * side * 4, bracket, 2, true)
+				draw_line(p2 + offset, p2 + offset - orth * side * 4, bracket, 2, true)
 
 func _draw_feedback() -> void:
 	for crossing in range(game.model.crossing_count()):
@@ -242,12 +272,34 @@ func _draw_direction_hint(width: float, height: float) -> void:
 		direction_arrow(intro.position + Vector2(28, 31), game.CARDINALS[heading], MINT, 1.1)
 		var title := "SWIPE %s" % Traffic.NAMES[heading].to_upper() if multi.x >= 0 else "SWIPE TO MOVE TRAFFIC"
 		var detail := "Move %d crossings together" % multi.y if multi.x >= 0 else "Every crossing follows your direction"
-		if model.roundabout >= 0:
+		if model.gate_kind == Traffic.DRAWBRIDGE:
+			detail = "The bridge raises for boats"
+		elif model.gate_kind == Traffic.RAILWAY:
+			detail = "Train gates close together"
+		elif model.roundabout >= 0:
 			detail = "Keep the roundabout flowing"
-		elif model.level == 3:
+		elif model.level == 3 or model.level == 7:
 			detail = "Keep the intersections clear"
 		label(Vector2(width / 2 + 9, intro.position.y + 25), title, 15, CREAM, true, true)
 		label(Vector2(width / 2 + 9, intro.position.y + 45), detail, 12, MINT, true)
+		return
+	if model.gate_kind != 0 and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180):
+		var rect := Rect2(18, height - safe_bottom - 76, width - 36, 62)
+		card(rect, INK, 19)
+		var bridge := model.gate_kind == Traffic.DRAWBRIDGE
+		var title := "Bridge closes soon" if bridge else "Train approaching"
+		var detail := "Move traffic while the road is open"
+		if model.gate_state == Traffic.DRAINING:
+			title = "Bridge preparing to raise" if bridge else "Train gates closing"
+			detail = "Waiting for cars to clear"
+		elif model.gate_state == Traffic.CLOSED:
+			var seconds := ceili(float(model.gate_duration - model.tick + model.gate_started) / 60.0)
+			title = ("Bridge opens in %ds" if bridge else "Train passing · %ds") % seconds
+			detail = "Keep other streets moving"
+			if model.blocked_count() > 0:
+				detail = "%d intersections backed up" % model.blocked_count()
+		label(Vector2(width / 2, rect.position.y + 25), title, 15, AMBER, true, true)
+		label(Vector2(width / 2, rect.position.y + 45), detail, 13, CREAM, true)
 		return
 	var blocked := model.blocked_count()
 	if blocked > 0:
@@ -271,7 +323,7 @@ func _draw_direction_hint(width: float, height: float) -> void:
 		label(rect.get_center() + Vector2(0, 5), "%d crossings flowing!" % game.last_batch, 14, MINT, true, true)
 		return
 	if model.roundabout >= 0 and not game.learned_roundabout:
-		for direction in [Traffic.EAST, Traffic.SOUTH]:
+		for direction in range(Traffic.DIRECTIONS.size()):
 			if not model.candidates(model.roundabout, direction).is_empty():
 				_draw_tip(width, height, direction, "Swipe %s through the circle" % Traffic.NAMES[direction])
 				return
@@ -318,11 +370,14 @@ func _draw_result(width: float) -> void:
 	var retry := retry_rect()
 	card(retry, MINT, 19)
 	direction_arrow(retry.position + Vector2(30, 27), Vector2.UP, INK, 1.15)
-	label(retry.get_center() + Vector2(10, 6), "Swipe up for next level" if model.completed else "Swipe up anywhere to retry", 17, INK, true, true)
+	var action := "Swipe up anywhere to retry"
+	if model.completed:
+		action = "Swipe up to replay" if model.level == Traffic.LEVEL_COUNT - 1 else "Swipe up for next level"
+	label(retry.get_center() + Vector2(10, 6), action, 17, INK, true, true)
 
 func _draw_pause(width: float, height: float) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.65))
-	card(Rect2(width / 2 - 145, height / 2 - 145, 290, 383), INK, 24)
+	card(Rect2(width / 2 - 145, height / 2 - 145, 290, 501), INK, 24)
 	label(Vector2(width / 2, height / 2 - 99), "Take a breather", 26, CREAM, true, true)
 	for row in range(3):
 		var values := [game.sound_enabled, game.haptics_enabled, game.reduced_motion]
@@ -334,9 +389,10 @@ func _draw_pause(width: float, height: float) -> void:
 		panel(toggle, MINT if values[row] else Color("#29494c"), 12)
 		label(toggle.get_center() + Vector2(0, 5), "ON" if values[row] else "OFF", 13, INK if values[row] else CREAM, true, true)
 	label(Vector2(width / 2, height / 2 + 102), "Choose a level", 14, CREAM, true, true)
+	label(Vector2(width / 2, height / 2 + 221), "New neighborhoods", 14, CREAM, true, true)
 	for index in range(Traffic.LEVEL_COUNT):
 		var rect := level_rect(index)
-		var open: bool = index <= game.unlocked_level
+		var open: bool = game.level_available(index)
 		panel(rect, MINT if index == game.level else (Color("#466565") if open else Color("#29494c")), 12)
 		label(rect.get_center() + Vector2(0, 6), str(index + 1) if open else "–", 18, INK if index == game.level else CREAM, true, true)
 	panel(resume_rect(), MINT, 15)

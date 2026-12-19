@@ -33,6 +33,11 @@ func validate(run: Traffic) -> String:
 			if car.segment > 0 and car.rear < run.clearance_for(lane, car.segment - 1) - 0.001:
 				return "Vehicle advanced before its rear cleared the previous crossing"
 			var road := run.roads[lane]
+			if road.route != null and preceding != null and curved_overlap(run, preceding, car):
+				return "Vehicle bodies overlap on the shaped street"
+			if road.bend != null and car.front > road.bend_start and car.rear < road.bend_end:
+				if preceding != null and curved_overlap(run, preceding, car):
+					return "Vehicle bodies overlap on a curved approach"
 			if road.turn != null and car.front > road.turn_start and car.rear < road.turn_end:
 				if preceding != null and curved_overlap(run, preceding, car):
 					return "Vehicle bodies overlap on the curve"
@@ -47,6 +52,8 @@ func validate(run: Traffic) -> String:
 			preceding = car
 	for crossing in range(run.crossing_count()):
 		var owner := run.owners[crossing]
+		if run.gate_state == Traffic.CLOSED and crossing in run.gate_crossings and owner != null:
+			return "A timed crossing closed on traffic"
 		for lane in range(run.lane_count()):
 			var segment := run.roads[lane].crossings.find(crossing)
 			if segment < 0:
@@ -56,14 +63,29 @@ func validate(run: Traffic) -> String:
 				if car.front > stop + 0.001 and car.rear < run.clearance_for(lane, segment) - 0.001:
 					if owner == null or owner.lane != lane or car not in owner.cars:
 						return "Unreserved intersection occupancy"
+	# A skewed junction can overlap another vehicle outside an axis-aligned
+	# square. Check actual oriented bodies on separate routes whenever close.
+	if run.roads[0].route != null:
+		var positions: Array[PackedVector3Array] = []
+		for lane in range(run.lane_count()):
+			var points := PackedVector3Array()
+			for car: Traffic.Vehicle in run.lanes[lane]:
+				points.append(run.world(lane, car.front - car.length / 2.0))
+			positions.append(points)
+		for lane in range(run.lane_count()):
+			for other in range(lane + 1, run.lane_count()):
+				for i in range(positions[lane].size()):
+					for j in range(positions[other].size()):
+						if positions[lane][i].distance_squared_to(positions[other][j]) < 4.0 and curved_overlap(run, run.lanes[lane][i], run.lanes[other][j]):
+							return "Vehicle bodies intersect across skewed streets"
 	return ""
 
 func _initialize() -> void:
 	var total_ticks := 0
 	var multi := 0
 	var completions := 0
-	for seed_value in range(60):
-		var level := seed_value % 4
+	for seed_value in range(110):
+		var level := seed_value % Traffic.LEVEL_COUNT
 		var model := Traffic.new(10000 + seed_value, level)
 		var random := RandomNumberGenerator.new()
 		random.seed = seed_value
@@ -82,5 +104,5 @@ func _initialize() -> void:
 			if model.completed or model.failed_lane >= 0:
 				completions += int(model.completed)
 				break
-	print("Endurance: 60 runs, %d validated ticks, %d multi-crossing swipes, %d completed levels" % [total_ticks, multi, completions])
+	print("Endurance: 110 runs, %d validated ticks, %d multi-crossing swipes, %d completed levels" % [total_ticks, multi, completions])
 	quit()

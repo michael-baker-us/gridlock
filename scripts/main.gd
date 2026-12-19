@@ -12,7 +12,8 @@ var best := 0
 var starting_best := 0
 var level := 0
 var unlocked_level := 0
-var level_bests: Array[int] = [0, 0, 0, 0]
+var unlocked_new_level := Traffic.ORIGINAL_LEVEL_COUNT
+var level_bests: Array[int] = []
 var learned_directions := 0
 var learned_multi := false
 var learned_roundabout := false
@@ -45,12 +46,14 @@ var requested_level := -1
 
 func _ready() -> void:
 	var setup_started := Time.get_ticks_msec()
+	level_bests.resize(Traffic.LEVEL_COUNT)
+	level_bests.fill(0)
 	_configure_run()
 	get_tree().auto_accept_quit = false
 	_load()
 	if requested_level >= 0:
 		level = requested_level
-		unlocked_level = maxi(level, unlocked_level)
+		_unlock_level(level)
 	if playtest != null:
 		level_bests.fill(0)
 		learned_directions = 0
@@ -95,7 +98,7 @@ func _configure_run() -> void:
 				seed_set = true
 	if stress_seconds > 0:
 		stress = StressRun.new(stress_seconds, report_path)
-		requested_level = 3 if requested_level < 0 else requested_level
+		requested_level = Traffic.ORIGINAL_LEVEL_COUNT - 1 if requested_level < 0 else requested_level
 		save_path = "user://gridlock-stress-%d.cfg" % OS.get_process_id()
 		return
 	if layout == "single" or layout == "linked" or layout == "global":
@@ -161,9 +164,17 @@ func _load() -> void:
 			if records[i] is int:
 				level_bests[i] = maxi(0, records[i])
 	var unlocked: Variant = config.get_value("player", "unlocked_level", 0)
-	unlocked_level = clampi(unlocked, 0, Traffic.LEVEL_COUNT - 1) if unlocked is int else 0
+	unlocked_level = clampi(unlocked, 0, Traffic.ORIGINAL_LEVEL_COUNT - 1) if unlocked is int else 0
+	# Older Downtown records can already qualify for the next neighborhood.
+	while unlocked_level < Traffic.ORIGINAL_LEVEL_COUNT - 1 and level_bests[unlocked_level] >= Traffic.GOALS[unlocked_level] * 10:
+		unlocked_level += 1
+	var new_unlock: Variant = config.get_value("player", "unlocked_new_level", Traffic.ORIGINAL_LEVEL_COUNT)
+	unlocked_new_level = clampi(new_unlock, Traffic.ORIGINAL_LEVEL_COUNT, Traffic.LEVEL_COUNT - 1) if new_unlock is int else Traffic.ORIGINAL_LEVEL_COUNT
 	var selected: Variant = config.get_value("player", "selected_level", 0)
-	level = clampi(selected, 0, unlocked_level) if selected is int else 0
+	if selected is int:
+		level = selected if selected >= Traffic.ORIGINAL_LEVEL_COUNT and level_available(selected) else clampi(selected, 0, unlocked_level)
+	else:
+		level = 0
 	var stored_sound: Variant = config.get_value("settings", "sound", true)
 	var stored_haptics: Variant = config.get_value("settings", "haptics", true)
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", false)
@@ -183,6 +194,7 @@ func _save() -> void:
 	config.load(save_path)
 	config.set_value("player", "level_bests", level_bests)
 	config.set_value("player", "unlocked_level", unlocked_level)
+	config.set_value("player", "unlocked_new_level", unlocked_new_level)
 	config.set_value("player", "selected_level", level)
 	config.set_value("player", "global_directions", learned_directions)
 	config.set_value("player", "learned_multi", learned_multi)
@@ -230,8 +242,11 @@ func _physics_process(_delta: float) -> void:
 			stress.record_event(model, event)
 		if playtest != null:
 			playtest.event(model, event)
-		if kind == "warning" or kind == "backup":
+		if kind == "warning" or kind == "backup" or kind == "gate_warning":
 			_feedback("warning", int(event.crossing))
+		elif kind == "gate_open":
+			for crossing in model.gate_crossings:
+				_feedback("release", crossing)
 		elif kind == "loss":
 			ring_pulses.fill(1.0)
 			ring_kinds.fill("loss")
@@ -241,7 +256,7 @@ func _physics_process(_delta: float) -> void:
 			score_gain = score_gain + int(event.value) if score_pulse > 0 else int(event.value)
 			score_pulse = 1.0
 		elif kind == "complete":
-			unlocked_level = maxi(unlocked_level, mini(level + 1, Traffic.LEVEL_COUNT - 1))
+			_unlock_level(mini(level + 1, Traffic.LEVEL_COUNT - 1))
 			save_dirty = true
 			if sound_enabled:
 				audio.play_cue("bonus", 3)
@@ -347,8 +362,19 @@ func _resume() -> void:
 	if playtest != null:
 		playtest.mark(model, "resume")
 
+func level_available(index: int) -> bool:
+	if index < 0 or index >= Traffic.LEVEL_COUNT:
+		return false
+	return index <= unlocked_level if index < Traffic.ORIGINAL_LEVEL_COUNT else index <= unlocked_new_level
+
+func _unlock_level(index: int) -> void:
+	if index < Traffic.ORIGINAL_LEVEL_COUNT:
+		unlocked_level = maxi(unlocked_level, index)
+	else:
+		unlocked_new_level = maxi(unlocked_new_level, index)
+
 func _select_level(index: int) -> void:
-	if index < 0 or index > unlocked_level:
+	if not level_available(index):
 		return
 	level = index
 	save_dirty = true

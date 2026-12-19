@@ -20,7 +20,7 @@ func _run() -> void:
 	await process_frame
 	game.sound_enabled = false
 	game.haptics_enabled = false
-	for resolution in [Vector2i(375, 667), Vector2i(430, 932)]:
+	for resolution in [Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932)]:
 		root.size = resolution
 		await process_frame
 		for level in range(Traffic.LEVEL_COUNT):
@@ -33,6 +33,28 @@ func _run() -> void:
 			var town: Town = game.town
 			var model: Traffic = game.model
 			var view := root.get_visible_rect()
+			var hud: StreetHUD = game.hud
+			var play_area := Rect2(Vector2(0, hud.safe_top + 105), hud.size - Vector2(0, hud.safe_top + 105 + hud.safe_bottom + 76))
+			# Authored scenery has reserved lots independent of traffic. Every
+			# landmark stays off the driving surfaces and extended approaches.
+			if not town.baked_scenery:
+				var expected := {0: "farm-barn", 1: "suburban-playground", 3: "skyline-0", 4: "harbor-crane", 5: "freight-depot", 6: "alpine-lodge", 7: "beach", 8: "clock-tower", 9: "sports-stadium", 10: "conservatory"}
+				if expected.has(level):
+					check(town.landmark_bounds.has(expected[level]), "Level %d has its authored scenery landmark" % (level + 1))
+				for name in town.landmark_bounds.keys():
+					var bounds: Rect2 = town.landmark_bounds[name]
+					var clear := true
+					for x in [0.0, 0.5, 1.0]:
+						for z in [0.0, 0.5, 1.0]:
+							var at := bounds.position + bounds.size * Vector2(x, z)
+							clear = clear and town._clear_of_roads(Vector3(at.x, 0, at.y), 1.05)
+					check(clear, "Landmark %s stays clear of roads" % name)
+			# Keep the closer camera while fitting the entire playable board.
+			var scale_per_width := view.size.y / town.camera.size * 390.0 / view.size.x
+			if level < 4:
+				check(scale_per_width >= [40.0, 27.0, 26.0, 19.0][level], "Level %d retains close portrait framing" % (level + 1))
+			for crossing in range(model.crossing_count()):
+				check(play_area.has_point(hud.junction(crossing)), "Each intersection fits between the HUD panels")
 			for units in [1, 2]:
 				var tint: Color = Traffic.PALETTE[0]
 				var stopped_mesh := town._vehicle_mesh(units, tint, true)
@@ -49,37 +71,36 @@ func _run() -> void:
 				check(body_color and brake_color and not marker_present, "Car and van palette and brake lights survive mesh combination")
 			check(town.vehicle_shadows.multimesh.visible_instance_count == town.vehicles.size(), "One instanced shadow per live vehicle")
 			for lane in range(model.lane_count()):
+				var tail_progress := model.stop_for(lane) - model.capacity_for(lane) * Traffic.UNIT
+				var tail := hud.screen(lane, tail_progress)
+				var arrival := tail - hud.road_direction(lane, tail_progress) * 7.0
+				check(play_area.encloses(Rect2(arrival - Vector2(8, 7), Vector2(16, 14))), "Boundary arrival indicator fits the closer camera")
 				var limits := town._road_limits(lane)
 				var start := town.camera.unproject_position(model.linear_world(lane, limits.x))
 				var finish := town.camera.unproject_position(model.linear_world(lane, limits.y))
 				check(not view.has_point(start) and not view.has_point(finish), "Road continues beyond both edges on level %d lane %d" % [level + 1, lane])
 				check(town.exit_paths[lane].get_baked_length() > 12.0, "Departure path continues beyond gameplay")
 				check(not town._clear_of_roads(model.world(lane, limits.x / 2), 1.6), "Extended roadway remains free of scenery")
-			if level == 2:
+			if model.roundabout >= 0:
 				for i in range(16):
 					var angle := i * TAU / 16.0
-					var world := Town.ROUNDABOUT_CENTER + Vector3(cos(angle), 0, sin(angle)) * Town.ROUNDABOUT_RADIUS
-					check(view.has_point(town.camera.unproject_position(world)), "Entire circle fits the portrait view")
-				for lane in [1, 3]:
+					var world := model.centers[model.roundabout] + Vector3(cos(angle), 0, sin(angle)) * Town.ROUNDABOUT_RADIUS
+					check(play_area.has_point(town.camera.unproject_position(world)), "Entire circle fits the portrait view")
+				for lane in range(model.lane_count()):
 					var curve := model.roads[lane].turn
+					if curve == null:
+						continue
 					var minimum := INF
 					for offset in range(0, ceili(curve.get_baked_length() * 10)):
-						minimum = minf(minimum, curve.sample_baked(offset / 10.0, true).distance_to(Town.ROUNDABOUT_CENTER))
+						minimum = minf(minimum, curve.sample_baked(offset / 10.0, true).distance_to(model.centers[model.roundabout]))
 					check(minimum > 1.35, "Controlled curve clears raised center island")
 			# Genuine scored vehicles keep their visible motion beyond the final
 			# model exit and eventually return to the visual pool.
 			model.due.fill(999999)
-			model.swipe(Traffic.EAST if level != 3 else Traffic.NORTH)
-			if level == 2:
-				model.swipe(Traffic.SOUTH)
 			var saw_departure := false
-			for tick in range(720):
+			for tick in range(1500):
 				if tick % 30 == 0:
-					if level == 3:
-						model.swipe(Traffic.NORTH)
-					elif level == 2:
-						model.swipe(Traffic.EAST)
-						model.swipe(Traffic.SOUTH)
+					model.swipe(GapPolicy.choose(model))
 				model.step()
 				model.take_events()
 				town.sync(model, 1.0, true, Traffic.DT)

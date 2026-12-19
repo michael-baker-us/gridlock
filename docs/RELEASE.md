@@ -1,4 +1,12 @@
-# Gridlock 1.4.0
+# Gridlock 1.7.0
+
+Version 1.7.0 expands the visual identities of all eleven neighborhoods. Downtown has a five-tower skyline; Park Avenue has suburban homes, garages, playgrounds and pools; Rail Yard has a weathered freight depot, repair yard, boarded buildings and salvage lots; Coastal Loop has a continuous sandy coastline with palms and beach furniture; Garden Bend has a miniature football stadium. The farm barn, harbor crane, alpine lodge, clock tower and botanical conservatory add further authored landmarks. The road networks, traffic tuning, controls, progression and local records are preserved.
+
+Version 1.6.0 adds three neighborhoods in a separate progression row. Old Town uses only straight slanted streets and three skewed crossings. Garden Bend joins two staggered intersections with one long curved road. Crescent Circle uses two long curved links and three crossings, including another rotary. The original eight layouts, scores, seeded outcomes and progression are preserved. Old Town is unlocked immediately in the pause menu, and its completion unlocks Garden Bend, then Crescent Circle.
+
+Version 1.5.0 expands Gridlock to eight neighborhoods with two timed obstacle types, a second playable rotary, a raised curved roadway and an endless winding street grid. The drawbridge and railway wait for all reserved vehicles to clear before closing, reopen automatically and permit other streets to continue flowing. The expanded level picker supports all eight neighborhoods. Existing scores and unlocks migrate in place.
+
+Version 1.4.1 tightens the portrait camera around playable approaches and intersections. At the reference 390×844 viewport, vehicle scale increases by approximately 16%, 13%, 29% and 11% across Market Corner, Park Avenue, Bakery District and Downtown.
 
 Version 1.4.0 introduces genuine network gridlock. Releases can spill back into an occupied crossing, and the run ends only when every crossing is physically blocked, all vehicles are stalled and no directional release remains. The Downtown streets form a directed cycle. Amber blockage markers, clear recovery hints and a red intersection-by-intersection loss display accompany the new rule.
 
@@ -14,11 +22,11 @@ Version 1.1.2 accelerates later traffic and adds rotating surges, a contextual f
 
 Version 1.1.1 removes the circular intersection direction indicators and ongoing reservation arcs. Road arrows, car brackets, brief release pulses and jam warnings remain.
 
-The current build implements global directional traffic control in four original angled voxel-style street layouts. One swipe releases all eligible groups heading in that direction. Cars obey exclusive intersection reservations and safe bumper spacing, including when a downstream queue backs up into the intersection. The first three boards have clearance goals, and the fourth has endless escalating arrivals. Progress, per-level scores and preferences persist locally.
+The current build implements global directional traffic control in eleven original angled voxel-style street layouts. One swipe releases all eligible groups heading in that direction. Cars obey exclusive intersection reservations and safe bumper spacing, including when a downstream queue backs up into the intersection. Ten boards have clearance goals and Coastal Loop has endless escalating arrivals. Progress, per-level scores and preferences persist locally.
 
 ## Artifacts
 
-The generated release directory is `build/release-1.4.0/`.
+The generated release directory is `build/release-1.7.0/`.
 
 | File | Purpose |
 | --- | --- |
@@ -26,16 +34,45 @@ The generated release directory is `build/release-1.4.0/`.
 | `Gridlock-macOS.zip` | Archive of the Mac bundle |
 | `ios/Gridlock.xcodeproj` | Generated native iPhone project |
 | `ios/DerivedData/Build/Products/Release-iphoneos/Gridlock.app` | Unsigned arm64 native compilation |
-| `screenshots/` | Authentic captures of four layouts, multi-crossing releases and the level picker |
+| `screenshots/` | Authentic captures of eleven layouts, ferry, train, multi-crossing releases, rotary and level picker |
 | `verification/` | Release build logs and verification reports |
 
 Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matching export templates and Xcode. Earlier generated releases remain in their versioned directories. The project requires Apple signing for iPhone installation and normal external Mac distribution.
 
 ## GitHub Pages web package
 
-The same 1.4.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The same 1.7.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
-The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. The repository now has an origin remote. The 1.4.0 build is ready to publish through the configured Pages workflow when the source changes reach main. The native release artifacts above remain available.
+The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. The repository now has an origin remote. The 1.7.0 build is ready to publish through the configured Pages workflow when the source changes reach main. The native release artifacts above remain available.
+
+## Version 1.7.0 verification
+
+- The 1,041-check scenery suite passed across all eleven levels at three portrait sizes, including authored landmark presence, reserved footprint clearance, complete playable approaches and rotary framing.
+- All 835 interaction checks passed. A comparison with the exported 1.6.0 game confirmed every traffic layout, stop and clearance, sampled path, seeded score, tick and command outcome is identical across all eleven levels.
+- Authentic captures show the new skyline, suburban homes and playgrounds, freight depot, beach and stadium, plus the other scenic landmarks. All eleven static neighborhoods were baked and verified during both native and Web export. The 58-check network-denied packaged progression test and compact and large rendered swipe tests passed. Chrome/WebGL2 rendered the five featured environments and accepted mobile-emulated swipes without script errors. The unsigned arm64 iPhone build succeeded.
+- A packaged 25.008-second Downtown stress session on Apple M3/Metal measured 1,499 frame intervals, 96.0% below 18 ms, p95 17.55 ms, 46 peak draw calls and 30 ms scene setup.
+
+## Version 1.6.0 verification
+
+- The 193-check model suite verifies the new series has zero, one and two selective curved links. Garden Bend's internal bend is approximately 10.1 world units, and Crescent Circle's bends are 8.4 and 7.4 units.
+- A comparison against the exported 1.5.0 model confirmed the original eight layouts, stops, clearances, sampled vehicle paths and seeded score/tick/command outcomes are identical.
+- The 963-check scenery suite, 835 interaction checks, 317 replay checks and 110-run endurance suite passed. Endurance validated 337,823 ticks and 855 shared swipes, including actual oriented-body checks across skewed intersections.
+- All ten finite levels completed on all 20 seeds using the pressure-aware policy. The network-denied packaged progression test verified 58 checks, completed the original series, triggered and retried genuine Coastal Loop gridlock, selected Old Town through its new picker row, completed the three new neighborhoods and confirmed persistence. Packaged compact left-thumb and large projected-axis smoke tests passed. Chrome/WebGL2 rendered all three new neighborhoods, verified the new row in a fresh profile and accepted ordinary mobile-emulated swipes. All eleven baked neighborhoods, the Mac package, unsigned native iPhone build and static Web export were verified.
+
+- A 20.004-second packaged Crescent Circle stress run on Apple M3/Metal measured 1,199 frame intervals, 96.41% below 18 ms, p95 17.53 ms and 26 ms scene setup.
+
+## Version 1.5.0 verification
+
+- The 156-check model suite verifies safety during gate warning, closure, temporary backup and automatic reopening, along with arc-length curved approaches and raised roadway.
+- The 681-check scenery suite, 818 interaction checks, 317 replay checks and 80-run endurance suite passed. Endurance validated 270,251 ticks and 722 shared swipes with no bumper, reservation, curved-vehicle or timed-gate safety failures.
+- On 20 seeds, the pressure-aware policy completed all seven finite boards in every trial. The 150-second Coastal Loop median was 274.5 cars. A careless fixed swipe trace caused authentic network deadlock.
+- The 47-check network-denied packaged progression test reached all eight neighborhoods, exercised both timed obstacles and paused during a closure, generated true gridlock, retried and verified persisted scores and settings. All seven finite levels completed without retries. The Mac app, unsigned arm64 iPhone app and single-threaded Web package built successfully. Packaged compact left-thumb and large projected-axis smoke tests passed. Desktop and mobile-emulated Chrome swipes, the ferry passage and reopening, train barrier closure and raised curved road rendered without script errors.
+- A packaged 30.011-second Rail Yard stress run on Apple M3/Metal rendered 1,800 frame intervals, 96.5% below 18 ms, with p95 17.40 ms, 55 peak draw calls and 70 ms scene setup.
+- The earlier Downtown scores remain associated with level four. A former record of at least 1,000 unlocks Harbor Drawbridge automatically.
+
+## Version 1.4.1 verification
+
+The 351-check scenery suite verifies the tighter framing at three portrait resolutions, including the boundary arrival indicators and complete roundabout. All 816 interaction checks passed. Packaged compact left-thumb and large projected-axis smoke tests passed, along with desktop and mobile-emulated Chrome swipes. Mac signing and unsigned arm64 iPhone compilation succeeded. The refreshed web archive and native captures are available in the build directories.
 
 ## Version 1.4.0 verification
 

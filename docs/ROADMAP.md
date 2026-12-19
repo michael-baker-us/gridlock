@@ -19,26 +19,25 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
-Version 1.4.0 implements the requested network-wide gridlock condition. Downtown’s four streets form a clockwise loop that permits genuine mutual spillback. A full queue can wait, and a partial physical blockage stays recoverable. All intersections must contain stalled cars for the game to end, with no moving vehicles or available release. Amber curb and crossing cues show progressive congestion. The loss screen shows every blocked crossing and explains why traffic cannot move. The first three neighborhoods remain recoverable learning layouts.
+Version 1.7.0 adds distinct authored scenery throughout the eleven neighborhoods while preserving all traffic layouts. Version 1.6.0 adds three separate neighborhoods and preserves the eight existing layouts and progression. Old Town has straight angled intersections, Garden Bend has a single long curve across two staggered crossings, and Crescent Circle has two long curves across three crossings including a rotary. The new series is accessible through the pause menu and unlocks independently from the original series.
 
 | Gate | Current evidence | Status |
 | --- | --- | --- |
-| Game design and content | Four original neighborhoods, one global directional gesture, controlled roundabout, real spillback, recoverable congestion and explicit network-wide loss | Implemented |
-| Traffic safety and scoring | 113 rule checks, 178 scenery checks, 317 log/replay checks, 211,788 validated ticks across 60 simulations with bumper, reservation, curve and island clearance checks | Automated pass |
-| Full progression and retry | 29-check network-denied packaged PCK test completes all three finite levels, verifies congestion survives waiting, produces genuine Downtown gridlock and retries in one swipe | Automated pass |
-| Persistence and offline | Packaged test verifies saved scores, unlocks, learned cues, preferences and relaunch | Automated pass on Mac |
-| One-thumb input | 816 checks including 800 varied cardinal/projected strokes at compact and large portrait sizes, packaged compact left-thumb and large projected-axis rendered tests | Automated pass |
-| Skill and decision depth | All three finite levels completed on all 20 seeds under each policy. Downtown median cars cleared in 150 seconds: 289 pressure-aware, 247 fixed clockwise rotation and 187 first available | Automated comparison; human difficulty pending |
-| Visual feedback | Real 390×844 rendered captures of one recoverable blocked crossing and four physically blocked crossings at loss | Verified |
-| Release packaging | Mac universal bundle and verified ZIP, unsigned arm64 iPhone Release build, refreshed single-threaded WebGL2 package for GitHub Pages | Local build complete |
-| Browser input | Desktop mouse and mobile-emulated touch swipe in Chrome on local project subdirectory, saved best via IndexedDB | Automated pass |
-| Responsiveness and sustained renderer | Version 1.3.1 Mac measured 95.97% of intervals below 18 ms over 15 minutes and p95 grant 33.89 ms. Repeat long-duration qualification on the new version as needed. | Prior desktop baseline |
+| Game design and content | Eleven original neighborhoods, global one-thumb directional traffic, two timed obstacles, three rotaries, skewed straight streets and selective long curved links | Implemented |
+| Layout preservation | Compared the 1.6.0 packaged model with 1.7.0. All eleven layouts, paths and seeded outcomes are identical | Verified |
+| Traffic safety and scoring | 193 rule checks, 1,041 scenery checks, 317 replay checks, 337,823 validated ticks across 110 simulations including actual oriented vehicle body clearance | Automated pass |
+| Progression | 58-check network-denied packaged full progression covers original unlocks, true Coastal Loop gridlock and retry, separate new-neighborhood series and persisted progress | Automated pass |
+| Persistence and input | 835 interaction checks including skewed-road swipe directions, old saves and independent new-neighborhood picker; compact and large packaged smoke tests | Automated pass |
+| Skill and decision depth | All ten finite levels completed on all 20 seeds using the pressure-aware policy | Automated comparison; human difficulty pending |
+| Visual feedback | Portrait captures of skyline, suburbs, freight district, beach, stadium and other landmarks; safe landmark footprints verified | Verified |
+| Release packaging | Eleven baked neighborhoods, Mac app, unsigned iPhone build and Web package | Local build complete |
+| Browser play | Park Avenue, Downtown, Rail Yard, Coastal Loop and Garden Bend render their new scenery and accept swipes in Chrome/WebGL2 | Automated pass |
+| Sustained renderer | Downtown skyline, 25.008 seconds, 96.0% of intervals below 18 ms on Mac | Desktop short-run pass |
 | Human comprehension | At least 8/10 first-time players swipe unaided within five seconds and predict affected direction and groups | Requires observed participants |
-| Human anticipation | At least 7/10 deliberately release a pressured direction and explain a blocked downstream queue by their third run | Requires observed participants |
-| Human fairness and replay | At least 9/10 identify the full-gridlock cause, 8/10 suggest a preventative move and 6/10 voluntarily retry twice | Requires observed participants |
-| Physical iPhone | Both thumb grips, correct gestures, touch feedback, cold launch, retry timing, 15-minute frame timing, temperature/energy and airplane-mode lifecycle | Deferred at user's direction |
+| Human anticipation | Players recognize downstream queues, timed closures and clearing moves | Requires observed participants |
+| Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.4.0/` and `build/web/`. Version 1.3.1's detailed local qualification is preserved in [Release](RELEASE.md). Device signing and physical measurements remain outstanding. The 1.4.0 gameplay update is built locally and ready for the existing GitHub Pages workflow.
+Current builds and screenshots are in `build/release-1.7.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones

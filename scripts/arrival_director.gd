@@ -2,7 +2,7 @@ class_name ArrivalDirector
 extends RefCounted
 ## Reproducible independent streams, with more demanding later boards.
 
-const BASE_INTERVALS := [3.5, 3.4, 3.8, 3.4]
+const BASE_INTERVALS := [3.5, 3.4, 3.8, 3.4, 3.5, 3.7, 3.4, 3.4, 3.6, 3.5, 3.7]
 const SURGE_START := 12.0
 const SURGE_DURATION := 9.0
 const PATTERNS := [[0.78, 1.16, 1.06], [0.58, 0.84, 1.58], [0.72, 0.76, 1.52]]

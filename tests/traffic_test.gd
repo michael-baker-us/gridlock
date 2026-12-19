@@ -137,9 +137,68 @@ func _initialize() -> void:
 	var final_tick := deadlock.tick
 	advance(deadlock, 100)
 	check(deadlock.tick == final_tick and deadlock.swipe(Traffic.EAST) == 0, "Global gridlock freezes simulation and input")
-	for level in range(3):
+	# A scheduled obstacle stops accepting new reservations, lets committed
+	# traffic drain safely, and reopens automatically while other roads play.
+	for level in [4, 5]:
+		var gated := Traffic.new(61, level)
+		quiet(gated)
+		gated.swipe(Traffic.NORTH)
+		advance(gated, 240)
+		gated.gate_due = gated.tick + 1
+		check(gated.swipe(Traffic.NORTH) > 0, "Approaching traffic can enter an open gate")
+		gated.step()
+		check(gated.gate_state == Traffic.DRAINING, "Scheduled closure first drains existing reservations")
+		for crossing in gated.gate_crossings:
+			check(gated.gate_blocked(crossing), "All linked gates reject new reservations during warning")
+		for i in range(600):
+			gated.step()
+			if gated.gate_state == Traffic.CLOSED:
+				break
+		check(gated.gate_state == Traffic.CLOSED, "Timed closure starts after crossing traffic clears")
+		for crossing in gated.gate_crossings:
+			check(gated.owners[crossing] == null, "No vehicle is on the raised deck or train track")
+		var before_gate := gated.score
+		for i in range(3):
+			gated._admit(0, 1, true)
+		check(gated.swipe(Traffic.NORTH) > 0, "Upstream street can move while timed crossing is closed")
+		advance(gated, 200)
+		check(gated.gate_state == Traffic.CLOSED and gated.occupancy(0, 1) > 0 and gated.failed_lane < 0, "Traffic backs up safely during a temporary closure")
+		advance(gated, gated.gate_duration)
+		check(gated.gate_state == Traffic.OPEN and gated.swipe(Traffic.NORTH) > 0, "Crossing reopens and accepts the ordinary global swipe")
+		advance(gated, 300)
+		check(gated.score > before_gate and gated.failed_lane < 0, "Backed-up traffic clears and scores after reopening")
+	var hill := Traffic.new(62, 6)
+	var hill_road := hill.roads[0]
+	check(hill_road.bend != null and hill.roundabout >= 0, "Hilltop has a curved climb and a playable rotary")
+	check(hill.world(0, hill_road.bend_start).y < 0.01 and hill.world(0, hill_road.bend_end).y > 0.99, "Road rises continuously to the elevated intersection")
+	check(absf(hill.world(0, hill_road.bend_start).x - hill.world(0, hill_road.bend_end).x) > 1.5, "Curved approach has genuine lateral displacement")
+	# The new route series deliberately has zero, one and two long curved
+	# links. Every existing neighborhood retains its original layout.
+	for level in range(Traffic.ORIGINAL_LEVEL_COUNT, Traffic.LEVEL_COUNT):
+		var shaped := Traffic.new(83, level)
+		var curved_links := 0
+		for lane in range(shaped.lane_count()):
+			var road := shaped.roads[lane]
+			curved_links += road.curved_sections.size()
+			for segment in range(shaped.segment_count(lane)):
+				var crossing := road.crossings[segment]
+				if crossing != shaped.roundabout:
+					check(shaped.world(lane, road.junction_progress[segment]).distance_to(shaped.centers[crossing]) < 0.04, "Road follows its actual staggered junction")
+			for section in road.curved_sections:
+				var start_heading := shaped.heading_at(lane, section.x)
+				var next_heading := shaped.heading_at(lane, lerpf(section.x, section.y, 0.65))
+				check(section.y - section.x >= 6.5 and start_heading.angle_to(next_heading) > deg_to_rad(4.0), "Intentional long bend begins after crossing clearance")
+		check(curved_links == level - Traffic.ORIGINAL_LEVEL_COUNT, "New layouts have zero, one and two deliberate curved links")
+	var old_town := Traffic.new(84, 8)
+	var skew := old_town.heading_at(0, old_town.roads[0].junction_progress[0]).angle_to(old_town.heading_at(1, old_town.roads[1].junction_progress[0]))
+	check(absf(skew - PI / 2.0) > deg_to_rad(15.0), "Old Town has genuine nonperpendicular straight junctions")
+	var garden := Traffic.new(84, 9)
+	check(absf(garden.centers[0].x - garden.centers[1].x) >= 4.0 and absf(garden.centers[0].z - garden.centers[1].z) >= 10.0, "Garden Bend has two widely staggered crossings")
+	for level in range(Traffic.LEVEL_COUNT):
+		if Traffic.GOALS[level] == 0:
+			continue
 		var run := Traffic.new(70, level)
-		for t in range(5400):
+		for t in range(9000):
 			if t % 15 == 0:
 				run.swipe(GapPolicy.choose(run))
 			run.step()

@@ -1,24 +1,31 @@
-# Gridlock 1.4.0
+# Gridlock 1.7.0
 
 A portrait arcade traffic game set in an original, colorful isometric-style town. One swipe moves traffic in the same direction throughout the entire board. Keep the roads flowing before traffic backs up into every intersection.
 
 ## Play
 
-Open `build/release-1.4.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.4.0/Gridlock-macOS.zip`.
+Open `build/release-1.7.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.7.0/Gridlock-macOS.zip`.
 
 - Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work.
 - Every ready group traveling in that direction advances in the same gesture. Painted road arrows show travel direction and brackets identify available traffic. Occupied intersections hold their reservations until cars clear. Amber brackets warn when a release may overfill the next block.
-- In Bakery District, swipe right or down to send eligible queues through the roundabout. Its short approaches hold three space units.
-- Clear the car target to unlock each of the first three levels. The fourth is an escalating endless city grid.
+- In Bakery District, Hilltop Circle and Crescent Circle, send eligible queues around the controlled roundabouts. Harbor Drawbridge raises for ferries and Rail Yard temporarily closes two crossings for passing trains. Both reopen automatically.
+- Clear the car target to unlock the seven original progression levels. Coastal Loop remains the original endless city grid. The pause menu offers a separate new-neighborhood series beginning with Old Town, available immediately, followed by Garden Bend and Crescent Circle. Existing scores and original unlocks carry forward.
 - Later levels introduce rotating traffic bursts. Full queues have amber curb marks. A backed-up intersection gets amber corner markers and a clearing hint when one is available. Gridlock occurs only when every intersection is physically blocked and no swipe or moving vehicle can clear traffic. Swipe up after Gridlock to retry, or after a clear to enter the next level.
 - Pause to choose any unlocked level or change sound, haptics and reduced motion. Records and unlocked levels save locally.
 
 | Level | Crossings | Surroundings | Goal |
 | --- | ---: | --- | --- |
-| Market Corner | 1 | Village cottages, market stalls and gardens | 12 cars |
-| Park Avenue | 2 | Riverside green spaces and a stone bridge | 22 cars |
+| Market Corner | 1 | Farm village, barn, silo, market stalls and gardens | 12 cars |
+| Park Avenue | 2 | Riverside suburbs, garages, lawns, pools, playgrounds and bridge | 22 cars |
 | Bakery District | 3 + roundabout | Autumn shops, rowhouses and a controlled roundabout | 35 cars |
-| Downtown | 4 | Offices, apartments and four linked streets around a central park | Endless |
+| Downtown | 4 | Glass and stepped skyscrapers, urban plazas and central park | 100 cars |
+| Harbor Drawbridge | 2 | Canal, lifting bridge, ferry, cargo crane and harbor shops | 35 cars |
+| Rail Yard | 4 | Weathered freight depot, salvage yards, workshop and train | 45 cars |
+| Hilltop Circle | 2 | Raised terrace, alpine lodge, curved uphill road and rotary | 50 cars |
+| Coastal Loop | 4 | Sandy beach, turquoise sea, palms, umbrellas and seaside streets | Endless |
+| Old Town | 3 | Historic clock square, market houses and skewed straight crossroads | 36 cars |
+| Garden Bend | 2 | Football stadium beside one long sweeping parkway | 42 cars |
+| Crescent Circle | 3 | Botanical conservatory and two long swept links leading to a rotary | 55 cars |
 
 Desktop controls are mouse drag, arrow keys or WASD. Escape pauses. The game uses Godot 4.7.2 stable, the Mobile renderer, original block-built 3D geometry and bundled audio, and runs offline.
 
@@ -63,18 +70,18 @@ godot --path . --script tests/responsiveness_test.gd
 godot --path . --resolution 390x844 --script tests/capture_previews.gd
 ```
 
-The screenshots in `build/release-1.4.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+The screenshots in `build/release-1.7.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.4.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.7.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.4.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.7.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the busiest board using the actual renderer and a separate preferences file.
 
 ```sh
-open -n -a "$PWD/build/release-1.4.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.4.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.7.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.7.0/verification/stress-repeat.json"
 ```
 
 ## Design

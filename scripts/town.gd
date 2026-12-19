@@ -21,8 +21,9 @@ const ROOF_SLOT := Color(0, 1, 1)
 const BRAKE_SLOT := Color(1, 0, 0)
 const WORLD_EXTENT := 34.0
 const ROUNDABOUT_RADIUS := Traffic.ROUNDABOUT_RADIUS
-const ROUNDABOUT_CENTER := Vector3(3.45, 0, 3.45)
 const RIVER_HALF := 1.18
+const TERRACE_EDGE := 4.90
+const TERRACE_HEIGHT := 1.0
 const TOWN_FONT := preload("res://assets/Nunito-Black.ttf")
 
 class CarVisual:
@@ -51,11 +52,15 @@ var ground_color := GRASS
 var pavement_color := PAVING
 var tree_colors: Array[Color] = [Color("#4d995d"), Color("#6bb66a"), Color("#75b970")]
 var scenery_bounds := Rect2()
+var landmark_bounds: Dictionary[String, Rect2] = {}
 var force_procedural := false
 var baked_scenery := false
 var shadow_material: StandardMaterial3D
 var vertex_material: StandardMaterial3D
 var vehicle_shadows: MultiMeshInstance3D
+var bridge_leaves: Array[Node3D] = []
+var gate_arms: Array[Node3D] = []
+var passing_vehicle: Node3D
 static var vehicle_templates: Dictionary = {}
 static var vehicle_variants: Dictionary = {}
 static var pending_scenery: Dictionary = {}
@@ -217,10 +222,12 @@ func _ready() -> void:
 		_build_streets()
 		if board.level == 1:
 			_river_bridge()
-		elif board.level == 2:
+		if board.roundabout >= 0:
 			_roundabout()
+		_build_gate_scenery()
 		_decorate()
 		_batch_static()
+	_build_gate_visuals()
 	_build_exit_paths()
 	_make_vehicle_shadows()
 	camera.current = true
@@ -267,25 +274,37 @@ func fit_board(viewport: Vector2, top: float, bottom: float) -> void:
 	for lane in range(board.lane_count()):
 		var travel: Vector3 = Traffic.DIRECTIONS[board.roads[lane].direction]
 		var across := travel.cross(Vector3.UP)
-		var visible_exit := board.exit_for(lane) + 0.45
-		if board.roads[lane].turn != null:
-			visible_exit = board.clearance_for(lane, board.segment_count(lane) - 1) + 0.30
-		for progress in [board.stop_for(lane) - board.capacity_for(lane) * Traffic.UNIT - 0.3, visible_exit]:
+		# Frame the playable approach and final crossing. Cars can continue
+		# along the decorative exit streets beyond the edge of the camera.
+		var approach := board.stop_for(lane) - board.capacity_for(lane) * Traffic.UNIT - 0.12
+		var visible_exit := board.clearance_for(lane, board.segment_count(lane) - 1) + 0.35
+		var samples: Array[float] = [approach, visible_exit]
+		if board.roads[lane].route != null:
+			var count := ceili((visible_exit - approach) / 0.45)
+			for i in range(1, count):
+				samples.append(lerpf(approach, visible_exit, float(i) / count))
+		elif board.roads[lane].bend != null:
+			for i in range(1, 9):
+				samples.append(lerpf(approach, board.roads[lane].bend_end, i / 8.0))
+		for progress in samples:
+			var normal := across
+			if board.roads[lane].route != null or (board.roads[lane].bend != null and progress <= board.roads[lane].bend_end):
+				normal = board.heading_at(lane, progress).cross(Vector3.UP).normalized()
 			for side in [-1, 1]:
-				var point: Vector3 = board.world(lane, progress) + across * 1.45 * side
+				var point: Vector3 = board.world(lane, progress) + normal * 1.05 * side
 				var projected := Vector2(point.dot(right), point.dot(up))
 				minimum = minimum.min(projected)
 				maximum = maximum.max(projected)
-	if board.level == 2:
+	if board.roundabout >= 0:
 		# Keep the entire controlled roundabout in the portrait composition.
 		for i in range(16):
 			var angle := i * TAU / 16.0
-			var point := ROUNDABOUT_CENTER + Vector3(cos(angle), 0, sin(angle)) * (ROUNDABOUT_RADIUS + 0.30)
+			var point := board.centers[board.roundabout] + Vector3(cos(angle), 0, sin(angle)) * (ROUNDABOUT_RADIUS + 0.30)
 			var projected := Vector2(point.dot(right), point.dot(up))
 			minimum = minimum.min(projected)
 			maximum = maximum.max(projected)
 	var span := maximum - minimum
-	camera.size = maxf(span.x * viewport.y / maxf(1.0, viewport.x - 38.0), span.y * viewport.y / maxf(1.0, viewport.y - top - bottom))
+	camera.size = maxf(span.x * viewport.y / maxf(1.0, viewport.x - 16.0), span.y * viewport.y / maxf(1.0, viewport.y - top - bottom))
 	var center := (minimum + maximum) / 2.0
 	var offset := (top - bottom) * 0.5 * camera.size / viewport.y
 	var target := right * center.x + up * (center.y + offset)
@@ -317,51 +336,107 @@ func _set_neighborhood_palette() -> void:
 			ground_color = Color("#91bd73")
 			pavement_color = Color("#d9cbaa")
 		1:
-			ground_color = Color("#78b88a")
-			pavement_color = Color("#d8d9bb")
+			ground_color = Color("#80bc81")
+			pavement_color = Color("#d9d9cb")
 			tree_colors = [Color("#458e68"), Color("#65ad79"), Color("#82be80")]
 		2:
 			ground_color = Color("#c4b77d")
 			pavement_color = Color("#d9c5aa")
 			tree_colors = [Color("#bd7849"), Color("#e2aa51"), Color("#d58c49")]
 		3:
-			ground_color = Color("#92ada0")
-			pavement_color = Color("#c9d0c7")
+			ground_color = Color("#a7b5b4")
+			pavement_color = Color("#d0d5d3")
 			tree_colors = [Color("#508e73"), Color("#75b58b"), Color("#8cc69a")]
+		4:
+			ground_color = Color("#b7c6a1")
+			pavement_color = Color("#d3c7aa")
+			tree_colors = [Color("#477c72"), Color("#77a68a"), Color("#8ebda0")]
+		5:
+			ground_color = Color("#b3a48b")
+			pavement_color = Color("#b5aca0")
+			tree_colors = [Color("#78865f"), Color("#9a9e72"), Color("#b5b18a")]
+		6:
+			ground_color = Color("#9fb77c")
+			pavement_color = Color("#d5c9ad")
+			tree_colors = [Color("#416c5a"), Color("#638c63"), Color("#91ae72")]
+		7:
+			ground_color = Color("#98c4ac")
+			pavement_color = Color("#e1d3b4")
+			tree_colors = [Color("#357966"), Color("#6aa889"), Color("#9abb83")]
+		8:
+			ground_color = Color("#ccb89b")
+			pavement_color = Color("#d7bd9e")
+			tree_colors = [Color("#7c9361"), Color("#9cab72"), Color("#aec087")]
+		9:
+			ground_color = Color("#83b98c")
+			pavement_color = Color("#ddd5ad")
+			tree_colors = [Color("#4c8662"), Color("#76ac70"), Color("#9ac582")]
+		10:
+			ground_color = Color("#b9cabc")
+			pavement_color = Color("#dbd5bb")
+			tree_colors = [Color("#4a8575"), Color("#75ac8a"), Color("#9fc29f")]
 
 func _land_rect(position: Vector3, extent: Vector2) -> void:
 	box(self, position + Vector3(0, -0.24, 0), Vector3(extent.x, 0.44, extent.y), ground_color)
 
+func _has_river() -> bool:
+	return board.level == 1 or board.gate_kind == Traffic.DRAWBRIDGE
+
+func _river_center() -> float:
+	return board.centers[board.gate_crossings[0]].z if board.gate_kind == Traffic.DRAWBRIDGE else 0.0
+
+func _terrain_height(at: Vector3) -> float:
+	return TERRACE_HEIGHT if board.level == 6 and at.z < TERRACE_EDGE else 0.0
+
 func _build_landscape() -> void:
 	var size := WORLD_EXTENT * 2.0
-	if board.level != 1:
+	if not _has_river():
 		_land_rect(Vector3.ZERO, Vector2(size, size))
+		if board.level == 6:
+			var depth := WORLD_EXTENT + TERRACE_EDGE
+			var middle := (TERRACE_EDGE - WORLD_EXTENT) / 2.0
+			box(self, Vector3(0, TERRACE_HEIGHT / 2.0 - 0.03, middle), Vector3(size, TERRACE_HEIGHT, depth), Color("#a7a38b"))
+			box(self, Vector3(0, TERRACE_HEIGHT - 0.025, middle), Vector3(size, 0.05, depth), ground_color.lightened(0.07))
+			# Retaining walls and a pale top cap emphasize the raised terrace.
+			for side in [-1, 1]:
+				var width := WORLD_EXTENT - 1.30
+				var x: float = side * (1.30 + width / 2.0)
+				for y in [0.26, 0.63]:
+					box(self, Vector3(x, y, TERRACE_EDGE + 0.025), Vector3(width, 0.06, 0.07), Color("#888e7e"))
+				box(self, Vector3(x, TERRACE_HEIGHT + 0.04, TERRACE_EDGE - 0.06), Vector3(width, 0.09, 0.20), CURB)
 		return
-	# Lower the water rather than raising the active roadway. The bridge deck
-	# stays flush with the simulated driving surface.
-	var bank_depth := WORLD_EXTENT - RIVER_HALF
+	var river_z := _river_center()
+	# The water sits below the road, with visibly continuous banks.
 	for side in [-1, 1]:
-		_land_rect(Vector3(0, 0, side * (RIVER_HALF + bank_depth / 2.0)), Vector2(size, bank_depth))
-		box(self, Vector3(0, -0.26, side * (RIVER_HALF - 0.13)), Vector3(size, 0.36, 0.26), Color("#b6bc91"))
-		box(self, Vector3(0, -0.42, side * (RIVER_HALF - 0.31)), Vector3(size, 0.18, 0.37), Color("#82c2bb"))
-	box(self, Vector3(0, -0.52, 0), Vector3(size, 0.14, RIVER_HALF * 2.0), Color("#62b0c3"))
+		var bank_depth: float = WORLD_EXTENT - RIVER_HALF - side * river_z
+		_land_rect(Vector3(0, 0, river_z + side * (RIVER_HALF + bank_depth / 2.0)), Vector2(size, bank_depth))
+		box(self, Vector3(0, -0.26, river_z + side * (RIVER_HALF - 0.13)), Vector3(size, 0.36, 0.26), Color("#b6bc91"))
+		box(self, Vector3(0, -0.42, river_z + side * (RIVER_HALF - 0.31)), Vector3(size, 0.18, 0.37), Color("#82c2bb"))
+	box(self, Vector3(0, -0.52, river_z), Vector3(size, 0.14, RIVER_HALF * 2.0), Color("#62b0c3"))
 	var random := RandomNumberGenerator.new()
 	random.seed = 4421
 	for i in range(58):
 		var x := random.randf_range(-WORLD_EXTENT + 1, WORLD_EXTENT - 1)
-		var z := random.randf_range(-0.82, 0.82)
+		var z := river_z + random.randf_range(-0.82, 0.82)
 		if absf(x) > 1.4 and _visible_scenery(Vector3(x, 0, z)):
 			box(self, Vector3(x, -0.438, z), Vector3(random.randf_range(0.25, 1.1), 0.018, 0.07), Color("#a9dbe0") if i % 3 == 0 else Color("#72becd"))
 	for side in [-1, 1]:
 		for x in range(-15, 16, 2):
 			if absf(x) > 2:
-				var position := Vector3(x + random.randf_range(-0.45, 0.45), -0.06, side * 1.35)
+				var position := Vector3(x + random.randf_range(-0.45, 0.45), -0.06, river_z + side * 1.35)
 				if _visible_scenery(position):
 					_reeds(position)
 
 func _road_limits(lane: int) -> Vector2:
 	var road := board.roads[lane]
 	var direction: Vector3 = Traffic.DIRECTIONS[road.direction]
+	if road.route != null:
+		var first := road.route.get_point_position(0)
+		var finish := road.turn_exit if road.turn != null else road.route.get_point_position(road.route.point_count - 1)
+		var end_progress := road.turn_end if road.turn != null else road.route_end
+		var head := road.route_head
+		var tail := road.turn_heading if road.turn != null else road.route_tail
+		return Vector2(road.route_start - WORLD_EXTENT - first.dot(head), end_progress + WORLD_EXTENT - finish.dot(tail))
 	var projected_origin := road.origin.dot(direction)
 	return Vector2(-WORLD_EXTENT - projected_origin, WORLD_EXTENT - projected_origin)
 
@@ -370,9 +445,61 @@ func _uses_roundabout(lane: int) -> bool:
 
 func _roundabout_progress(lane: int) -> float:
 	var road := board.roads[lane]
-	return (ROUNDABOUT_CENTER - road.origin).dot(Traffic.DIRECTIONS[road.direction])
+	return (board.centers[board.roundabout] - road.origin).dot(Traffic.DIRECTIONS[road.direction])
+
+func _street_position(lane: int, progress: float) -> Vector3:
+	return board.world(lane, progress) if board.roads[lane].route != null else board.linear_world(lane, progress)
+
+## Smooth swept road strips follow the same centerline as the vehicles.
+func _road_ribbon(lane: int, start: float, finish: float, half_width: float, offset: float, height: float, color: Color) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := maxi(1, ceili((finish - start) / 0.22))
+	var previous_left := Vector3.ZERO
+	var previous_right := Vector3.ZERO
+	for i in range(count + 1):
+		var progress := lerpf(start, finish, float(i) / count)
+		var center := _street_position(lane, progress) + Vector3.UP * height
+		var normal := (_street_position(lane, progress + 0.03) - _street_position(lane, progress - 0.03)).cross(Vector3.UP).normalized()
+		var left := center + normal * (offset - half_width)
+		var right := center + normal * (offset + half_width)
+		if i > 0:
+			_triangle(surface, previous_left, left, right)
+			_triangle(surface, previous_left, right, previous_right)
+		previous_left = left
+		previous_right = right
+	_mesh(self, Vector3.ZERO, surface.commit(), _material(color))
+
+func _bend_support(lane: int) -> void:
+	var road := board.roads[lane]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1, 1]:
+		var previous := Vector3.ZERO
+		for i in range(37):
+			var progress := lerpf(road.bend_start, road.bend_end, i / 36.0)
+			var point: Vector3 = board.world(lane, progress) + board.heading_at(lane, progress).cross(Vector3.UP).normalized() * 1.065 * side + Vector3.UP * 0.045
+			if i > 0:
+				var bottom := Vector3(point.x, 0, point.z)
+				var previous_bottom := Vector3(previous.x, 0, previous.z)
+				if side == 1:
+					_triangle(surface, previous, point, bottom)
+					_triangle(surface, previous, bottom, previous_bottom)
+				else:
+					_triangle(surface, previous, bottom, point)
+					_triangle(surface, previous, previous_bottom, bottom)
+			previous = point
+	_mesh(self, Vector3.ZERO, surface.commit(), _material(Color("#a6a18b")))
 
 func _road_surface(lane: int, start: float, finish: float, horizontal: bool) -> void:
+	var road := board.roads[lane]
+	if road.bend != null and start < road.bend_end:
+		var bend_finish := minf(finish, road.bend_end)
+		_road_ribbon(lane, start, bend_finish, 1.065, 0.0, 0.05, pavement_color)
+		_road_ribbon(lane, start, bend_finish, 0.78, 0.0, 0.08, ROAD)
+		start = bend_finish
+	if finish <= start:
+		return
 	var length := finish - start
 	var middle := board.linear_world(lane, (start + finish) / 2.0)
 	var pavement := Vector3(length, 0.10, 2.13) if horizontal else Vector3(2.13, 0.10, length)
@@ -380,9 +507,69 @@ func _road_surface(lane: int, start: float, finish: float, horizontal: bool) -> 
 	box(self, middle, pavement, pavement_color)
 	box(self, middle + Vector3(0, 0.05, 0), asphalt, ROAD)
 
+func _mark_stops(lane: int) -> void:
+	var road := board.roads[lane]
+	for segment in range(board.segment_count(lane)):
+		var stop := board.stop_for(lane, segment)
+		var heading := board.heading_at(lane, stop) if road.route != null else Traffic.DIRECTIONS[road.direction] as Vector3
+		var stripe := box(self, board.world(lane, stop) + Vector3(0, 0.09, 0), Vector3(1.25, 0.014, 0.075), PAINT)
+		stripe.rotation.y = atan2(-heading.x, -heading.z)
+		stripe.rotation.x = asin(heading.y)
+		for i in range(1, board.capacity_for(lane, segment) + 1):
+			for side in [-1, 1]:
+				var progress := stop - i * Traffic.UNIT
+				var tangent := board.heading_at(lane, progress)
+				var mark: Vector3 = board.world(lane, progress) + tangent.cross(Vector3.UP).normalized() * side * 0.65
+				var dash := box(self, mark + Vector3(0, 0.09, 0), Vector3(0.20, 0.014, 0.045), PAINT)
+				dash.rotation.y = atan2(-tangent.x, -tangent.z)
+				dash.rotation.x = asin(tangent.y)
+		_road_arrow(lane, stop - board.capacity_for(lane, segment) * Traffic.UNIT * 0.77)
+		if board.level >= 2 and road.crossings[segment] != board.roundabout and road.crossings[segment] not in board.gate_crossings:
+			var progress := board.clearance_for(lane, segment) + (0.28 if road.route != null else 0.26)
+			var tangent := board.heading_at(lane, progress)
+			var normal := tangent.cross(Vector3.UP).normalized()
+			for index in range(4):
+				var mark := board.world(lane, progress) + normal * (-0.48 + index * 0.32) + Vector3(0, 0.091, 0)
+				var zebra := box(self, mark, Vector3(0.14, 0.012, 0.35), PAINT)
+				zebra.rotation.y = atan2(-tangent.x, -tangent.z)
+				zebra.rotation.x = asin(tangent.y)
+
+func _build_shaped_street(lane: int) -> void:
+	var road := board.roads[lane]
+	var limits := _road_limits(lane)
+	var spans: Array[Vector2] = [limits]
+	if road.turn != null:
+		# Match the rotary's circular surface, leaving its central island clear.
+		spans = [Vector2(limits.x, road.turn_start + 0.52), Vector2(road.turn_end - 0.52, limits.y)]
+	for span in spans:
+		_road_ribbon(lane, span.x, span.y, 1.065, 0.0, 0.05, pavement_color)
+		_road_ribbon(lane, span.x, span.y, 0.78, 0.0, 0.08, ROAD)
+	for side in [-1, 1]:
+		var cursor := limits.x
+		for segment in range(board.segment_count(lane)):
+			var stop := board.stop_for(lane, segment)
+			var clearance := board.clearance_for(lane, segment)
+			var margin := 0.35 if road.crossings[segment] not in board.gate_crossings else 0.0
+			if road.crossings[segment] == board.roundabout:
+				margin = 0.0
+			if cursor < stop - margin:
+				_road_ribbon(lane, cursor, stop - margin, 0.065, side * 0.96, 0.09, CURB)
+			cursor = clearance + margin
+		_road_ribbon(lane, cursor, limits.y, 0.065, side * 0.96, 0.09, CURB)
+	_mark_stops(lane)
+	for progress in range(-24, -7, 5):
+		_road_arrow(lane, road.stops.front() + progress)
+	for progress in range(3, 24, 5):
+		_road_arrow(lane, road.clearances.back() + progress)
+
 func _build_streets() -> void:
+	var shaped := false
 	for lane in range(board.lane_count()):
 		var road := board.roads[lane]
+		if road.route != null:
+			shaped = true
+			_build_shaped_street(lane)
+			continue
 		var direction: Vector3 = Traffic.DIRECTIONS[road.direction]
 		var normal := direction.cross(Vector3.UP)
 		var limits := _road_limits(lane)
@@ -392,14 +579,23 @@ func _build_streets() -> void:
 			if road.crossings[segment] == board.roundabout:
 				continue
 			var stop := board.stop_for(lane, segment)
-			holes.append(Vector2(stop + Traffic.CROSS_HALF - 1.12, stop + Traffic.CROSS_HALF + 1.12))
+			var finish := board.clearance_for(lane, segment)
+			var center_progress := (stop + finish) / 2.0
+			var half := 1.12 if road.crossings[segment] not in board.gate_crossings else (finish - stop) / 2.0
+			holes.append(Vector2(center_progress - half, center_progress + half))
 		if _uses_roundabout(lane):
 			var center := _roundabout_progress(lane)
 			_road_surface(lane, limits.x, center - ROUNDABOUT_RADIUS + 0.28, horizontal)
 			_road_surface(lane, center + ROUNDABOUT_RADIUS - 0.28, limits.y, horizontal)
 			holes.append(Vector2(center - ROUNDABOUT_RADIUS - 0.16, center + ROUNDABOUT_RADIUS + 0.16))
+		elif board.gate_kind == Traffic.DRAWBRIDGE and board.gate_crossings[0] in road.crossings:
+			var center_progress := (board.centers[board.gate_crossings[0]] - road.origin).dot(direction)
+			_road_surface(lane, limits.x, center_progress - Traffic.BRIDGE_HALF, horizontal)
+			_road_surface(lane, center_progress + Traffic.BRIDGE_HALF, limits.y, horizontal)
 		else:
 			_road_surface(lane, limits.x, limits.y, horizontal)
+		if board.level == 6 and road.bend != null:
+			_bend_support(lane)
 		# The rendered road continues well beyond the camera; only the marked
 		# approach segments participate in the gameplay simulation.
 		for side in [-1, 1]:
@@ -408,23 +604,7 @@ func _build_streets() -> void:
 				_road_curb(lane, cursor, hole.x, normal * side * 0.96, horizontal)
 				cursor = hole.y
 			_road_curb(lane, cursor, limits.y, normal * side * 0.96, horizontal)
-		for segment in range(board.segment_count(lane)):
-			var stop := board.stop_for(lane, segment)
-			var paint := Vector3(0.075, 0.014, 1.25) if horizontal else Vector3(1.25, 0.014, 0.075)
-			box(self, board.world(lane, stop) + Vector3(0, 0.09, 0), paint, PAINT)
-			for i in range(1, board.capacity_for(lane, segment) + 1):
-				for side in [-1, 1]:
-					var mark: Vector3 = board.world(lane, stop - i * Traffic.UNIT) + normal * side * 0.65
-					var dash := Vector3(0.045, 0.014, 0.20) if horizontal else Vector3(0.20, 0.014, 0.045)
-					box(self, mark + Vector3(0, 0.09, 0), dash, PAINT)
-			_road_arrow(lane, stop - board.capacity_for(lane, segment) * Traffic.UNIT * 0.77)
-			if board.level >= 2 and road.crossings[segment] != board.roundabout:
-				# Pedestrian zebra markings are part of the street scenery.
-				var crossing := board.world(lane, stop + Traffic.CROSS_HALF + 1.04)
-				for stripe in range(4):
-					var mark := crossing + normal * (-0.48 + stripe * 0.32) + Vector3(0, 0.091, 0)
-					var dimensions := Vector3(0.35, 0.012, 0.14) if horizontal else Vector3(0.14, 0.012, 0.35)
-					box(self, mark, dimensions, PAINT)
+		_mark_stops(lane)
 		# Sparse paint continues into the approaches beyond the marked queues.
 		for progress in range(-24, -7, 5):
 			_road_arrow(lane, road.stops.front() + progress)
@@ -433,26 +613,36 @@ func _build_streets() -> void:
 			if not _uses_roundabout(lane) or absf(last + progress - _roundabout_progress(lane)) > ROUNDABOUT_RADIUS + 0.6:
 				_road_arrow(lane, last + progress)
 	for crossing in range(board.crossing_count()):
-		if crossing == board.roundabout:
+		if crossing == board.roundabout or crossing in board.gate_crossings:
 			continue
 		var center := board.centers[crossing]
-		box(self, center + Vector3(0, 0.058, 0), Vector3(1.68, 0.064, 1.68), ROAD)
-		for x in [-1, 1]:
-			for z in [-1, 1]:
-				var corner := center + Vector3(x * 1.09, 0.18, z * 1.09)
-				rounded(self, corner, Vector3(0.14, 0.32, 0.14), Color("#536f6d"), 0.035)
-				box(self, corner + Vector3(0, 0.09, 0), Vector3(0.15, 0.08, 0.15), PAINT)
+		# Swept streets already overlap on their real angled footprint.
+		if not shaped:
+			box(self, center + Vector3(0, 0.058, 0), Vector3(1.68, 0.064, 1.68), ROAD)
+		var corners := board.crossing_corners(crossing, 1.09) if shaped else PackedVector3Array([center + Vector3(-1.09, 0, -1.09), center + Vector3(-1.09, 0, 1.09), center + Vector3(1.09, 0, -1.09), center + Vector3(1.09, 0, 1.09)])
+		for corner_position in corners:
+			if shaped and not _clear_of_roads(corner_position, 0.88):
+				continue
+			var corner := corner_position + Vector3(0, 0.18, 0)
+			rounded(self, corner, Vector3(0.14, 0.32, 0.14), Color("#536f6d"), 0.035)
+			box(self, corner + Vector3(0, 0.09, 0), Vector3(0.15, 0.08, 0.15), PAINT)
+
+func _paint_arrow(at: Vector3, direction: Vector3, scale_value: float = 1.0) -> void:
+	var normal := direction.cross(Vector3.UP).normalized()
+	var stem := box(self, at, Vector3(0.10, 0.013, 0.45) * scale_value, PAINT)
+	stem.rotation.y = atan2(-direction.x, -direction.z)
+	stem.rotation.x = asin(direction.y)
+	for side in [-1, 1]:
+		var tip := box(self, at + (direction * 0.17 + normal * side * 0.10) * scale_value, Vector3(0.085, 0.013, 0.30) * scale_value, PAINT)
+		tip.rotation.y = stem.rotation.y + side * PI / 4.0
+		tip.rotation.x = stem.rotation.x
 
 func _road_arrow(lane: int, progress: float) -> void:
-	var heading := board.roads[lane].direction
-	var direction: Vector3 = Traffic.DIRECTIONS[heading]
-	var normal := direction.cross(Vector3.UP)
-	var arrow := board.linear_world(lane, progress) + Vector3(0, 0.091, 0)
-	var stem := box(self, arrow, Vector3(0.10, 0.013, 0.45), PAINT)
-	stem.rotation.y = [0.0, -PI / 2, PI / 2, PI][heading]
-	for side in [-1, 1]:
-		var tip := box(self, arrow + direction * 0.17 + normal * side * 0.10, Vector3(0.085, 0.013, 0.30), PAINT)
-		tip.rotation.y = stem.rotation.y + side * PI / 4.0
+	var road := board.roads[lane]
+	var direction: Vector3 = Traffic.DIRECTIONS[road.direction]
+	if road.route != null or (road.bend != null and progress <= road.bend_end):
+		direction = board.heading_at(lane, progress)
+	_paint_arrow(_street_position(lane, progress) + Vector3(0, 0.091, 0), direction)
 
 func _cylinder(parent: Node3D, position: Vector3, radius: float, height: float, color: Color, segments: int = 28) -> MeshInstance3D:
 	var key := Vector3(radius, height, segments)
@@ -482,8 +672,112 @@ func _river_bridge() -> void:
 			box(self, Vector3(side * 1.07, 0.49, z), Vector3(0.23, 0.08, 0.23), CURB)
 		box(self, Vector3(side * 1.07, 0.43, 0), Vector3(0.12, 0.10, 2.82), Color("#9e876e"))
 
+func _build_gate_scenery() -> void:
+	if board.gate_kind == 0:
+		return
+	var center := board.centers[board.gate_crossings[0]]
+	if board.gate_kind == Traffic.DRAWBRIDGE:
+		for side in [-1, 1]:
+			box(self, center + Vector3(0, -0.24, side * 1.37), Vector3(2.20, 0.55, 0.35), Color("#a9b6ab"))
+			for x in [-1, 1]:
+				box(self, center + Vector3(x * 1.03, 0.24, side * 1.40), Vector3(0.26, 0.48, 0.26), Color("#e8ce99"))
+	else:
+		var width := WORLD_EXTENT * 2.0
+		box(self, Vector3(0, 0.045, center.z), Vector3(width, 0.06, 1.48), Color("#a79d87"))
+		for x in range(-70, 71):
+			var position := Vector3(x * 0.44, 0.083, center.z)
+			if _visible_scenery(position):
+				box(self, position, Vector3(0.16, 0.07, 1.43), Color("#796758"))
+		for side in [-1, 1]:
+			box(self, Vector3(0, 0.14, center.z + side * 0.49), Vector3(width, 0.055, 0.075), Color("#bfcbd1"))
+	for crossing in board.gate_crossings:
+		var at := board.centers[crossing]
+		var half := Traffic.BRIDGE_STOP_HALF if board.gate_kind == Traffic.DRAWBRIDGE else Traffic.RAIL_STOP_HALF
+		for side in [-1, 1]:
+			box(self, at + Vector3(side * 1.05, 0.24, half + 0.14), Vector3(0.22, 0.48, 0.22), Color("#607473"))
+			box(self, at + Vector3(side * 1.05, 0.56, half + 0.14), Vector3(0.30, 0.28, 0.24), Color("#343e45"))
+			box(self, at + Vector3(side * 1.05, 0.58, half + 0.27), Vector3(0.15, 0.15, 0.045), Color("#ecb46b"))
+
+func _batch_moving_part(root: Node3D) -> void:
+	var parts: Array[MeshInstance3D] = []
+	for part in root.find_children("*", "MeshInstance3D", true, false):
+		parts.append(part)
+	_colored_batch(root, parts)
+
+func _build_gate_visuals() -> void:
+	if board.gate_kind == 0:
+		return
+	var center := board.centers[board.gate_crossings[0]]
+	var half := Traffic.BRIDGE_STOP_HALF if board.gate_kind == Traffic.DRAWBRIDGE else Traffic.RAIL_STOP_HALF
+	for crossing in board.gate_crossings:
+		var arm := Node3D.new()
+		add_child(arm)
+		arm.position = board.centers[crossing] + Vector3(-1.02, 0.56, half + 0.14)
+		for i in range(7):
+			box(arm, Vector3(0.12 + i * 0.24, 0, 0), Vector3(0.24, 0.13, 0.12), Color("#ee7658") if i % 2 == 0 else PAINT)
+		_batch_moving_part(arm)
+		gate_arms.append(arm)
+	passing_vehicle = Node3D.new()
+	add_child(passing_vehicle)
+	if board.gate_kind == Traffic.DRAWBRIDGE:
+		for side in [-1, 1]:
+			var leaf := Node3D.new()
+			add_child(leaf)
+			leaf.position = center + Vector3(0, 0.035, side * Traffic.BRIDGE_HALF)
+			var deck_center := Vector3(0, 0, -side * Traffic.BRIDGE_HALF / 2.0)
+			box(leaf, deck_center, Vector3(2.04, 0.16, Traffic.BRIDGE_HALF), Color("#91a8a4"))
+			box(leaf, deck_center + Vector3(0, 0.065, 0), Vector3(1.56, 0.055, Traffic.BRIDGE_HALF), ROAD)
+			for x in [-1, 1]:
+				box(leaf, deck_center + Vector3(x * 0.90, 0.19, 0), Vector3(0.13, 0.28, Traffic.BRIDGE_HALF), Color("#e2b879"))
+			for i in range(3):
+				box(leaf, Vector3(0, 0.10, -side * (0.2 + 0.38 * i)), Vector3(0.12, 0.018, 0.21), PAINT)
+			_batch_moving_part(leaf)
+			bridge_leaves.append(leaf)
+		# A compact harbor ferry passes through the raised leaves.
+		rounded(passing_vehicle, Vector3(0, 0.06, 0), Vector3(2.20, 0.35, 0.84), Color("#236f83"), 0.12)
+		rounded(passing_vehicle, Vector3(0, 0.26, 0), Vector3(1.78, 0.13, 0.73), Color("#f2d5a2"))
+		rounded(passing_vehicle, Vector3(0.30, 0.49, 0), Vector3(0.83, 0.36, 0.53), Color("#fff1d5"))
+		box(passing_vehicle, Vector3(0.30, 0.55, 0.28), Vector3(0.63, 0.16, 0.025), GLASS)
+		box(passing_vehicle, Vector3(-0.48, 0.48, 0), Vector3(0.20, 0.55, 0.18), Color("#dc765b"))
+	else:
+		# A colorful engine and two carriages, kept as one moving mesh.
+		for i in range(3):
+			var x := -i * 1.86
+			var body := Color("#247b83") if i == 0 else (Color("#e0a35b") if i == 1 else Color("#d17865"))
+			rounded(passing_vehicle, Vector3(x, 0.31, 0), Vector3(1.72, 0.46, 0.78), body, 0.07)
+			rounded(passing_vehicle, Vector3(x, 0.68, 0), Vector3(1.61, 0.43, 0.73), body.lightened(0.16))
+			for z in [-1, 1]:
+				for window in [-0.47, 0.0, 0.47]:
+					box(passing_vehicle, Vector3(x + window, 0.72, z * 0.374), Vector3(0.33, 0.23, 0.025), GLASS.lightened(0.20))
+				for wheel in [-0.59, 0.59]:
+					var tire := _cylinder(passing_vehicle, Vector3(x + wheel, 0.14, z * 0.37), 0.16, 0.10, TIRES, 12)
+					tire.rotation_degrees.x = 90
+			box(passing_vehicle, Vector3(x, 0.19, 0), Vector3(1.83, 0.14, 0.62), TIRES)
+		box(passing_vehicle, Vector3(0.87, 0.64, 0), Vector3(0.04, 0.24, 0.55), GLASS.lightened(0.2))
+	_batch_moving_part(passing_vehicle)
+	passing_vehicle.visible = false
+
+func _sync_gate(model: Traffic) -> void:
+	if model.gate_kind == 0:
+		return
+	var phase := model.gate_progress()
+	var closed := model.gate_state == Traffic.CLOSED
+	var lift := smoothstep(0.0, 0.14, phase) * (1.0 - smoothstep(0.86, 1.0, phase)) if closed else 0.0
+	for arm in gate_arms:
+		arm.rotation.z = lerpf(PI / 2.0, 0.0, lift)
+	for index in range(bridge_leaves.size()):
+		bridge_leaves[index].rotation.x = (-1.0 if index == 0 else 1.0) * lift * deg_to_rad(72.0)
+	var center := model.centers[model.gate_crossings[0]]
+	passing_vehicle.visible = closed and phase >= 0.14 and phase <= 0.86
+	var passage := clampf((phase - 0.14) / 0.72, 0.0, 1.0)
+	if model.gate_kind == Traffic.DRAWBRIDGE:
+		passing_vehicle.position = Vector3(lerpf(-12.0, 12.0, passage), -0.34, center.z)
+	else:
+		var last := model.centers[model.gate_crossings.back()].x
+		passing_vehicle.position = Vector3(lerpf(center.x - 12.0, last + 15.0, passage), 0.14, center.z)
+
 func _roundabout() -> void:
-	var center := ROUNDABOUT_CENTER
+	var center := board.centers[board.roundabout]
 	_cylinder(self, center + Vector3(0, 0.01, 0), ROUNDABOUT_RADIUS + 0.20, 0.10, pavement_color)
 	_cylinder(self, center + Vector3(0, 0.058, 0), ROUNDABOUT_RADIUS, 0.07, ROAD, 32)
 	_cylinder(self, center + Vector3(0, 0.125, 0), 0.92, 0.17, CURB)
@@ -499,8 +793,20 @@ func _roundabout() -> void:
 		var at := center + Vector3(cos(angle) * 1.18, 0.098, sin(angle) * 1.18)
 		var mark := box(self, at, Vector3(0.055, 0.012, 0.25), PAINT)
 		mark.rotation.y = -angle
+	# A single painted one-way arrow on the front part of the carriageway
+	# shows the same direction as the actual shared circulatory lane.
+	var arrow_angle := PI * 0.75
+	var radial := Vector3(cos(arrow_angle), 0, sin(arrow_angle))
+	var direction := Vector3(-sin(arrow_angle), 0, cos(arrow_angle)) * Traffic.ROUNDABOUT_CIRCULATION
+	_paint_arrow(center + radial * Traffic.ROUNDABOUT_LANE_RADIUS + Vector3(0, 0.104, 0), direction, 0.82)
 
 func _road_curb(lane: int, start: float, finish: float, offset: Vector3, horizontal: bool) -> void:
+	var road := board.roads[lane]
+	if road.bend != null and start < road.bend_end:
+		var bend_finish := minf(finish, road.bend_end)
+		var side := offset.dot(Traffic.DIRECTIONS[road.direction].cross(Vector3.UP))
+		_road_ribbon(lane, start, bend_finish, 0.065, side, 0.09, CURB)
+		start = bend_finish
 	if finish <= start:
 		return
 	var length := finish - start
@@ -513,8 +819,15 @@ func _build_exit_paths() -> void:
 		var curve := Curve3D.new()
 		curve.bake_interval = 0.075
 		var height := Vector3(0, 0.10, 0)
-		curve.add_point(board.world(lane, board.exit_for(lane) - 1.25) + height)
-		curve.add_point(board.linear_world(lane, _road_limits(lane).y - 0.75) + height)
+		var start := board.exit_for(lane) - 1.25
+		var finish := _road_limits(lane).y - 0.75
+		if board.roads[lane].route != null:
+			var count := maxi(1, ceili((finish - start) / 0.45))
+			for i in range(count + 1):
+				curve.add_point(board.world(lane, lerpf(start, finish, float(i) / count)) + height)
+		else:
+			curve.add_point(board.world(lane, start) + height)
+			curve.add_point(board.linear_world(lane, finish) + height)
 		exit_paths.append(curve)
 
 func _retire_vehicle(node: CarVisual) -> void:
@@ -529,6 +842,9 @@ func _advance_departures(delta: float) -> void:
 		var offset := minf(curve.get_baked_length(), node.exit_offset + 4.3 * delta)
 		node.exit_offset = offset
 		node.position = curve.sample_baked(offset, true)
+		if board.roads[node.lane].route != null:
+			var heading := (curve.sample_baked(minf(curve.get_baked_length(), offset + 0.08), true) - curve.sample_baked(maxf(0.0, offset - 0.08), true)).normalized()
+			node.rotation.y = atan2(-heading.x, -heading.z)
 		if node.stopped:
 			node.stopped = false
 			_set_brake(node, false)
@@ -537,20 +853,110 @@ func _advance_departures(delta: float) -> void:
 			departing.remove_at(index)
 
 func _clear_of_roads(at: Vector3, margin: float) -> bool:
-	if board.level == 1 and absf(at.z) < RIVER_HALF + margin * 0.55:
+	if _has_river() and absf(at.z - _river_center()) < RIVER_HALF + margin * 0.55:
 		return false
-	if board.level == 2 and at.distance_to(ROUNDABOUT_CENTER) < ROUNDABOUT_RADIUS + margin * 0.65:
+	if board.gate_kind == Traffic.RAILWAY and absf(at.z - board.centers[board.gate_crossings[0]].z) < 0.85 + margin * 0.65:
 		return false
+	if board.level == 6 and absf(at.z - TERRACE_EDGE) < margin * 0.65:
+		return false
+	if board.roundabout >= 0 and Vector2(at.x, at.z).distance_to(Vector2(board.centers[board.roundabout].x, board.centers[board.roundabout].z)) < ROUNDABOUT_RADIUS + margin * 0.65:
+		return false
+	var planar := Vector2(at.x, at.z)
 	for lane in range(board.lane_count()):
 		var road := board.roads[lane]
 		var direction: Vector3 = Traffic.DIRECTIONS[road.direction]
+		if road.route != null:
+			var first := road.route.get_point_position(0)
+			var last := road.turn_exit if road.turn != null else road.route.get_point_position(road.route.point_count - 1)
+			var tail := road.turn_heading if road.turn != null else road.route_tail
+			var entrance := first + road.route_head * minf(0.0, (at - first).dot(road.route_head))
+			var exit := last + tail * maxf(0.0, (at - last).dot(tail))
+			if planar.distance_to(Vector2(entrance.x, entrance.z)) < margin or planar.distance_to(Vector2(exit.x, exit.z)) < margin:
+				return false
+			for point in road.route.get_baked_points():
+				if planar.distance_to(Vector2(point.x, point.z)) < margin:
+					return false
+			continue
 		var along := (at - road.origin).dot(direction)
 		var nearest := board.linear_world(lane, along)
-		if at.distance_to(nearest) < margin:
+		if road.bend != null:
+			var start := road.bend.get_point_position(0)
+			var extension := start + direction * minf(0.0, (at - start).dot(direction))
+			if planar.distance_to(Vector2(extension.x, extension.z)) < margin:
+				return false
+			for point in road.bend.get_baked_points():
+				if planar.distance_to(Vector2(point.x, point.z)) < margin:
+					return false
+		if planar.distance_to(Vector2(nearest.x, nearest.z)) < margin:
 			return false
 	return true
 
+func _reserve_landmark(name: String, position: Vector3, extent: Vector2) -> void:
+	var center := Vector2(position.x, position.z)
+	landmark_bounds[name] = Rect2(center - extent / 2.0, extent)
+
+func _reserved_landmark(at: Vector3) -> bool:
+	var point := Vector2(at.x, at.z)
+	for bounds in landmark_bounds.values():
+		if bounds.grow(1.30).has_point(point):
+			return true
+	return false
+
+func _build_landmarks() -> void:
+	match board.level:
+		0:
+			var position := Vector3(3.6, 0, -3.6)
+			_reserve_landmark("farm-barn", position, Vector2(3.10, 2.7))
+			_farmstead(position)
+		1:
+			var position := Vector3(-3.45, 0, 6.6)
+			_reserve_landmark("suburban-playground", position, Vector2(2.8, 2.8))
+			_playground(position)
+		3:
+			# The high-rise cluster is behind the entire active grid from
+			# the fixed camera. Foreground lots remain low and open.
+			var positions: Array[Vector3] = [Vector3(6.1,0,-6.1), Vector3(9.2,0,-6.2), Vector3(6.3,0,-9.25), Vector3(9.4,0,-9.4), Vector3(12.4,0,-6.45)]
+			var heights := [5.1, 6.6, 5.8, 7.6, 4.7]
+			for i in range(positions.size()):
+				_reserve_landmark("skyline-%d" % i, positions[i], Vector2(2.8, 2.7))
+				_skyline_tower(positions[i], heights[i], i % 3)
+		4:
+			var position := Vector3(3.8, 0, -6.6)
+			_reserve_landmark("harbor-crane", position, Vector2(3.1, 2.5))
+			_harbor_crane(position)
+		5:
+			var depot := Vector3(8.0, 0, -6.7)
+			_reserve_landmark("freight-depot", depot, Vector2(4.65, 2.65))
+			_freight_depot(depot)
+			var yard := Vector3(-8.5, 0, 7.7)
+			_reserve_landmark("salvage-yard", yard, Vector2(3.1, 3.0))
+			_salvage_yard(yard)
+			_reserve_landmark("rail-workshop", Vector3(0, 0, 0.18), Vector2(4.0, 4.0))
+			_rail_workshop(Vector3(0, 0, 0.18))
+		6:
+			var position := Vector3(4.65, TERRACE_HEIGHT, -6.1)
+			_reserve_landmark("alpine-lodge", position, Vector2(3.0, 2.55))
+			_alpine_lodge(position)
+		7:
+			# Sand and ocean occupy a far corner between the extended
+			# coastal streets, leaving the entire road system on dry land.
+			landmark_bounds["beach"] = Rect2(Vector2(6.2, -WORLD_EXTENT), Vector2(WORLD_EXTENT - 6.2, WORLD_EXTENT - 5.0))
+			_coastal_beach()
+		8:
+			var position := Vector3(5.6, 0, -4.5)
+			_reserve_landmark("clock-tower", position, Vector2(2.65, 2.70))
+			_clock_square(position)
+		9:
+			var stadium := Vector3(4.8, 0, 0)
+			_reserve_landmark("sports-stadium", stadium, Vector2(4.0, 5.16))
+			_sports_stadium(stadium)
+		10:
+			var position := Vector3(6.0, 0, -4.0)
+			_reserve_landmark("conservatory", position, Vector2(3.15, 3.35))
+			_conservatory(position)
+
 func _decorate() -> void:
+	_build_landmarks()
 	var random := RandomNumberGenerator.new()
 	random.seed = 519 + board.level * 317
 	var walls := [Color("#e4b77e"), Color("#cbd9aa"), Color("#b9d7c4"), Color("#e9bf8b"), Color("#d9ccd9")]
@@ -562,13 +968,16 @@ func _decorate() -> void:
 	for x in range(-14, 15, 3):
 		for z in range(-14, 15, 3):
 			var position := Vector3(x + random.randf_range(-0.20, 0.20), 0, z + random.randf_range(-0.20, 0.20))
+			position.y = _terrain_height(position)
 			if not _visible_scenery(position):
 				continue
 			if board.level >= 2 and position.length() < 2.0:
 				continue
+			if _reserved_landmark(position):
+				continue
 			if not _clear_of_roads(position, 2.45):
 				if _clear_of_roads(position, 1.70):
-					if board.level == 3:
+					if board.level == 3 or board.level == 7:
 						_street_verge(position)
 					elif random.randf() < 0.44:
 						_tree(position)
@@ -590,16 +999,14 @@ func _decorate() -> void:
 					else:
 						_grove(position, random)
 				1:
-					if choice <= 4:
-						_grove(position, random)
-					elif choice <= 6:
+					if choice <= 5:
+						_suburban_home(position, wall, roof, choice % 3, choice % 4)
+					elif choice <= 7:
 						_park(position, true)
-					elif choice == 7:
-						_garden(position, false)
 					elif choice == 8:
-						_cottage(position, wall, roof)
+						_playground(position)
 					else:
-						_fountain_plaza(position)
+						_suburban_pool(position)
 				2:
 					if choice <= 3:
 						_shop(position, wall, roof, shops[shop_index % shops.size()], 1.15, choice % 2 == 0)
@@ -614,26 +1021,583 @@ func _decorate() -> void:
 						_grove(position, random)
 				3:
 					if choice <= 5:
-						var height := 2.8 if (position.x > 3 or position.z < -4) and choice <= 2 else 1.5
-						_urban_building(position, wall, roof, height, choice % 2 == 0)
+						_urban_building(position, Color("#a7b8c5") if choice % 2 == 0 else Color("#d7c8b5"), Color("#617b8a"), 2.1 if position.x > 3 or position.z < -4 else 1.45, choice % 2 == 0)
 					elif choice <= 7:
-						_shop(position, wall, roof, shops[shop_index % shops.size()], 1.10)
-						shop_index += 1
+						_shop(position, Color("#c6d0d0"), Color("#658998"), ["METRO", "CAFÉ", "OFFICE"][choice % 3], 1.10)
 					elif choice == 8:
 						_parking_court(position)
 					else:
 						_urban_square(position)
+				4:
+					if choice < 4:
+						_shop(position, wall, roof, ["FISH", "CAFÉ", "FERRY", "MARKET"][choice], 1.0, true)
+					elif choice < 7:
+						_rowhouse(position, wall, roof)
+					else:
+						_park(position, true)
+				5:
+					if choice < 4:
+						_weathered_building(position, choice)
+					elif choice < 7:
+						_container_lot(position, choice)
+					elif choice == 7:
+						_salvage_yard(position)
+					else:
+						_vacant_lot(position)
+				6:
+					if choice < 4:
+						_cottage(position, wall, roof)
+					elif choice < 7:
+						_grove(position, random)
+					else:
+						_park(position, true)
+				7:
+					if choice < 4:
+						_suburban_home(position, [Color("#f1d5a7"), Color("#c4e0d1"), Color("#f1b99f"), Color("#eae1c8")][choice], Color("#6d9ca1"), choice % 3, choice % 4)
+					elif choice < 7:
+						_shop(position, Color("#f0e4c8"), [Color("#e68c63"), Color("#70a9b5"), Color("#e3b367")][choice - 4], ["SURF", "ICE CREAM", "CAFÉ"][choice - 4], 1.0, true)
+					elif choice == 7:
+						_market_stall(position, Color("#e3a362"))
+					elif choice == 8:
+						_palm(position, 1.55)
+					else:
+						_suburban_pool(position)
+				8:
+					if choice < 4:
+						_rowhouse(position, wall, roof)
+					elif choice < 7:
+						_shop(position, wall, roof, ["BAKERY", "POST", "BOOKS"][choice - 4], 1.0, true)
+					elif choice == 7:
+						_market_stall(position, roof)
+					elif choice == 8:
+						_fountain_plaza(position)
+					else:
+						_grove(position, random)
+				9:
+					if choice < 4:
+						_grove(position, random)
+					elif choice < 6:
+						_garden(position, choice == 4)
+					elif choice < 8:
+						_cottage(position, wall, roof)
+					else:
+						_park(position, true)
+				10:
+					if choice < 3:
+						_cottage(position, wall, roof)
+					elif choice < 6:
+						_shop(position, wall, roof, ["CAFÉ", "FLORIST", "BOOKS"][choice - 3], 1.0, true)
+					elif choice < 8:
+						_grove(position, random)
+					else:
+						_park(position, true)
 	if board.level == 2:
 		# The warm district has an open market square between its streets.
 		_garden(Vector3(-0.42, 0, 0.25), false)
 		_bench(Vector3(0.65, 0, -1.38))
 		_tree(Vector3(-1.55, 0, -1.4))
 	# The grid's central block is a park, a distinct break in the urban roofs.
-	if board.level == 3:
+	if board.level == 3 or board.level == 7:
 		_fountain_plaza(Vector3.ZERO)
 		for corner in [Vector3(-1.58,0,-1.58), Vector3(1.58,0,-1.58), Vector3(-1.58,0,1.58), Vector3(1.58,0,1.58)]:
 			_tree(corner)
 	_add_lamps()
+
+func _farmstead(position: Vector3) -> void:
+	var farm := Node3D.new()
+	farm.position = position
+	add_child(farm)
+	_shadow(farm, Vector3(0.12, 0.05, 0.25), Vector2(3.45, 3.05))
+	box(farm, Vector3(0, 0.045, 0), Vector3(3.06, 0.09, 2.62), Color("#c8b788"))
+	rounded(farm, Vector3(-0.36, 0.85, -0.08), Vector3(2.02, 1.46, 1.74), Color("#bb6b56"), 0.035)
+	for step in range(4):
+		box(farm, Vector3(-0.36, 1.65 + step * 0.15, -0.08), Vector3(2.23, 0.17, 1.99 - step * 0.42), Color("#725f59"))
+	box(farm, Vector3(-0.36, 0.58, 0.82), Vector3(0.93, 0.96, 0.055), Color("#794f46"))
+	for tilt in [-36, 36]:
+		var brace := box(farm, Vector3(-0.36, 0.58, 0.86), Vector3(1.06, 0.07, 0.035), Color("#f0d5af"))
+		brace.rotation_degrees.z = tilt
+	for x in [-1.05, 0.33]:
+		box(farm, Vector3(x, 1.17, 0.82), Vector3(0.31, 0.39, 0.04), Color("#ecdfbd"))
+		box(farm, Vector3(x, 1.17, 0.85), Vector3(0.23, 0.30, 0.025), GLASS)
+	_cylinder(farm, Vector3(1.03, 0.90, -0.54), 0.42, 1.69, Color("#aab9ad"), 16)
+	for y in [0.26, 0.63, 1.0, 1.37]:
+		_cylinder(farm, Vector3(1.03, y, -0.54), 0.44, 0.06, Color("#c6c9b9"), 16)
+	_cylinder(farm, Vector3(1.03, 1.78, -0.54), 0.43, 0.13, Color("#83968f"), 16)
+	_ellipsoid(farm, Vector3(1.03, 1.90, -0.54), Vector3(0.74, 0.30, 0.74), Color("#a6b5ac"))
+	for i in range(3):
+		rounded(farm, Vector3(0.88, 0.25, 0.52 + i * 0.30), Vector3(0.50, 0.38, 0.29), Color("#d6b36b"), 0.04)
+
+func _rail_workshop(position: Vector3) -> void:
+	var yard := Node3D.new()
+	yard.position = position
+	add_child(yard)
+	rounded(yard, Vector3(0, 0.045, 0), Vector3(3.88, 0.09, 3.88), Color("#9f9888"), 0.05)
+	rounded(yard, Vector3(-0.70, 0.51, 0.68), Vector3(1.97, 0.88, 1.52), Color("#b69b80"), 0.045)
+	box(yard, Vector3(-0.70, 1.03, 0.68), Vector3(2.15, 0.17, 1.70), Color("#707b74"))
+	box(yard, Vector3(-0.70, 0.43, 1.46), Vector3(1.17, 0.69, 0.045), Color("#68756c"))
+	for row in range(4):
+		box(yard, Vector3(-0.70, 0.19 + row * 0.17, 1.50), Vector3(1.12, 0.025, 0.025), Color("#9b9c8f"))
+	_roof_sign(yard, Vector3(-0.70, 1.135, 0.68), "REPAIR", Color("#d9d0bb"), 0.009)
+	for x in [0.52, 1.58]:
+		for z in [-1.34, -0.37]:
+			box(yard, Vector3(x, 0.70, z), Vector3(0.085, 1.30, 0.085), Color("#847b67"))
+	_cylinder(yard, Vector3(1.05, 1.59, -0.85), 0.63, 0.58, Color("#a49d83"), 16)
+	_cylinder(yard, Vector3(1.05, 1.93, -0.85), 0.65, 0.10, Color("#7e8679"), 16)
+	_cylinder(yard, Vector3(1.05, 1.35, -0.85), 0.65, 0.08, Color("#b7a98a"), 16)
+	box(yard, Vector3(1.62, 0.89, -0.85), Vector3(0.06, 1.70, 0.06), Color("#a69b80"))
+	for y in range(6):
+		box(yard, Vector3(1.65, 0.24 + y * 0.25, -0.85), Vector3(0.27, 0.045, 0.045), Color("#a69b80"))
+	for at in [Vector3(-1.65, 0.07, -1.54),Vector3(-0.78,0.07,-1.52),Vector3(1.50,0.07,1.51)]:
+		_weed(yard, at)
+	for i in range(3):
+		_cylinder(yard, Vector3(-0.83, 0.15 + i * 0.10, -0.70), 0.24, 0.09, Color("#6f7468"), 12)
+
+func _alpine_lodge(position: Vector3) -> void:
+	var lodge := Node3D.new()
+	lodge.position = position
+	add_child(lodge)
+	_shadow(lodge, Vector3(0.21, 0.06, 0.18), Vector2(3.35, 2.9))
+	box(lodge, Vector3(0, 0.09, 0), Vector3(2.95, 0.17, 2.48), Color("#aaa897"))
+	rounded(lodge, Vector3(0, 0.82, -0.23), Vector3(2.24, 1.30, 1.78), Color("#b18b67"), 0.045)
+	box(lodge, Vector3(0, 0.28, -0.23), Vector3(2.32, 0.39, 1.84), Color("#bdbaac"))
+	for side in [-1, 1]:
+		var roof := box(lodge, Vector3(0, 1.93, -0.23 + side * 0.60), Vector3(2.58, 0.18, 1.51), Color("#6f7867"))
+		roof.rotation_degrees.x = -side * 32
+	box(lodge, Vector3(-0.72, 2.15, -0.35), Vector3(0.27, 0.62, 0.27), Color("#a1988b"))
+	for x in [-0.70, 0.0, 0.70]:
+		box(lodge, Vector3(x, 1.10, 0.68), Vector3(0.48, 0.39, 0.065), Color("#eadac0"))
+		box(lodge, Vector3(x, 1.10, 0.72), Vector3(0.36, 0.30, 0.03), GLASS)
+	box(lodge, Vector3(0, 0.77, 0.91), Vector3(2.29, 0.12, 0.45), Color("#826c57"))
+	for x in [-1.08, -0.54, 0.0, 0.54, 1.08]:
+		box(lodge, Vector3(x, 1.00, 1.09), Vector3(0.07, 0.35, 0.07), Color("#d4bc91"))
+	box(lodge, Vector3(0, 1.19, 1.09), Vector3(2.25, 0.07, 0.08), Color("#d4bc91"))
+	box(lodge, Vector3(0.76, 0.38, 0.68), Vector3(0.39, 0.65, 0.07), Color("#785d4b"))
+
+func _clock_square(position: Vector3) -> void:
+	var plaza := Node3D.new()
+	plaza.position = position
+	add_child(plaza)
+	rounded(plaza, Vector3(0, 0.04, 0), Vector3(2.61, 0.10, 2.64), Color("#c0ac92"), 0.07)
+	for i in range(4):
+		box(plaza, Vector3(-0.99 + i * 0.66, 0.098, 0), Vector3(0.045, 0.015, 2.55), Color("#ab9b86"))
+		box(plaza, Vector3(0, 0.098, -0.99 + i * 0.66), Vector3(2.55, 0.015, 0.045), Color("#ab9b86"))
+	rounded(plaza, Vector3(0, 0.33, 0), Vector3(1.46, 0.49, 1.45), Color("#c9b69a"), 0.04)
+	box(plaza, Vector3(0, 1.30, 0), Vector3(1.04, 1.55, 1.04), Color("#e1caac"))
+	box(plaza, Vector3(0, 2.13, 0), Vector3(1.25, 0.15, 1.25), Color("#aa8770"))
+	for step in range(3):
+		box(plaza, Vector3(0, 2.29 + step * 0.16, 0), Vector3(1.15 - step * 0.30, 0.19, 1.15 - step * 0.30), Color("#7e8070"))
+	var face := _cylinder(plaza, Vector3(0, 1.73, 0.55), 0.30, 0.045, Color("#f5e4c8"), 20)
+	face.rotation_degrees.x = 90
+	box(plaza, Vector3(0, 1.81, 0.58), Vector3(0.035, 0.18, 0.025), Color("#53645e"))
+	var hand := box(plaza, Vector3(0.075, 1.72, 0.58), Vector3(0.17, 0.035, 0.025), Color("#53645e"))
+	hand.rotation_degrees.z = -18
+	var side_face := _cylinder(plaza, Vector3(-0.55, 1.73, 0), 0.30, 0.045, Color("#f5e4c8"), 20)
+	side_face.rotation_degrees.z = 90
+	box(plaza, Vector3(-0.585, 1.81, 0), Vector3(0.025, 0.18, 0.035), Color("#53645e"))
+	box(plaza, Vector3(-0.585, 1.73, 0.08), Vector3(0.025, 0.035, 0.17), Color("#53645e"))
+	for x in [-0.98, 0.98]:
+		_ellipsoid(plaza, Vector3(x, 0.28, 0.96), Vector3(0.39, 0.40, 0.39), Color("#899c6c"))
+
+func _conservatory(position: Vector3) -> void:
+	var garden := Node3D.new()
+	garden.position = position
+	add_child(garden)
+	rounded(garden, Vector3(0, 0.04, 0), Vector3(3.08, 0.10, 3.30), Color("#cfcfbb"), 0.08)
+	box(garden, Vector3(0, 0.17, -0.25), Vector3(2.29, 0.20, 2.19), Color("#b0b7a5"))
+	var frame := Color("#e0e5d1")
+	rounded(garden, Vector3(0, 0.84, -0.25), Vector3(2.14, 1.16, 2.05), Color("#76aab0"), 0.035)
+	for x in [-1.04, -0.51, 0.0, 0.51, 1.04]:
+		box(garden, Vector3(x, 0.86, 0.79), Vector3(0.065, 1.19, 0.045), frame)
+	for z in [-1.20, -0.58, 0.04, 0.66]:
+		box(garden, Vector3(-1.09, 0.86, z), Vector3(0.045, 1.19, 0.065), frame)
+	for side in [-1, 1]:
+		var roof := box(garden, Vector3(side * 0.57, 1.63, -0.25), Vector3(1.35, 0.085, 2.22), Color("#91c1bf"))
+		roof.rotation_degrees.z = -side * 29
+		for z in [-1.27,-0.61,0.06,0.75]:
+			var rib := box(garden, Vector3(side * 0.57, 1.68, z), Vector3(1.35, 0.075, 0.055), frame)
+			rib.rotation_degrees.z = -side * 29
+	box(garden, Vector3(0, 1.96, -0.25), Vector3(0.085, 0.075, 2.24), frame)
+	box(garden, Vector3(0, 0.55, 0.83), Vector3(0.46, 0.67, 0.06), frame)
+	box(garden, Vector3(0, 0.62, 0.875), Vector3(0.34, 0.48, 0.025), GLASS.lightened(0.20))
+	for x in [-0.90, 0.92]:
+		rounded(garden, Vector3(x, 0.13, 1.22), Vector3(0.72, 0.20, 0.43), Color("#bac09d"), 0.04)
+		for i in range(3):
+			_ellipsoid(garden, Vector3(x - 0.23 + i * 0.23, 0.32, 1.22), Vector3(0.20, 0.26, 0.22), Color("#dd9f8f") if i % 2 == 0 else Color("#e3c480"))
+
+func _roof_sign(parent: Node3D, at: Vector3, title: String, tint: Color = Color("#33464a"), scale_value: float = 0.011) -> void:
+	var sign := Label3D.new()
+	sign.text = title
+	sign.font = TOWN_FONT
+	sign.font_size = 44
+	sign.pixel_size = scale_value
+	sign.modulate = tint
+	sign.outline_size = 0
+	sign.rotation_degrees.x = -90
+	sign.position = at
+	parent.add_child(sign)
+
+func _tower_section(parent: Node3D, base: float, height: float, breadth: Vector2, facade: Color, glass: Color, banded: bool) -> void:
+	rounded(parent, Vector3(0, base + height / 2.0, 0), Vector3(breadth.x, height, breadth.y), facade, 0.055)
+	var floors := maxi(1, floori(height / 0.46))
+	var spacing := height / floors
+	for floor in range(floors):
+		var y := base + (floor + 0.54) * spacing
+		var window_height := spacing * 0.63
+		if banded:
+			box(parent, Vector3(0, y, breadth.y / 2.0 + 0.015), Vector3(breadth.x - 0.20, window_height, 0.035), glass.lightened(0.04 if floor % 3 == 0 else 0.0))
+			box(parent, Vector3(-breadth.x / 2.0 - 0.015, y, 0), Vector3(0.035, window_height, breadth.y - 0.20), glass.darkened(0.09))
+		else:
+			for column in [-1, 0, 1]:
+				box(parent, Vector3(column * breadth.x * 0.29, y, breadth.y / 2.0 + 0.025), Vector3(breadth.x * 0.19, window_height, 0.045), glass)
+			for column in [-1, 1]:
+				box(parent, Vector3(-breadth.x / 2.0 - 0.025, y, column * breadth.y * 0.25), Vector3(0.045, window_height, breadth.y * 0.30), glass.darkened(0.08))
+	if banded:
+		for x in [-0.30, 0.0, 0.30]:
+			box(parent, Vector3(x * breadth.x, base + height / 2.0, breadth.y / 2.0 + 0.045), Vector3(0.058, height, 0.040), facade.lightened(0.13))
+		for z in [-0.28, 0.28]:
+			box(parent, Vector3(-breadth.x / 2.0 - 0.045, base + height / 2.0, z * breadth.y), Vector3(0.040, height, 0.058), facade)
+	box(parent, Vector3(0, base + height + 0.045, 0), Vector3(breadth.x + 0.12, 0.11, breadth.y + 0.12), facade.lightened(0.09))
+
+func _skyline_tower(position: Vector3, height: float, design: int) -> void:
+	var tower := Node3D.new()
+	tower.position = position
+	add_child(tower)
+	_shadow(tower, Vector3(0.20, 0.06, 0.22), Vector2(3.4, 3.2))
+	rounded(tower, Vector3(0, 0.06, 0), Vector3(2.76, 0.12, 2.60), Color("#c5cfcb"), 0.055)
+	rounded(tower, Vector3(0, 0.43, 0), Vector3(2.48, 0.70, 2.28), Color("#899ba2"), 0.05)
+	box(tower, Vector3(0, 0.43, 1.15), Vector3(1.88, 0.45, 0.045), Color("#4f6878"))
+	box(tower, Vector3(0, 0.88, 0), Vector3(2.62, 0.13, 2.42), Color("#d1d9d7"))
+	if design == 0:
+		_tower_section(tower, 0.91, height - 0.91, Vector2(2.13, 1.88), Color("#789cae"), Color("#4f778c"), true)
+		box(tower, Vector3(0, height + 0.20, 0), Vector3(1.54, 0.28, 1.42), Color("#b9d0d6"))
+		box(tower, Vector3(-0.42, height + 0.39, -0.30), Vector3(0.44, 0.13, 0.43), Color("#6d8793"))
+	elif design == 1:
+		var shoulder := height * 0.69
+		_tower_section(tower, 0.91, shoulder - 0.91, Vector2(2.18, 1.97), Color("#d5c9b2"), Color("#647c8b"), false)
+		_tower_section(tower, shoulder + 0.08, height - shoulder - 0.08, Vector2(1.55, 1.34), Color("#c9b99c"), Color("#5c7584"), false)
+		box(tower, Vector3(0, height + 0.24, 0), Vector3(1.03, 0.36, 0.90), Color("#ae9f8a"))
+		box(tower, Vector3(0, height + 0.77, 0), Vector3(0.075, 0.78, 0.075), Color("#71828b"))
+		_ellipsoid(tower, Vector3(0, height + 1.16, 0), Vector3(0.14, 0.14, 0.14), Color("#e7b775"))
+	else:
+		_tower_section(tower, 0.91, height - 0.91, Vector2(2.23, 2.02), Color("#c3d1d0"), Color("#5e8194"), true)
+		box(tower, Vector3(0, height + 0.13, 0), Vector3(1.64, 0.10, 1.50), Color("#526b79"))
+		for x in [-0.32, 0.32]:
+			box(tower, Vector3(x, height + 0.19, 0), Vector3(0.09, 0.015, 0.82), PAINT)
+		box(tower, Vector3(0, height + 0.19, 0), Vector3(0.64, 0.015, 0.09), PAINT)
+
+func _suburban_home(position: Vector3, wall: Color, roof: Color, design: int, rotation_index: int) -> void:
+	var home := Node3D.new()
+	home.position = position
+	home.rotation.y = rotation_index * PI / 2.0
+	add_child(home)
+	_shadow(home, Vector3(0.15, 0.05, 0.11), Vector2(3.10, 2.85))
+	rounded(home, Vector3(0, 0.03, 0), Vector3(2.76, 0.08, 2.64), Color("#a2c98b"), 0.07)
+	var height := 1.48 if design == 1 else 1.05
+	rounded(home, Vector3(-0.40, height / 2.0 + 0.10, -0.26), Vector3(1.58, height, 1.52), wall, 0.045)
+	for step in range(3):
+		box(home, Vector3(-0.40, height + 0.17 + step * 0.13, -0.26), Vector3(1.78, 0.15, 1.76 - step * 0.45), roof.lightened(step * 0.035))
+	# A separate attached garage and driveway give the plot its suburban form.
+	rounded(home, Vector3(0.83, 0.51, -0.32), Vector3(0.92, 0.87, 1.39), wall.darkened(0.035), 0.03)
+	box(home, Vector3(0.83, 1.02, -0.32), Vector3(1.08, 0.17, 1.57), roof)
+	box(home, Vector3(0.83, 0.43, 0.39), Vector3(0.74, 0.64, 0.042), Color("#e7e3d6"))
+	for i in range(3):
+		box(home, Vector3(0.83, 0.22 + i * 0.18, 0.42), Vector3(0.73, 0.025, 0.025), Color("#b7bbb2"))
+	rounded(home, Vector3(0.83, 0.077, 0.86), Vector3(0.95, 0.045, 0.90), Color("#c4c6bf"), 0.035)
+	box(home, Vector3(-0.39, 0.075, 0.88), Vector3(0.34, 0.04, 0.82), Color("#d9d5bc"))
+	box(home, Vector3(-0.36, 0.40, 0.51), Vector3(0.34, 0.61, 0.06), roof.darkened(0.15))
+	for x in [-0.91, 0.10]:
+		box(home, Vector3(x, 0.65, 0.52), Vector3(0.35, 0.39, 0.05), Color("#fff2da"))
+		box(home, Vector3(x, 0.65, 0.555), Vector3(0.27, 0.31, 0.02), GLASS)
+		if design == 1:
+			box(home, Vector3(x, 1.20, 0.54), Vector3(0.32, 0.32, 0.035), GLASS.lightened(0.15))
+	for z in [-0.66, -0.12]:
+		box(home, Vector3(-1.21, 0.70, z), Vector3(0.045, 0.35, 0.36), GLASS)
+	for i in range(4):
+		box(home, Vector3(-1.29, 0.20, -0.95 + i * 0.56), Vector3(0.08, 0.33, 0.09), Color("#f3e8cf"))
+	box(home, Vector3(-1.29, 0.23, -0.11), Vector3(0.055, 0.11, 1.73), Color("#f3e8cf"))
+	for x in [-0.88, 0.02]:
+		_ellipsoid(home, Vector3(x, 0.19, 1.01), Vector3(0.33, 0.30, 0.33), Color("#6b9b5a"))
+	box(home, Vector3(0.28, 0.24, 1.11), Vector3(0.06, 0.38, 0.06), Color("#8c7662"))
+	rounded(home, Vector3(0.28, 0.44, 1.11), Vector3(0.24, 0.19, 0.20), Color("#e8ba69"), 0.035)
+
+func _parasol(parent: Node3D, at: Vector3, color: Color) -> void:
+	box(parent, at + Vector3(0, 0.47, 0), Vector3(0.045, 0.90, 0.045), Color("#d8bb97"))
+	for alternate in range(2):
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(alternate, 8, 2):
+			var a := i * TAU / 8.0
+			var b := (i + 1) * TAU / 8.0
+			_triangle(surface, at + Vector3(0, 1.00, 0), at + Vector3(cos(a) * 0.51, 0.80, sin(a) * 0.51), at + Vector3(cos(b) * 0.51, 0.80, sin(b) * 0.51))
+		_mesh(parent, Vector3.ZERO, surface.commit(), _material(color if alternate == 0 else Color("#fff0d0")))
+	_ellipsoid(parent, at + Vector3(0, 1.01, 0), Vector3(0.09, 0.09, 0.09), Color("#e7cfab"))
+
+func _suburban_pool(position: Vector3) -> void:
+	rounded(self, position + Vector3(0, 0.04, 0), Vector3(2.50, 0.08, 2.64), Color("#d9d0b6"), 0.08)
+	rounded(self, position + Vector3(-0.32, 0.085, 0), Vector3(1.63, 0.09, 2.18), Color("#b6dfdf"), 0.15)
+	rounded(self, position + Vector3(-0.32, 0.14, 0), Vector3(1.38, 0.035, 1.92), Color("#65bbce"), 0.12)
+	for z in [-0.66, 0.06, 0.68]:
+		box(self, position + Vector3(-0.43, 0.165, z), Vector3(0.47, 0.014, 0.035), Color("#b2e2e7"))
+	_parasol(self, position + Vector3(0.94, 0.06, -0.78), Color("#e58d72"))
+	for z in [0.14, 0.76]:
+		box(self, position + Vector3(0.89, 0.17, z), Vector3(0.54, 0.12, 0.47), Color("#ebe7d7"))
+		box(self, position + Vector3(0.89, 0.26, z - 0.15), Vector3(0.54, 0.18, 0.16), Color("#71a8ac"))
+
+func _playground(position: Vector3) -> void:
+	rounded(self, position + Vector3(0, 0.04, 0), Vector3(2.78, 0.10, 2.75), Color("#e1c995"), 0.10)
+	var metal := Color("#5f9cab")
+	for x in [-0.98, -0.14]:
+		for z in [-0.41, 0.41]:
+			var post := box(self, position + Vector3(x, 0.65, z * 0.67), Vector3(0.075, 1.25, 0.075), metal)
+			post.rotation_degrees.x = -16 if z > 0 else 16
+	box(self, position + Vector3(-0.56, 1.25, 0), Vector3(1.03, 0.075, 0.075), metal)
+	for x in [-0.77, -0.35]:
+		for offset in [-0.09, 0.09]:
+			box(self, position + Vector3(x + offset, 0.84, 0), Vector3(0.024, 0.75, 0.024), Color("#f0e1be"))
+		box(self, position + Vector3(x, 0.46, 0), Vector3(0.26, 0.07, 0.27), Color("#dc8b67"))
+	for x in [0.34, 0.94]:
+		box(self, position + Vector3(x, 0.48, -0.73), Vector3(0.075, 0.88, 0.075), Color("#e6a34f"))
+	box(self, position + Vector3(0.64, 0.94, -0.55), Vector3(0.68, 0.085, 0.52), Color("#df9361"))
+	var slide := box(self, position + Vector3(0.64, 0.50, 0.17), Vector3(0.44, 0.09, 1.36), Color("#e5b95d"))
+	slide.rotation_degrees.x = 38
+	for x in [0.40, 0.89]:
+		var rail := box(self, position + Vector3(x, 0.56, 0.17), Vector3(0.08, 0.13, 1.40), Color("#d98368"))
+		rail.rotation_degrees.x = 38
+	for y in [0.22, 0.42, 0.62, 0.82]:
+		box(self, position + Vector3(0.64, y, -0.76), Vector3(0.63, 0.065, 0.09), metal)
+	_bench(position + Vector3(-0.45, 0, 1.04))
+
+func _flat_line(parent: Node3D, from: Vector3, to: Vector3, width: float, color: Color) -> void:
+	var direction := to - from
+	var line := box(parent, (from + to) / 2.0, Vector3(width, 0.018, direction.length()), color)
+	line.rotation.y = atan2(-direction.x, -direction.z)
+
+func _sports_stadium(position: Vector3) -> void:
+	# A whole miniature football ground fits in one scenic lot. Low stands
+	# let the pitch, markings and neighboring traffic remain visible.
+	var stadium := Node3D.new()
+	stadium.position = position
+	add_child(stadium)
+	rounded(stadium, Vector3(0, 0.04, 0), Vector3(4.0, 0.10, 5.16), Color("#b9c4bb"), 0.08)
+	box(stadium, Vector3(0, 0.11, 0), Vector3(2.72, 0.06, 3.77), Color("#559a5e"))
+	for row in range(8):
+		box(stadium, Vector3(0, 0.15, -1.64 + row * 0.468), Vector3(2.71, 0.018, 0.468), Color("#68af69") if row % 2 == 0 else Color("#80b974"))
+	var white := Color("#f5eed6")
+	for side in [-1, 1]:
+		box(stadium, Vector3(side * 1.24, 0.172, 0), Vector3(0.042, 0.016, 3.45), white)
+		box(stadium, Vector3(0, 0.172, side * 1.72), Vector3(2.51, 0.016, 0.042), white)
+		box(stadium, Vector3(0, 0.172, side * 1.13), Vector3(1.26, 0.016, 0.039), white)
+		for x in [-0.63, 0.63]:
+			box(stadium, Vector3(x, 0.172, side * 1.43), Vector3(0.039, 0.016, 0.60), white)
+		for x in [-0.44, 0.44]:
+			box(stadium, Vector3(x, 0.34, side * 1.82), Vector3(0.045, 0.34, 0.045), white)
+			box(stadium, Vector3(x, 0.19, side * 1.94), Vector3(0.04, 0.055, 0.25), white)
+		box(stadium, Vector3(0, 0.52, side * 1.82), Vector3(0.91, 0.045, 0.045), white)
+	box(stadium, Vector3(0, 0.172, 0), Vector3(2.51, 0.016, 0.042), white)
+	for i in range(20):
+		var a := i * TAU / 20.0
+		var b := (i + 1) * TAU / 20.0
+		_flat_line(stadium, Vector3(cos(a) * 0.42, 0.175, sin(a) * 0.42), Vector3(cos(b) * 0.42, 0.175, sin(b) * 0.42), 0.039, white)
+	_cylinder(stadium, Vector3(0, 0.18, 0), 0.052, 0.025, white, 12)
+	# Three tiers of seating on the long sides, with short end terraces.
+	for side in [-1, 1]:
+		for row in range(3):
+			var x: float = side * (1.49 + row * 0.17)
+			var height := 0.26 + row * 0.15
+			box(stadium, Vector3(x, height / 2.0 + 0.10, 0), Vector3(0.19, height, 3.88), Color("#c5c8be"))
+			box(stadium, Vector3(x, height + 0.11, 0), Vector3(0.19, 0.07, 3.71), Color("#497f9f") if side < 0 else Color("#d98160"))
+			for seat in range(9):
+				box(stadium, Vector3(x, height + 0.17, -1.65 + seat * 0.41), Vector3(0.10, 0.09, 0.15), Color("#e8ba7a") if (seat + row) % 4 == 0 else Color("#c8d4d4"))
+		box(stadium, Vector3(side * 1.94, 0.48, 0), Vector3(0.10, 0.80, 4.34), Color("#9caaa7"))
+		for row in range(2):
+			var z: float = side * (2.05 + row * 0.23)
+			box(stadium, Vector3(0, 0.20 + row * 0.09, z), Vector3(3.02, 0.34 + row * 0.18, 0.24), Color("#b7c4bc"))
+			box(stadium, Vector3(0, 0.39 + row * 0.18, z), Vector3(2.93, 0.06, 0.23), Color("#65959e"))
+		box(stadium, Vector3(0, 0.20, side * 2.51), Vector3(3.58, 0.35, 0.12), Color("#a5b3af"))
+	for x in [-1.88, 1.88]:
+		for z in [-2.27, 2.27]:
+			box(stadium, Vector3(x, 0.72, z), Vector3(0.07, 1.38, 0.07), Color("#718984"))
+			box(stadium, Vector3(x, 1.44, z), Vector3(0.31, 0.16, 0.18), Color("#e9ead1"))
+			for lamp in [-0.09, 0.09]:
+				box(stadium, Vector3(x + lamp, 1.44, z + 0.10), Vector3(0.12, 0.11, 0.032), white)
+	box(stadium, Vector3(0, 0.72, -2.36), Vector3(1.32, 0.44, 0.18), Color("#3d616c"))
+	box(stadium, Vector3(0, 0.96, -2.36), Vector3(1.44, 0.07, 0.29), Color("#e4cba3"))
+	_roof_sign(stadium, Vector3(0, 1.005, -2.36), "ARENA", Color("#344b51"), 0.0075)
+
+func _flat_patch(points: PackedVector2Array, height: float, color: Color) -> void:
+	var indices := Geometry2D.triangulate_polygon(points)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(0, indices.size(), 3):
+		var a := Vector3(points[indices[i]].x, height, points[indices[i]].y)
+		var b := Vector3(points[indices[i + 1]].x, height, points[indices[i + 1]].y)
+		var c := Vector3(points[indices[i + 2]].x, height, points[indices[i + 2]].y)
+		if (c - a).cross(b - a).y > 0:
+			_triangle(surface, a, b, c)
+		else:
+			_triangle(surface, a, c, b)
+	_mesh(self, Vector3.ZERO, surface.commit(), _material(color))
+
+func _palm(position: Vector3, height: float) -> void:
+	_shadow(self, position + Vector3(0.10, 0.05, 0.12), Vector2(1.6, 1.4))
+	for segment in range(5):
+		var y := height * (segment + 0.5) / 5.0
+		var width := 0.18 - segment * 0.018
+		var trunk := box(self, position + Vector3(segment * 0.035, y, -segment * 0.025), Vector3(width, height / 5.0 + 0.025, width), Color("#b49c76").darkened(segment * 0.025))
+		trunk.rotation_degrees.z = -5
+	var crown := position + Vector3(0.15, height, -0.10)
+	for i in range(7):
+		var angle := i * TAU / 7.0
+		var direction := Vector3(sin(angle), 0, cos(angle))
+		var frond := rounded(self, crown + direction * 0.31, Vector3(0.19, 0.11, 0.82), Color("#5f9c67").lightened(0.05 * (i % 3)), 0.04)
+		frond.rotation.y = angle
+		frond.rotation.x = 12
+		rounded(self, crown + direction * 0.67 - Vector3.UP * 0.09, Vector3(0.15, 0.105, 0.33), Color("#77b77b"), 0.035).rotation.y = angle
+	_ellipsoid(self, crown + Vector3(0, 0.10, 0), Vector3(0.30, 0.22, 0.30), Color("#557f50"))
+
+func _coastal_beach() -> void:
+	var sand := PackedVector2Array([Vector2(6.2,-WORLD_EXTENT),Vector2(6.2,-14.3),Vector2(6.6,-10.7),Vector2(6.3,-8.8),Vector2(6.8,-6.5),Vector2(8.2,-5.20),Vector2(11.4,-5.0),Vector2(14.0,-5.55),Vector2(WORLD_EXTENT,-5.4),Vector2(WORLD_EXTENT,-WORLD_EXTENT)])
+	var shallow := PackedVector2Array([Vector2(8.45,-WORLD_EXTENT),Vector2(8.45,-14.4),Vector2(9.05,-11.2),Vector2(8.65,-9.25),Vector2(9.5,-7.6),Vector2(11.05,-7.0),Vector2(14.0,-7.3),Vector2(WORLD_EXTENT,-7.10),Vector2(WORLD_EXTENT,-WORLD_EXTENT)])
+	var ocean := PackedVector2Array([Vector2(9.55,-WORLD_EXTENT),Vector2(9.55,-14.4),Vector2(10.1,-11.5),Vector2(9.75,-9.65),Vector2(10.45,-8.6),Vector2(11.6,-8.05),Vector2(14.2,-8.35),Vector2(WORLD_EXTENT,-8.1),Vector2(WORLD_EXTENT,-WORLD_EXTENT)])
+	_flat_patch(sand, 0.018, Color("#f0d69c"))
+	_flat_patch(shallow, 0.025, Color("#9ed8d1"))
+	_flat_patch(ocean, 0.032, Color("#60b5c9"))
+	for i in range(shallow.size() - 2):
+		var a := shallow[i].lerp(shallow[i + 1], 0.10)
+		var b := shallow[i].lerp(shallow[i + 1], 0.88)
+		_flat_line(self, Vector3(a.x, 0.045, a.y), Vector3(b.x, 0.045, b.y), 0.085, Color("#eef3d7"))
+	var random := RandomNumberGenerator.new()
+	random.seed = 8187
+	for i in range(42):
+		var spot := Vector2(random.randf_range(9.5, 19.0), random.randf_range(-17.0, -8.0))
+		if Geometry2D.is_point_in_polygon(spot, ocean) and _visible_scenery(Vector3(spot.x, 0, spot.y)):
+			box(self, Vector3(spot.x, 0.045, spot.y), Vector3(random.randf_range(0.40, 1.1), 0.015, 0.065), Color("#a7dfe1") if i % 3 == 0 else Color("#83c6d4"))
+	# Keep the scenic objects on dry sand, including the colorful umbrellas.
+	var colors := [Color("#e58a60"), Color("#6caeb5"), Color("#ebba62")]
+	var spots := [Vector3(7.35, 0.04, -8.05), Vector3(7.55, 0.04, -10.6), Vector3(9.35, 0.04, -6.15), Vector3(11.6, 0.04, -6.15)]
+	for i in range(spots.size()):
+		var at: Vector3 = spots[i]
+		_parasol(self, at, colors[i % 3])
+		box(self, at + Vector3(0.28, 0.035, 0.48), Vector3(0.34, 0.035, 0.71), colors[(i + 1) % 3])
+		box(self, at + Vector3(-0.33, 0.12, 0.35), Vector3(0.23, 0.19, 0.30), Color("#f3e5c0"))
+	for at in [Vector3(6.85,0.035,-7.0), Vector3(6.85,0.035,-11.9), Vector3(9.9,0.035,-5.75), Vector3(13.0,0.035,-6.0)]:
+		_palm(at, 1.52)
+	# The boardwalk borders the beach next to the street, rather than
+	# crossing the swimming area.
+	box(self, Vector3(11.3, 0.10, -5.25), Vector3(4.7, 0.17, 0.56), Color("#bd9c75"))
+	for i in range(12):
+		box(self, Vector3(9.1 + i * 0.38, 0.199, -5.25), Vector3(0.027, 0.015, 0.54), Color("#a88968"))
+
+func _cargo_container(parent: Node3D, at: Vector3, color: Color) -> void:
+	rounded(parent, at + Vector3(0, 0.35, 0), Vector3(0.88, 0.67, 1.74), color, 0.045)
+	for z in range(7):
+		box(parent, at + Vector3(-0.45, 0.35, -0.75 + z * 0.25), Vector3(0.035, 0.59, 0.045), color.darkened(0.16))
+	for x in [-0.22, 0.22]:
+		box(parent, at + Vector3(x, 0.35, 0.885), Vector3(0.03, 0.56, 0.035), Color("#b1aa97"))
+	box(parent, at + Vector3(0, 0.68, 0), Vector3(0.90, 0.045, 1.77), color.lightened(0.08))
+
+func _container_lot(position: Vector3, variant: int) -> void:
+	rounded(self, position + Vector3(0, 0.04, 0), Vector3(2.68, 0.09, 2.55), Color("#a39c8c"), 0.045)
+	var rust := Color("#b57964")
+	_cargo_container(self, position + Vector3(-0.61, 0.09, -0.15), rust)
+	_cargo_container(self, position + Vector3(0.57, 0.09, 0.07), Color("#7a9995"))
+	if variant % 2 == 0:
+		_cargo_container(self, position + Vector3(-0.61, 0.80, -0.15), Color("#bdb08a"))
+	for x in [-0.95, -0.44, 0.0]:
+		box(self, position + Vector3(x, 0.20, 1.04), Vector3(0.41, 0.24, 0.28), Color("#a58b6d"))
+
+func _weathered_building(position: Vector3, variant: int) -> void:
+	var building := Node3D.new()
+	building.position = position
+	building.rotation.y = (variant % 2) * PI / 2.0
+	add_child(building)
+	_shadow(building, Vector3(0.20, 0.05, 0.18), Vector2(3.12, 2.8))
+	box(building, Vector3(0, 0.05, 0), Vector3(2.66, 0.10, 2.35), Color("#b1a696"))
+	var wall: Color = [Color("#bd8c75"), Color("#b9aa8e"), Color("#9e9e98"), Color("#c4a18c")][variant]
+	rounded(building, Vector3(0, 0.67, -0.16), Vector3(2.19, 1.18, 1.75), wall, 0.04)
+	for i in range(8):
+		var color := Color("#737d77").lightened(0.10 * (i % 3))
+		if (i + variant) % 4 == 0:
+			color = Color("#a57962")
+		box(building, Vector3(-1.0 + i * 0.285, 1.33, -0.16), Vector3(0.285, 0.12, 2.00), color)
+	box(building, Vector3(0, 1.45, -0.16), Vector3(2.26, 0.13, 1.70), Color("#81827b"))
+	box(building, Vector3(0.64, 0.46, 0.74), Vector3(0.60, 0.78, 0.06), Color("#6b746f"))
+	for y in [0.28, 0.43, 0.58, 0.73]:
+		box(building, Vector3(0.64, y, 0.78), Vector3(0.56, 0.032, 0.035), Color("#9b9d91"))
+	for x in [-0.66, 0.03]:
+		box(building, Vector3(x, 0.82, 0.74), Vector3(0.46, 0.43, 0.045), Color("#585f5b"))
+		for tilt in [-24, 19]:
+			var board_plank := box(building, Vector3(x, 0.82, 0.785), Vector3(0.50, 0.10, 0.04), Color("#9d8268"))
+			board_plank.rotation_degrees.z = tilt
+	for i in range(5):
+		box(building, Vector3(-0.75 + (i % 3) * 0.31, 0.27 + (i / 3) * 0.16, 0.74), Vector3(0.20, 0.10, 0.035), wall.darkened(0.17))
+	box(building, Vector3(-0.86, 1.57, -0.68), Vector3(0.22, 0.35, 0.22), Color("#8f7565"))
+	_weed(building, Vector3(-0.98, 0.08, 0.95))
+	_weed(building, Vector3(1.03, 0.08, 0.92))
+
+func _weed(parent: Node3D, at: Vector3) -> void:
+	for i in range(3):
+		var stem := box(parent, at + Vector3((i - 1) * 0.11, 0.17, 0), Vector3(0.065, 0.30, 0.075), Color("#89925f"))
+		stem.rotation_degrees.z = (i - 1) * 21
+
+func _vacant_lot(position: Vector3) -> void:
+	rounded(self, position + Vector3(0, 0.04, 0), Vector3(2.7, 0.08, 2.50), Color("#a49c90"), 0.05)
+	for i in range(3):
+		var from := position + Vector3(-1.05 + i * 0.70, 0.09, -0.92)
+		_flat_line(self, from, from + Vector3(0.39, 0, 0.59), 0.028, Color("#746f67"))
+		_flat_line(self, from + Vector3(0.39, 0, 0.59), from + Vector3(0.18, 0, 1.28), 0.028, Color("#746f67"))
+	for at in [Vector3(-0.9, 0.07, 0.9), Vector3(0.9, 0.07, -0.9), Vector3(1.0, 0.07, 0.70)]:
+		_weed(self, position + at)
+	for x in [-0.95, -0.39, 0.18, 0.95]:
+		box(self, position + Vector3(x, 0.30, -1.14), Vector3(0.085, 0.54, 0.085), Color("#8b8270"))
+	box(self, position + Vector3(-0.40, 0.34, -1.14), Vector3(1.20, 0.09, 0.055), Color("#a09079"))
+
+func _salvage_yard(position: Vector3) -> void:
+	_vacant_lot(position)
+	for i in range(3):
+		var car := position + Vector3(-0.80 + i * 0.79, 0.18, -0.13 + (i % 2) * 0.12)
+		var color: Color = [Color("#a99075"), Color("#879692"), Color("#ae7e68")][i]
+		rounded(self, car, Vector3(0.57, 0.22, 0.85), color, 0.04)
+		rounded(self, car + Vector3(0, 0.18, -0.10), Vector3(0.42, 0.19, 0.43), color.lightened(0.10), 0.035)
+		box(self, car + Vector3(0, 0.19, 0.14), Vector3(0.38, 0.09, 0.035), Color("#acae9c"))
+	for i in range(3):
+		_cylinder(self, position + Vector3(-0.82, 0.14 + i * 0.11, 0.86), 0.23, 0.10, Color("#6b706c"), 12)
+	box(self, position + Vector3(0.83, 0.20, 0.82), Vector3(0.47, 0.30, 0.46), Color("#a58a69"))
+
+func _freight_depot(position: Vector3) -> void:
+	var depot := Node3D.new()
+	depot.position = position
+	add_child(depot)
+	_shadow(depot, Vector3(0.22, 0.05, 0.18), Vector2(5.0, 3.5))
+	rounded(depot, Vector3(0, 0.055, 0), Vector3(4.55, 0.12, 2.58), Color("#a8a090"), 0.075)
+	rounded(depot, Vector3(0, 0.82, -0.20), Vector3(4.12, 1.36, 1.83), Color("#aa7d6a"), 0.045)
+	for i in range(12):
+		box(depot, Vector3(-1.93 + i * 0.35, 1.58, -0.20), Vector3(0.35, 0.15, 2.05), Color("#7d8581") if i % 4 != 0 else Color("#a38b75"))
+	for x in [-1.35, 0.0, 1.35]:
+		box(depot, Vector3(x, 0.52, 0.75), Vector3(1.05, 0.90, 0.06), Color("#6e7974"))
+		for line in range(5):
+			box(depot, Vector3(x, 0.15 + line * 0.18, 0.80), Vector3(1.03, 0.035, 0.03), Color("#9b9e93"))
+		box(depot, Vector3(x, 1.22, 0.76), Vector3(0.52, 0.24, 0.05), Color("#67736e"))
+	box(depot, Vector3(0, 1.78, -0.20), Vector3(2.85, 0.22, 0.72), Color("#958a7c"))
+	_roof_sign(depot, Vector3(0, 1.91, -0.20), "FREIGHT DEPOT", Color("#e7d7b9"), 0.008)
+	for x in [-1.65, 1.54]:
+		box(depot, Vector3(x, 0.23, 1.02), Vector3(0.46, 0.25, 0.29), Color("#947c61"))
+
+func _harbor_crane(position: Vector3) -> void:
+	var crane := Node3D.new()
+	crane.position = position
+	add_child(crane)
+	rounded(crane, Vector3(0, 0.045, 0), Vector3(3.05, 0.10, 2.42), Color("#b7b9a6"), 0.055)
+	_cargo_container(crane, Vector3(-0.76, 0.10, 0), Color("#c68d62"))
+	_cargo_container(crane, Vector3(0.40, 0.10, 0.25), Color("#7d9fa4"))
+	var steel := Color("#dbb56a")
+	for x in [-1.26, 1.25]:
+		box(crane, Vector3(x, 0.98, -0.73), Vector3(0.15, 1.85, 0.15), steel)
+		box(crane, Vector3(x, 0.19, -0.73), Vector3(0.45, 0.26, 0.47), Color("#8f9990"))
+	box(crane, Vector3(0, 1.92, -0.73), Vector3(2.68, 0.18, 0.18), steel)
+	box(crane, Vector3(0.42, 2.02, -0.73), Vector3(0.36, 0.17, 0.30), Color("#a18d66"))
+	box(crane, Vector3(0.42, 1.50, -0.73), Vector3(0.035, 0.88, 0.035), Color("#6f766c"))
+	box(crane, Vector3(0.42, 1.05, -0.73), Vector3(0.22, 0.10, 0.17), Color("#806f57"))
 
 func _street_verge(position: Vector3) -> void:
 	# Small individual landscaped sidewalk plots break up the city blocks.
@@ -644,12 +1608,18 @@ func _street_verge(position: Vector3) -> void:
 func _add_lamps() -> void:
 	# Lamps are outside the actual curb and use compact voxel fixtures.
 	for crossing in range(board.crossing_count()):
-		if crossing == board.roundabout:
+		if crossing == board.roundabout or crossing in board.gate_crossings:
 			continue
-		var center := board.centers[crossing]
-		for side in [-1, 1]:
-			var position := center + Vector3(side * 1.38, 0, -side * 1.38)
-			_street_lamp(position)
+		if board.roads[0].route != null:
+			var corners := board.crossing_corners(crossing, 1.38)
+			for index in [0, 2]:
+				var position := corners[index]
+				if _clear_of_roads(position, 1.03):
+					_street_lamp(position)
+		else:
+			var center := board.centers[crossing]
+			for side in [-1, 1]:
+				_street_lamp(center + Vector3(side * 1.38, 0, -side * 1.38))
 
 func _street_lamp(position: Vector3) -> void:
 	var pole := Color("#506c6b")
@@ -1026,7 +1996,7 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	node.tint = car.tint
 	node.exit_offset = 0.0
 	node.entry_offset = 0.0
-	node.rotation.y = [0.0, -PI / 2.0, PI / 2.0, PI][board.roads[car.lane].direction]
+	node.rotation = Vector3(0, [0.0, -PI / 2.0, PI / 2.0, PI][board.roads[car.lane].direction], 0)
 	node.last_speed = car.speed
 	node.pitch = 0.0
 	node.rig.rotation.x = 0.0
@@ -1038,6 +2008,7 @@ func _set_brake(node: CarVisual, stopped: bool) -> void:
 	node.solid.mesh = _vehicle_mesh(node.units, node.tint, stopped)
 
 func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: float = 0.0) -> void:
+	_sync_gate(model)
 	var live: Dictionary = {}
 	for lane in range(model.lane_count()):
 		for car: Traffic.Vehicle in model.lanes[lane]:
@@ -1052,10 +2023,11 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 			node.entry_offset = move_toward(node.entry_offset, 0.0, delta * 5.8)
 			var progress := lerpf(car.previous, car.front, alpha) - car.length / 2.0 - node.entry_offset
 			node.position = model.world(lane, progress)
-			node.position.y = 0.10
-			if model.roads[lane].turn != null:
+			node.position.y += 0.10
+			if model.roads[lane].turn != null or model.roads[lane].bend != null or model.roads[lane].route != null:
 				var heading := model.heading_at(lane, progress)
 				node.rotation.y = atan2(-heading.x, -heading.z)
+				node.rotation.x = asin(heading.y)
 			var stopped := car.speed < 0.2
 			if node.stopped != stopped:
 				node.stopped = stopped

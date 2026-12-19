@@ -43,7 +43,7 @@ func _initialize() -> void:
 				cars[policy].append(run.cleared)
 				durations[policy].append(run.tick * Traffic.DT)
 				completions[policy] += int(run.completed)
-		if level < 3 and completions[2] < 18:
+		if Traffic.GOALS[level] > 0 and completions[2] < 18:
 			failures += 1
 		var median_cars := [median(cars[0]), median(cars[1]), median(cars[2])]
 		var median_duration := [median(durations[0]), median(durations[1]), median(durations[2])]

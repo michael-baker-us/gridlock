@@ -64,6 +64,15 @@ func _run() -> void:
 				var movement := direction.rotated(deg_to_rad(-8.0 + index % 17)) * (28 + index % 10)
 				swipe(at, movement)
 				check(game.model.commands.size() == 1 and game.model.commands.back().y == heading, "Anywhere direction %d at %s stroke %d" % [heading, resolution, index])
+	# Staggered geometry keeps the familiar four swipe directions, even
+	# when a player follows the painted axis of an angled approach.
+	for level in [8, 9, 10]:
+		fresh(level)
+		for lane in range(game.model.lane_count()):
+			for segment in range(game.model.segment_count(lane)):
+				var progress: float = game.model.stop_for(lane, segment)
+				var projected: Vector2 = game.hud.road_direction(lane, progress)
+				check(game._direction_for_swipe(projected) == game.model.roads[lane].direction, "Skewed road retains its intended global swipe")
 	fresh(1)
 	game.learned_multi = false
 	check(game.hud._multi_hint() == Vector2i(Traffic.EAST, 2), "Opening tutorial identifies the available shared right swipe")
@@ -141,6 +150,27 @@ func _run() -> void:
 	var loaded := ConfigFile.new()
 	check(loaded.load(game.save_path) == OK and loaded.get_value("player", "level_bests")[0] == 120 and loaded.get_value("player", "unlocked_level") == 2 and loaded.get_value("player", "selected_level") == 2 and loaded.get_value("player", "best") == 510 and loaded.get_value("player", "learned_multi") == true and loaded.get_value("player", "learned_roundabout") == true, "Atomic save preserves progress and legacy record")
 	check(not FileAccess.file_exists(game.save_path + ".%d.tmp" % OS.get_process_id()), "No partial save left")
+	# Existing four-level saves retain their original records. A Downtown
+	# high score that satisfies the new target unlocks Harbor Drawbridge.
+	var prior := ConfigFile.new()
+	prior.set_value("player", "level_bests", [120, 220, 350, 1340])
+	prior.set_value("player", "unlocked_level", 3)
+	prior.set_value("player", "selected_level", 3)
+	prior.save(game.save_path)
+	game.level_bests.fill(0)
+	game._load()
+	check(game.level_bests.size() == Traffic.LEVEL_COUNT and game.level_bests.slice(0, 4) == [120, 220, 350, 1340] and game.unlocked_level == 4, "Legacy Downtown record unlocks new progression without losing records")
+	game._reset()
+	game._suspend()
+	var harbor: Vector2 = game.hud.level_rect(4).get_center()
+	touch(harbor, 0, true)
+	touch(harbor, 0, false)
+	check(game.level == 4 and game.model.gate_kind == Traffic.DRAWBRIDGE and not game.suspended, "Second-row level picker opens the unlocked drawbridge")
+	game._suspend()
+	var old_town_button: Vector2 = game.hud.level_rect(Traffic.ORIGINAL_LEVEL_COUNT).get_center()
+	touch(old_town_button, 0, true)
+	touch(old_town_button, 0, false)
+	check(game.level == Traffic.ORIGINAL_LEVEL_COUNT and game.unlocked_level == 4 and game.level_available(8) and not game.level_available(9), "New neighborhoods are accessible without modifying existing unlocks")
 	print("Interaction: %d checks, %d failures" % [checks, failures])
 	game.queue_free()
 	game = null

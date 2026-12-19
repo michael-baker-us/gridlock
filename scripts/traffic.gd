@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 8
+const TUNING_VERSION := 11
 const DT := 1.0 / 60.0
 const NORTH := 0
 const EAST := 1
@@ -14,18 +14,32 @@ const UNIT := 0.92
 const GAP := 0.20
 const CAPACITY := 5
 const CROSS_HALF := 0.78
+const SKEW_HALF := 1.25
 const ROUNDABOUT_RADIUS := 2.35
 const ROUNDABOUT_EDGE := ROUNDABOUT_RADIUS + 0.25
+const ROUNDABOUT_LANE_RADIUS := 1.64
+# Right-hand traffic circulates counterclockwise in the X/Z top-down plane.
+const ROUNDABOUT_CIRCULATION := -1.0
 const ROUNDABOUT_GAP := 0.36
 const BRAKE := 9.0
 const WARNING_TICKS := 180 # Saturation for queue urgency; never a loss timer.
 const BLOCKED_CONFIRM_TICKS := 6
 const DEADLOCK_CONFIRM_TICKS := 12
 const STALL_EPSILON := 0.001
-const LEVEL_NAMES := ["Market Corner", "Park Avenue", "Bakery District", "Downtown"]
-const GOALS := [12, 22, 35, 0]
-const LEVEL_COUNT := 4
-const CROSSING_COUNTS := [1, 2, 4, 4]
+const LEVEL_NAMES := ["Market Corner", "Park Avenue", "Bakery District", "Downtown", "Harbor Drawbridge", "Rail Yard", "Hilltop Circle", "Coastal Loop", "Old Town", "Garden Bend", "Crescent Circle"]
+const GOALS := [12, 22, 35, 100, 35, 45, 50, 0, 36, 42, 55]
+const ORIGINAL_LEVEL_COUNT := 8
+const LEVEL_COUNT := 11
+const CROSSING_COUNTS := [1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3]
+const DRAWBRIDGE := 1
+const RAILWAY := 2
+const OPEN := 0
+const DRAINING := 1
+const CLOSED := 2
+const GATE_WARNING_TICKS := 120
+const BRIDGE_HALF := 1.28
+const BRIDGE_STOP_HALF := 1.60
+const RAIL_STOP_HALF := 1.35
 const PALETTE := [Color("#f6bb54"), Color("#e87f68"), Color("#64aeb4"), Color("#f2d5a2"), Color("#86b684"), Color("#a894c8")]
 
 class Road:
@@ -35,12 +49,23 @@ class Road:
 	var stops: Array[float] = []
 	var clearances: Array[float] = []
 	var capacities: Array[int] = []
+	var junction_progress: Array[float] = []
 	var turn: Curve3D
 	var turn_start := 0.0
 	var turn_end := 0.0
 	var turn_exit := Vector3.ZERO
+	var turn_heading := Vector3.ZERO
+	var route: Curve3D
+	var route_start := 0.0
+	var route_end := 0.0
+	var route_head := Vector3.ZERO
+	var route_tail := Vector3.ZERO
+	var curved_sections: Array[Vector2] = []
+	var bend: Curve3D
+	var bend_start := 0.0
+	var bend_end := 0.0
 
-	func _init(heading: int, junctions: Array[int], centers: Array[Vector3], circle: int) -> void:
+	func _init(heading: int, junctions: Array[int], centers: Array[Vector3], circle: int, gates: Array[int], gate_half: float) -> void:
 		direction = heading
 		crossings = junctions
 		origin = centers[junctions[0]]
@@ -48,6 +73,7 @@ class Road:
 		for crossing in crossings:
 			var center := centers[crossing]
 			var progress := (center - origin).dot(travel)
+			junction_progress.append(progress)
 			if crossing == circle:
 				# The roundabout is a reserved, curved final crossing. Queue
 				# capacity comes from the actual shorter approach geometry.
@@ -55,26 +81,132 @@ class Road:
 				turn = _circle_path(center, travel)
 				turn_end = turn_start + turn.get_baked_length()
 				turn_exit = center + travel * ROUNDABOUT_EDGE
+				turn_heading = travel
 				stops.append(turn_start)
 				var space := CAPACITY if clearances.is_empty() else mini(CAPACITY, floori((turn_start - clearances.back()) / UNIT))
 				capacities.append(space)
 				clearances.append(turn_end)
 			else:
-				stops.append(progress - CROSS_HALF)
-				clearances.append(progress + CROSS_HALF)
-				capacities.append(CAPACITY)
+				var half := gate_half if crossing in gates else CROSS_HALF
+				var stop := progress - half
+				var space := CAPACITY if clearances.is_empty() else mini(CAPACITY, floori((stop - clearances.back()) / UNIT))
+				stops.append(stop)
+				clearances.append(progress + half)
+				capacities.append(space)
+
+	## Build a continuous path through staggered junctions. Straight local
+	## crossing stubs keep clearance predictable, while the links can bend
+	## immediately after the reserved area. A rotary remains a curved exit.
+	func shape(centers: Array[Vector3], circle: int, gates: Array[int], gate_half: float, angles: Array[float]) -> void:
+		var travel: Vector3 = DIRECTIONS[direction]
+		var headings: Array[Vector3] = []
+		var before: Array[Vector3] = []
+		var after: Array[Vector3] = []
+		var halves: Array[float] = []
+		for i in range(crossings.size()):
+			var crossing := crossings[i]
+			var heading := travel.rotated(Vector3.UP, deg_to_rad(angles[i]))
+			var half := gate_half if crossing in gates else SKEW_HALF
+			if crossing == circle:
+				half = ROUNDABOUT_EDGE
+			headings.append(heading)
+			halves.append(half)
+			var stub := half + (0.0 if crossing == circle else 0.08)
+			before.append(centers[crossing] - heading * stub)
+			after.append(centers[crossing] + heading * stub)
+		route_head = headings.front()
+		route_tail = headings.back()
+		route = Curve3D.new()
+		route.bake_interval = 0.06
+		route.add_point(origin - route_head * 8.1, Vector3.ZERO, route_head * 2.0)
+		for i in range(crossings.size()):
+			var crossing := crossings[i]
+			var heading := headings[i]
+			var incoming := 1.7 if i == 0 else after[i - 1].distance_to(before[i]) / 3.0
+			if crossing == circle:
+				route.add_point(before[i], -heading * incoming)
+				break
+			var stub_handle := heading * ((halves[i] + 0.08) / 3.0)
+			var next_point := before[i + 1] if i + 1 < crossings.size() else centers[crossing] + route_tail * 6.7
+			var outgoing := after[i].distance_to(next_point) / 3.0
+			route.add_point(before[i], -heading * incoming, stub_handle)
+			route.add_point(centers[crossing], -stub_handle, stub_handle)
+			route.add_point(after[i], -stub_handle, heading * outgoing)
+			if i == crossings.size() - 1:
+				route.add_point(next_point, -route_tail * outgoing)
+		route_start = -route.get_closest_offset(origin)
+		route_end = route_start + route.get_baked_length()
+		stops.clear()
+		clearances.clear()
+		capacities.clear()
+		junction_progress.clear()
+		for i in range(crossings.size()):
+			var crossing := crossings[i]
+			var stop: float
+			var clearance: float
+			if crossing == circle:
+				turn_start = route_end
+				turn_heading = headings[i]
+				turn = _circle_path(centers[crossing], turn_heading)
+				turn_end = turn_start + turn.get_baked_length()
+				turn_exit = centers[crossing] + turn_heading * ROUNDABOUT_EDGE
+				stop = turn_start
+				clearance = turn_end
+				junction_progress.append((stop + clearance) / 2.0)
+			else:
+				var progress := route_start + route.get_closest_offset(centers[crossing])
+				junction_progress.append(progress)
+				stop = progress - halves[i]
+				clearance = progress + halves[i]
+			var space := CAPACITY if clearances.is_empty() else mini(CAPACITY, floori((stop - clearances.back()) / UNIT))
+			stops.append(stop)
+			clearances.append(clearance)
+			capacities.append(space)
+		for i in range(crossings.size() - 1):
+			var chord := (centers[crossings[i + 1]] - centers[crossings[i]]).normalized()
+			if chord.dot(headings[i]) < 0.9999 or chord.dot(headings[i + 1]) < 0.9999:
+				curved_sections.append(Vector2(clearances[i], stops[i + 1]))
+
+	## Curve the incoming approach, joining the straight stop line with a
+	## tangent parallel to its swipe direction. Arc length is model distance.
+	func bend_approach(lateral: float, rise: float = 0.0) -> void:
+		var travel: Vector3 = DIRECTIONS[direction]
+		var across := travel.cross(Vector3.UP)
+		bend_end = stops.front() - 0.65
+		var end := origin + travel * bend_end
+		var start := end - travel * 7.2 + across * lateral - Vector3.UP * rise
+		bend = Curve3D.new()
+		bend.bake_interval = 0.06
+		bend.add_point(start, Vector3.ZERO, travel * 2.4)
+		bend.add_point(end, -travel * 2.4)
+		bend_start = bend_end - bend.get_baked_length()
+
+	func curves_between(start: float, finish: float) -> bool:
+		if bend != null and finish > bend_start and start < bend_end:
+			return true
+		if turn != null and finish > turn_start and start < turn_end:
+			return true
+		for section in curved_sections:
+			if finish > section.x and start < section.y:
+				return true
+		return false
 
 	func _circle_path(center: Vector3, travel: Vector3) -> Curve3D:
 		var curve := Curve3D.new()
 		curve.bake_interval = 0.075
 		curve.add_point(center - travel * ROUNDABOUT_EDGE, Vector3.ZERO, travel * 0.40)
-		# Every entry circulates around the island in the same direction.
+		# Every approach joins the same counterclockwise circulatory lane.
+		# The same radius and arc tangents are used for every entry.
 		var entry := atan2(-travel.z, -travel.x)
-		for i in range(5):
-			var angle := entry + 0.44 + (PI - 0.88) * i / 4.0
+		const MERGE_ANGLE := 0.44
+		const ARC_SEGMENTS := 4
+		var arc_step := (PI - MERGE_ANGLE * 2.0) / ARC_SEGMENTS
+		var handle := ROUNDABOUT_LANE_RADIUS * 4.0 / 3.0 * tan(arc_step / 4.0)
+		for i in range(ARC_SEGMENTS + 1):
+			var angle := entry + ROUNDABOUT_CIRCULATION * (MERGE_ANGLE + arc_step * i)
 			var radial := Vector3(cos(angle), 0, sin(angle))
-			var tangent := Vector3(-sin(angle), 0, cos(angle))
-			curve.add_point(center + radial * 1.64, -tangent * 0.32, tangent * 0.32)
+			var tangent := Vector3(-sin(angle), 0, cos(angle)) * ROUNDABOUT_CIRCULATION
+			curve.add_point(center + radial * ROUNDABOUT_LANE_RADIUS, -tangent * handle, tangent * handle)
 		curve.add_point(center + travel * ROUNDABOUT_EDGE, -travel * 0.40)
 		return curve
 
@@ -109,6 +241,12 @@ class Reservation:
 var level: int
 var centers: Array[Vector3] = []
 var roundabout := -1
+var gate_kind := 0
+var gate_crossings: Array[int] = []
+var gate_state := OPEN
+var gate_due := 480
+var gate_started := 0
+var gate_duration := 420
 var roads: Array[Road] = []
 var lanes: Array[Array] = []
 var owners: Array[Reservation] = []
@@ -159,8 +297,23 @@ func _init(run_seed: int = 1, board: int = 0) -> void:
 			_admit(lane, 1, true)
 			lanes[lane].back().tint = PALETTE[(lane + i) % PALETTE.size()]
 
-func _add_road(direction: int, crossings: Array[int]) -> void:
-	roads.append(Road.new(direction, crossings, centers, roundabout))
+func _add_road(direction: int, crossings: Array[int], angles: Array[float] = []) -> void:
+	var gate_half := BRIDGE_STOP_HALF if gate_kind == DRAWBRIDGE else RAIL_STOP_HALF
+	var road := Road.new(direction, crossings, centers, roundabout, gate_crossings, gate_half)
+	if not angles.is_empty():
+		road.shape(centers, roundabout, gate_crossings, gate_half, angles)
+	roads.append(road)
+
+## A slanted street joins its junctions in one straight line. Its nominal
+## global direction is preserved even when the intersection is skewed.
+func _add_slanted_road(direction: int, crossings: Array[int]) -> void:
+	var travel: Vector3 = DIRECTIONS[direction]
+	var chord := (centers[crossings.back()] - centers[crossings.front()]).normalized()
+	var angle := rad_to_deg(travel.signed_angle_to(chord, Vector3.UP))
+	var angles: Array[float] = []
+	angles.resize(crossings.size())
+	angles.fill(angle)
+	_add_road(direction, crossings, angles)
 
 func _build_layout() -> void:
 	const SPACING := 6.9
@@ -190,6 +343,59 @@ func _build_layout() -> void:
 			_add_road(EAST, [1, 2])
 			_add_road(SOUTH, [2, 3])
 			_add_road(WEST, [3, 0])
+		4:
+			centers = [Vector3(0, 0, SPACING / 2), Vector3(0, 0, -SPACING / 2)]
+			gate_kind = DRAWBRIDGE
+			gate_crossings = [1]
+			_add_road(NORTH, [0, 1])
+			_add_road(EAST, [0])
+		5:
+			centers = [Vector3(-SPACING / 2, 0, SPACING / 2), Vector3(-SPACING / 2, 0, -SPACING / 2), Vector3(SPACING / 2, 0, -SPACING / 2), Vector3(SPACING / 2, 0, SPACING / 2)]
+			gate_kind = RAILWAY
+			gate_crossings = [1, 2]
+			gate_duration = 360
+			_add_road(NORTH, [0, 1])
+			_add_road(EAST, [0, 3])
+			_add_road(NORTH, [3, 2])
+		6:
+			centers = [Vector3(0, 1.0, SPACING / 2), Vector3(0, 1.0, -SPACING / 2)]
+			roundabout = 1
+			_add_road(NORTH, [0, 1])
+			roads.back().bend_approach(1.65, 1.0)
+			_add_road(EAST, [0])
+			_add_road(WEST, [1])
+		7:
+			centers = [Vector3(-SPACING / 2, 0, SPACING / 2), Vector3(-SPACING / 2, 0, -SPACING / 2), Vector3(SPACING / 2, 0, -SPACING / 2), Vector3(SPACING / 2, 0, SPACING / 2)]
+			_add_road(NORTH, [0, 1])
+			roads.back().bend_approach(-1.55)
+			_add_road(EAST, [1, 2])
+			roads.back().bend_approach(-1.55)
+			_add_road(SOUTH, [2, 3])
+			roads.back().bend_approach(-1.55)
+			_add_road(WEST, [3, 0])
+			roads.back().bend_approach(-1.55)
+		8:
+			# Three skewed crossings of a straight, slanted boulevard.
+			centers = [Vector3(-1.8, 0, 7.0), Vector3.ZERO, Vector3(1.8, 0, -7.0)]
+			_add_slanted_road(NORTH, [0, 1, 2])
+			_add_road(EAST, [0], [9.0])
+			_add_road(WEST, [1], [9.0])
+			_add_road(EAST, [2], [9.0])
+		9:
+			# One long curved parkway connects two staggered junctions.
+			centers = [Vector3(-2.0, 0, 5.8), Vector3(2.0, 0, -5.8)]
+			_add_road(NORTH, [0, 1], [0.0, 0.0])
+			_add_road(EAST, [0], [0.0])
+			_add_road(EAST, [1], [0.0])
+		10:
+			# Two long curves climb toward the final rotary. A narrow
+			# portrait composition fits all three staggered crossings.
+			centers = [Vector3(-3.3, 0, 10.0), Vector3(0.4, 0, 0.2), Vector3(3.5, 0, -10.2)]
+			roundabout = 2
+			_add_road(NORTH, [0, 1, 2], [0.0, 0.0, 0.0])
+			_add_road(EAST, [0], [0.0])
+			_add_road(WEST, [1], [0.0])
+			_add_road(EAST, [2])
 
 func lane_count() -> int:
 	return roads.size()
@@ -214,6 +420,16 @@ func exit_for(lane: int) -> float:
 
 func linear_world(lane: int, progress: float) -> Vector3:
 	var road := roads[lane]
+	if road.route != null:
+		if progress < road.route_start:
+			return road.route.get_point_position(0) + road.route_head * (progress - road.route_start)
+		if progress <= road.route_end:
+			return road.route.sample_baked(progress - road.route_start, true)
+		return road.route.get_point_position(road.route.point_count - 1) + road.route_tail * (progress - road.route_end)
+	if road.bend != null and progress <= road.bend_end:
+		if progress < road.bend_start:
+			return road.bend.get_point_position(0) + DIRECTIONS[road.direction] * (progress - road.bend_start)
+		return road.bend.sample_baked(progress - road.bend_start, true)
 	return road.origin + DIRECTIONS[road.direction] * progress
 
 func world(lane: int, progress: float) -> Vector3:
@@ -222,19 +438,37 @@ func world(lane: int, progress: float) -> Vector3:
 		return linear_world(lane, progress)
 	if progress <= road.turn_end:
 		return road.turn.sample_baked(progress - road.turn_start, true)
-	return road.turn_exit + DIRECTIONS[road.direction] * (progress - road.turn_end)
+	return road.turn_exit + road.turn_heading * (progress - road.turn_end)
 
 func heading_at(lane: int, progress: float) -> Vector3:
 	var road := roads[lane]
-	if road.turn == null or progress < road.turn_start - 0.1 or progress > road.turn_end + 0.1:
+	if road.route == null and road.bend == null and (road.turn == null or progress < road.turn_start - 0.1 or progress > road.turn_end + 0.1):
 		return DIRECTIONS[road.direction]
 	return (world(lane, progress + 0.06) - world(lane, progress - 0.06)).normalized()
 
+## Four corners of the intersection's overlapping road strips. Angled
+## streets form a parallelogram, so visual blockage markers match the road.
+func crossing_corners(crossing: int, half_width: float) -> PackedVector3Array:
+	var normals: Array[Vector2] = []
+	for lane in range(lane_count()):
+		var segment := roads[lane].crossings.find(crossing)
+		if segment >= 0:
+			var heading := heading_at(lane, roads[lane].junction_progress[segment])
+			var normal := heading.cross(Vector3.UP).normalized()
+			normals.append(Vector2(normal.x, normal.z))
+	if normals.size() < 2:
+		normals = [Vector2.RIGHT, Vector2.DOWN]
+	var a := normals[0]
+	var b := normals[1]
+	var determinant := a.cross(b)
+	var corners := PackedVector3Array()
+	for sign_pair in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var offset: Vector2 = Vector2(sign_pair.x * b.y - sign_pair.y * a.y, a.x * sign_pair.y - b.x * sign_pair.x) * half_width / determinant
+		corners.append(centers[crossing] + Vector3(offset.x, 0, offset.y))
+	return corners
+
 func following_gap(car: Vehicle) -> float:
-	var road := roads[car.lane]
-	if road.turn != null and car.front > road.turn_start and car.rear < road.turn_end:
-		return ROUNDABOUT_GAP
-	return GAP
+	return ROUNDABOUT_GAP if roads[car.lane].curves_between(car.rear, car.front) else GAP
 
 func segment_count(lane: int) -> int:
 	return roads[lane].crossings.size()
@@ -275,9 +509,34 @@ func road_at(crossing: int, direction: int) -> int:
 			return lane
 	return -1
 
+func gate_blocked(crossing: int) -> bool:
+	return gate_state != OPEN and crossing in gate_crossings
+
+func gate_progress() -> float:
+	return clampf(float(tick - gate_started) / gate_duration, 0.0, 1.0) if gate_state == CLOSED else 0.0
+
+func _advance_gate() -> void:
+	if gate_kind == 0:
+		return
+	if gate_state == OPEN and tick >= gate_due:
+		gate_state = DRAINING
+		gate_started = tick
+		events.append({"kind": "gate_warning", "crossing": gate_crossings[0]})
+	elif gate_state == DRAINING and tick - gate_started >= GATE_WARNING_TICKS:
+		for crossing in gate_crossings:
+			if owners[crossing] != null:
+				return
+		gate_state = CLOSED
+		gate_started = tick
+		events.append({"kind": "gate_closed", "crossing": gate_crossings[0]})
+	elif gate_state == CLOSED and tick - gate_started >= gate_duration:
+		gate_state = OPEN
+		gate_due = tick + 660
+		events.append({"kind": "gate_open", "crossing": gate_crossings[0]})
+
 func candidates(crossing: int, direction: int) -> Array[Vehicle]:
 	var result: Array[Vehicle] = []
-	if crossing < 0 or crossing >= crossing_count() or owners[crossing] != null:
+	if crossing < 0 or crossing >= crossing_count() or owners[crossing] != null or gate_blocked(crossing):
 		return result
 	var lane := road_at(crossing, direction)
 	if lane < 0:
@@ -491,6 +750,7 @@ func step() -> void:
 	tick += 1
 	_move()
 	_clear()
+	_advance_gate()
 	if goal() > 0 and cleared >= goal():
 		completed = true
 		events.append({"kind": "complete", "level": level})

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.4.0/screenshots"
+const OUTPUT := "res://build/release-1.7.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -31,7 +31,7 @@ func _run() -> void:
 	game.learned_directions = 0
 	game.sound_enabled = false
 	game.haptics_enabled = false
-	for level in range(4):
+	for level in range(Traffic.LEVEL_COUNT):
 		game.level = level
 		game.learned_multi = false
 		game.learned_roundabout = false
@@ -62,13 +62,36 @@ func _run() -> void:
 			game.ring_pulses.fill(0.0)
 			game.batch_pulse = 0.0
 			await _capture("03-roundabout-traffic")
+		if game.model.gate_kind != 0:
+			for i in range(1800):
+				if i % 45 == 0:
+					game.model.swipe(GapPolicy.choose(game.model))
+				game.model.step()
+				game.model.take_events()
+				game.best = maxi(game.best, game.model.score)
+				game.town.sync(game.model, 1.0, true, Traffic.DT)
+				if game.model.gate_state == Traffic.CLOSED and game.model.gate_progress() >= 0.50:
+					await _capture("%02d-%s-passing" % [level + 1, "boat" if game.model.gate_kind == Traffic.DRAWBRIDGE else "train"])
+					break
+		if level == 6:
+			game.model.swipe(Traffic.NORTH)
+			for i in range(150):
+				game.model.step()
+			await _capture("07-hilltop-traffic")
+		if level >= Traffic.ORIGINAL_LEVEL_COUNT:
+			game.model.swipe(Traffic.NORTH)
+			for i in range(160):
+				game.model.step()
+			await _capture("%02d-long-route-traffic" % (level + 1))
 	game.suspended = true
-	game.unlocked_level = 3
-	await _capture("05-level-picker", true)
+	game.unlocked_level = Traffic.ORIGINAL_LEVEL_COUNT - 1
+	game.unlocked_new_level = Traffic.LEVEL_COUNT - 1
+	await _capture("12-level-picker", true)
 	game.suspended = false
 	game.ring_pulses.fill(0.0)
 	game.batch_pulse = 0.0
 	game.last_batch = 0
+	game.level = Traffic.ORIGINAL_LEVEL_COUNT - 1
 	game.run_seed = 1725
 	game._reset()
 	game.best = 0
@@ -81,7 +104,7 @@ func _run() -> void:
 		game.best = maxi(game.best, game.model.score)
 		game.town.sync(game.model, 1.0, true, Traffic.DT)
 		if not captured_backup and game.model.blocked_count() == 1:
-			await _capture("06-recoverable-backup")
+			await _capture("13-recoverable-backup")
 			captured_backup = true
 		if game.model.failed_lane >= 0:
 			break
@@ -89,7 +112,7 @@ func _run() -> void:
 		push_error("Expected recoverable and terminal gridlock preview states")
 		quit(1)
 		return
-	await _capture("07-gridlock")
+	await _capture("14-gridlock")
 	game.queue_free()
 	game = null
 	await process_frame
