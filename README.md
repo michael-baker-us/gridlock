@@ -1,23 +1,24 @@
-# Gridlock 1.1.1
+# Gridlock 1.3.0
 
 A portrait arcade traffic game set in an original, colorful isometric-style town. One swipe moves traffic in the same direction throughout the entire board. Keep the roads flowing before a queue becomes gridlocked.
 
 ## Play
 
-Open `build/release-1.1.1/macos/Gridlock.app` on this Mac or use the archive `build/release-1.1.1/Gridlock-macOS.zip`.
+Open `build/release-1.3.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.3.0/Gridlock-macOS.zip`.
 
 - Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work.
 - Every ready group traveling in that direction advances in the same gesture. Painted road arrows show travel direction and brackets identify available traffic. Occupied crossings and full downstream queues wait safely.
+- In Bakery District, swipe right or down to send eligible queues through the roundabout. Its short approaches hold three space units.
 - Clear the car target to unlock each of the first three levels. The fourth is an escalating endless city grid.
-- A full waiting queue has a three-second visible warning. Swipe up after a jam to retry, or after a clear to enter the next level.
+- Later levels introduce rotating traffic bursts. A full waiting queue has a three-second visible curb warning. Swipe up after a jam to retry, or after a clear to enter the next level.
 - Pause to choose any unlocked level or change sound, haptics and reduced motion. Records and unlocked levels save locally.
 
-| Level | Crossings | Goal |
-| --- | ---: | --- |
-| Market Corner | 1 | 12 cars |
-| Park Avenue | 2 | 22 cars |
-| Bakery District | 3 | 35 cars |
-| Downtown | 4 | Endless |
+| Level | Crossings | Surroundings | Goal |
+| --- | ---: | --- | --- |
+| Market Corner | 1 | Village cottages, market stalls and gardens | 12 cars |
+| Park Avenue | 2 | Riverside green spaces and a stone bridge | 22 cars |
+| Bakery District | 3 + roundabout | Autumn shops, rowhouses and a controlled roundabout | 35 cars |
+| Downtown | 4 | Offices, apartment buildings, parking and a central park | Endless |
 
 Desktop controls are mouse drag, arrow keys or WASD. Escape pauses. The game uses Godot 4.7.2 stable, the Mobile renderer, original block-built 3D geometry and bundled audio, and runs offline.
 
@@ -28,6 +29,7 @@ Use Godot 4.7.2 and matching export templates. On this Mac the executable is `/A
 ```sh
 godot --headless --path . --editor --import --quit
 godot --headless --path . --script tests/traffic_test.gd
+godot --headless --path . --script tests/scenery_test.gd
 godot --headless --path . --script tests/playtest_test.gd
 godot --headless --path . --script tests/interaction_test.gd
 godot --headless --path . --script tests/endurance_test.gd
@@ -38,18 +40,18 @@ godot --path . --script tests/responsiveness_test.gd
 godot --path . --resolution 390x844 --script tests/capture_previews.gd
 ```
 
-The screenshots in `build/release-1.1.1/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+The screenshots in `build/release-1.3.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.1.1/`.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.3.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.1.1/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for device and release status.
+For iPhone, open `build/release-1.3.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for device and release status.
 
 An opt-in stress run benchmarks the busiest board using the actual renderer and a separate preferences file.
 
 ```sh
-build/release-1.1.1/macos/Gridlock.app/Contents/MacOS/Gridlock -- --stress-seconds=900 --stress-report="$PWD/build/release-1.1.1/verification/stress-900s.json"
+build/release-1.3.0/macos/Gridlock.app/Contents/MacOS/Gridlock -- --stress-seconds=900 --stress-report="$PWD/build/release-1.3.0/verification/stress-900s.json"
 ```
 
 ## Design

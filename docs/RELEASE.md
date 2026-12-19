@@ -1,4 +1,12 @@
-# Gridlock 1.1.1
+# Gridlock 1.3.0
+
+Version 1.3.0 turns the Bakery District roundabout into a controlled fourth junction. Eastbound and southbound vehicles enter on the corresponding global swipe, follow a safe curved path and score only after the final rear clears. Its shorter approaches hold three space units. The four neighborhoods, one-thumb control, baked visual scenes and saved unlocks remain part of the game.
+
+Version 1.2.1 combines each car and van into a single colored solid mesh, renders vehicle shadows as one instanced batch and bakes the four static neighborhood scenes during release generation. The next neighborhood loads ahead of the level transition. Original procedural scenery remains available for source development.
+
+Version 1.2.0 expands the original isometric town with continuous off-screen streets, four distinct visual landscapes, village and civic building types, a river bridge on an active road and a landscaped scenic roundabout in Bakery District. Cleared cars now follow visible exit routes until leaving the camera. The three controlled crossings in Bakery District and existing gameplay rules are preserved.
+
+Version 1.1.2 accelerates later traffic and adds rotating surges, a contextual first global-release hint and a temporary jam countdown strip along the affected queue.
 
 Version 1.1.1 removes the circular intersection direction indicators and ongoing reservation arcs. Road arrows, car brackets, brief release pulses and jam warnings remain.
 
@@ -6,7 +14,7 @@ The current build implements global directional traffic control in four original
 
 ## Artifacts
 
-The generated release directory is `build/release-1.1.1/`.
+The generated release directory is `build/release-1.3.0/`.
 
 | File | Purpose |
 | --- | --- |
@@ -18,6 +26,26 @@ The generated release directory is `build/release-1.1.1/`.
 | `verification/` | Release build logs and verification reports |
 
 Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matching export templates and Xcode. Earlier generated releases remain in their versioned directories. The project requires Apple signing for iPhone installation and normal external Mac distribution.
+
+## Version 1.3.0 verification
+
+The model implements exclusive circulation reservations, curved body spacing, shorter downstream capacity, repeat global releases through regular and curved intersections, and deadline rescue for the circle queues. The 56 rule checks, 816 interaction checks, 178 scenery checks, 315 replay/log checks and 60-run endurance test all passed. Endurance validated 179,558 ticks and 738 multi-crossing swipes, with no invariant failures. The compact and large rendered swipe tests passed. On 20 tuning seeds, the pressure-aware policy completed Bakery District in 19 trials at one input opportunity per 0.75 seconds; an independent 20-seed set completed 18. The respective median completion/survival times were 32.20 and 31.28 seconds. Human play remains unmeasured. The current arrival schedule uses tuning version 7. The final packaged 35.009-second stress run began in Bakery District, cleared the level and continued into Downtown, with 2,099 frame intervals (approximately 60 fps), 94.9976% below 18 ms, p95 18.006 ms, 54 peak draw calls and 35 ms scene setup. The actual package supplied the roundabout screenshots. The universal Mac signature and ZIP integrity passed, and the unsigned arm64 iPhone build compiled successfully.
+
+## Version 1.2.1 verification
+
+The 178-check scenery suite passed, including combined car and van color and brake variants, instanced vehicle shadows, pooling, road alignment and scenic exits. The 814 interaction, 39 traffic and 315 logging/replay checks also passed. The baked-scene build verifies all four static resources and immediate level transitions. The packaged scene verification loaded each neighborhood and checked its solid and shadow meshes; the screenshots were captured from that package using the actual Mobile renderer. The compact rendered smoke test and signed Mac bundle/ZIP integrity checks passed, as did unsigned native iPhone Release compilation.
+
+On the same 25-second Bakery District-to-Downtown stress scenario, the first optimized package rendered 96.33% of intervals below 18 ms. The final package rendered 1,499 intervals in 25.002 seconds (approximately 60 fps), 94.53% below 18 ms, p95 18.16 ms and a 46.87 ms longest interval. The earlier visual build had 89.45% below 18 ms and a 551.38 ms maximum. Peak draw calls fell from 143 to 60, and scene setup fell from 361 ms to 34 ms. The final transition repetition falls slightly below the 95% interval target; the results show substantial improvement and remaining frame-to-frame variation. A separate final 30.014-second Downtown stress run rendered 1,800 intervals, with 96.11% below 18 ms, p95 17.72 ms, 46 peak draw calls and 22 ms scene setup.
+
+## Version 1.2.0 verification
+
+The 130-check scenery suite passed at compact and large portrait sizes, including continuous roads beyond both screen edges, clear extended roads, full roundabout framing, route clearance around its island, visual departure retirement and score consistency. The 814 interaction checks, 39 traffic checks and four-level compact rendered smoke test passed. The final build compiled on both platforms following a recovered transient editor asset-import crash. Captures use the game's actual Mobile renderer. Mac code-signature and ZIP integrity passed. Scenery culling reduced measured setup time from 1,276 ms in the first visual build to 361 ms in the final build. A 25-second final packaged run on Bakery District, including transition into Downtown, rendered 1,469 intervals at 390×844, about 58.8 fps. p95 was 18.42 ms and 89.45% were below 18 ms, short of the earlier 95% frame-interval target. The longest measured interval was 551.38 ms. Actual iPhone frame timing remains to be measured.
+
+## Version 1.1.2 verification
+
+Tuning 6 was selected from five seeded pace comparisons and checked on 20 independent seeds at one swipe opportunity every 0.75 seconds. The four-layout pressure-aware policy completed all 20 trials of each finite level. Median completion times were 15.75, 19.17 and 26.25 seconds. On the final endless board, the pressure-aware policy cleared a median of 129 cars in 84.38 seconds, compared with 31 cars in 29.33 seconds for a fixed directional rotation and 22 cars in 20.48 seconds for the first available policy. The third board completed in 13 of 20 first-available trials and zero of 20 fixed-rotation trials. These automated comparisons measure different control policies, and actual difficulty and enjoyment await human playtesting.
+
+39 model, 814 interaction and 315 log/replay checks passed. The endurance run validated 176,722 ticks, 721 multi-crossing swipes and 45 completed levels across 60 simulations without invariant failures. The compact rendered smoke test passed, and fresh captures show the opening shared-swipe cue and roadside warning. Mac signature and ZIP verification passed; the unsigned native iPhone build succeeded. A 30.013-second final packaged Downtown stress test at 390×844 on Apple M3/Metal completed 1,800 frame intervals, with 96.17% below 18 ms, p95 17.61 ms and 80 crossing releases. Scene setup took 370 ms.
 
 ## Version 1.1.1 verification
 

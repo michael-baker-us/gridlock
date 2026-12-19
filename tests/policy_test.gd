@@ -1,22 +1,35 @@
 extends SceneTree
-## Compare bounded global directional policies, including multi-release rates.
+## Identical swipe cadence for three simple policies on held-out seeds.
+
+const CADENCE := 45 # One swipe opportunity per 0.75 seconds.
+const SEEDS := 20
+
+func median(values: Array) -> float:
+	values.sort()
+	var middle := values.size() / 2
+	return (float(values[middle - 1]) + float(values[middle])) / 2.0
 
 func _initialize() -> void:
 	var failures := 0
-	for level in range(4):
-		var totals := [0, 0, 0]
+	for level in range(Traffic.LEVEL_COUNT):
+		var cars := [[], [], []]
+		var durations := [[], [], []]
 		var completions := [0, 0, 0]
 		var multi := [0, 0, 0]
-		for seed_value in range(20):
+		for seed_value in range(1725, 1725 + SEEDS):
 			for policy in range(3):
-				var run := Traffic.new(1701 + seed_value, level)
-				for t in range(7200):
-					if t % 15 == 0:
+				var run := Traffic.new(seed_value, level)
+				var headings: Array[int] = []
+				for road in run.roads:
+					if road.direction not in headings:
+						headings.append(road.direction)
+				for t in range(9000):
+					if t % CADENCE == 0:
 						var direction := -1
 						if policy == 0:
-							direction = int(t / 15) % 4
+							direction = headings[int(t / CADENCE) % headings.size()]
 						elif policy == 1:
-							for heading in range(4):
+							for heading in headings:
 								if run.available(heading):
 									direction = heading
 									break
@@ -27,9 +40,12 @@ func _initialize() -> void:
 					run.take_events()
 					if run.completed or run.failed_lane >= 0:
 						break
-				totals[policy] += run.cleared
+				cars[policy].append(run.cleared)
+				durations[policy].append(run.tick * Traffic.DT)
 				completions[policy] += int(run.completed)
 		if level < 3 and completions[2] < 18:
 			failures += 1
-		print("Level %d / 20 seeds: cars %s, completions %s, multi-release %s (rotation / first available / pressure-aware)" % [level + 1, totals, completions, multi])
+		var median_cars := [median(cars[0]), median(cars[1]), median(cars[2])]
+		var median_duration := [median(durations[0]), median(durations[1]), median(durations[2])]
+		print("Level %d / %d seeds: median cars %s, median time %s, completions %s, multi-release %s (rotation / first available / pressure-aware)" % [level + 1, SEEDS, median_cars, median_duration, completions, multi])
 	quit(1 if failures else 0)

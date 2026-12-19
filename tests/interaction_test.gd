@@ -65,11 +65,25 @@ func _run() -> void:
 				swipe(at, movement)
 				check(game.model.commands.size() == 1 and game.model.commands.back().y == heading, "Anywhere direction %d at %s stroke %d" % [heading, resolution, index])
 	fresh(1)
+	game.learned_multi = false
+	check(game.hud._multi_hint() == Vector2i(Traffic.EAST, 2), "Opening tutorial identifies the available shared right swipe")
 	var size: Vector2 = game.hud.size
 	var a := Vector2(size.x - 65, size.y - 125)
 	var b := Vector2(65, size.y * 0.55)
 	swipe(a, Vector2.RIGHT * 40)
 	check(game.model.commands.size() == 1 and game.last_batch == 2 and game.ring_pulses[0] > 0 and game.ring_pulses[1] > 0, "One thumb releases both crossings with independent feedback")
+	check(game.learned_multi and game.hud._multi_hint().x < 0, "Shared swipe completes the tutorial cue")
+	# Use the same comfortable screen origin to feed and release a curved
+	# intersection, including a global swipe through two linked crossings.
+	fresh(2)
+	game.learned_roundabout = false
+	swipe(a, Vector2.RIGHT * 40)
+	for i in range(170):
+		game.model.step()
+	game.model._admit(1, 1, true)
+	swipe(a, Vector2.RIGHT * 40)
+	check(game.last_batch == 2 and game.model.owners[game.model.roundabout].lane == 1, "Global right swipe releases the controlled circle and upstream traffic")
+	check(game.learned_roundabout and game.ring_pulses[game.model.roundabout] > 0, "Roundabout tutorial records the first true release")
 	fresh(3)
 	touch(a, 0, true)
 	touch(b, 1, true)
@@ -121,9 +135,11 @@ func _run() -> void:
 	game.unlocked_level = 2
 	game.level = 2
 	game.learned_directions = 15
+	game.learned_multi = true
+	game.learned_roundabout = true
 	game._save()
 	var loaded := ConfigFile.new()
-	check(loaded.load(game.save_path) == OK and loaded.get_value("player", "level_bests")[0] == 120 and loaded.get_value("player", "unlocked_level") == 2 and loaded.get_value("player", "selected_level") == 2 and loaded.get_value("player", "best") == 510, "Atomic save preserves progress and legacy record")
+	check(loaded.load(game.save_path) == OK and loaded.get_value("player", "level_bests")[0] == 120 and loaded.get_value("player", "unlocked_level") == 2 and loaded.get_value("player", "selected_level") == 2 and loaded.get_value("player", "best") == 510 and loaded.get_value("player", "learned_multi") == true and loaded.get_value("player", "learned_roundabout") == true, "Atomic save preserves progress and legacy record")
 	check(not FileAccess.file_exists(game.save_path + ".%d.tmp" % OS.get_process_id()), "No partial save left")
 	print("Interaction: %d checks, %d failures" % [checks, failures])
 	game.queue_free()

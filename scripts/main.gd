@@ -14,6 +14,8 @@ var level := 0
 var unlocked_level := 0
 var level_bests: Array[int] = [0, 0, 0, 0]
 var learned_directions := 0
+var learned_multi := false
+var learned_roundabout := false
 var save_dirty := false
 var last_save_ms := 0
 var score_gain := 0
@@ -34,6 +36,7 @@ var batch_pulse := 0.0
 var run_seed := 1701
 var window_active := true
 var quitting := false
+var resetting := false
 var playtest: PlaytestSession
 var stress: StressRun
 var touch_started_suspended := false
@@ -51,6 +54,8 @@ func _ready() -> void:
 	if playtest != null:
 		level_bests.fill(0)
 		learned_directions = 0
+		learned_multi = false
+		learned_roundabout = false
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = StreetHUD.new()
@@ -105,23 +110,30 @@ func _configure_run() -> void:
 		run_seed = generator.randi_range(1, 2147483647)
 
 func _reset() -> void:
+	if resetting:
+		return
+	resetting = true
 	if save_dirty:
 		_save()
 	if playtest != null and model != null:
 		playtest.end_run(model, "restart")
 	var rebuild := town == null or model == null or model.level != level
-	model = Traffic.new(run_seed, level)
+	var next_model := Traffic.new(run_seed, level)
 	run_seed += 1
 	if rebuild:
+		# Resource loading can service queued drawing callbacks. Keep the old
+		# model, camera and HUD consistent until the new town is ready.
+		var next_town := Town.new()
+		next_town.board = next_model
+		add_child(next_town)
 		if town != null:
 			remove_child(town)
 			town.queue_free()
-		town = Town.new()
-		town.board = model
-		add_child(town)
+		town = next_town
 	else:
 		town.clear_vehicles()
-		town.board = model
+		town.board = next_model
+	model = next_model
 	best = level_bests[level]
 	starting_best = best
 	ring_pulses.resize(model.crossing_count())
@@ -133,7 +145,9 @@ func _reset() -> void:
 	score_gain = 0
 	score_pulse = 0.0
 	town.sync(model, 1.0, reduced_motion)
+	resetting = false
 	_update_safe_area()
+	Town.prefetch_scenery(level + 1)
 	if playtest != null:
 		playtest.begin_run(model)
 
@@ -154,10 +168,14 @@ func _load() -> void:
 	var stored_haptics: Variant = config.get_value("settings", "haptics", true)
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", false)
 	var stored_directions: Variant = config.get_value("player", "global_directions", 0)
+	var stored_multi: Variant = config.get_value("player", "learned_multi", false)
+	var stored_roundabout: Variant = config.get_value("player", "learned_roundabout", false)
 	sound_enabled = stored_sound if stored_sound is bool else true
 	haptics_enabled = stored_haptics if stored_haptics is bool else true
 	reduced_motion = stored_motion if stored_motion is bool else false
 	learned_directions = clampi(stored_directions, 0, 15) if stored_directions is int else 0
+	learned_multi = stored_multi if stored_multi is bool else false
+	learned_roundabout = stored_roundabout if stored_roundabout is bool else false
 
 func _save() -> void:
 	var config := ConfigFile.new()
@@ -167,6 +185,8 @@ func _save() -> void:
 	config.set_value("player", "unlocked_level", unlocked_level)
 	config.set_value("player", "selected_level", level)
 	config.set_value("player", "global_directions", learned_directions)
+	config.set_value("player", "learned_multi", learned_multi)
+	config.set_value("player", "learned_roundabout", learned_roundabout)
 	config.set_value("settings", "sound", sound_enabled)
 	config.set_value("settings", "haptics", haptics_enabled)
 	config.set_value("settings", "reduced_motion", reduced_motion)
@@ -196,7 +216,7 @@ func _update_safe_area() -> void:
 		hud.queue_redraw()
 
 func _physics_process(_delta: float) -> void:
-	if model == null or suspended or not window_active:
+	if resetting or model == null or suspended or not window_active:
 		return
 	if stress != null:
 		var direction := stress.command(model)
@@ -233,7 +253,7 @@ func _physics_process(_delta: float) -> void:
 		_save()
 
 func _process(delta: float) -> void:
-	if model == null or not window_active or suspended:
+	if resetting or model == null or not window_active or suspended:
 		return
 	var animating := score_pulse > 0 or batch_pulse > 0
 	for crossing in range(model.crossing_count()):
@@ -244,7 +264,7 @@ func _process(delta: float) -> void:
 	var running := model.started and model.failed_lane < 0 and not model.completed
 	Engine.max_fps = 60 if running or animating or finger != -2 or stress != null else 30
 	if running or animating:
-		town.sync(model, Engine.get_physics_interpolation_fraction() if running else 1.0, reduced_motion)
+		town.sync(model, Engine.get_physics_interpolation_fraction() if running else 1.0, reduced_motion, delta if running else 0.0)
 		hud.queue_redraw()
 	if stress != null and stress.frame(model, get_viewport()):
 		_shutdown()
@@ -409,6 +429,8 @@ func _attempt(direction: int, source: String) -> void:
 	var accepted := model.swipe(direction)
 	if accepted > 0:
 		learned_directions |= 1 << direction
+		learned_multi = learned_multi or accepted > 1
+		learned_roundabout = learned_roundabout or model.roundabout in ready
 		save_dirty = true
 		for crossing in ready:
 			ring_pulses[crossing] = 1.0
@@ -432,7 +454,7 @@ func _end(id: int, cancelled: bool = false) -> void:
 	hud.queue_redraw()
 
 func _input(event: InputEvent) -> void:
-	if model == null or not window_active or stress != null:
+	if resetting or model == null or not window_active or stress != null:
 		return
 	if event is InputEventScreenTouch:
 		if event.canceled:

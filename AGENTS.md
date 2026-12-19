@@ -6,7 +6,7 @@ Gridlock is an iPhone-first portrait game in Godot 4.7.2 stable with typed GDScr
 
 - Keep one primary gesture. A short swipe anywhere sends all eligible marked groups in one travel direction across the board.
 - Make simulation rules deterministic at 60 Hz. Preserve separation between rules, presentation and phone services.
-- Use conservative reservations and bumper-based clearance. Score exactly once per vehicle on final crossing clearance.
+- Use conservative reservations and bumper-based clearance, including the modeled curved roundabout and its shorter approaches. Score exactly once per vehicle on final crossing clearance.
 - Preserve the three-second visible jam warning, offline persistence and a one-swipe retry. Check behavior at the deadline tick.
 - Keep the complete board visible in portrait, with large targets, visual cues independent of sound/color and lightweight geometry. Preserve the angled orthographic composition and both projected-axis and cardinal swipes.
 - Keep progression to the four approved street layouts, without accounts or broad dependencies.
@@ -19,6 +19,7 @@ Use the pinned Godot release and templates. Import resources after asset changes
 ```sh
 godot --headless --path . --editor --import --quit
 godot --headless --path . --script tests/traffic_test.gd
+godot --headless --path . --script tests/scenery_test.gd
 godot --headless --path . --script tests/policy_test.gd
 godot --headless --path . --script tests/playtest_test.gd
 godot --headless --path . --script tests/interaction_test.gd

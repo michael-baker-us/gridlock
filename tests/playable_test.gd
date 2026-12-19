@@ -57,7 +57,7 @@ func _run() -> void:
 		var visible := Rect2(Vector2(2, game.hud.safe_top + 105), size - Vector2(4, game.hud.safe_top + 105 + game.hud.safe_bottom + 76))
 		for lane in range(game.model.lane_count()):
 			for segment in range(game.model.segment_count(lane)):
-				var tail: Vector2 = game.hud.screen(lane, game.model.stop_for(lane, segment) - Traffic.CAPACITY * Traffic.UNIT)
+				var tail: Vector2 = game.hud.screen(lane, game.model.stop_for(lane, segment) - game.model.capacity_for(lane, segment) * Traffic.UNIT)
 				var normal: Vector2 = game.hud.road_normal(lane)
 				var shoulder: float = game.hud.road_offset(lane)
 				check(visible.has_point(tail + normal * shoulder) and visible.has_point(tail - normal * shoulder), "Level %d approach fits view" % (level + 1))

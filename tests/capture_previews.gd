@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.1.1/screenshots"
+const OUTPUT := "res://build/release-1.3.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -29,8 +29,12 @@ func _run() -> void:
 	game.suspended = false
 	game.window_active = true
 	game.learned_directions = 0
+	game.sound_enabled = false
+	game.haptics_enabled = false
 	for level in range(4):
 		game.level = level
+		game.learned_multi = false
+		game.learned_roundabout = false
 		game._reset()
 		game.best = 0
 		await _capture("%02d-%s" % [level + 1, Traffic.LEVEL_NAMES[level].to_lower().replace(" ", "-")])
@@ -39,15 +43,40 @@ func _run() -> void:
 			for i in range(20):
 				game.model.step()
 			await _capture("%02d-global-swipe" % (level + 1))
+		if level == 2:
+			game.model.due.fill(999999)
+			game.model.swipe(Traffic.EAST)
+			game.model.swipe(Traffic.SOUTH)
+			for i in range(170):
+				game.model.step()
+				game.town.sync(game.model, 1.0, true, Traffic.DT)
+			await _capture("03-roundabout-queue")
+			game._attempt(Traffic.EAST, "preview")
+			for i in range(65):
+				game.model.step()
+				game.town.sync(game.model, 1.0, true, Traffic.DT)
+			game.ring_pulses.fill(0.0)
+			game.batch_pulse = 0.0
+			await _capture("03-roundabout-traffic")
 	game.suspended = true
 	game.unlocked_level = 3
 	await _capture("05-level-picker", true)
 	game.suspended = false
+	game.ring_pulses.fill(0.0)
+	game.batch_pulse = 0.0
+	game.last_batch = 0
+	var captured_warning := false
 	for i in range(1000):
 		game.model.step()
 		if game.model.failed_lane >= 0:
 			break
-	await _capture("06-gridlock")
+		if not captured_warning:
+			for timers in game.model.warning:
+				if timers.max() >= 70:
+					await _capture("06-jam-warning")
+					captured_warning = true
+					break
+	await _capture("07-gridlock")
 	game.queue_free()
 	game = null
 	await process_frame

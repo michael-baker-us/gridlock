@@ -29,7 +29,7 @@ def run_godot(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=str(INSTALLED) if INSTALLED.exists() else "godot")
-    parser.add_argument("--output", type=Path, default=ROOT / "build" / "release-1.1.1")
+    parser.add_argument("--output", type=Path, default=ROOT / "build" / "release-1.3.0")
     parser.add_argument("--team", default="", help="Optional Apple development team ID for the exported project")
     targets = parser.add_mutually_exclusive_group()
     targets.add_argument("--mac-only", action="store_true")
@@ -53,10 +53,16 @@ def main():
             shutil.copy2(ROOT / name, source / name)
         for name in ("assets", "scripts", "scenes"):
             shutil.copytree(ROOT / name, source / name)
+        (source / "tools").mkdir()
+        shutil.copy2(ROOT / "tools" / "bake_scenery.gd", source / "tools" / "bake_scenery.gd")
         preset = source / "export_presets.cfg"
         team = args.team or "0000000000"
         text = re.sub(r'application/app_store_team_id="[^"]*"', f'application/app_store_team_id="{team}"', preset.read_text())
         preset.write_text(text)
+        run_godot(args.godot, "--headless", "--path", source, "--editor", "--import", "--quit")
+        # Bake the static scenes from the same procedural source before export.
+        # Ordinary gameplay can then load geometry without rebuilding it.
+        run_godot(args.godot, "--headless", "--path", source, "--script", "tools/bake_scenery.gd")
         run_godot(args.godot, "--headless", "--path", source, "--editor", "--import", "--quit")
 
         if not args.ios_only:

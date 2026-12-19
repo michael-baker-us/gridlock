@@ -19,7 +19,7 @@ func advance(model: Traffic, count: int) -> void:
 func _initialize() -> void:
 	for level in range(Traffic.LEVEL_COUNT):
 		var model := Traffic.new(1, level)
-		check(model.crossing_count() == level + 1, "Layout has the correct number of intersections")
+		check(model.crossing_count() == Traffic.CROSSING_COUNTS[level], "Layout has the correct number of intersections")
 		check(model.tick == 0 and not model.started, "Opening waits for a swipe")
 		advance(model, 100)
 		check(model.tick == 0, "No unseen traffic before first gesture")
@@ -51,6 +51,42 @@ func _initialize() -> void:
 	check(linked.swipe(Traffic.NORTH) == 1, "Last group moves on next gesture")
 	advance(linked, 240)
 	check(linked.score == 50 and linked.cleared == 5, "All linked cars score exactly once")
+	var circle := Traffic.new(51, 2)
+	quiet(circle)
+	check(circle.roundabout == 3 and circle.capacity_for(1, 1) == 3 and circle.capacity_for(3, 1) == 3, "Short roundabout approaches have three reserved spaces")
+	check(circle.swipe(Traffic.EAST) == 1 and circle.swipe(Traffic.SOUTH) == 1, "Both incoming streets can advance toward the roundabout")
+	advance(circle, 170)
+	check(circle.score == 0 and circle.occupancy(1, 1) == 2 and circle.occupancy(3, 1) == 1, "Traffic stops before the circle without scoring")
+	check(circle._admit(1, 1, true), "An eastbound car joins the first queue")
+	check(circle.swipe(Traffic.EAST) == 2 and circle.owners[3].lane == 1, "One east swipe releases the roundabout and upstream crossing")
+	check(circle.occupancy(1, 1) == 3 and circle.swipe(Traffic.SOUTH) == 0, "Circle reservation blocks conflicting traffic and reserves approach space")
+	advance(circle, 60)
+	check(circle.owners[3] != null and circle.score == 0, "Reservation and score wait for rear clearance of the curved road")
+	for i in range(300):
+		circle.step()
+		if circle.owners[3] == null:
+			break
+	check(circle.owners[3] == null and circle.score == 20, "Only the cleared group scores at the circle")
+	check(circle.swipe(Traffic.SOUTH) == 1 and circle.owners[3].lane == 3, "South traffic receives the next safe reservation")
+	advance(circle, 250)
+	check(circle.score == 30 and circle.owners[3] == null, "Second incoming direction circulates and scores exactly once")
+	check(circle.swipe(Traffic.EAST) == 1, "Remaining eastbound car clears on a later swipe")
+	advance(circle, 250)
+	check(circle.score == 40 and circle.cleared == 4, "Every vehicle scores once across the linked curved route")
+	for should_rescue in [false, true]:
+		var circle_jam := Traffic.new(52, 2)
+		quiet(circle_jam)
+		circle_jam._admit(1, 1, true)
+		circle_jam.swipe(Traffic.EAST)
+		for i in range(600):
+			circle_jam.step()
+			if circle_jam.warning[1][1] == Traffic.WARNING_TICKS - 1:
+				break
+		check(circle_jam.warning[1][1] == 179 and circle_jam.failed_lane < 0, "Full short approach has the visible three-second warning")
+		if should_rescue:
+			check(circle_jam.swipe(Traffic.EAST) == 1, "The circle can release a full approach on its deadline")
+		circle_jam.step()
+		check((circle_jam.failed_lane < 0 and circle_jam.warning[1][1] == 0) if should_rescue else (circle_jam.failed_lane == 1 and circle_jam.failed_segment == 1), "Roundabout warning respects final-tick rescue and loss")
 	var grid := Traffic.new(44, 3)
 	quiet(grid)
 	check(grid.swipe(Traffic.NORTH) == 2, "Parallel northbound roads move simultaneously")

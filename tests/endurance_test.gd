@@ -1,12 +1,29 @@
 extends SceneTree
 ## Check geometry, accounting and capacity at each fixed step across layouts.
 
+## Check oriented vehicle bodies where a curved centerline changes their
+## relative angle. Long vans must remain clear of the landscaped island.
+func curved_overlap(run: Traffic, a: Traffic.Vehicle, b: Traffic.Vehicle) -> bool:
+	var pa := a.front - a.length / 2.0
+	var pb := b.front - b.length / 2.0
+	var ha := run.heading_at(a.lane, pa)
+	var hb := run.heading_at(b.lane, pb)
+	var na := ha.cross(Vector3.UP)
+	var nb := hb.cross(Vector3.UP)
+	var difference := run.world(a.lane, pa) - run.world(b.lane, pb)
+	for axis in [ha, hb, na, nb]:
+		var extent_a := absf(axis.dot(ha)) * a.length / 2.0 + absf(axis.dot(na)) * 0.335
+		var extent_b := absf(axis.dot(hb)) * b.length / 2.0 + absf(axis.dot(nb)) * 0.335
+		if absf(difference.dot(axis)) >= extent_a + extent_b - 0.008:
+			return false
+	return true
+
 func validate(run: Traffic) -> String:
 	if run.score != 10 * run.cleared:
 		return "Score does not match cleared vehicles"
 	for lane in range(run.lane_count()):
 		for segment in range(run.segment_count(lane)):
-			if run.occupancy(lane, segment) > Traffic.CAPACITY:
+			if run.occupancy(lane, segment) > run.capacity_for(lane, segment):
 				return "Queue capacity exceeded"
 		var preceding: Traffic.Vehicle = null
 		for car: Traffic.Vehicle in run.lanes[lane]:
@@ -14,6 +31,18 @@ func validate(run: Traffic) -> String:
 				return "Bumpers overlap"
 			if car.segment < run.segment_count(lane) and not car.granted and car.front > run.stop_for(lane, car.segment) + 0.001:
 				return "Car passed a closed crossing"
+			var road := run.roads[lane]
+			if road.turn != null and car.front > road.turn_start and car.rear < road.turn_end:
+				if preceding != null and curved_overlap(run, preceding, car):
+					return "Vehicle bodies overlap on the curve"
+				var progress := car.front - car.length / 2.0
+				var position := run.world(lane, progress)
+				var heading := run.heading_at(lane, progress)
+				var normal := heading.cross(Vector3.UP)
+				var to_island := run.centers[run.roundabout] - position
+				var nearest := position + heading * clampf(to_island.dot(heading), -car.length / 2.0, car.length / 2.0) + normal * clampf(to_island.dot(normal), -0.335, 0.335)
+				if nearest.distance_to(run.centers[run.roundabout]) < 0.92:
+					return "Vehicle reaches the roundabout island"
 			preceding = car
 	for crossing in range(run.crossing_count()):
 		var owner := run.owners[crossing]
@@ -23,7 +52,7 @@ func validate(run: Traffic) -> String:
 				continue
 			var stop := run.stop_for(lane, segment)
 			for car: Traffic.Vehicle in run.lanes[lane]:
-				if car.front > stop + 0.001 and car.rear < stop + Traffic.CROSS_HALF * 2 - 0.001:
+				if car.front > stop + 0.001 and car.rear < run.clearance_for(lane, segment) - 0.001:
 					if owner == null or owner.lane != lane or car not in owner.cars:
 						return "Unreserved intersection occupancy"
 	return ""

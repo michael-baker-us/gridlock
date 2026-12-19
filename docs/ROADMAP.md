@@ -1,10 +1,18 @@
 # Roadmap
 
-## Current direction · version 1.1.1
+## Current direction · version 1.3.0
 
 The user approved a global directional swipe mechanic and multiple levels. Implemented four layouts with one, two, three and four intersections, level-completion goals followed by endless play, safe simultaneous grants, per-block capacity, persistent unlocks, an unlocked-level picker and matching isometric scenery. Version 1.1.1 removes the multi-arrow intersection controls and ongoing reservation arcs. The prior Green Wave gates below document the earlier design and are historical.
 
 Automated results for the global mechanic include 39 rule checks, 812 interaction checks, 298 logging/replay checks, and 60 endurance simulations validating 209,651 ticks and 766 multi-crossing swipes with no invariant failures. The first three levels completed on all 20 seeds under each of the three bounded control policies. The fourth level is endless; human difficulty, preference and one-thumb feel remain unmeasured.
+
+Version 1.1.2 (tuning 6) increases demand in later layouts, rotates short arrival surges and introduces a contextual shared-swipe tutorial and road-edge countdown. On 20 held-out seeds with 0.75-second swipe opportunities, the pressure-aware policy completed all three finite boards every time and cleared a median 129 cars in the endless layout versus 31 during fixed rotation and 22 with first-available selection. The median endless survival times were 84.38, 29.33 and 20.48 seconds respectively. The updated endurance suite validated 176,722 ticks across 60 runs without invariant failures. These are automated policy outcomes and require human evaluation for difficulty and enjoyment.
+
+Version 1.2.0 adds continuous roads, visually distinct neighborhoods, original shops, stalls, parks, offices and apartment geometry, a river bridge and a scenic roundabout with automatic exit traffic. The 130 scenery checks passed across compact and large viewports. The simulation and tuning remain version 6.
+
+Version 1.2.1 combines vehicle geometry and shadows and pre-bakes static neighborhoods in the release to reduce frame cost and level-change latency. The expanded scenery checks and interaction suite passed. In the 25-second packaged transition stress, draw calls fell from 143 to 60, setup from 361 ms to 34 ms and the longest interval from 551 ms to 47 ms. Two optimized repetitions measured 96.33% and 94.53% of intervals below 18 ms. A final 30-second Downtown stress run measured 96.11% below 18 ms and 46 peak draw calls.
+
+Version 1.3.0 completes the playable intersection-variety milestone. Bakery District’s former scenic circle becomes a fourth controlled junction with two directional curved paths, three-space approaches, automatic safe circulation and global-swipe grants. The pressure-aware policy cleared 19 of 20 tuning seeds and 18 of 20 independent seeds, and 179,558 endurance ticks passed safety checks including curved vehicle-body and island clearance. The final packaged 35-second roundabout stress run reached Downtown and rendered at approximately 60 fps with 94.9976% of frame intervals below 18 ms.
 
 Human acceptance now focuses on understanding global release, identifying a downstream block, balancing shared traffic directions, voluntary retries, and reaching later levels. Physical iPhone and human sessions remain deferred. See [Release](RELEASE.md) for current build evidence.
 

@@ -106,13 +106,14 @@ func _draw() -> void:
 func _draw_queue(lane: int, segment: int) -> void:
 	var model: Traffic = game.model
 	var stop := model.stop_for(lane, segment)
-	var end := stop - Traffic.CAPACITY * Traffic.UNIT
+	var capacity := model.capacity_for(lane, segment)
+	var end := stop - capacity * Traffic.UNIT
 	var used := model.occupancy(lane, segment)
 	var warning: int = model.warning[lane][segment]
 	var outward := -road_direction(lane)
 	var normal := road_normal(lane)
 	var shoulder := road_offset(lane)
-	for i in range(Traffic.CAPACITY):
+	for i in range(capacity):
 		var at := screen(lane, stop - (i + 0.5) * Traffic.UNIT) + normal * shoulder
 		var color := AMBER if i < used and warning > 0 else (INK if i < used else Color(INK, 0.22))
 		draw_line(at - outward * 5, at + outward * 5, color, 3.2, true)
@@ -128,7 +129,12 @@ func _draw_queue(lane: int, segment: int) -> void:
 		if model.upcoming[lane] == 2:
 			draw_arc(ghost, 7, 0, TAU, 20, CREAM, 1.5, true)
 	if warning > 0:
+		# The queue itself signals urgency, keeping junction surfaces clear.
+		var near := screen(lane, stop) - normal * shoulder
 		var anchor := tail - normal * shoulder
+		var remaining_fraction := clampf(1.0 - float(warning) / Traffic.WARNING_TICKS, 0.0, 1.0)
+		draw_line(near, anchor, Color(RED, 0.38), 3.5, true)
+		draw_line(near, near.lerp(anchor, remaining_fraction), RED, 4.0, true)
 		for i in range(3):
 			var remaining := clampf(3.0 - warning / 60.0 - i, 0.0, 1.0)
 			var start := anchor - outward * (i * 12.0 + 4)
@@ -194,32 +200,64 @@ func _draw_scoreboard(width: float) -> void:
 		if x + 43 < best_x:
 			label(Vector2(x, safe_top + 59), "+%d" % game.score_gain, 14, MINT, false, true)
 
+## The first shared release is taught only when it can actually be performed.
+func _multi_hint() -> Vector2i:
+	var model: Traffic = game.model
+	var best := Vector2i(-1, 1)
+	if game.learned_multi or model.tick >= 900:
+		return best
+	for direction in range(Traffic.DIRECTIONS.size()):
+		var count := 0
+		for crossing in range(model.crossing_count()):
+			if not model.candidates(crossing, direction).is_empty():
+				count += 1
+		if count > best.y:
+			best = Vector2i(direction, count)
+	return best
+
 func _draw_direction_hint(width: float, height: float) -> void:
 	var model: Traffic = game.model
 	if model.failed_lane >= 0 or model.completed:
 		return
+	var multi := _multi_hint()
 	if not model.started:
 		var intro := Rect2(18, height - safe_bottom - 76, width - 36, 62)
 		card(intro, INK, 19)
-		direction_arrow(intro.position + Vector2(28, 31), Vector2.UP, MINT, 1.1)
-		label(Vector2(width / 2 + 9, intro.position.y + 25), "SWIPE TO MOVE TRAFFIC", 15, CREAM, true, true)
-		label(Vector2(width / 2 + 9, intro.position.y + 45), "Every crossing follows your direction", 12, MINT, true)
+		var heading := multi.x if multi.x >= 0 else Traffic.NORTH
+		direction_arrow(intro.position + Vector2(28, 31), game.CARDINALS[heading], MINT, 1.1)
+		var title := "SWIPE %s" % Traffic.NAMES[heading].to_upper() if multi.x >= 0 else "SWIPE TO MOVE TRAFFIC"
+		var detail := "Move %d crossings together" % multi.y if multi.x >= 0 else "Every crossing follows your direction"
+		if model.roundabout >= 0:
+			detail = "Keep the roundabout flowing"
+		label(Vector2(width / 2 + 9, intro.position.y + 25), title, 15, CREAM, true, true)
+		label(Vector2(width / 2 + 9, intro.position.y + 45), detail, 12, MINT, true)
 		return
 	if game.batch_pulse > 0 and game.last_batch > 1:
 		var rect := Rect2(width / 2 - 96, height - safe_bottom - 54, 192, 38)
 		card(rect, INK, 15)
 		label(rect.get_center() + Vector2(0, 5), "%d crossings flowing!" % game.last_batch, 14, MINT, true, true)
 		return
+	if model.roundabout >= 0 and not game.learned_roundabout:
+		for direction in [Traffic.EAST, Traffic.SOUTH]:
+			if not model.candidates(model.roundabout, direction).is_empty():
+				_draw_tip(width, height, direction, "Swipe %s through the circle" % Traffic.NAMES[direction])
+				return
 	if model.tick >= 900:
+		return
+	if multi.x >= 0:
+		_draw_tip(width, height, multi.x, "Swipe %s for %d crossings" % [Traffic.NAMES[multi.x], multi.y])
 		return
 	for direction in range(Traffic.DIRECTIONS.size()):
 		if (int(game.learned_directions) & (1 << direction)) != 0 or not model.available(direction):
 			continue
-		var rect := Rect2(31, height - safe_bottom - 55, width - 62, 40)
-		card(rect, INK, 15)
-		direction_arrow(rect.position + Vector2(26, 20), game.CARDINALS[direction], MINT, 0.9)
-		label(rect.get_center() + Vector2(9, 5), "Swipe %s to move traffic" % Traffic.NAMES[direction], 14, CREAM, true, true)
+		_draw_tip(width, height, direction, "Swipe %s to move traffic" % Traffic.NAMES[direction])
 		break
+
+func _draw_tip(width: float, height: float, direction: int, text: String) -> void:
+	var rect := Rect2(31, height - safe_bottom - 55, width - 62, 40)
+	card(rect, INK, 15)
+	direction_arrow(rect.position + Vector2(26, 20), game.CARDINALS[direction], MINT, 0.9)
+	label(rect.get_center() + Vector2(9, 5), text, 14, CREAM, true, true)
 
 func _draw_result(width: float) -> void:
 	var model: Traffic = game.model
@@ -228,7 +266,7 @@ func _draw_result(width: float) -> void:
 		var failed := model.failed_lane
 		var stop := model.stop_for(failed, maxi(0, model.failed_segment))
 		var from := screen(failed, stop)
-		var to := screen(failed, stop - Traffic.CAPACITY * Traffic.UNIT)
+		var to := screen(failed, stop - model.capacity_for(failed, maxi(0, model.failed_segment)) * Traffic.UNIT)
 		var norm := (to - from).normalized().orthogonal() * road_offset(failed)
 		for side in [-1, 1]:
 			draw_line(from + norm * side, to + norm * side, RED, 4, true)

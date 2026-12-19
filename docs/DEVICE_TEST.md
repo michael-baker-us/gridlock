@@ -1,12 +1,13 @@
 # iPhone device acceptance
 
-Open `build/release-1.1.1/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.3.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
 | Cold launch in airplane mode | Opening traffic and swipe hint appear. |
 | Swipe in each direction from either comfortable thumb position | All eligible groups in the corresponding direction release, with a ring at every affected crossing. |
 | Swipe right on Park Avenue, up on Downtown | Multiple crossing releases with one gesture. |
+| Swipe right or down on Bakery District | Traffic reaches the roundabout approach, then enters on the matching swipe when the circle is free. Both routes clear safely. |
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |
 | Ignore a full queue | Three curb marks drain, affected queue is highlighted and the game freezes at loss. |
 | Swipe up after loss or completion | Retry the current layout or enter the next level. |
