@@ -15,8 +15,14 @@ func _initialize() -> void:
 		one.next(2, tick)
 		for lane in [0, 1]:
 			check(one.next(lane, tick) == two.next(lane, tick), "Road sequences remain independent")
-	var model := Traffic.new(6, 3)
-	var path := "user://gridlock-global-replay.jsonl"
+	for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+		_replay_difficulty(difficulty)
+	print("Playtest: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures else 0)
+
+func _replay_difficulty(difficulty: int) -> void:
+	var model := Traffic.new(6, 3, difficulty)
+	var path := "user://gridlock-global-replay-%d.jsonl" % difficulty
 	var session := PlaytestSession.new("global", path)
 	session.begin_run(model)
 	for i in range(1500):
@@ -35,7 +41,7 @@ func _initialize() -> void:
 	var file := FileAccess.open(path, FileAccess.READ)
 	check(file != null, "Log saved")
 	if file != null:
-		var replay := Traffic.new(6, 3)
+		var replay: Traffic
 		while not file.eof_reached():
 			var line := file.get_line()
 			if line.is_empty():
@@ -44,7 +50,10 @@ func _initialize() -> void:
 			check(value is Dictionary, "Valid JSONL record")
 			if not value is Dictionary:
 				continue
-			if value.type == "gesture" and value.outcome == "accepted":
+			if value.type == "run_start":
+				check(int(value.difficulty) == difficulty, "Log records the run's difficulty")
+				replay = Traffic.new(int(value.seed), int(value.level) - 1, int(value.difficulty))
+			elif value.type == "gesture" and value.outcome == "accepted":
 				while replay.tick < int(value.tick) and replay.failed_lane < 0 and replay.started:
 					replay.step()
 				check(replay.tick == int(value.tick) and replay.swipe(int(value.direction)) == int(value.crossings), "Replay accepted global swipe")
@@ -53,5 +62,3 @@ func _initialize() -> void:
 					replay.step()
 				check(replay.tick == int(value.tick) and replay.score == int(value.score), "Replay matches ending")
 		file.close()
-	print("Playtest: %d checks, %d failures" % [checks, failures])
-	quit(1 if failures else 0)

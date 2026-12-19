@@ -75,10 +75,18 @@ func direction_arrow(at: Vector2, direction: Vector2, color: Color, scale_factor
 	draw_line(tip, tip - direction * 7.0 * scale_factor - normal * 6.0 * scale_factor, color, 3.0 * scale_factor, true)
 
 func pause_rect() -> Rect2:
-	return Rect2(size.x - 64, safe_top + 15, 46, 46)
+	return Rect2(size.x - 64, safe_top + (87 if game.model.failed_lane >= 0 else 15), 46, 46)
+
+func sound_rect() -> Rect2:
+	var rect := pause_rect()
+	rect.position.x -= 50
+	return rect
 
 func toggle_rect(row: int) -> Rect2:
 	return Rect2(size.x / 2.0 - 125, size.y / 2.0 - 65 + row * 48, 250, 42)
+
+func difficulty_rect(index: int) -> Rect2:
+	return Rect2(size.x / 2.0 - 125 + index * 85, size.y / 2.0 - 154, 80, 44)
 
 func level_rect(index: int) -> Rect2:
 	var row := size.y / 2.0 + 113 + (index / 4) * 49
@@ -114,6 +122,7 @@ func _draw() -> void:
 		draw_arc(game.origin, 13, 0, TAU, 24, Color(CREAM, 0.48), 2, true)
 	if model.failed_lane >= 0 or model.completed:
 		_draw_result(size.x)
+	_draw_controls()
 	if game.suspended:
 		_draw_pause(size.x, size.y)
 
@@ -136,16 +145,6 @@ func _draw_queue(lane: int, segment: int) -> void:
 		var color := AMBER if i < used and warning > 0 else (INK if i < used else Color(INK, 0.22))
 		draw_line(at - heading * 5, at + heading * 5, color, 3.2, true)
 	var tail := screen(lane, end)
-	if segment == 0 and model.blocked[lane] > 0:
-		var ghost := tail + outward * 7
-		panel(Rect2(ghost - Vector2(8, 7), Vector2(16, 14)), AMBER, 4)
-		label(ghost + Vector2(0, 4), str(model.blocked[lane]), 11, INK, true)
-	elif segment == 0 and model.started and model.due[lane] - model.tick <= 60:
-		var phase := 1.0 - clampf((model.due[lane] - model.tick) / 60.0, 0, 1)
-		var ghost := tail + outward * 7
-		draw_circle(ghost, 3 + 2 * phase, CREAM)
-		if model.upcoming[lane] == 2:
-			draw_arc(ghost, 7, 0, TAU, 20, CREAM, 1.5, true)
 	if warning > 0:
 		# A full approach stays marked until traffic makes room again.
 		if bent:
@@ -221,15 +220,15 @@ func _draw_feedback() -> void:
 func _draw_scoreboard(width: float) -> void:
 	var model: Traffic = game.model
 	card(Rect2(14, safe_top, width - 28, 105), INK, 21)
-	label(Vector2(28, safe_top + 22), "LEVEL %d  ·  %s" % [model.level + 1, Traffic.LEVEL_NAMES[model.level]], 13, CREAM, false, true)
+	var title := "LEVEL %d  ·  %s" % [model.level + 1, Traffic.LEVEL_NAMES[model.level]]
+	if model.difficulty != ArrivalDirector.Difficulty.NORMAL:
+		title += "  ·  " + ("BUSY" if model.difficulty == ArrivalDirector.Difficulty.BUSY else "RUSH")
+	var title_size := 12 if bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > width - 150 else 13
+	label(Vector2(28, safe_top + 22), title, title_size, CREAM, false, true)
 	label(Vector2(28, safe_top + 65), str(model.score), 36, CREAM, false, true)
-	var best_x := width - 137
-	label(Vector2(best_x, safe_top + 30), "BEST", 11, Color("#b7cfbe"), false, true)
-	label(Vector2(best_x, safe_top + 55), str(game.best), 21, CREAM, false, true)
-	panel(pause_rect(), Color("#446463"), 14)
-	var center := pause_rect().get_center()
-	for x in [-4, 4]:
-		draw_line(center + Vector2(x, -8), center + Vector2(x, 8), CREAM, 3.5, true)
+	var best_x := width - 185
+	label(Vector2(best_x, safe_top + 40), "BEST", 11, Color("#b7cfbe"), false, true)
+	label(Vector2(best_x, safe_top + 65), str(game.best), 21, CREAM, false, true)
 	if model.goal() > 0:
 		var bar_width := width - 150.0
 		var progress := clampf(float(model.cleared) / model.goal(), 0, 1)
@@ -244,6 +243,26 @@ func _draw_scoreboard(width: float) -> void:
 		var x := 35.0 + score_width
 		if x + 43 < best_x:
 			label(Vector2(x, safe_top + 59), "+%d" % game.score_gain, 14, MINT, false, true)
+
+func _draw_controls() -> void:
+	panel(pause_rect(), Color("#446463"), 14)
+	var center := pause_rect().get_center()
+	for x in [-4, 4]:
+		draw_line(center + Vector2(x, -8), center + Vector2(x, 8), CREAM, 3.5, true)
+	panel(sound_rect(), Color("#446463"), 14)
+	center = sound_rect().get_center()
+	var color := CREAM if game.sound_enabled else Color("#b7cfbe")
+	var speaker := PackedVector2Array([
+		center + Vector2(-12, -4), center + Vector2(-7, -4), center + Vector2(0, -10),
+		center + Vector2(0, 10), center + Vector2(-7, 4), center + Vector2(-12, 4)
+	])
+	draw_colored_polygon(speaker, color)
+	if game.sound_enabled:
+		for radius in [7, 12]:
+			draw_arc(center, radius, -0.85, 0.85, 12, color, 2.0, true)
+	else:
+		draw_line(center + Vector2(4, -4), center + Vector2(12, 4), color, 2.5, true)
+		draw_line(center + Vector2(12, -4), center + Vector2(4, 4), color, 2.5, true)
 
 ## The first shared release is taught only when it can actually be performed.
 func _multi_hint() -> Vector2i:
@@ -377,8 +396,20 @@ func _draw_result(width: float) -> void:
 
 func _draw_pause(width: float, height: float) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.65))
-	card(Rect2(width / 2 - 145, height / 2 - 145, 290, 501), INK, 24)
-	label(Vector2(width / 2, height / 2 - 99), "Take a breather", 26, CREAM, true, true)
+	card(Rect2(width / 2 - 145, height / 2 - 240, 290, 596), INK, 24)
+	label(Vector2(width / 2, height / 2 - 201), "Take a breather", 26, CREAM, true, true)
+	label(Vector2(width / 2, height / 2 - 166), "Traffic difficulty", 14, CREAM, true, true)
+	for index in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+		var rect := difficulty_rect(index)
+		var selected: bool = game.difficulty == index
+		panel(rect, MINT if selected else Color("#466565"), 12)
+		label(rect.get_center() + Vector2(0, 5), ArrivalDirector.DIFFICULTY_NAMES[index], 13, INK if selected else CREAM, true, true)
+	var detail := ["Standard traffic", "1.5× traffic", "2× traffic"]
+	var description: String = detail[game.difficulty]
+	if game.model.goal() > 0 and game.difficulty != ArrivalDirector.Difficulty.NORMAL:
+		description += " · %d cars to clear" % game.model.goal()
+	label(Vector2(width / 2, height / 2 - 92), description, 13, MINT, true, true)
+	label(Vector2(width / 2, height / 2 - 75), "Changing difficulty restarts the level", 11, CREAM, true)
 	for row in range(3):
 		var values := [game.sound_enabled, game.haptics_enabled, game.reduced_motion]
 		var labels := ["Sound", "Haptics", "Reduced motion"]

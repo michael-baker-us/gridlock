@@ -38,7 +38,6 @@ class CarVisual:
 	var lane := 0
 	var exit_offset := 0.0
 	var length := 0.72
-	var entry_offset := 0.0
 
 var materials: Dictionary = {}
 var meshes: Dictionary = {}
@@ -1995,7 +1994,6 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	node.length = car.length
 	node.tint = car.tint
 	node.exit_offset = 0.0
-	node.entry_offset = 0.0
 	node.rotation = Vector3(0, [0.0, -PI / 2.0, PI / 2.0, PI][board.roads[car.lane].direction], 0)
 	node.last_speed = car.speed
 	node.pitch = 0.0
@@ -2015,13 +2013,8 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 			live[car.id] = true
 			if not vehicles.has(car.id):
 				vehicles[car.id] = _vehicle(car)
-				# Newly admitted cars roll in from just behind the approach.
-				# This visual offset never changes the simulated bumper position.
-				if model.started and delta > 0.0 and not reduced_motion:
-					vehicles[car.id].entry_offset = 1.15
 			var node: CarVisual = vehicles[car.id]
-			node.entry_offset = move_toward(node.entry_offset, 0.0, delta * 5.8)
-			var progress := lerpf(car.previous, car.front, alpha) - car.length / 2.0 - node.entry_offset
+			var progress := lerpf(car.previous, car.front, alpha) - car.length / 2.0
 			node.position = model.world(lane, progress)
 			node.position.y += 0.10
 			if model.roads[lane].turn != null or model.roads[lane].bend != null or model.roads[lane].route != null:

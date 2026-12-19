@@ -47,11 +47,68 @@ func _run() -> void:
 	game.haptics_enabled = false
 	game.window_active = true
 	game.suspended = false
+	game.difficulty = ArrivalDirector.Difficulty.NORMAL
 	fresh(2)
 	for resolution in [Vector2i(375, 667), Vector2i(430, 932)]:
 		root.size = resolution
 		await process_frame
 		game._update_safe_area()
+		fresh(2)
+		var sound_button: Vector2 = game.hud.sound_rect().get_center()
+		check(not game.hud.sound_rect().intersects(game.hud.pause_rect()), "Sound and pause have separate hit targets")
+		touch(sound_button, 0, true)
+		drag(sound_button + Vector2.RIGHT * 40, 0)
+		touch(sound_button, 0, false)
+		check(game.sound_enabled and game.model.commands.is_empty() and not game.suspended, "Speaker button enables sound without sending traffic")
+		touch(sound_button, 0, true)
+		touch(sound_button, 0, false)
+		check(not game.sound_enabled and game.audio.voices.all(func(voice): return voice.stream == null), "Speaker button immediately stops all active cues")
+		var sound_config := ConfigFile.new()
+		check(sound_config.load(game.save_path) == OK and sound_config.get_value("settings", "sound") == false, "Mute preference persists immediately")
+		game._suspend()
+		var setting: Vector2 = game.hud.toggle_rect(0).get_center()
+		touch(setting, 0, true)
+		touch(setting, 0, false)
+		check(game.sound_enabled, "Pause menu shares speaker button setting")
+		touch(setting, 0, true)
+		touch(setting, 0, false)
+		game._resume()
+		check(not game.sound_enabled, "Sound stays muted after resuming")
+		game._unlock_level(2)
+		game.level_bests[2] = 300
+		game.busy_bests[2] = 10
+		game.rush_hour_bests[2] = 20
+		fresh(2)
+		swipe(Vector2(65, game.hud.size.y * 0.6), Vector2.RIGHT * 40)
+		game._suspend()
+		var busy: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.BUSY).get_center()
+		touch(busy, 0, true)
+		touch(busy, 0, false)
+		check(game.difficulty == ArrivalDirector.Difficulty.BUSY and game.model.difficulty == game.difficulty and game.suspended and not game.model.started and game.model.commands.is_empty(), "Changing traffic difficulty restarts the same board while paused")
+		check(game.best == 10 and game.model.goal() == 53, "Busy has its own best and higher target")
+		var current_seed: int = game.model.seed_value
+		touch(busy, 0, true)
+		touch(busy, 0, false)
+		check(game.model.seed_value == current_seed, "Selecting the current difficulty keeps the run")
+		game._resume()
+		game.model.score = 30
+		game.model.cleared = 3
+		game._physics_process(Traffic.DT)
+		check(game.busy_bests[2] == 30 and game.level_bests[2] == 300, "New best is stored within its difficulty")
+		game._suspend()
+		var rush: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.RUSH_HOUR).get_center()
+		touch(rush, 0, true)
+		touch(rush, 0, false)
+		check(game.model.goal() == 70 and game.best == 20 and game.suspended, "Rush Hour doubles the finite target and has its own record")
+		game.difficulty = ArrivalDirector.Difficulty.NORMAL
+		game.busy_bests.fill(0)
+		game._load()
+		check(game.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.busy_bests[2] == 30 and game.level_bests[2] == 300 and game.rush_hour_bests[2] == 20, "Difficulty and separate best scores survive loading")
+		var normal: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.NORMAL).get_center()
+		touch(normal, 0, true)
+		touch(normal, 0, false)
+		check(game.model.difficulty == ArrivalDirector.Difficulty.NORMAL and game.best == 300 and game.model.goal() == 35, "Returning to Normal restores its target and record")
+		game._resume()
 		for heading in range(4):
 			for index in range(100):
 				fresh(2)
@@ -132,6 +189,19 @@ func _run() -> void:
 	game._suspend()
 	game._select_level(0)
 	check(game.level == 0 and not game.suspended and not game.model.started, "Unlocked level can replay from pause")
+	game._suspend()
+	var rush_button: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.RUSH_HOUR).get_center()
+	touch(rush_button, 0, true)
+	touch(rush_button, 0, false)
+	game.unlocked_level = 0
+	game._resume()
+	swipe(a, Vector2.UP * 40)
+	game.model.cleared = game.model.goal()
+	game.model.score = game.model.cleared * 10
+	game._physics_process(Traffic.DT)
+	check(game.model.completed and game.unlocked_level == 1 and game.rush_hour_bests[0] >= 240, "Rush Hour completion unlocks the next original level and saves its record")
+	swipe(a, Vector2.UP * 40)
+	check(game.level == 1 and game.model.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.model.goal() == 44, "Next level keeps the selected difficulty")
 	var config := ConfigFile.new()
 	config.set_value("player", "best", 510)
 	config.set_value("settings", "sound", false)
@@ -139,7 +209,7 @@ func _run() -> void:
 	config.save(game.save_path)
 	game.level_bests.fill(0)
 	game._load()
-	check(not game.sound_enabled and game.haptics_enabled and game.level == 0, "Old and invalid settings load safely")
+	check(not game.sound_enabled and game.haptics_enabled and game.level == 0 and game.difficulty == ArrivalDirector.Difficulty.NORMAL, "Old and invalid settings load safely")
 	game.level_bests[0] = 120
 	game.unlocked_level = 2
 	game.level = 2

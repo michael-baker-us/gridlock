@@ -27,7 +27,7 @@ func _init(layout: String, custom_path: String = "") -> void:
 	if file == null:
 		push_warning("Playtest log unavailable: " + path)
 		return
-	_write({"type": "session", "layout": layout, "tuning": Traffic.TUNING_VERSION, "schema": 2})
+	_write({"type": "session", "layout": layout, "tuning": Traffic.TUNING_VERSION, "schema": 3})
 	print("Playtest log: ", ProjectSettings.globalize_path(path))
 
 func _write(record: Dictionary) -> void:
@@ -59,6 +59,7 @@ func _record(model: Traffic, record: Dictionary) -> void:
 	record["tick"] = model.tick
 	record["seed"] = model.seed_value
 	record["level"] = model.level + 1
+	record["difficulty"] = model.difficulty
 	record["elapsed_ms"] = _active_ms()
 	record["wall_ms"] = Time.get_ticks_msec() - ready_ms
 	_write(record)

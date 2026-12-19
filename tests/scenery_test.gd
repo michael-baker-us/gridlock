@@ -71,11 +71,10 @@ func _run() -> void:
 				check(body_color and brake_color and not marker_present, "Car and van palette and brake lights survive mesh combination")
 			check(town.vehicle_shadows.multimesh.visible_instance_count == town.vehicles.size(), "One instanced shadow per live vehicle")
 			for lane in range(model.lane_count()):
-				var tail_progress := model.stop_for(lane) - model.capacity_for(lane) * Traffic.UNIT
-				var tail := hud.screen(lane, tail_progress)
-				var arrival := tail - hud.road_direction(lane, tail_progress) * 7.0
-				check(play_area.encloses(Rect2(arrival - Vector2(8, 7), Vector2(16, 14))), "Boundary arrival indicator fits the closer camera")
+				var entry := model.entry_for(lane)
+				check(not view.grow(12).has_point(hud.screen(lane, entry)), "Incoming vehicle begins beyond the visible road edge")
 				var limits := town._road_limits(lane)
+				check(entry - (2 * Traffic.UNIT - Traffic.GAP) >= limits.x, "An entire incoming van fits on the extended street")
 				var start := town.camera.unproject_position(model.linear_world(lane, limits.x))
 				var finish := town.camera.unproject_position(model.linear_world(lane, limits.y))
 				check(not view.has_point(start) and not view.has_point(finish), "Road continues beyond both edges on level %d lane %d" % [level + 1, lane])
@@ -97,6 +96,15 @@ func _run() -> void:
 			# Genuine scored vehicles keep their visible motion beyond the final
 			# model exit and eventually return to the visual pool.
 			model.due.fill(999999)
+			var entering: Array[Traffic.Vehicle] = []
+			var seen: Dictionary = {}
+			for lane in range(model.lane_count()):
+				check(model._spawn_incoming(lane, 2), "An approaching van spawns on the extended street")
+				var car: Traffic.Vehicle = model.lanes[lane].back()
+				entering.append(car)
+			town.sync(model, 1.0, true)
+			for car in entering:
+				check(not view.has_point(town.camera.unproject_position(town.vehicles[car.id].position)), "The complete incoming mesh starts offscreen")
 			var saw_departure := false
 			for tick in range(1500):
 				if tick % 30 == 0:
@@ -104,7 +112,11 @@ func _run() -> void:
 				model.step()
 				model.take_events()
 				town.sync(model, 1.0, true, Traffic.DT)
+				for car in entering:
+					if town.vehicles.has(car.id) and view.has_point(town.camera.unproject_position(town.vehicles[car.id].position)):
+						seen[car.id] = true
 				saw_departure = saw_departure or not town.departing.is_empty()
+			check(seen.size() == entering.size(), "Every spawned van drives through the visible street")
 			check(saw_departure and town.departing.is_empty(), "Vehicles coast off screen then retire at level %d" % (level + 1))
 			check(model.score == model.cleared * 10, "Visual extension does not affect scoring")
 			town.clear_vehicles()

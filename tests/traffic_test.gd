@@ -23,6 +23,36 @@ func _initialize() -> void:
 		check(model.tick == 0 and not model.started, "Opening waits for a swipe")
 		advance(model, 100)
 		check(model.tick == 0, "No unseen traffic before first gesture")
+		var previous := model
+		for mode in [ArrivalDirector.Difficulty.BUSY, ArrivalDirector.Difficulty.RUSH_HOUR]:
+			var harder := Traffic.new(1, level, mode)
+			var previous_director := ArrivalDirector.new(1, model.lane_count(), level, mode - 1)
+			check(harder.goal() == roundi(model.goal() * ArrivalDirector.TRAFFIC_RATES[mode]), "Clearance target follows selected traffic rate")
+			for lane in range(model.lane_count()):
+				check(harder.due[lane] <= previous.due[lane] and harder.due[lane] >= 1, "Busier modes begin the first journey at least as early")
+				check(harder.occupancy(lane) == mini(harder.capacity_for(lane), previous.occupancy(lane) + 1), "Opening queues increase within capacity")
+				var earlier := previous_director.next(lane, 1800)
+				var later := harder.director.next(lane, 1800)
+				check(later.x < earlier.x and later.y == earlier.y, "Busier mode reduces the arrival interval for the same seeded vehicle")
+			previous = harder
+	var incoming := Traffic.new(18, 0)
+	quiet(incoming)
+	incoming.lanes[1].clear()
+	check(incoming._spawn_incoming(1, 2), "A van can start upstream of the waiting queue")
+	var van: Traffic.Vehicle = incoming.lanes[1].back()
+	check(van.front == incoming.entry_for(1) and van.segment == Traffic.INCOMING_SEGMENT and incoming.occupancy(1) == 0, "Incoming cars begin outside playable queue capacity")
+	check(incoming.candidates(0, Traffic.EAST).is_empty(), "Offscreen traffic cannot reserve an intersection")
+	incoming.swipe(Traffic.NORTH)
+	var traveled := true
+	for tick in range(600):
+		var previous_front := van.front
+		incoming.step()
+		traveled = traveled and van.front >= previous_front and van.front - previous_front <= van.max_speed * Traffic.DT + 0.001
+		if van.segment == 0:
+			break
+	check(traveled and van.segment == 0 and van.front >= incoming.entrance_boundary(1) and incoming.occupancy(1) == 2, "The same van drives continuously into available queue capacity")
+	advance(incoming, 300)
+	check(incoming.candidates(0, Traffic.EAST).has(van), "A car becomes swipe-eligible when it reaches the approach")
 	var dual := Traffic.new(42, 1)
 	quiet(dual)
 	check(dual.swipe(Traffic.EAST) == 2, "One right swipe releases both side roads")
@@ -82,6 +112,44 @@ func _initialize() -> void:
 	check(circle_jam.swipe(Traffic.EAST) == 1, "The circle can release a backed-up approach")
 	advance(circle_jam, 300)
 	check(circle_jam.score == 30 and circle_jam.warning[1][1] == 0, "Clearing the approach removes congestion and scores")
+	# Verify the same physical circulation direction across every rotary,
+	# including the northbound and westbound approaches in Hilltop Circle.
+	for level in [2, 6, 10]:
+		var rotary := Traffic.new(54, level)
+		var center := rotary.centers[rotary.roundabout]
+		for lane in range(rotary.lane_count()):
+			var road := rotary.roads[lane]
+			if road.turn == null:
+				continue
+			var previous := rotary.world(lane, road.turn_start) - center
+			var total_angle := 0.0
+			var counterclockwise := true
+			var common_lane := true
+			for i in range(1, 257):
+				var progress := lerpf(road.turn_start, road.turn_end, i / 256.0)
+				var point := rotary.world(lane, progress) - center
+				var angle := Vector2(previous.x, previous.z).angle_to(Vector2(point.x, point.z))
+				counterclockwise = counterclockwise and angle < 0.0
+				total_angle += angle
+				# Exclude the merge/exit portions of the semicircle. Cars
+				# from every entrance must use the same annular lane.
+				if total_angle < -0.54 and total_angle > -PI + 0.54:
+					common_lane = common_lane and absf(point.length() - Traffic.ROUNDABOUT_LANE_RADIUS) < 0.03
+				previous = point
+			check(counterclockwise and absf(total_angle + PI) < 0.005, "Level %d rotary lane %d always circulates counterclockwise" % [level + 1, lane])
+			check(common_lane, "All approaches share the same circulatory lane radius")
+			var travel: Vector3 = Traffic.DIRECTIONS[road.direction]
+			check(rotary.heading_at(lane, road.turn_start).dot(travel) > 0.95 and rotary.heading_at(lane, road.turn_end).dot(travel) > 0.95, "Rotary entry and exit meet their road heading")
+	var hill_rotary := Traffic.new(55, 6)
+	quiet(hill_rotary)
+	check(hill_rotary.swipe(Traffic.NORTH) == 1, "Hilltop north traffic reaches the rotary")
+	advance(hill_rotary, 210)
+	check(hill_rotary.swipe(Traffic.WEST) == 1 and hill_rotary.swipe(Traffic.NORTH) == 0, "Westbound traffic has exclusive access to Hilltop rotary")
+	advance(hill_rotary, 300)
+	check(hill_rotary.score == 20 and hill_rotary.owners[hill_rotary.roundabout] == null, "Westbound traffic clears in the common circulation direction")
+	check(hill_rotary.swipe(Traffic.NORTH) == 1, "Northbound traffic can follow after the westbound group")
+	advance(hill_rotary, 300)
+	check(hill_rotary.score == 50 and hill_rotary.owners[hill_rotary.roundabout] == null, "Both Hilltop approaches clear safely and score once")
 	var grid := Traffic.new(44, 3)
 	quiet(grid)
 	for direction in range(Traffic.DIRECTIONS.size()):
@@ -133,7 +201,8 @@ func _initialize() -> void:
 			check(deadlock.candidates(crossing, direction).is_empty(), "No possible crossing release remains")
 	for lane in deadlock.lanes:
 		for car: Traffic.Vehicle in lane:
-			check(car.stalled, "Every remaining vehicle is stopped")
+			if car.segment != Traffic.INCOMING_SEGMENT:
+				check(car.stalled, "Every remaining playable vehicle is stopped")
 	var final_tick := deadlock.tick
 	advance(deadlock, 100)
 	check(deadlock.tick == final_tick and deadlock.swipe(Traffic.EAST) == 0, "Global gridlock freezes simulation and input")

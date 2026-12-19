@@ -28,7 +28,9 @@ func validate(run: Traffic) -> String:
 		for car: Traffic.Vehicle in run.lanes[lane]:
 			if preceding != null and preceding.rear - car.front < Traffic.GAP - 0.001:
 				return "Bumpers overlap"
-			if car.segment < run.segment_count(lane) and not car.granted and car.front > run.stop_for(lane, car.segment) + 0.001:
+			if car.segment == Traffic.INCOMING_SEGMENT and car.front > run.entrance_boundary(lane) + 0.001:
+				return "An incoming vehicle crossed the boundary without queue capacity"
+			if car.segment >= 0 and car.segment < run.segment_count(lane) and not car.granted and car.front > run.stop_for(lane, car.segment) + 0.001:
 				return "Car passed a closed crossing"
 			if car.segment > 0 and car.rear < run.clearance_for(lane, car.segment - 1) - 0.001:
 				return "Vehicle advanced before its rear cleared the previous crossing"
@@ -81,28 +83,29 @@ func validate(run: Traffic) -> String:
 	return ""
 
 func _initialize() -> void:
-	var total_ticks := 0
-	var multi := 0
-	var completions := 0
-	for seed_value in range(110):
-		var level := seed_value % Traffic.LEVEL_COUNT
-		var model := Traffic.new(10000 + seed_value, level)
-		var random := RandomNumberGenerator.new()
-		random.seed = seed_value
-		for t in range(10800):
-			if t % 15 == 0:
-				var heading := GapPolicy.choose(model) if seed_value % 5 != 0 else random.randi_range(0, 3)
-				multi += int(model.swipe(heading) > 1)
-			model.step()
-			model.take_events()
-			var error := validate(model)
-			if not error.is_empty():
-				push_error("Seed %d level %d tick %d: %s" % [seed_value, level + 1, model.tick, error])
-				quit(1)
-				return
-			total_ticks += 1
-			if model.completed or model.failed_lane >= 0:
-				completions += int(model.completed)
-				break
-	print("Endurance: 110 runs, %d validated ticks, %d multi-crossing swipes, %d completed levels" % [total_ticks, multi, completions])
+	for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+		var total_ticks := 0
+		var multi := 0
+		var completions := 0
+		for seed_value in range(110):
+			var level := seed_value % Traffic.LEVEL_COUNT
+			var model := Traffic.new(10000 + seed_value, level, difficulty)
+			var random := RandomNumberGenerator.new()
+			random.seed = seed_value
+			for t in range(10800):
+				if t % 15 == 0:
+					var heading := GapPolicy.choose(model) if seed_value % 5 != 0 else random.randi_range(0, 3)
+					multi += int(model.swipe(heading) > 1)
+				model.step()
+				model.take_events()
+				var error := validate(model)
+				if not error.is_empty():
+					push_error("Difficulty %d seed %d level %d tick %d: %s" % [difficulty, seed_value, level + 1, model.tick, error])
+					quit(1)
+					return
+				total_ticks += 1
+				if model.completed or model.failed_lane >= 0:
+					completions += int(model.completed)
+					break
+		print("Endurance %s: 110 runs, %d validated ticks, %d multi-crossing swipes, %d completed levels" % [ArrivalDirector.DIFFICULTY_NAMES[difficulty], total_ticks, multi, completions])
 	quit()

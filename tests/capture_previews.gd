@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.7.0/screenshots"
+const OUTPUT := "res://build/release-1.8.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -29,6 +29,7 @@ func _run() -> void:
 	game.suspended = false
 	game.window_active = true
 	game.learned_directions = 0
+	game.difficulty = ArrivalDirector.Difficulty.NORMAL
 	game.sound_enabled = false
 	game.haptics_enabled = false
 	for level in range(Traffic.LEVEL_COUNT):
@@ -74,10 +75,21 @@ func _run() -> void:
 					await _capture("%02d-%s-passing" % [level + 1, "boat" if game.model.gate_kind == Traffic.DRAWBRIDGE else "train"])
 					break
 		if level == 6:
+			game.model.due.fill(999999)
 			game.model.swipe(Traffic.NORTH)
-			for i in range(150):
+			for i in range(210):
 				game.model.step()
 			await _capture("07-hilltop-traffic")
+			game.model.swipe(Traffic.WEST)
+			for i in range(55):
+				game.model.step()
+			await _capture("07-rotary-westbound")
+			for i in range(300):
+				game.model.step()
+			game.model.swipe(Traffic.NORTH)
+			for i in range(55):
+				game.model.step()
+			await _capture("07-rotary-northbound")
 		if level >= Traffic.ORIGINAL_LEVEL_COUNT:
 			game.model.swipe(Traffic.NORTH)
 			for i in range(160):
@@ -113,6 +125,12 @@ func _run() -> void:
 		quit(1)
 		return
 	await _capture("14-gridlock")
+	game.difficulty = ArrivalDirector.Difficulty.RUSH_HOUR
+	game.level = 3
+	game._reset()
+	game.best = 0
+	await _capture("15-downtown-rush-hour")
+	await _capture("16-difficulty-picker", true)
 	game.queue_free()
 	game = null
 	await process_frame

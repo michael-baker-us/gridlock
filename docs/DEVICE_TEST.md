@@ -1,6 +1,6 @@
 # iPhone device acceptance
 
-Open `build/release-1.7.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.8.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
@@ -13,19 +13,23 @@ Open `build/release-1.7.0/ios/Gridlock.xcodeproj` in Xcode, select your developm
 | Cause spillback into one Downtown junction | Amber corner markers and a recoverable blockage count appear. A clearing swipe drains the downstream block. |
 | Cause all Downtown intersections to block and settle | All four intersections are marked red, the result explains that no swipe can clear traffic, and the board freezes. |
 | Wait at Harbor Drawbridge and Rail Yard | Crossing arms and moving scenery show the temporary closure, queues build safely, closure time pauses in background and the road reopens automatically. |
-| Swipe through Hilltop Circle | Vehicles climb the curved ramp, meet the elevated street and circulate around the rotary. |
+| Swipe through Hilltop Circle | Vehicles climb the curved ramp, meet the elevated street and circulate counterclockwise around the rotary from both entrances. |
 | Swipe up after loss or completion | Retry the current layout or enter the next level. |
 | Pause, background and resume | No elapsed simulation time or stale touch. |
 | Open the new-neighborhood row in pause | Old Town is immediately playable; clearing it unlocks Garden Bend, then Crescent Circle. Original progression remains independent. |
 | Review Downtown, Coastal Loop and Garden Bend in portrait | High-rises, beach and stadium are visible while every playable approach stays readable. |
 | Swipe through the long links | Vehicles, markings and queue indicators follow the curves, and skewed junctions accept the same global directions. |
 | Reload after unlocking levels and changing settings | Per-level records, both unlock tracks and preferences persist. |
-| Disable sound, haptics and motion | Arrow and queue cues remain readable. |
+| Tap the speaker beside pause, then reload | Sound stops immediately, the muted icon remains after reload and the next tap re-enables sound. Arrow and queue cues remain readable. |
+| Select Busy or Rush Hour in pause, then reload | The current board restarts with fuller queues and a larger finite target, the chosen difficulty persists and the best score corresponds to that mode. |
+| Disable haptics and motion | Arrow and queue cues remain readable. |
+
+For the GitHub Pages build on iPhone Safari, turn off device Silent Mode and check that the first swipe produces an audible traffic cue. Mute using the speaker, swipe, reload, unmute and swipe again. Switch apps or lock the screen, return to Safari, resume the game and verify that subsequent swipes produce cues. Repeat with Silent Mode on to confirm the device's own mute behavior.
 
 Test at least 50 strokes from each grip on compact and large iPhones, including projected-axis swipes. Measure first feedback, retry motion and cold launch using high-frame-rate video. Run a 900-second stress session with `-- --stress-seconds=900` in the Xcode Run arguments on the oldest supported phone, and record frame timing, temperature and energy. The proposed targets are 95% correct gestures, p95 response within 50 ms, cold launch within two seconds, retry within 250 ms and 95% of frames under 18 ms. These are physical-device targets and remain unmeasured until a signed build runs on hardware.
 
 ## Local release status
 
-The 1.7.0 native arm64 device Release build compiles with portrait-only orientation and iOS 16.0 minimum. No connected iPhone was listed by `xcrun devicectl list devices`. The installed iOS 26.5 simulator runtime lists arm64 only; `lipo -info` on `Gridlock.xcframework/ios-arm64_x86_64-simulator/libgodot.a` reports x86_64 only, so the pinned engine cannot link for that simulator. The Mac PCK and rendered network-denied tests have passed. Physical iPhone measurements and signing remain outstanding.
+The 1.8.0 native arm64 device Release build compiles with portrait-only orientation and iOS 16.0 minimum. No connected iPhone was listed by `xcrun devicectl list devices`. The installed iOS 26.5 simulator runtime lists arm64 only; `lipo -info` on `Gridlock.xcframework/ios-arm64_x86_64-simulator/libgodot.a` reports x86_64 only, so the pinned engine cannot link for that simulator. The Mac PCK and rendered network-denied tests have passed. Physical iPhone measurements and signing remain outstanding.
 
 For each hardware session, record the phone model and OS, grip and stroke counts, correct intended directional releases, double releases, grip changes, p95 first touch response and retry motion, cold launch time, 15-minute frame intervals, temperature/energy observations, airplane-mode lifecycle outcomes and any version-specific regressions. Record permission and signing errors separately from observed gameplay findings.

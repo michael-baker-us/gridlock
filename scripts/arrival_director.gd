@@ -3,6 +3,9 @@ extends RefCounted
 ## Reproducible independent streams, with more demanding later boards.
 
 const BASE_INTERVALS := [3.5, 3.4, 3.8, 3.4, 3.5, 3.7, 3.4, 3.4, 3.6, 3.5, 3.7]
+enum Difficulty { NORMAL, BUSY, RUSH_HOUR }
+const DIFFICULTY_NAMES := ["Normal", "Busy", "Rush Hour"]
+const TRAFFIC_RATES := [1.0, 1.5, 2.0]
 const SURGE_START := 12.0
 const SURGE_DURATION := 9.0
 const PATTERNS := [[0.78, 1.16, 1.06], [0.58, 0.84, 1.58], [0.72, 0.76, 1.52]]
@@ -10,9 +13,11 @@ var randomizers: Array[RandomNumberGenerator] = []
 var patterns: Array[int] = []
 var positions: Array[int] = []
 var level: int
+var difficulty: int
 
-func _init(run_seed: int, count: int = 4, board: int = 0) -> void:
+func _init(run_seed: int, count: int = 4, board: int = 0, traffic_difficulty: int = Difficulty.NORMAL) -> void:
 	level = board
+	difficulty = clampi(traffic_difficulty, Difficulty.NORMAL, Difficulty.RUSH_HOUR)
 	for lane in range(count):
 		var generator := RandomNumberGenerator.new()
 		generator.seed = run_seed * 104729 + lane * 7919 + 31
@@ -35,6 +40,6 @@ func next(lane: int, tick: int) -> Vector2i:
 	if level >= 2 and elapsed > SURGE_START:
 		var active := int((elapsed - SURGE_START) / SURGE_DURATION) % randomizers.size()
 		interval *= 0.76 if lane == active else 1.07
-	var delay := maxi(1, roundi(interval * factor * generator.randf_range(0.90, 1.10) * 60))
+	var delay := maxi(1, roundi(interval * factor * generator.randf_range(0.90, 1.10) * 60 / TRAFFIC_RATES[difficulty]))
 	var units := 2 if (level >= 2 or elapsed >= 35.0) and generator.randf() < 0.20 else 1
 	return Vector2i(delay, units)

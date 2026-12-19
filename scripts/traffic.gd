@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 11
+const TUNING_VERSION := 13
 const DT := 1.0 / 60.0
 const NORTH := 0
 const EAST := 1
@@ -13,6 +13,17 @@ const NAMES := ["up", "right", "left", "down"]
 const UNIT := 0.92
 const GAP := 0.20
 const CAPACITY := 5
+const INCOMING_SEGMENT := -1
+const CAR_SPEED := 3.65
+const VAN_SPEED := 3.15
+# Each road begins beyond the supported portrait camera bounds. The
+# different lengths keep the incoming approach on its authored street.
+const ENTRY_LENGTHS := [
+	[5.0, 4.5], [6.0, 11.0, 5.0], [12.0, 7.0, 8.5, 10.0],
+	[16.5, 6.5, 16.5, 6.5], [5.5, 7.0], [15.0, 7.5, 6.5],
+	[4.5, 8.5, 8.5], [19.0, 5.5, 19.0, 5.5], [8.5, 15.5, 9.5, 6.5],
+	[6.0, 11.0, 5.0], [8.5, 17.5, 11.0, 7.5]
+]
 const CROSS_HALF := 0.78
 const SKEW_HALF := 1.25
 const ROUNDABOUT_RADIUS := 2.35
@@ -227,7 +238,7 @@ class Vehicle:
 	var rear: float:
 		get: return front - length
 	var max_speed: float:
-		get: return 3.65 if units == 1 else 3.15
+		get: return CAR_SPEED if units == 1 else VAN_SPEED
 
 class Reservation:
 	var lane: int
@@ -239,6 +250,7 @@ class Reservation:
 		cars = members
 
 var level: int
+var difficulty: int
 var centers: Array[Vector3] = []
 var roundabout := -1
 var gate_kind := 0
@@ -272,11 +284,12 @@ var events: Array[Dictionary] = []
 var commands: Array[Vector2i] = []
 var _next_id := 1
 
-func _init(run_seed: int = 1, board: int = 0) -> void:
+func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalDirector.Difficulty.NORMAL) -> void:
 	seed_value = run_seed
 	level = clampi(board, 0, LEVEL_COUNT - 1)
+	difficulty = clampi(traffic_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR)
 	_build_layout()
-	director = ArrivalDirector.new(run_seed, roads.size(), level)
+	director = ArrivalDirector.new(run_seed, roads.size(), level, difficulty)
 	rng.seed = run_seed
 	owners.resize(centers.size())
 	crossing_stall.resize(centers.size())
@@ -290,9 +303,12 @@ func _init(run_seed: int = 1, board: int = 0) -> void:
 		timers.resize(roads[lane].crossings.size())
 		timers.fill(0)
 		warning.append(timers)
-		due.append(90 + lane * 32)
+		# Start the first journey early enough to account for the real run-in.
+		var travel_ticks := ceili(ENTRY_LENGTHS[level][lane] / CAR_SPEED / DT)
+		due.append(maxi(1, roundi((90 + lane * 32) / ArrivalDirector.TRAFFIC_RATES[difficulty]) - travel_ticks))
 		upcoming.append(1)
 		var opening := 3 if lane == 0 else (2 if level > 0 and lane < 3 else 1)
+		opening = mini(capacity_for(lane), opening + difficulty)
 		for i in range(opening):
 			_admit(lane, 1, true)
 			lanes[lane].back().tint = PALETTE[(lane + i) % PALETTE.size()]
@@ -404,7 +420,7 @@ func crossing_count() -> int:
 	return centers.size()
 
 func goal() -> int:
-	return GOALS[level]
+	return roundi(GOALS[level] * ArrivalDirector.TRAFFIC_RATES[difficulty])
 
 func stop_for(lane: int, segment: int = 0) -> float:
 	return roads[lane].stops[segment]
@@ -414,6 +430,12 @@ func capacity_for(lane: int, segment: int = 0) -> int:
 
 func clearance_for(lane: int, segment: int) -> float:
 	return roads[lane].clearances[segment]
+
+func entrance_boundary(lane: int) -> float:
+	return stop_for(lane) - capacity_for(lane) * UNIT
+
+func entry_for(lane: int) -> float:
+	return entrance_boundary(lane) - ENTRY_LENGTHS[level][lane]
 
 func exit_for(lane: int) -> float:
 	return roads[lane].clearances.back() + 3.2
@@ -484,23 +506,38 @@ func occupancy(lane: int, segment: int = 0) -> int:
 func _admit(lane: int, units: int, packed: bool = false) -> bool:
 	if occupancy(lane) + units > capacity_for(lane):
 		return false
+	var length := units * UNIT - GAP
+	var boundary := entrance_boundary(lane)
+	var front := stop_for(lane) if packed else boundary + length
+	if not lanes[lane].is_empty():
+		var tail: Vehicle = lanes[lane].back()
+		front = minf(front, tail.rear - GAP)
+	if front - length < boundary - 0.001:
+		return false
+	_add_vehicle(lane, units, front)
+	return true
+
+func _add_vehicle(lane: int, units: int, front: float) -> Vehicle:
 	var car := Vehicle.new()
 	car.id = _next_id
 	car.lane = lane
 	car.units = units
 	car.tint = PALETTE[rng.randi_range(0, PALETTE.size() - 1)]
-	var stop := stop_for(lane)
-	var boundary := stop - capacity_for(lane) * UNIT
-	var front := stop if packed else boundary + car.length
-	if not lanes[lane].is_empty():
-		var tail: Vehicle = lanes[lane].back()
-		front = minf(front, tail.rear - GAP)
-	if front - car.length < boundary - 0.001:
-		return false
 	car.front = front
 	car.previous = front
 	lanes[lane].append(car)
 	_next_id += 1
+	return car
+
+func _spawn_incoming(lane: int, units: int) -> bool:
+	var front := entry_for(lane)
+	if not lanes[lane].is_empty():
+		var tail: Vehicle = lanes[lane].back()
+		if front > tail.rear - GAP:
+			return false
+	var car := _add_vehicle(lane, units, front)
+	car.segment = INCOMING_SEGMENT
+	car.speed = car.max_speed
 	return true
 
 func road_at(crossing: int, direction: int) -> int:
@@ -630,9 +667,13 @@ func _limit(car: Vehicle) -> float:
 func _move() -> void:
 	for lane in range(lane_count()):
 		var leader: Vehicle = null
+		var occupied := occupancy(lane)
+		var boundary := entrance_boundary(lane)
 		for car: Vehicle in lanes[lane]:
 			car.previous = car.front
-			var limit := _limit(car)
+			var incoming := car.segment == INCOMING_SEGMENT
+			var can_join := incoming and occupied + car.units <= capacity_for(lane)
+			var limit := (stop_for(lane) if can_join else boundary) if incoming else _limit(car)
 			if leader != null:
 				limit = minf(limit, leader.rear - following_gap(car))
 			var room := maxf(0.0, limit - car.front)
@@ -641,6 +682,9 @@ func _move() -> void:
 			car.speed = move_toward(car.speed, target, (BRAKE if target < car.speed else acceleration) * DT)
 			var distance := minf(room, car.speed * DT)
 			car.front += distance
+			if can_join and car.front >= boundary:
+				car.segment = 0
+				occupied += car.units
 			car.stalled = limit - car.front <= STALL_EPSILON
 			if distance < 0.00001:
 				car.speed = 0.0
@@ -680,11 +724,11 @@ func _schedule(lane: int) -> void:
 func _arrivals() -> void:
 	for lane in range(lane_count()):
 		if blocked[lane] != 0:
-			if _admit(lane, blocked[lane]):
+			if _spawn_incoming(lane, blocked[lane]):
 				blocked[lane] = 0
 				_schedule(lane)
 		elif tick >= due[lane]:
-			if _admit(lane, upcoming[lane]):
+			if _spawn_incoming(lane, upcoming[lane]):
 				_schedule(lane)
 			else:
 				blocked[lane] = upcoming[lane]
@@ -694,11 +738,14 @@ func _pressure() -> void:
 		for segment in range(segment_count(lane)):
 			var used := occupancy(lane, segment)
 			var waiting := 0
+			var outside := 0
 			for car: Vehicle in lanes[lane]:
 				if car.segment == segment and not car.granted:
 					waiting += car.units
+				elif segment == 0 and car.segment == INCOMING_SEGMENT and car.stalled and outside == 0:
+					outside = car.units
 			var capacity := capacity_for(lane, segment)
-			var full := waiting >= capacity or (segment == 0 and blocked[lane] > 0 and used + blocked[lane] > capacity and waiting + blocked[lane] > capacity)
+			var full := waiting >= capacity or (segment == 0 and outside > 0 and used + outside > capacity and waiting + outside > capacity)
 			if full:
 				if warning[lane][segment] == 0:
 					events.append({"kind": "warning", "lane": lane, "segment": segment, "crossing": roads[lane].crossings[segment]})
@@ -730,7 +777,8 @@ func _check_gridlock() -> void:
 		return
 	for lane in lanes:
 		for car: Vehicle in lane:
-			if not car.stalled:
+			# Approach traffic outside the first queue cannot free a crossing.
+			if car.segment != INCOMING_SEGMENT and not car.stalled:
 				deadlock_ticks = 0
 				return
 	for direction in range(DIRECTIONS.size()):

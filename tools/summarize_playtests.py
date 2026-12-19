@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize opt-in Gridlock JSONL logs without combining tuning versions."""
+"""Summarize opt-in Gridlock JSONL logs by tuning version and difficulty."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -11,7 +11,7 @@ from statistics import median
 def read_sessions(paths):
     for path in paths:
         header = None
-        starts = 0
+        starts = Counter()
         ends = []
         try:
             with path.open(encoding="utf-8") as stream:
@@ -26,7 +26,7 @@ def read_sessions(paths):
                     if record.get("type") == "session":
                         header = record
                     elif record.get("type") == "run_start":
-                        starts += 1
+                        starts[record.get("difficulty", 0)] += 1
                     elif record.get("type") == "run_end":
                         ends.append(record)
         except OSError as error:
@@ -47,11 +47,13 @@ def main():
     })
     groups = defaultdict(list)
     for header, starts, ends in read_sessions(files):
-        groups[(header["layout"], header["tuning"])].append((starts, ends))
+        for difficulty in set(starts) | {run.get("difficulty", 0) for run in ends} or {0}:
+            matching = [run for run in ends if run.get("difficulty", 0) == difficulty]
+            groups[(header["layout"], header["tuning"], difficulty)].append((starts[difficulty], matching))
     if not groups:
         print("No playtest sessions found.")
         return
-    for (layout, tuning), sessions in sorted(groups.items()):
+    for (layout, tuning, difficulty), sessions in sorted(groups.items()):
         runs = [run for _, ends in sessions for run in ends]
         losses = [run for run in runs if run["reason"] == "loss"]
         first_runs = [run for run in runs if run["run"] == 1]
@@ -63,7 +65,8 @@ def main():
         starts = sum(started for started, _ in sessions)
         accepted = sum(run["accepted"] for run in runs)
         rejected = sum(run["rejected"] for run in runs)
-        print(f"\n{layout.title()} · tuning {tuning}")
+        name = {0: "Normal", 1: "Busy", 2: "Rush Hour"}.get(difficulty, str(difficulty))
+        print(f"\n{layout.title()} · tuning {tuning} · {name}")
         print(f"  Sessions {len(sessions)} · runs {starts} · losses {len(losses)} · incomplete {starts - len(runs)}")
         print(f"  Retry starts {sum(max(0, started - 1) for started, _ in sessions)}")
         if first_runs:

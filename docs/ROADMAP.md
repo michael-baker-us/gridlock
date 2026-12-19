@@ -19,25 +19,25 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
-Version 1.7.0 adds distinct authored scenery throughout the eleven neighborhoods while preserving all traffic layouts. Version 1.6.0 adds three separate neighborhoods and preserves the eight existing layouts and progression. Old Town has straight angled intersections, Garden Bend has a single long curve across two staggered crossings, and Crescent Circle has two long curves across three crossings including a rotary. The new series is accessible through the pause menu and unlocks independently from the original series.
+Version 1.8.0 adds three traffic difficulties with scaled finite clearance targets and independent best scores. Version 1.7.2 adds a persistent speaker button and Web Audio gesture activation. Version 1.7.1 corrects all three rotary paths to counterclockwise circulation. Version 1.7.0 adds distinct authored scenery throughout the eleven neighborhoods while preserving all traffic layouts. Version 1.6.0 adds three separate neighborhoods and preserves the eight existing layouts and progression. Old Town has straight angled intersections, Garden Bend has a single long curve across two staggered crossings, and Crescent Circle has two long curves across three crossings including a rotary. The new series is accessible through the pause menu and unlocks independently from the original series.
 
 | Gate | Current evidence | Status |
 | --- | --- | --- |
 | Game design and content | Eleven original neighborhoods, global one-thumb directional traffic, two timed obstacles, three rotaries, skewed straight streets and selective long curved links | Implemented |
-| Layout preservation | Compared the 1.6.0 packaged model with 1.7.0. All eleven layouts, paths and seeded outcomes are identical | Verified |
-| Traffic safety and scoring | 193 rule checks, 1,041 scenery checks, 317 replay checks, 337,823 validated ticks across 110 simulations including actual oriented vehicle body clearance | Automated pass |
+| Layout preservation | Version 1.7.0 matched all eleven 1.6.0 model layouts and runs. Version 1.7.1 changes the shared rotary circulation direction while preserving the layouts and controls. | Verified |
+| Traffic safety and scoring | 454 rule checks, 1,041 scenery checks, 755 replay checks, 1,074,385 validated ticks across 330 simulations covering all three difficulties and actual oriented vehicle body clearance | Automated pass |
 | Progression | 58-check network-denied packaged full progression covers original unlocks, true Coastal Loop gridlock and retry, separate new-neighborhood series and persisted progress | Automated pass |
-| Persistence and input | 835 interaction checks including skewed-road swipe directions, old saves and independent new-neighborhood picker; compact and large packaged smoke tests | Automated pass |
-| Skill and decision depth | All ten finite levels completed on all 20 seeds using the pressure-aware policy | Automated comparison; human difficulty pending |
+| Persistence and input | 863 interaction checks covering saved difficulty, independent best scores, progression across modes, speaker toggle, old saves and one-thumb directions | Automated pass |
+| Skill and decision depth | All ten finite levels completed on all 20 seeds at each difficulty using the pressure-aware policy. Downtown had at least one full entrance during 11.3% of Normal, 47.8% of Busy and 79.3% of Rush Hour simulation ticks | Automated comparison; human difficulty pending |
 | Visual feedback | Portrait captures of skyline, suburbs, freight district, beach, stadium and other landmarks; safe landmark footprints verified | Verified |
 | Release packaging | Eleven baked neighborhoods, Mac app, unsigned iPhone build and Web package | Local build complete |
-| Browser play | Park Avenue, Downtown, Rail Yard, Coastal Loop and Garden Bend render their new scenery and accept swipes in Chrome/WebGL2 | Automated pass |
+| Browser play | Phone-sized Chrome and WebKit tests verify difficulty selection, carryover to a different neighborhood, and saved preference across reloads. Version 1.7.2 browser tests verified audio activation and mute persistence. | Automated pass; physical iPhone Safari pending |
 | Sustained renderer | Downtown skyline, 25.008 seconds, 96.0% of intervals below 18 ms on Mac | Desktop short-run pass |
 | Human comprehension | At least 8/10 first-time players swipe unaided within five seconds and predict affected direction and groups | Requires observed participants |
 | Human anticipation | Players recognize downstream queues, timed closures and clearing moves | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.7.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.8.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones

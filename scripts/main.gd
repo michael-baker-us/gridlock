@@ -4,6 +4,7 @@ var save_path := "user://gridlock.cfg"
 const SWIPE := 24.0
 const COS_35 := 0.819152
 const CARDINALS := [Vector2.UP, Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]
+const BEST_KEYS := ["level_bests", "busy_bests", "rush_hour_bests"]
 var model: Traffic
 var town: Town
 var hud: StreetHUD
@@ -14,6 +15,8 @@ var level := 0
 var unlocked_level := 0
 var unlocked_new_level := Traffic.ORIGINAL_LEVEL_COUNT
 var level_bests: Array[int] = []
+var busy_bests: Array[int] = []
+var rush_hour_bests: Array[int] = []
 var learned_directions := 0
 var learned_multi := false
 var learned_roundabout := false
@@ -25,6 +28,7 @@ var last_haptic_ms := -1000
 var sound_enabled := true
 var haptics_enabled := true
 var reduced_motion := false
+var difficulty: int = ArrivalDirector.Difficulty.NORMAL
 var suspended := false
 var preview_direction := -1
 var finger := -2
@@ -46,8 +50,9 @@ var requested_level := -1
 
 func _ready() -> void:
 	var setup_started := Time.get_ticks_msec()
-	level_bests.resize(Traffic.LEVEL_COUNT)
-	level_bests.fill(0)
+	for records in [level_bests, busy_bests, rush_hour_bests]:
+		records.resize(Traffic.LEVEL_COUNT)
+		records.fill(0)
 	_configure_run()
 	get_tree().auto_accept_quit = false
 	_load()
@@ -55,7 +60,8 @@ func _ready() -> void:
 		level = requested_level
 		_unlock_level(level)
 	if playtest != null:
-		level_bests.fill(0)
+		for records in [level_bests, busy_bests, rush_hour_bests]:
+			records.fill(0)
 		learned_directions = 0
 		learned_multi = false
 		learned_roundabout = false
@@ -121,7 +127,7 @@ func _reset() -> void:
 	if playtest != null and model != null:
 		playtest.end_run(model, "restart")
 	var rebuild := town == null or model == null or model.level != level
-	var next_model := Traffic.new(run_seed, level)
+	var next_model := Traffic.new(run_seed, level, difficulty)
 	run_seed += 1
 	if rebuild:
 		# Resource loading can service queued drawing callbacks. Keep the old
@@ -137,7 +143,7 @@ func _reset() -> void:
 		town.clear_vehicles()
 		town.board = next_model
 	model = next_model
-	best = level_bests[level]
+	best = _bests_for(difficulty)[level]
 	starting_best = best
 	ring_pulses.resize(model.crossing_count())
 	ring_pulses.fill(0.0)
@@ -154,15 +160,26 @@ func _reset() -> void:
 	if playtest != null:
 		playtest.begin_run(model)
 
+func _bests_for(mode: int) -> Array[int]:
+	match mode:
+		ArrivalDirector.Difficulty.BUSY:
+			return busy_bests
+		ArrivalDirector.Difficulty.RUSH_HOUR:
+			return rush_hour_bests
+	return level_bests
+
 func _load() -> void:
 	var config := ConfigFile.new()
 	if config.load(save_path) != OK:
 		return
-	var records: Variant = config.get_value("player", "level_bests", [])
-	if records is Array:
-		for i in range(mini(records.size(), Traffic.LEVEL_COUNT)):
-			if records[i] is int:
-				level_bests[i] = maxi(0, records[i])
+	for mode in range(BEST_KEYS.size()):
+		var records := _bests_for(mode)
+		records.fill(0)
+		var stored: Variant = config.get_value("player", BEST_KEYS[mode], [])
+		if stored is Array:
+			for i in range(mini(stored.size(), Traffic.LEVEL_COUNT)):
+				if stored[i] is int:
+					records[i] = maxi(0, stored[i])
 	var unlocked: Variant = config.get_value("player", "unlocked_level", 0)
 	unlocked_level = clampi(unlocked, 0, Traffic.ORIGINAL_LEVEL_COUNT - 1) if unlocked is int else 0
 	# Older Downtown records can already qualify for the next neighborhood.
@@ -178,12 +195,14 @@ func _load() -> void:
 	var stored_sound: Variant = config.get_value("settings", "sound", true)
 	var stored_haptics: Variant = config.get_value("settings", "haptics", true)
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", false)
+	var stored_difficulty: Variant = config.get_value("settings", "difficulty", ArrivalDirector.Difficulty.NORMAL)
 	var stored_directions: Variant = config.get_value("player", "global_directions", 0)
 	var stored_multi: Variant = config.get_value("player", "learned_multi", false)
 	var stored_roundabout: Variant = config.get_value("player", "learned_roundabout", false)
 	sound_enabled = stored_sound if stored_sound is bool else true
 	haptics_enabled = stored_haptics if stored_haptics is bool else true
 	reduced_motion = stored_motion if stored_motion is bool else false
+	difficulty = clampi(stored_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR) if stored_difficulty is int else ArrivalDirector.Difficulty.NORMAL
 	learned_directions = clampi(stored_directions, 0, 15) if stored_directions is int else 0
 	learned_multi = stored_multi if stored_multi is bool else false
 	learned_roundabout = stored_roundabout if stored_roundabout is bool else false
@@ -192,7 +211,8 @@ func _save() -> void:
 	var config := ConfigFile.new()
 	# Retain earlier settings and records when migrating existing installations.
 	config.load(save_path)
-	config.set_value("player", "level_bests", level_bests)
+	for mode in range(BEST_KEYS.size()):
+		config.set_value("player", BEST_KEYS[mode], _bests_for(mode))
 	config.set_value("player", "unlocked_level", unlocked_level)
 	config.set_value("player", "unlocked_new_level", unlocked_new_level)
 	config.set_value("player", "selected_level", level)
@@ -202,6 +222,7 @@ func _save() -> void:
 	config.set_value("settings", "sound", sound_enabled)
 	config.set_value("settings", "haptics", haptics_enabled)
 	config.set_value("settings", "reduced_motion", reduced_motion)
+	config.set_value("settings", "difficulty", difficulty)
 	var temporary := save_path + ".%d.tmp" % OS.get_process_id()
 	var error := config.save(temporary)
 	if error == OK:
@@ -267,7 +288,7 @@ func _physics_process(_delta: float) -> void:
 				playtest.end_run(model, kind)
 	if model.score > best:
 		best = model.score
-		level_bests[level] = best
+		_bests_for(difficulty)[level] = best
 		save_dirty = true
 	if save_dirty and (terminal or Time.get_ticks_msec() - last_save_ms >= 450):
 		_save()
@@ -296,6 +317,15 @@ func _cue(kind: String) -> void:
 	if haptics_enabled and OS.has_feature("mobile") and kind != "reject" and (now - last_haptic_ms >= 70 or kind == "loss"):
 		Input.vibrate_handheld(45 if kind == "loss" else 13, 0.75 if kind == "loss" else 0.35)
 		last_haptic_ms = now
+
+func _toggle_sound() -> void:
+	sound_enabled = not sound_enabled
+	if sound_enabled:
+		audio.play_cue("ready")
+	else:
+		audio.stop_all()
+	_save()
+	hud.queue_redraw()
 
 func _feedback(kind: String, crossing: int) -> void:
 	ring_pulses[crossing] = 1.0
@@ -381,6 +411,15 @@ func _select_level(index: int) -> void:
 	_reset()
 	_resume()
 
+func _select_difficulty(index: int) -> void:
+	if index == difficulty:
+		return
+	difficulty = index
+	_reset()
+	_save()
+	if playtest != null:
+		playtest.mark(model, "pause")
+
 func _cancel_touch() -> void:
 	finger = -2
 	preview_direction = -1
@@ -402,8 +441,7 @@ func _begin(at: Vector2, id: int) -> void:
 		if hud.resume_rect().has_point(at):
 			_resume()
 		elif hud.toggle_rect(0).has_point(at):
-			sound_enabled = not sound_enabled
-			_save()
+			_toggle_sound()
 		elif hud.toggle_rect(1).has_point(at):
 			haptics_enabled = not haptics_enabled
 			_save()
@@ -411,10 +449,19 @@ func _begin(at: Vector2, id: int) -> void:
 			reduced_motion = not reduced_motion
 			_save()
 		else:
+			for index in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+				if hud.difficulty_rect(index).has_point(at):
+					_select_difficulty(index)
+					break
 			for index in range(Traffic.LEVEL_COUNT):
 				if hud.level_rect(index).has_point(at):
 					_select_level(index)
 		hud.queue_redraw()
+		return
+	if hud.sound_rect().has_point(at):
+		committed = true
+		preview_direction = -1
+		_toggle_sound()
 		return
 	if hud.pause_rect().has_point(at):
 		_suspend()

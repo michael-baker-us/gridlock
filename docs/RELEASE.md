@@ -1,4 +1,10 @@
-# Gridlock 1.7.0
+# Gridlock 1.8.0
+
+Version 1.8.0 introduces Normal, Busy and Rush Hour difficulties on every neighborhood. Busy schedules traffic at 1.5 times the standard rate and Rush Hour doubles it. Opening queues grow within the existing road capacities, and finite clearance targets scale with the arrival rate. Each difficulty has its own records, and unlocks are shared. The selected difficulty is saved locally.
+
+Version 1.7.2 adds a persistent in-game speaker toggle and resumes web audio on trusted touch-release, mouse and keyboard gestures, including after browser interruptions.
+
+Version 1.7.1 corrects all three rotaries to a shared counterclockwise circulatory lane for right-hand traffic. Every approach uses the same lane radius and arc tangents, with an uninterrupted half-circle between its entrance and exit. A single painted arrow indicates that circulation direction.
 
 Version 1.7.0 expands the visual identities of all eleven neighborhoods. Downtown has a five-tower skyline; Park Avenue has suburban homes, garages, playgrounds and pools; Rail Yard has a weathered freight depot, repair yard, boarded buildings and salvage lots; Coastal Loop has a continuous sandy coastline with palms and beach furniture; Garden Bend has a miniature football stadium. The farm barn, harbor crane, alpine lodge, clock tower and botanical conservatory add further authored landmarks. The road networks, traffic tuning, controls, progression and local records are preserved.
 
@@ -26,7 +32,7 @@ The current build implements global directional traffic control in eleven origin
 
 ## Artifacts
 
-The generated release directory is `build/release-1.7.0/`.
+The generated release directory is `build/release-1.8.0/`.
 
 | File | Purpose |
 | --- | --- |
@@ -41,9 +47,27 @@ Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matchin
 
 ## GitHub Pages web package
 
-The same 1.7.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The same 1.8.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
-The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. The repository now has an origin remote. The 1.7.0 build is ready to publish through the configured Pages workflow when the source changes reach main. The native release artifacts above remain available.
+The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. The repository now has an origin remote. The Web build is ready to publish through the configured Pages workflow when the source changes reach main. The native release artifacts above remain available.
+
+## Version 1.8.0 verification
+
+- All 454 traffic rule checks, 1,041 scenery checks, 863 interaction checks and 755 replay checks passed. The endurance suite audited 1,074,385 simulation ticks over 330 runs at the three difficulties, including oriented vehicle spacing on curved and skewed streets, reservations, capacity and scoring. Normal reproduced the previous 337,822-tick endurance result and shared-swipe count.
+- A pressure-aware strategy with one swipe opportunity per 0.75 seconds completed all ten finite neighborhoods on all 20 seeds at each difficulty. In Downtown, at least one entrance queue was full during 11.3% of Normal, 47.8% of Busy and 79.3% of Rush Hour ticks. The corresponding cleared-car targets were 100, 150 and 200. All 60 endless-mode policy runs survived the 150-second benchmark. Actual human difficulty remains to be measured.
+- The packaged network-denied progression test passed all 58 checks. Phone-sized WebKit and Chrome sessions verified tapping the difficulty buttons, transitioning to Old Town with Rush Hour selected, and persisted mode changes through browser reload. Actual rendered previews show the traffic density and difficulty picker. Mac, unsigned iPhone and static Web exports succeeded.
+
+## Version 1.7.2 verification
+
+- All 847 interaction checks passed, including separate speaker and pause hit targets, immediate voice stop, saved mute preference and synchronized pause settings. The network-denied packaged progression test passed all 58 checks.
+- Phone-sized WebKit and Chrome sessions simulated a suspended Web Audio context with resume restricted to a trusted touch release. Both resumed successfully and produced nonzero PCM samples from traffic cues. Chrome also verified playback from the first swipe with no separate activation tap. Muted swipes produced zero samples, the preference persisted through reload, and turning sound on produced confirmation audio. Logs and phone-sized captures are in `build/web-verification/`.
+- The eleven-neighborhood screenshot capture, signed Mac export, unsigned arm64 iPhone compilation and GitHub Pages Web export succeeded. Audio from a physical iPhone Safari session remains to be verified after deployment.
+
+## Version 1.7.1 verification
+
+- The 216-check model suite verifies counterclockwise angular motion over every complete rotary approach, a common shared lane radius, and aligned entry and exit tangents. Actual westbound and northbound groups in Hilltop Circle safely circulate and score.
+- The 1,041 scenery, 835 interaction, 317 replay and 110-run endurance suites passed, including 337,822 validated ticks and 855 shared gestures. A 20-seed policy comparison completed every finite level with the pressure-aware strategy.
+- The 58-check packaged, network-denied progression and compact and large rendered swipe tests passed. Native and Web exports succeeded. Chrome screenshots and mobile-emulated swipes verify both Hilltop approach groups on the same counterclockwise rotary.
 
 ## Version 1.7.0 verification
 
