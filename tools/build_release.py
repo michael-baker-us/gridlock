@@ -29,7 +29,7 @@ def run_godot(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=str(INSTALLED) if INSTALLED.exists() else "godot")
-    parser.add_argument("--output", type=Path, default=ROOT / "build" / "release-1.3.0")
+    parser.add_argument("--output", type=Path, default=ROOT / "build" / "release-1.3.1")
     parser.add_argument("--team", default="", help="Optional Apple development team ID for the exported project")
     targets = parser.add_mutually_exclusive_group()
     targets.add_argument("--mac-only", action="store_true")

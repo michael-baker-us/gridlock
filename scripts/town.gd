@@ -236,6 +236,13 @@ static func prefetch_scenery(level: int) -> void:
 		if ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
 			pending_scenery[path] = true
 
+static func finish_prefetch() -> void:
+	# Release any outstanding load tokens if the player closes the game
+	# before visiting the prefetched neighborhood.
+	for path: String in pending_scenery.keys():
+		ResourceLoader.load_threaded_get(path)
+		pending_scenery.erase(path)
+
 func _load_baked_scenery() -> bool:
 	var path := scenery_path(board.level)
 	if not ResourceLoader.exists(path):

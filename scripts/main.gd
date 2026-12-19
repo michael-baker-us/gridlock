@@ -328,6 +328,7 @@ func _notification(what: int) -> void:
 		_update_safe_area()
 
 func _exit_tree() -> void:
+	Town.finish_prefetch()
 	if save_dirty:
 		_save()
 	if playtest != null and model != null:

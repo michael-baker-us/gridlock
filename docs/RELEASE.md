@@ -1,4 +1,6 @@
-# Gridlock 1.3.0
+# Gridlock 1.3.1
+
+Version 1.3.1 completes the local release-readiness pass. It retrieves any outstanding background scene-load resources when the game exits, and adds a packaged, network-denied full-progression and lifecycle test.
 
 Version 1.3.0 turns the Bakery District roundabout into a controlled fourth junction. Eastbound and southbound vehicles enter on the corresponding global swipe, follow a safe curved path and score only after the final rear clears. Its shorter approaches hold three space units. The four neighborhoods, one-thumb control, baked visual scenes and saved unlocks remain part of the game.
 
@@ -14,7 +16,7 @@ The current build implements global directional traffic control in four original
 
 ## Artifacts
 
-The generated release directory is `build/release-1.3.0/`.
+The generated release directory is `build/release-1.3.1/`.
 
 | File | Purpose |
 | --- | --- |
@@ -26,6 +28,33 @@ The generated release directory is `build/release-1.3.0/`.
 | `verification/` | Release build logs and verification reports |
 
 Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matching export templates and Xcode. Earlier generated releases remain in their versioned directories. The project requires Apple signing for iPhone installation and normal external Mac distribution.
+
+## Version 1.3.1 final qualification
+
+| Gate | Observed result |
+| --- | --- |
+| Rules | 56 checks passed against the exported package |
+| Scenery | 178 checks passed, including curved routes, continuous offscreen roads, pooled shadow and car mesh invariants |
+| Interaction | 816 checks passed; no leaked-object exit warning after the prefetch cleanup |
+| Log and replay | 315 checks passed |
+| Endurance | 60 simulations, 179,558 checked ticks, 738 multi-crossing swipes and 42 completed levels |
+| Seeded policies | Downtown median 129 cleared cars with pressure-aware selection versus 31 rotation and 22 first available; finite level completion 20/20, 20/20, 19/20 |
+| Offline full progression | 28 checks passed in a process with network access denied. Completed levels 1–3 in 15.12, 18.87 and 33.02 simulated seconds without retries, reached Downtown, then genuine warning interruption, loss, quick retry and persisted relaunch |
+| Rendered touch | Compact 375×667 left-thumb smoke under network denial; large 430×932 projected swipe smoke passed |
+| Synthetic responsiveness | 50 down and grant samples from alternating thumb positions, 10 retries, zero failures. p95 17.06, 33.89 and 17.23 ms on Mac respectively |
+| Visual verification | Captures rendered directly from the final exported PCK, with all four baked neighborhoods verified at package creation |
+| Package | Mac bundle, archive and unsigned native arm64 iPhone Release build verified |
+| Extended performance | 900.004 seconds, 53,954 frame intervals, 95.97% below 18 ms, p95 17.74 ms, p99 19.40 ms, 50.92 ms maximum, 1,744 vehicles cleared, 1,981 crossing releases, five jams and retries |
+
+Reproduce the offline lifecycle test with the pinned engine and the exported package from the repository root.
+
+```sh
+sandbox-exec -p '(version 1) (allow default) (deny network*)' godot --headless --main-pack "$PWD/build/release-1.3.1/macos/Gridlock.app/Contents/Resources/Gridlock.pck" --script "$PWD/tests/progression_test.gd"
+```
+
+The long packaged test began at Market Corner using seed 1725 and progressed through Bakery District into Downtown. It completed at approximately 59.95 fps on Apple M3/Metal at 390×844, with 33 ms scene setup and 352 ms first process since engine start. The Mac reported no thermal or performance warnings before, during or after the run. Process RSS sampled between approximately 145.5 and 223.6 MiB, and peak renderer video memory was 42.9 MiB. The final JSON, minute-by-minute monitor samples, thermal snapshots and logs are in `verification/`. These are desktop engineering observations; real-device battery, touch and display timing remain outstanding.
+
+The supplied simulator engine library is x86_64-only and the installed iOS 26.5 runtime is arm64-only. The native iPhone target compiles with a minimum iOS version of 16.0 and portrait orientation. No physical iPhone was listed by Xcode's device tool; signing, real-device measurements, and the ten-person observed playtest remain pending.
 
 ## Version 1.3.0 verification
 

@@ -23,6 +23,7 @@ godot --headless --path . --script tests/scenery_test.gd
 godot --headless --path . --script tests/policy_test.gd
 godot --headless --path . --script tests/playtest_test.gd
 godot --headless --path . --script tests/interaction_test.gd
+godot --headless --path . --script tests/progression_test.gd
 godot --headless --path . --script tests/endurance_test.gd
 godot --path . --script tests/playable_test.gd
 godot --path . --script tests/playable_test.gd -- --left-thumb

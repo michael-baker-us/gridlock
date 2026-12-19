@@ -4,11 +4,11 @@ Test whether first-time players understand that a swipe releases all eligible tr
 
 ## Launch
 
-The current local app is `build/release-1.3.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
+The current local app is `build/release-1.3.1/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
 
 ```sh
-open -n -a "$PWD/build/release-1.3.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
-open -n -a "$PWD/build/release-1.3.0/macos/Gridlock.app" --args -- --playtest=global --level=4 --seed=1701
+open -n -a "$PWD/build/release-1.3.1/macos/Gridlock.app" --args -- --playtest=global --seed=1701
+open -n -a "$PWD/build/release-1.3.1/macos/Gridlock.app" --args -- --playtest=global --level=4 --seed=1701
 ```
 
 Use a different starting seed for each participant. The old `single` and `linked` playtest arguments select starting levels one and two. The current game uses global swipes in either layout.
@@ -21,3 +21,22 @@ Use a different starting seed for each participant. The old `single` and `linked
 4. Repeat with sound and haptics disabled and with both thumb grips. Record actual grip changes and missed input.
 
 The optional local JSONL logs contain tuning version, level, seed, tick, direction, count of affected crossings, gesture outcome, scoring, congestion and completion. They contain no touch coordinates or player identity. Regular play creates no log. Playtest starts use separate preference files. Summarize local logs with `python3 tools/summarize_playtests.py "$HOME/Library/Application Support/Godot/app_userdata/Gridlock/playtests"`. Older log schemas are grouped by tuning version.
+
+## Current observation sheet
+
+Use anonymous participant IDs and record only observations from actual sessions. Start everyone in Market Corner with sound and haptics enabled, then repeat selected trials with feedback disabled. Let players reach and try the other layouts at their own pace and use isolated later-level launches for participants who do not unlock them during the allotted session. Record the preferred layout and actual voluntary retries without coaching. See the [current roadmap gates](ROADMAP.md#current-roadmap-acceptance) for the targets.
+
+| ID | Seed | First swipe ≤5 s | Predicts affected groups | By run 3 chooses pressured direction / explains block | Explains roundabout | Identifies jam / saving move | Preferred layout | Voluntary retries | Grip changes / notes |
+| --- | ---: | --- | --- | --- | --- | --- | --- | ---: | --- |
+| 01 | 1725 | | | | | | | | |
+| 02 | 1735 | | | | | | | | |
+| 03 | 1745 | | | | | | | | |
+| 04 | 1755 | | | | | | | | |
+| 05 | 1765 | | | | | | | | |
+| 06 | 1775 | | | | | | | | |
+| 07 | 1785 | | | | | | | | |
+| 08 | 1795 | | | | | | | | |
+| 09 | 1805 | | | | | | | | |
+| 10 | 1815 | | | | | | | | |
+
+Score comprehension, anticipation, fairness and voluntary replay against the roadmap targets. Keep genuine human observations distinct from the automated policy and touch results. This sheet is intentionally awaiting participant data.

@@ -7,6 +7,7 @@ var down_times := PackedFloat64Array()
 var grant_times := PackedFloat64Array()
 var retry_times := PackedFloat64Array()
 var failures := 0
+var save_path := "user://gridlock-responsiveness-%d.cfg" % OS.get_process_id()
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -34,7 +35,7 @@ func _run() -> void:
 		quit(1)
 		return
 	game = load("res://scenes/main.tscn").instantiate()
-	game.save_path = "user://gridlock-responsiveness-test.cfg"
+	game.save_path = save_path
 	root.add_child(game)
 	root.grab_focus()
 	await create_timer(0.5).timeout
@@ -46,7 +47,8 @@ func _run() -> void:
 	for trial in range(50):
 		game._reset()
 		var size: Vector2 = game.hud.size
-		var start := Vector2(size.x - 65, size.y - game.hud.safe_bottom - 110)
+		var x := 65.0 if trial % 2 == 0 else size.x - 65.0
+		var start := Vector2(x, size.y - game.hud.safe_bottom - 110)
 		await RenderingServer.frame_post_draw
 		var down_at := Time.get_ticks_usec()
 		touch(start, true)
@@ -99,7 +101,7 @@ func _run() -> void:
 		"viewport": str(root.get_visible_rect().size),
 		"note": "Synthetic events to renderer callback on macOS, excluding hardware touch and screen scanout."
 	}
-	var path := ProjectSettings.globalize_path("res://build/release-1.3.0/verification/responsiveness.json")
+	var path := ProjectSettings.globalize_path("res://build/release-1.3.1/verification/responsiveness.json")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify(report, "\t"))
@@ -108,4 +110,5 @@ func _run() -> void:
 	game.queue_free()
 	game = null
 	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	call_deferred("quit", 1 if failures else 0)
