@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export Gridlock using the pinned engine and build an unsigned iPhone app."""
+"""Export Gridlock using the pinned engine for Mac, iPhone, or the Web."""
 
 import argparse
 from pathlib import Path
@@ -29,11 +29,12 @@ def run_godot(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=str(INSTALLED) if INSTALLED.exists() else "godot")
-    parser.add_argument("--output", type=Path, default=ROOT / "build" / "release-1.3.1")
+    parser.add_argument("--output", type=Path, help="Output directory (defaults to build/web for Web or build/release-1.3.1 for native)")
     parser.add_argument("--team", default="", help="Optional Apple development team ID for the exported project")
     targets = parser.add_mutually_exclusive_group()
     targets.add_argument("--mac-only", action="store_true")
     targets.add_argument("--ios-only", action="store_true")
+    targets.add_argument("--web-only", action="store_true")
     args = parser.parse_args()
 
     version = subprocess.check_output([args.godot, "--version"], text=True).strip()
@@ -42,7 +43,7 @@ def main():
     if args.team and not re.fullmatch(r"[A-Z0-9]{10}", args.team):
         parser.error("Apple development team ID must be 10 uppercase letters or digits.")
 
-    output = args.output.resolve()
+    output = (args.output or ROOT / "build" / ("web" if args.web_only else "release-1.3.1")).resolve()
     output.mkdir(parents=True, exist_ok=True)
 
     # Export a source snapshot so team configuration never modifies the
@@ -59,13 +60,30 @@ def main():
         team = args.team or "0000000000"
         text = re.sub(r'application/app_store_team_id="[^"]*"', f'application/app_store_team_id="{team}"', preset.read_text())
         preset.write_text(text)
+        if args.web_only:
+            # WebAssembly uses Compatibility/WebGL. Keep native rendering and
+            # import configuration in the project's original files intact.
+            project = source / "project.godot"
+            settings = project.read_text()
+            settings = settings.replace('config/features=PackedStringArray("4.7", "Mobile")', 'config/features=PackedStringArray("4.7", "GL Compatibility")')
+            settings = settings.replace('renderer/rendering_method="mobile"', 'renderer/rendering_method="gl_compatibility"')
+            settings = settings.replace('renderer/rendering_method.mobile="mobile"', 'renderer/rendering_method.mobile="gl_compatibility"')
+            settings = settings.replace('textures/vram_compression/import_etc2_astc=true', 'textures/vram_compression/import_etc2_astc=false')
+            project.write_text(settings)
         run_godot(args.godot, "--headless", "--path", source, "--editor", "--import", "--quit")
         # Bake the static scenes from the same procedural source before export.
         # Ordinary gameplay can then load geometry without rebuilding it.
         run_godot(args.godot, "--headless", "--path", source, "--script", "tools/bake_scenery.gd")
         run_godot(args.godot, "--headless", "--path", source, "--editor", "--import", "--quit")
 
-        if not args.ios_only:
+        if args.web_only:
+            run_godot(args.godot, "--headless", "--path", source, "--export-release", "Web", output / "game.html")
+            shutil.copy2(ROOT / "web" / "index.html", output / "index.html")
+            (output / ".nojekyll").touch()
+            for filename in ("index.html", "game.html", "game.js", "game.wasm", "game.pck"):
+                if not (output / filename).is_file():
+                    raise FileNotFoundError(f"Web export is missing {filename}")
+        elif not args.ios_only:
             mac = output / "macos"
             mac.mkdir(exist_ok=True)
             app = mac / "Gridlock.app"
@@ -76,7 +94,7 @@ def main():
             run("ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", app, partial)
             partial.replace(archive)
 
-        if not args.mac_only:
+        if not args.mac_only and not args.web_only:
             ios = output / "ios"
             ios.mkdir(exist_ok=True)
             run_godot(args.godot, "--headless", "--path", source, "--export-release", "iOS", ios / "Gridlock.ipa")

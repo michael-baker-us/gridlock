@@ -33,4 +33,4 @@ godot --path . --script tests/responsiveness_test.gd
 
 Add a focused fixture for rule regressions. Check a visible phone-sized game after HUD or interaction changes. Real-device and human playtest evidence are necessary to validate the design goals. Record actual results and outstanding checks in docs/ROADMAP.md.
 
-Release exports use `python3 tools/build_release.py` and the pinned engine. The `--stress-seconds` and `--playtest` launch arguments use separate local data and remain opt-in. See docs/RELEASE.md for benchmark instructions.
+Release exports use `python3 tools/build_release.py` and the pinned engine. For the web build, run `python3 tools/build_release.py --web-only` and serve `build/web/` over HTTP. The builder selects Compatibility in the Web snapshot and keeps threads disabled for GitHub Pages. The `--stress-seconds` and `--playtest` launch arguments use separate local data and remain opt-in. See docs/RELEASE.md for benchmark instructions.

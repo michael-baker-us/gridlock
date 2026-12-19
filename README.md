@@ -22,6 +22,28 @@ Open `build/release-1.3.1/macos/Gridlock.app` on this Mac or use the archive `bu
 
 Desktop controls are mouse drag, arrow keys or WASD. Escape pauses. The game uses Godot 4.7.2 stable, the Mobile renderer, original block-built 3D geometry and bundled audio, and runs offline.
 
+## Play in a web browser
+
+Gridlock can be deployed to any static web host, including GitHub Pages. The web export uses Godot's single-threaded Compatibility renderer (WebGL 2) and a responsive portrait game frame. It retains directional swipes, mouse drags, keyboard controls and browser-local best scores. The initial page load requires a connection.
+
+Build and preview with the pinned editor and export templates:
+
+```sh
+python3 tools/build_release.py --web-only
+python3 -m http.server 8765 --directory build/web
+```
+
+Open [http://localhost:8765/](http://localhost:8765/). The generated `build/web/` contains the complete static website. Serve it over HTTP or HTTPS so the browser can load its WebAssembly and game resources. The export tool sets the web-compatible renderer in its temporary build snapshot and automatically bakes the same neighborhoods used by the native game.
+
+### Deploy to GitHub Pages
+
+1. Create or choose a GitHub repository for Gridlock. Push this project's committed source to its `main` branch, including `.github/workflows/pages.yml`, `web/index.html` and the export settings.
+2. In that GitHub repository, open **Settings → Pages** and choose **GitHub Actions** as the source under Build and deployment.
+3. Open **Actions → Deploy Gridlock to GitHub Pages** and select **Run workflow** on `main`. Subsequent pushes to `main` build and deploy automatically.
+4. Open the deployment URL shown in the workflow or the repository's Pages settings, normally `https://<owner>.github.io/<repository>/`.
+
+The workflow downloads and caches the pinned Godot 4.7.2 editor and matching single-threaded web template, builds the static artifact, and deploys it with GitHub's Pages actions. Relative resource paths support a repository subdirectory; the web build needs no cross-origin isolation headers. See [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) and [Godot web exports](https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_web.html).
+
 ## Development and verification
 
 Use Godot 4.7.2 and matching export templates. On this Mac the executable is `/Applications/Godot 4.7.2.app/Contents/MacOS/Godot`.

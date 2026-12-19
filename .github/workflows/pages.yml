@@ -1,0 +1,79 @@
+name: Deploy Gridlock to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Cache pinned Godot and Web export template
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/gridlock/godot-4.7.2
+            ~/.local/share/godot/export_templates/4.7.2.stable
+          key: gridlock-godot-4.7.2-web-nothreads-linux-v1
+
+      - name: Install Godot 4.7.2 and single-threaded Web template
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_url=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+          engine_dir="$HOME/.cache/gridlock/godot-4.7.2"
+          template_dir="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$engine_dir" "$template_dir"
+          if [[ ! -x "$engine_dir/godot" ]]; then
+            archive="$RUNNER_TEMP/godot-linux.zip"
+            curl --fail --location --retry 3 "$release_url/Godot_v4.7.2-stable_linux.x86_64.zip" -o "$archive"
+            printf '%s  %s\n' cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4 "$archive" | sha256sum --check
+            unzip -q "$archive" -d "$engine_dir"
+            mv "$engine_dir/Godot_v4.7.2-stable_linux.x86_64" "$engine_dir/godot"
+            chmod +x "$engine_dir/godot"
+            rm "$archive"
+          fi
+          if [[ ! -f "$template_dir/web_nothreads_release.zip" || ! -f "$template_dir/version.txt" ]]; then
+            archive="$RUNNER_TEMP/godot-templates.tpz"
+            curl --fail --location --retry 3 "$release_url/Godot_v4.7.2-stable_export_templates.tpz" -o "$archive"
+            printf '%s  %s\n' f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011 "$archive" | sha256sum --check
+            unzip -ojq "$archive" 'templates/web_nothreads_release.zip' 'templates/version.txt' -d "$template_dir"
+            rm "$archive"
+          fi
+          "$engine_dir/godot" --version
+
+      - name: Export Gridlock for the browser
+        run: python3 tools/build_release.py --web-only --godot "$HOME/.cache/gridlock/godot-4.7.2/godot" --output build/web
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/web
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Gridlock
+        id: deployment
+        uses: actions/deploy-pages@v4
