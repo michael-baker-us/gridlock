@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.3.1/screenshots"
+const OUTPUT := "res://build/release-1.4.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -39,6 +39,10 @@ func _run() -> void:
 		game.best = 0
 		await _capture("%02d-%s" % [level + 1, Traffic.LEVEL_NAMES[level].to_lower().replace(" ", "-")])
 		if level == 1 or level == 3:
+			if level == 3:
+				game._attempt(Traffic.NORTH, "preview")
+				for i in range(240):
+					game.model.step()
 			game._attempt(Traffic.EAST if level == 1 else Traffic.NORTH, "preview")
 			for i in range(20):
 				game.model.step()
@@ -65,17 +69,26 @@ func _run() -> void:
 	game.ring_pulses.fill(0.0)
 	game.batch_pulse = 0.0
 	game.last_batch = 0
-	var captured_warning := false
-	for i in range(1000):
+	game.run_seed = 1725
+	game._reset()
+	game.best = 0
+	var captured_backup := false
+	for i in range(10800):
+		if i % 45 == 0:
+			game.model.swipe(int(i / 45) % 4)
 		game.model.step()
+		game.model.take_events()
+		game.best = maxi(game.best, game.model.score)
+		game.town.sync(game.model, 1.0, true, Traffic.DT)
+		if not captured_backup and game.model.blocked_count() == 1:
+			await _capture("06-recoverable-backup")
+			captured_backup = true
 		if game.model.failed_lane >= 0:
 			break
-		if not captured_warning:
-			for timers in game.model.warning:
-				if timers.max() >= 70:
-					await _capture("06-jam-warning")
-					captured_warning = true
-					break
+	if not captured_backup or game.model.failed_lane < 0:
+		push_error("Expected recoverable and terminal gridlock preview states")
+		quit(1)
+		return
 	await _capture("07-gridlock")
 	game.queue_free()
 	game = null

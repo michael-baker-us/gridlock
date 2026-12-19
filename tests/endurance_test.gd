@@ -22,15 +22,16 @@ func validate(run: Traffic) -> String:
 	if run.score != 10 * run.cleared:
 		return "Score does not match cleared vehicles"
 	for lane in range(run.lane_count()):
-		for segment in range(run.segment_count(lane)):
-			if run.occupancy(lane, segment) > run.capacity_for(lane, segment):
-				return "Queue capacity exceeded"
+		if run.occupancy(lane) > run.capacity_for(lane):
+			return "External approach capacity exceeded"
 		var preceding: Traffic.Vehicle = null
 		for car: Traffic.Vehicle in run.lanes[lane]:
 			if preceding != null and preceding.rear - car.front < Traffic.GAP - 0.001:
 				return "Bumpers overlap"
 			if car.segment < run.segment_count(lane) and not car.granted and car.front > run.stop_for(lane, car.segment) + 0.001:
 				return "Car passed a closed crossing"
+			if car.segment > 0 and car.rear < run.clearance_for(lane, car.segment - 1) - 0.001:
+				return "Vehicle advanced before its rear cleared the previous crossing"
 			var road := run.roads[lane]
 			if road.turn != null and car.front > road.turn_start and car.rear < road.turn_end:
 				if preceding != null and curved_overlap(run, preceding, car):

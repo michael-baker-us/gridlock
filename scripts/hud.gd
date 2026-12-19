@@ -93,6 +93,8 @@ func _draw() -> void:
 			_draw_queue(lane, segment)
 	for crossing in range(model.crossing_count()):
 		_draw_available_groups(crossing)
+		if model.blocked_crossings[crossing]:
+			_draw_blocked_crossing(crossing, AMBER)
 	_draw_feedback()
 	_draw_scoreboard(size.x)
 	_draw_direction_hint(size.x, size.y)
@@ -129,18 +131,29 @@ func _draw_queue(lane: int, segment: int) -> void:
 		if model.upcoming[lane] == 2:
 			draw_arc(ghost, 7, 0, TAU, 20, CREAM, 1.5, true)
 	if warning > 0:
-		# The queue itself signals urgency, keeping junction surfaces clear.
+		# A full approach stays marked until traffic makes room again.
 		var near := screen(lane, stop) - normal * shoulder
 		var anchor := tail - normal * shoulder
-		var remaining_fraction := clampf(1.0 - float(warning) / Traffic.WARNING_TICKS, 0.0, 1.0)
-		draw_line(near, anchor, Color(RED, 0.38), 3.5, true)
-		draw_line(near, near.lerp(anchor, remaining_fraction), RED, 4.0, true)
-		for i in range(3):
-			var remaining := clampf(3.0 - warning / 60.0 - i, 0.0, 1.0)
-			var start := anchor - outward * (i * 12.0 + 4)
-			draw_line(start, start - outward * 9, Color(RED, 0.3), 6, true)
-			if remaining > 0:
-				draw_line(start, start - outward * 9 * remaining, RED, 6, true)
+		draw_line(near, anchor, AMBER, 4.0, true)
+
+func _draw_blocked_crossing(crossing: int, tint: Color) -> void:
+	var center: Vector3 = game.model.centers[crossing] + Vector3(0, 0.10, 0)
+	var camera: Camera3D = game.town.camera
+	if crossing == game.model.roundabout:
+		var radius: float = junction(crossing).distance_to(camera.unproject_position(center + Vector3.RIGHT * Traffic.ROUNDABOUT_EDGE))
+		draw_arc(junction(crossing), radius, 0, TAU, 48, Color(INK, 0.8), 6, true)
+		draw_arc(junction(crossing), radius, 0, TAU, 48, tint, 3, true)
+		return
+	var corners := PackedVector2Array()
+	for offset in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+		corners.append(camera.unproject_position(center + offset))
+	for i in range(4):
+		var corner := corners[i]
+		var before := corner.lerp(corners[(i + 3) % 4], 0.36)
+		var after := corner.lerp(corners[(i + 1) % 4], 0.36)
+		var stroke := PackedVector2Array([before, corner, after])
+		draw_polyline(stroke, Color(INK, 0.9), 6, true)
+		draw_polyline(stroke, tint, 3.5, true)
 
 func _draw_available_groups(crossing: int) -> void:
 	var model: Traffic = game.model
@@ -157,6 +170,8 @@ func _draw_available_groups(crossing: int) -> void:
 		var p2 := screen(last.lane, last.rear)
 		var orth := (p2 - p1).normalized().orthogonal()
 		var bracket := MINT if selected == direction else Color(CREAM, 0.84)
+		if model.spill_risk(group) > 0:
+			bracket = AMBER
 		for side in [-1, 1]:
 			var offset: Vector2 = orth * 11.0 * side
 			draw_line(p1 + offset, p2 + offset, bracket, 2, true)
@@ -229,8 +244,26 @@ func _draw_direction_hint(width: float, height: float) -> void:
 		var detail := "Move %d crossings together" % multi.y if multi.x >= 0 else "Every crossing follows your direction"
 		if model.roundabout >= 0:
 			detail = "Keep the roundabout flowing"
+		elif model.level == 3:
+			detail = "Keep the intersections clear"
 		label(Vector2(width / 2 + 9, intro.position.y + 25), title, 15, CREAM, true, true)
 		label(Vector2(width / 2 + 9, intro.position.y + 45), detail, 12, MINT, true)
+		return
+	var blocked := model.blocked_count()
+	if blocked > 0:
+		var rect := Rect2(18, height - safe_bottom - 76, width - 36, 62)
+		card(rect, INK, 19)
+		var title := "%d of %d intersections blocked" % [blocked, model.crossing_count()]
+		var relief := model.relief_direction()
+		var detail := "Traffic can still move"
+		if relief >= 0:
+			detail = "Swipe %s to clear a backup" % Traffic.NAMES[relief]
+		elif blocked == model.crossing_count():
+			detail = "Waiting for traffic to clear"
+			if model.deadlock_ticks > 0:
+				detail = "No direction can move"
+		label(Vector2(width / 2, rect.position.y + 25), title, 15, AMBER, true, true)
+		label(Vector2(width / 2, rect.position.y + 45), detail, 13, CREAM, true)
 		return
 	if game.batch_pulse > 0 and game.last_batch > 1:
 		var rect := Rect2(width / 2 - 96, height - safe_bottom - 54, 192, 38)
@@ -262,21 +295,26 @@ func _draw_tip(width: float, height: float, direction: int, text: String) -> voi
 func _draw_result(width: float) -> void:
 	var model: Traffic = game.model
 	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.27))
-	if model.failed_lane >= 0:
-		var failed := model.failed_lane
-		var stop := model.stop_for(failed, maxi(0, model.failed_segment))
-		var from := screen(failed, stop)
-		var to := screen(failed, stop - model.capacity_for(failed, maxi(0, model.failed_segment)) * Traffic.UNIT)
-		var norm := (to - from).normalized().orthogonal() * road_offset(failed)
-		for side in [-1, 1]:
-			draw_line(from + norm * side, to + norm * side, RED, 4, true)
-	var rect := Rect2(22, safe_top + 119, width - 44, 160)
-	card(rect, INK, 24)
-	label(Vector2(width / 2, rect.position.y + 31), "LEVEL CLEAR!" if model.completed else "GRIDLOCK!", 23, MINT if model.completed else AMBER, true, true)
-	label(Vector2(width / 2, rect.position.y + 56), "%d cars cleared" % model.cleared, 16, CREAM, true)
-	label(Vector2(width / 2, rect.position.y + 107), str(model.score), 42, CREAM, true, true)
 	var result := "NEW BEST!" if model.score > game.starting_best else "BEST  %d" % game.best
-	label(Vector2(width / 2, rect.position.y + 137), result, 14, MINT, true, true)
+	if model.failed_lane >= 0:
+		for crossing in range(model.crossing_count()):
+			if model.blocked_crossings[crossing]:
+				_draw_blocked_crossing(crossing, RED)
+		# Keep the frozen intersections visible below the result.
+		var rect := Rect2(14, safe_top, width - 28, 142)
+		card(rect, INK, 21)
+		label(Vector2(width / 2, rect.position.y + 31), "GRIDLOCK!", 27, RED.lightened(0.22), true, true)
+		label(Vector2(width / 2, rect.position.y + 55), "All %d intersections blocked" % model.crossing_count(), 16, CREAM, true, true)
+		label(Vector2(width / 2, rect.position.y + 76), "No swipe can clear the traffic", 13, AMBER, true)
+		label(Vector2(width / 2, rect.position.y + 108), str(model.score), 30, CREAM, true, true)
+		label(Vector2(width / 2, rect.position.y + 129), result, 13, MINT, true, true)
+	else:
+		var rect := Rect2(22, safe_top + 119, width - 44, 160)
+		card(rect, INK, 24)
+		label(Vector2(width / 2, rect.position.y + 31), "LEVEL CLEAR!", 23, MINT, true, true)
+		label(Vector2(width / 2, rect.position.y + 56), "%d cars cleared" % model.cleared, 16, CREAM, true)
+		label(Vector2(width / 2, rect.position.y + 107), str(model.score), 42, CREAM, true, true)
+		label(Vector2(width / 2, rect.position.y + 137), result, 14, MINT, true, true)
 	var retry := retry_rect()
 	card(retry, MINT, 19)
 	direction_arrow(retry.position + Vector2(30, 27), Vector2.UP, INK, 1.15)

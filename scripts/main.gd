@@ -230,8 +230,13 @@ func _physics_process(_delta: float) -> void:
 			stress.record_event(model, event)
 		if playtest != null:
 			playtest.event(model, event)
-		if kind == "warning" or kind == "loss":
-			_feedback(kind, int(event.crossing))
+		if kind == "warning" or kind == "backup":
+			_feedback("warning", int(event.crossing))
+		elif kind == "loss":
+			ring_pulses.fill(1.0)
+			ring_kinds.fill("loss")
+			_cue("loss")
+			hud.queue_redraw()
 		elif kind == "score":
 			score_gain = score_gain + int(event.value) if score_pulse > 0 else int(event.value)
 			score_pulse = 1.0

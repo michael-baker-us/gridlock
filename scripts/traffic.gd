@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 7
+const TUNING_VERSION := 8
 const DT := 1.0 / 60.0
 const NORTH := 0
 const EAST := 1
@@ -18,7 +18,10 @@ const ROUNDABOUT_RADIUS := 2.35
 const ROUNDABOUT_EDGE := ROUNDABOUT_RADIUS + 0.25
 const ROUNDABOUT_GAP := 0.36
 const BRAKE := 9.0
-const WARNING_TICKS := 180
+const WARNING_TICKS := 180 # Saturation for queue urgency; never a loss timer.
+const BLOCKED_CONFIRM_TICKS := 6
+const DEADLOCK_CONFIRM_TICKS := 12
+const STALL_EPSILON := 0.001
 const LEVEL_NAMES := ["Market Corner", "Park Avenue", "Bakery District", "Downtown"]
 const GOALS := [12, 22, 35, 0]
 const LEVEL_COUNT := 4
@@ -86,6 +89,7 @@ class Vehicle:
 	var segment := 0
 	var granted := false
 	var scored := false
+	var stalled := false
 	var length: float:
 		get: return units * UNIT - GAP
 	var rear: float:
@@ -108,6 +112,9 @@ var roundabout := -1
 var roads: Array[Road] = []
 var lanes: Array[Array] = []
 var owners: Array[Reservation] = []
+var crossing_stall: Array[int] = []
+var blocked_crossings: Array[bool] = []
+var deadlock_ticks := 0
 var blocked: Array[int] = []
 var warning: Array[Array] = []
 var due: Array[int] = []
@@ -134,6 +141,10 @@ func _init(run_seed: int = 1, board: int = 0) -> void:
 	director = ArrivalDirector.new(run_seed, roads.size(), level)
 	rng.seed = run_seed
 	owners.resize(centers.size())
+	crossing_stall.resize(centers.size())
+	crossing_stall.fill(0)
+	blocked_crossings.resize(centers.size())
+	blocked_crossings.fill(false)
 	for lane in range(roads.size()):
 		lanes.append([])
 		blocked.append(0)
@@ -172,11 +183,13 @@ func _build_layout() -> void:
 			_add_road(WEST, [2, 1])
 			_add_road(SOUTH, [2, 3])
 		3:
+			# A directed cycle allows a true network deadlock. Each street
+			# still runs straight through two junctions and exits the map.
 			centers = [Vector3(-SPACING / 2, 0, SPACING / 2), Vector3(-SPACING / 2, 0, -SPACING / 2), Vector3(SPACING / 2, 0, -SPACING / 2), Vector3(SPACING / 2, 0, SPACING / 2)]
 			_add_road(NORTH, [0, 1])
-			_add_road(EAST, [0, 3])
-			_add_road(WEST, [2, 1])
-			_add_road(NORTH, [3, 2])
+			_add_road(EAST, [1, 2])
+			_add_road(SOUTH, [2, 3])
+			_add_road(WEST, [3, 0])
 
 func lane_count() -> int:
 	return roads.size()
@@ -270,15 +283,51 @@ func candidates(crossing: int, direction: int) -> Array[Vehicle]:
 	if lane < 0:
 		return result
 	var segment := roads[lane].crossings.find(crossing)
-	var space := capacity_for(lane, segment) if segment + 1 == segment_count(lane) else capacity_for(lane, segment + 1) - occupancy(lane, segment + 1)
+	# A release commits the entire waiting group. When the next block has
+	# insufficient room, safe following can stop that group in the junction.
 	for car: Vehicle in lanes[lane]:
-		if car.segment != segment or car.granted:
-			continue
-		if car.units > space:
-			break
-		result.append(car)
-		space -= car.units
+		if car.segment == segment and not car.granted:
+			result.append(car)
 	return result
+
+## Estimate excess traffic if this group is sent while its next block is busy.
+## A downstream release in the same direction drains its exit automatically.
+func spill_risk(group: Array[Vehicle]) -> int:
+	if group.is_empty():
+		return 0
+	var lead: Vehicle = group.front()
+	var next := lead.segment + 1
+	if next >= segment_count(lead.lane):
+		return 0
+	var downstream_crossing := roads[lead.lane].crossings[next]
+	var downstream: Reservation = owners[downstream_crossing]
+	var projected := occupancy(lead.lane, next)
+	for car in group:
+		projected += car.units
+	if downstream == null:
+		for car in candidates(downstream_crossing, roads[lead.lane].direction):
+			projected -= car.units
+	elif downstream.lane == lead.lane:
+		for car in downstream.cars:
+			if car.segment == next:
+				projected -= car.units
+	return maxi(0, projected - capacity_for(lead.lane, next))
+
+func blocked_count() -> int:
+	return blocked_crossings.count(true)
+
+func relief_direction() -> int:
+	for crossing in range(crossing_count()):
+		if not blocked_crossings[crossing]:
+			continue
+		var owner: Reservation = owners[crossing]
+		if owner == null or owner.segment + 1 >= segment_count(owner.lane):
+			continue
+		var next := roads[owner.lane].crossings[owner.segment + 1]
+		var direction := roads[owner.lane].direction
+		if not candidates(next, direction).is_empty():
+			return direction
+	return -1
 
 func available(direction: int) -> bool:
 	if completed or failed_lane >= 0:
@@ -333,6 +382,7 @@ func _move() -> void:
 			car.speed = move_toward(car.speed, target, (BRAKE if target < car.speed else acceleration) * DT)
 			var distance := minf(room, car.speed * DT)
 			car.front += distance
+			car.stalled = limit - car.front <= STALL_EPSILON
 			if distance < 0.00001:
 				car.speed = 0.0
 			leader = car
@@ -384,8 +434,6 @@ func _pressure() -> void:
 	for lane in range(lane_count()):
 		for segment in range(segment_count(lane)):
 			var used := occupancy(lane, segment)
-			# Reserved, moving cars don't trigger a warning until the actual
-			# queue is full and waiting at this stop.
 			var waiting := 0
 			for car: Vehicle in lanes[lane]:
 				if car.segment == segment and not car.granted:
@@ -395,13 +443,47 @@ func _pressure() -> void:
 			if full:
 				if warning[lane][segment] == 0:
 					events.append({"kind": "warning", "lane": lane, "segment": segment, "crossing": roads[lane].crossings[segment]})
-				warning[lane][segment] += 1
-				if warning[lane][segment] >= WARNING_TICKS and failed_lane < 0:
-					failed_lane = lane
-					failed_segment = segment
-					events.append({"kind": "loss", "lane": lane, "segment": segment, "crossing": roads[lane].crossings[segment]})
+				warning[lane][segment] = mini(WARNING_TICKS, warning[lane][segment] + 1)
 			else:
 				warning[lane][segment] = 0
+
+func _check_gridlock() -> void:
+	for crossing in range(crossing_count()):
+		var owner := owners[crossing]
+		var stalled_inside := false
+		if owner != null:
+			var start := stop_for(owner.lane, owner.segment)
+			var finish := clearance_for(owner.lane, owner.segment)
+			for car in owner.cars:
+				if car.stalled and car.front > start + STALL_EPSILON and car.rear < finish - STALL_EPSILON:
+					stalled_inside = true
+					break
+		crossing_stall[crossing] = mini(BLOCKED_CONFIRM_TICKS, crossing_stall[crossing] + 1) if stalled_inside else 0
+		var previously_blocked := blocked_crossings[crossing]
+		blocked_crossings[crossing] = crossing_stall[crossing] == BLOCKED_CONFIRM_TICKS
+		if blocked_crossings[crossing] and not previously_blocked:
+			events.append({"kind": "backup", "crossing": crossing, "lane": owner.lane, "blocked_count": blocked_count()})
+	# Every junction must be physically occupied by stopped traffic. Even if
+	# all are currently reserved, a moving or movable car can still resolve
+	# the backup. An ordinary full approach is never a terminal condition.
+	if blocked_count() != crossing_count():
+		deadlock_ticks = 0
+		return
+	for lane in lanes:
+		for car: Vehicle in lane:
+			if not car.stalled:
+				deadlock_ticks = 0
+				return
+	for direction in range(DIRECTIONS.size()):
+		if available(direction):
+			deadlock_ticks = 0
+			return
+	deadlock_ticks += 1
+	if deadlock_ticks >= DEADLOCK_CONFIRM_TICKS:
+		var owner := owners[0]
+		failed_lane = owner.lane
+		failed_segment = owner.segment
+		events.append({"kind": "loss", "lane": failed_lane, "segment": failed_segment, "crossing": 0, "blocked_count": crossing_count()})
 
 func step() -> void:
 	if not started or completed or failed_lane >= 0:
@@ -415,6 +497,7 @@ func step() -> void:
 		return
 	_arrivals()
 	_pressure()
+	_check_gridlock()
 
 func take_events() -> Array[Dictionary]:
 	var result := events

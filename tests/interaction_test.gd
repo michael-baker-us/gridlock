@@ -93,7 +93,7 @@ func _run() -> void:
 	drag(game.hud.junction(2), 0)
 	touch(b, 1, false)
 	touch(b, 0, false)
-	check(game.model.commands.size() == 1 and game.last_batch == 2, "One long swipe moves both northbound roads exactly once")
+	check(game.model.commands.size() == 1 and game.last_batch == 1, "One long swipe releases northbound Downtown traffic exactly once")
 	fresh(0)
 	swipe(a, Vector2.UP * 12)
 	touch(a, 0, true)

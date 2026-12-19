@@ -13,6 +13,9 @@ static func choose(model: Traffic) -> int:
 				continue
 			var lead: Traffic.Vehicle = group.front()
 			value += 3.0 + group.size() + model.warning[lead.lane][lead.segment] * 0.18
+			value -= 12.0 * model.spill_risk(group)
+			if lead.segment > 0 and model.blocked_crossings[model.roads[lead.lane].crossings[lead.segment - 1]]:
+				value += 12.0
 			if lead.segment + 1 == model.segment_count(lead.lane):
 				value += 1.5
 		if value > best_value and value > 0.0:

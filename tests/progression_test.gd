@@ -114,7 +114,7 @@ func _run() -> void:
 				break
 		check(game.model.score >= 100 and game.model.goal() == 0, "Endless city can score without a finite cap")
 		var was_paused := false
-		# Let a real queue fill. Interrupt its countdown and verify that the
+		# Let a real queue fill. Interrupt its congestion and verify that the
 		# ordinary resume control consumes the tap and discards stale input.
 		for frame in range(1600):
 			if game.model.failed_lane >= 0:
@@ -130,7 +130,7 @@ func _run() -> void:
 						game._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 						for idle in range(180):
 							game._physics_process(Traffic.DT)
-						check(game.model.tick == before and game.model.warning == snapshot and game.suspended, "Backgrounding freezes a real warning countdown")
+						check(game.model.tick == before and game.model.warning == snapshot and game.suspended, "Backgrounding freezes real queue congestion")
 						game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 						game.set_process(false)
 						game.set_physics_process(false)
@@ -141,8 +141,18 @@ func _run() -> void:
 						check(not game.suspended and game.model.commands.size() == commands and game.finger == -2, "Resume consumes its tap and discards interrupted input")
 						was_paused = true
 						break
-		check(was_paused, "A visible jam-warning interruption was exercised")
-		check(game.model.failed_lane >= 0 and game.model.failed_segment >= 0, "A genuine unrelieved queue reaches gridlock")
+		check(was_paused, "A visible queue warning interruption was exercised")
+		check(game.model.failed_lane < 0, "Waiting with full queues does not cause gridlock")
+		# Reset to a repeatable careless swipe trace in the unlocked city.
+		game.run_seed = 1725
+		game._reset()
+		for frame in range(10800):
+			if frame % CADENCE == 0:
+				swipe(int(frame / CADENCE) % 4)
+			tick()
+			if game.model.failed_lane >= 0:
+				break
+		check(game.model.failed_lane >= 0 and game.model.blocked_count() == game.model.crossing_count(), "A genuine network deadlock follows ordinary touch commands")
 		var finished_score: int = game.model.score
 		var frozen: int = game.model.tick
 		for idle in range(60):

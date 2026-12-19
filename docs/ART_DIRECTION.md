@@ -17,11 +17,13 @@ The roundabout’s landscape and fountain remain the visual centerpiece. Three s
 
 | Event | Feedback |
 | --- | --- |
-| Available | Painted travel arrows on roads and cream brackets around eligible cars |
+| Available | Painted travel arrows on roads and cream brackets around eligible cars, amber brackets for spillback risk |
 | Preview | All ready groups heading in the swiped direction highlight together |
 | Release | Each affected crossing briefly pulses with a ring, and a shared sound and haptic cue acknowledge the swipe |
 | Multiple crossings | A contextual first-time hint and a brief count confirm how many crossings advance together |
-| Congestion | Filled curb marks, arrival cue, a temporary roadside countdown strip and three shrinking warning marks |
-| Complete / loss | Frozen board, clear result and swipe-up action |
+| Congestion | Filled amber curb marks and boundary arrival cue while the queue is full |
+| Physical blockage | Amber corner markers around the occupied intersection, blocked intersection count and a directional clearing hint when available |
+| Gridlock | Frozen board, all blocked intersections outlined red, explicit all-intersections loss message and swipe-up retry |
+| Complete | Frozen board, clear result and swipe-up action |
 
 Bundled synthesized audio and optional vibration reinforce movement and warnings. Reduced motion keeps the direction and warning cues while removing vehicle tilt and expanding rings. The level picker sits in the pause menu, leaving the play area free for one-thumb swipes.

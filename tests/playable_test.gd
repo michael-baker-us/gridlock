@@ -65,7 +65,7 @@ func _run() -> void:
 		var direction: Vector2 = game.hud.travel_direction(heading) if OS.get_cmdline_user_args().has("--projected-smoke") else game.CARDINALS[heading]
 		await swipe(at, direction)
 		check(game.model.started and game.model.commands.size() == 1, "Swipe starts level %d" % (level + 1))
-		if level == 1 or level == 3:
+		if level == 1:
 			check(game.last_batch == 2, "Global swipe releases two junctions")
 		for i in range(45):
 			foreground()

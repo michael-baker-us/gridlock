@@ -1,4 +1,6 @@
-# Gridlock 1.3.1
+# Gridlock 1.4.0
+
+Version 1.4.0 introduces genuine network gridlock. Releases can spill back into an occupied crossing, and the run ends only when every crossing is physically blocked, all vehicles are stalled and no directional release remains. The Downtown streets form a directed cycle. Amber blockage markers, clear recovery hints and a red intersection-by-intersection loss display accompany the new rule.
 
 Version 1.3.1 completes the local release-readiness pass. It retrieves any outstanding background scene-load resources when the game exits, and adds a packaged, network-denied full-progression and lifecycle test.
 
@@ -12,11 +14,11 @@ Version 1.1.2 accelerates later traffic and adds rotating surges, a contextual f
 
 Version 1.1.1 removes the circular intersection direction indicators and ongoing reservation arcs. Road arrows, car brackets, brief release pulses and jam warnings remain.
 
-The current build implements global directional traffic control in four original angled voxel-style street layouts. One swipe releases all eligible groups heading in that direction. Cars obey safe intersection reservations and downstream capacity. The first three boards have clearance goals, and the fourth has endless escalating arrivals. Progress, per-level scores and preferences persist locally.
+The current build implements global directional traffic control in four original angled voxel-style street layouts. One swipe releases all eligible groups heading in that direction. Cars obey exclusive intersection reservations and safe bumper spacing, including when a downstream queue backs up into the intersection. The first three boards have clearance goals, and the fourth has endless escalating arrivals. Progress, per-level scores and preferences persist locally.
 
 ## Artifacts
 
-The generated release directory is `build/release-1.3.1/`.
+The generated release directory is `build/release-1.4.0/`.
 
 | File | Purpose |
 | --- | --- |
@@ -31,9 +33,17 @@ Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matchin
 
 ## GitHub Pages web package
 
-The same 1.3.1 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The same 1.4.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
-The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. No Git remote is currently configured, so a live GitHub Pages deployment has yet to run. The native release artifacts above remain available.
+The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. The repository now has an origin remote. The 1.4.0 build is ready to publish through the configured Pages workflow when the source changes reach main. The native release artifacts above remain available.
+
+## Version 1.4.0 verification
+
+- Model: 113 checks passed, including an outside queue that stays full indefinitely, a physical blockage that can be recovered after ten seconds, all crossings temporarily busy while traffic moves, and actual network deadlock from ordinary global swipes with seed 1725. Loss occurs only after all cars stop.
+- Geometry and input: 178 scenery, 816 interaction and 317 replay/log checks passed. Endurance validated 211,788 ticks across 60 runs with no safety invariant failures.
+- A full packaged, network-denied test completed the first three levels in 15.12, 18.87 and 32.20 simulated seconds, generated real Downtown gridlock through touch commands, retried, and verified saved state on relaunch. All 29 checks passed.
+- Across 20 seeds at one swipe opportunity per 0.75 seconds, all finite levels completed under every tested policy. The 150-second Downtown median cars cleared were 289 for pressure-aware, 247 for clockwise rotation and 187 for first-available. A separate 180-second comparison of 20 seeds used a fixed up/right/left/down rotation and the updated pressure-aware policy at the same cadence. All 20 rotation runs reached gridlock, while the pressure-aware runs all survived, including six with recoverable spillback.
+- Rendered screenshots show real recoverable spillback and the final all-intersections loss. Packaged compact left-thumb and large projected-axis play tests passed. Mac signing, ZIP generation and unsigned iPhone compilation passed. The updated web package loaded in Chrome at phone portrait and desktop sizes and accepted swipes without script errors.
 
 ## Version 1.3.1 final qualification
 

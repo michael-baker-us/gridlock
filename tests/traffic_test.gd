@@ -45,7 +45,7 @@ func _initialize() -> void:
 	check(linked._admit(0, 1, true) and linked._admit(0, 1, true), "New cars join first queue")
 	check(linked.swipe(Traffic.NORTH) == 2, "One up swipe releases both linked crossings")
 	check(linked.owners[0].cars.size() == 2 and linked.owners[1].cars.size() == 3, "Distinct groups reserve safely")
-	check(linked.occupancy(0, 1) == Traffic.CAPACITY, "Downstream reservations cannot overfill")
+	check(linked.occupancy(0, 1) == Traffic.CAPACITY, "Linked releases track cars in both groups")
 	advance(linked, 240)
 	check(linked.score == 30 and linked.occupancy(0, 1) == 2, "Only final clearance scores")
 	check(linked.swipe(Traffic.NORTH) == 1, "Last group moves on next gesture")
@@ -73,45 +73,70 @@ func _initialize() -> void:
 	check(circle.swipe(Traffic.EAST) == 1, "Remaining eastbound car clears on a later swipe")
 	advance(circle, 250)
 	check(circle.score == 40 and circle.cleared == 4, "Every vehicle scores once across the linked curved route")
-	for should_rescue in [false, true]:
-		var circle_jam := Traffic.new(52, 2)
-		quiet(circle_jam)
-		circle_jam._admit(1, 1, true)
-		circle_jam.swipe(Traffic.EAST)
-		for i in range(600):
-			circle_jam.step()
-			if circle_jam.warning[1][1] == Traffic.WARNING_TICKS - 1:
-				break
-		check(circle_jam.warning[1][1] == 179 and circle_jam.failed_lane < 0, "Full short approach has the visible three-second warning")
-		if should_rescue:
-			check(circle_jam.swipe(Traffic.EAST) == 1, "The circle can release a full approach on its deadline")
-		circle_jam.step()
-		check((circle_jam.failed_lane < 0 and circle_jam.warning[1][1] == 0) if should_rescue else (circle_jam.failed_lane == 1 and circle_jam.failed_segment == 1), "Roundabout warning respects final-tick rescue and loss")
+	var circle_jam := Traffic.new(52, 2)
+	quiet(circle_jam)
+	circle_jam._admit(1, 1, true)
+	circle_jam.swipe(Traffic.EAST)
+	advance(circle_jam, 900)
+	check(circle_jam.warning[1][1] == Traffic.WARNING_TICKS and circle_jam.failed_lane < 0, "A full roundabout approach remains recoverable indefinitely")
+	check(circle_jam.swipe(Traffic.EAST) == 1, "The circle can release a backed-up approach")
+	advance(circle_jam, 300)
+	check(circle_jam.score == 30 and circle_jam.warning[1][1] == 0, "Clearing the approach removes congestion and scores")
 	var grid := Traffic.new(44, 3)
 	quiet(grid)
-	check(grid.swipe(Traffic.NORTH) == 2, "Parallel northbound roads move simultaneously")
-	check(grid.owners[0] != null and grid.owners[3] != null and grid.owners[1] == null and grid.owners[2] == null, "Only eligible crossings advance")
+	for direction in range(Traffic.DIRECTIONS.size()):
+		check(grid.swipe(direction) == 1, "Each entering street can reserve its first crossing")
+	check(grid.owners.count(null) == 0 and grid.blocked_count() == 0, "All crossings can be busy with moving traffic")
+	advance(grid, 300)
+	check(grid.failed_lane < 0 and grid.blocked_count() == 0, "Moving reservations never cause gridlock")
 	var jam := Traffic.new(45, 0)
 	quiet(jam)
 	jam._admit(1, 2, true)
 	jam._admit(1, 2, true)
 	jam.swipe(Traffic.NORTH)
-	advance(jam, Traffic.WARNING_TICKS - 1)
-	check(jam.failed_lane < 0 and jam.warning[1][0] == 179, "Full queue warns for three seconds")
-	advance(jam, 1)
-	check(jam.failed_lane == 1 and jam.failed_segment == 0, "Unrelieved queue jams at exact deadline")
-	var final_tick := jam.tick
-	advance(jam, 100)
-	check(jam.tick == final_tick and jam.swipe(Traffic.EAST) == 0, "Loss freezes simulation and input")
-	var rescue := Traffic.new(46, 0)
-	quiet(rescue)
-	rescue._admit(1, 2, true)
-	rescue._admit(1, 2, true)
-	rescue.swipe(Traffic.NORTH)
-	advance(rescue, Traffic.WARNING_TICKS - 1)
-	check(rescue.swipe(Traffic.EAST) == 1, "Full queue can release on last tick")
-	advance(rescue, 1)
-	check(rescue.failed_lane < 0 and rescue.warning[1][0] == 0, "Deadline rescue clears warning")
+	advance(jam, 900)
+	check(jam.failed_lane < 0 and jam.warning[1][0] == Traffic.WARNING_TICKS, "Full outside queue never causes a timed loss")
+	check(jam.swipe(Traffic.EAST) == 1, "A full outside queue can be released after a long wait")
+	advance(jam, 300)
+	check(jam.failed_lane < 0 and jam.warning[1][0] == 0 and jam.score == 60, "Late relief removes pressure and scores")
+	# Reproduce actual spillback with ordinary swipes and arrivals. The first
+	# blockage has a legal way out, even after a long wait. Continuing the
+	# careless rotation instead eventually closes the Downtown traffic cycle.
+	var partial := Traffic.new(1725, 3)
+	var deadlock := Traffic.new(1725, 3)
+	var had_moving_lock := false
+	for t in range(10800):
+		if t % 45 == 0:
+			var heading := int(t / 45) % 4
+			deadlock.swipe(heading)
+			if partial.blocked_count() == 0:
+				partial.swipe(heading)
+		deadlock.step()
+		if partial.blocked_count() == 0:
+			partial.step()
+		if deadlock.blocked_count() == 4 and deadlock.deadlock_ticks == 0:
+			had_moving_lock = true
+		if deadlock.failed_lane >= 0:
+			break
+	check(partial.blocked_count() == 1 and partial.relief_direction() >= 0, "Real traffic backs up into one crossing with a legal relief swipe")
+	var before_relief := partial.score
+	advance(partial, 600)
+	check(partial.blocked_count() == 1 and partial.failed_lane < 0, "A physically blocked crossing remains playable after ten seconds")
+	check(partial.swipe(partial.relief_direction()) > 0, "One global swipe drains the blocked crossing's downstream queue")
+	advance(partial, 400)
+	check(partial.blocked_count() == 0 and partial.score > before_relief, "Spillback clears physically and scoring resumes")
+	check(had_moving_lock, "All crossings can be blocked temporarily while some traffic still moves")
+	check(deadlock.failed_lane >= 0 and deadlock.blocked_count() == deadlock.crossing_count(), "Ordinary swipes can cause genuine network-wide gridlock")
+	check(deadlock.deadlock_ticks == Traffic.DEADLOCK_CONFIRM_TICKS, "Gridlock is confirmed only after traffic settles")
+	for direction in range(Traffic.DIRECTIONS.size()):
+		for crossing in range(deadlock.crossing_count()):
+			check(deadlock.candidates(crossing, direction).is_empty(), "No possible crossing release remains")
+	for lane in deadlock.lanes:
+		for car: Traffic.Vehicle in lane:
+			check(car.stalled, "Every remaining vehicle is stopped")
+	var final_tick := deadlock.tick
+	advance(deadlock, 100)
+	check(deadlock.tick == final_tick and deadlock.swipe(Traffic.EAST) == 0, "Global gridlock freezes simulation and input")
 	for level in range(3):
 		var run := Traffic.new(70, level)
 		for t in range(5400):
