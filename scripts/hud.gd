@@ -144,17 +144,27 @@ func _draw_queue(lane: int, segment: int) -> void:
 		var at := screen(lane, progress) + offset
 		var color := AMBER if i < used and warning > 0 else (INK if i < used else Color(INK, 0.22))
 		draw_line(at - heading * 5, at + heading * 5, color, 3.2, true)
-	var tail := screen(lane, end)
-	if warning > 0:
-		# A full approach stays marked until traffic makes room again.
-		if bent:
-			var shoulder := PackedVector2Array()
-			for i in range(13):
-				var progress := lerpf(end, stop, i / 12.0)
-				shoulder.append(screen(lane, progress) - road_normal(lane, progress) * road_offset(lane, progress))
-			draw_polyline(shoulder, AMBER, 4.0, true)
-		else:
-			draw_line(screen(lane, stop) - straight_normal * straight_shoulder, tail - straight_normal * straight_shoulder, AMBER, 4.0, true)
+	var pressure := model.queue_pressure(lane, segment)
+	if pressure > 0.0 and model.failed_lane < 0 and not model.completed:
+		_draw_pressure(lane, segment, pressure)
+
+func _draw_pressure(lane: int, segment: int, pressure: float) -> void:
+	var model: Traffic = game.model
+	var stop := model.stop_for(lane, segment)
+	var end := stop - model.capacity_for(lane, segment) * Traffic.UNIT
+	var steps := 12 if model.roads[lane].curves_between(end, stop) else 1
+	var path := PackedVector2Array()
+	for i in range(steps + 1):
+		var progress := lerpf(stop, end, float(i) / steps)
+		path.append(screen(lane, progress) - road_normal(lane, progress) * road_offset(lane, progress))
+	var last := ceili(pressure * steps)
+	var fill := path.slice(0, last + 1)
+	fill[last] = path[last - 1].lerp(path[last], pressure * steps - last + 1)
+	var tint := RED if pressure >= Traffic.CRITICAL_FRACTION else AMBER
+	draw_polyline(path, INK, 7, true)
+	draw_polyline(fill, tint, 4.5, true)
+	var across := road_normal(lane, end) * 4.5
+	draw_line(path[-1] - across, path[-1] + across, CREAM, 2, true)
 
 func _draw_blocked_crossing(crossing: int, tint: Color) -> void:
 	var center: Vector3 = game.model.centers[crossing] + Vector3(0, 0.10, 0)
@@ -290,17 +300,24 @@ func _draw_direction_hint(width: float, height: float) -> void:
 		var heading := multi.x if multi.x >= 0 else Traffic.NORTH
 		direction_arrow(intro.position + Vector2(28, 31), game.CARDINALS[heading], MINT, 1.1)
 		var title := "SWIPE %s" % Traffic.NAMES[heading].to_upper() if multi.x >= 0 else "SWIPE TO MOVE TRAFFIC"
-		var detail := "Move %d crossings together" % multi.y if multi.x >= 0 else "Every crossing follows your direction"
-		if model.gate_kind == Traffic.DRAWBRIDGE:
-			detail = "The bridge raises for boats"
-		elif model.gate_kind == Traffic.RAILWAY:
-			detail = "Train gates close together"
-		elif model.roundabout >= 0:
-			detail = "Keep the roundabout flowing"
-		elif model.level == 3 or model.level == 7:
-			detail = "Keep the intersections clear"
+		var detail := "Traffic starts in %ds · Clear queues before bars fill" % ceili(model.start_delay * Traffic.DT)
 		label(Vector2(width / 2 + 9, intro.position.y + 25), title, 15, CREAM, true, true)
 		label(Vector2(width / 2 + 9, intro.position.y + 45), detail, 12, MINT, true)
+		return
+	var urgent := model.urgent_queue()
+	if urgent.x >= 0:
+		var pressure := model.queue_pressure(urgent.x, urgent.y)
+		var heading := model.roads[urgent.x].direction
+		var tint := RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER
+		var rect := Rect2(18, height - safe_bottom - 76, width - 36, 62)
+		card(rect, INK, 19)
+		direction_arrow(rect.position + Vector2(28, 31), game.CARDINALS[heading], tint, 1.15)
+		label(rect.position + Vector2(53, 25), "SWIPE %s" % Traffic.NAMES[heading].to_upper(), 16, CREAM, false, true)
+		label(rect.position + Vector2(53, 45), "Clear the queue before it overloads", 12, tint)
+		var bar := Rect2(rect.end.x - 124, rect.position.y + 14, 104, 10)
+		panel(bar, Color("#466565"), 5)
+		bar.size.x *= pressure
+		panel(bar, tint, 5)
 		return
 	if model.gate_kind != 0 and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180):
 		var rect := Rect2(18, height - safe_bottom - 76, width - 36, 62)
@@ -374,9 +391,16 @@ func _draw_result(width: float) -> void:
 		# Keep the frozen intersections visible below the result.
 		var rect := Rect2(14, safe_top, width - 28, 142)
 		card(rect, INK, 21)
-		label(Vector2(width / 2, rect.position.y + 31), "GRIDLOCK!", 27, RED.lightened(0.22), true, true)
-		label(Vector2(width / 2, rect.position.y + 55), "All %d intersections blocked" % model.crossing_count(), 16, CREAM, true, true)
-		label(Vector2(width / 2, rect.position.y + 76), "No swipe can clear the traffic", 13, AMBER, true)
+		if model.overloaded:
+			_draw_pressure(model.failed_lane, model.failed_segment, 1.0)
+			var heading := model.roads[model.failed_lane].direction
+			label(Vector2(width / 2, rect.position.y + 31), "QUEUE OVERLOAD", 24, RED.lightened(0.22), true, true)
+			label(Vector2(width / 2, rect.position.y + 55), "The highlighted queue waited too long", 15, CREAM, true, true)
+			label(Vector2(width / 2, rect.position.y + 76), "Swipe %s before the bar fills" % Traffic.NAMES[heading], 13, AMBER, true)
+		else:
+			label(Vector2(width / 2, rect.position.y + 31), "GRIDLOCK!", 27, RED.lightened(0.22), true, true)
+			label(Vector2(width / 2, rect.position.y + 55), "All %d intersections blocked" % model.crossing_count(), 16, CREAM, true, true)
+			label(Vector2(width / 2, rect.position.y + 76), "No swipe can clear the traffic", 13, AMBER, true)
 		label(Vector2(width / 2, rect.position.y + 108), str(model.score), 30, CREAM, true, true)
 		label(Vector2(width / 2, rect.position.y + 129), result, 13, MINT, true, true)
 	else:

@@ -25,6 +25,9 @@ func _replay_difficulty(difficulty: int) -> void:
 	var path := "user://gridlock-global-replay-%d.jsonl" % difficulty
 	var session := PlaytestSession.new("global", path)
 	session.begin_run(model)
+	if difficulty == ArrivalDirector.Difficulty.BUSY:
+		for frame in range(Traffic.START_DELAY + 30):
+			model.step()
 	for i in range(1500):
 		if i % 15 == 0:
 			var heading := GapPolicy.choose(model)
@@ -54,11 +57,11 @@ func _replay_difficulty(difficulty: int) -> void:
 				check(int(value.difficulty) == difficulty, "Log records the run's difficulty")
 				replay = Traffic.new(int(value.seed), int(value.level) - 1, int(value.difficulty))
 			elif value.type == "gesture" and value.outcome == "accepted":
-				while replay.tick < int(value.tick) and replay.failed_lane < 0 and replay.started:
+				while replay.tick < int(value.tick) and replay.failed_lane < 0 and not replay.completed:
 					replay.step()
 				check(replay.tick == int(value.tick) and replay.swipe(int(value.direction)) == int(value.crossings), "Replay accepted global swipe")
 			elif value.type == "run_end":
-				while replay.tick < int(value.tick) and replay.failed_lane < 0 and replay.started:
+				while replay.tick < int(value.tick) and replay.failed_lane < 0 and not replay.completed:
 					replay.step()
 				check(replay.tick == int(value.tick) and replay.score == int(value.score), "Replay matches ending")
 		file.close()

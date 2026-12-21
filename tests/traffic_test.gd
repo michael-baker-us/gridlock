@@ -20,9 +20,9 @@ func _initialize() -> void:
 	for level in range(Traffic.LEVEL_COUNT):
 		var model := Traffic.new(1, level)
 		check(model.crossing_count() == Traffic.CROSSING_COUNTS[level], "Layout has the correct number of intersections")
-		check(model.tick == 0 and not model.started, "Opening waits for a swipe")
+		check(model.tick == 0 and not model.started, "Opening gives the player time to read the board")
 		advance(model, 100)
-		check(model.tick == 0, "No unseen traffic before first gesture")
+		check(model.tick == 0, "Opening grace period freezes arrivals")
 		var previous := model
 		for mode in [ArrivalDirector.Difficulty.BUSY, ArrivalDirector.Difficulty.RUSH_HOUR]:
 			var harder := Traffic.new(1, level, mode)
@@ -35,6 +35,47 @@ func _initialize() -> void:
 				var later := harder.director.next(lane, 1800)
 				check(later.x < earlier.x and later.y == earlier.y, "Busier mode reduces the arrival interval for the same seeded vehicle")
 			previous = harder
+		for mode in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+			var idle := Traffic.new(42, level, mode)
+			advance(idle, Traffic.START_DELAY - 1)
+			check(not idle.started and idle.tick == 0, "No charge during the opening countdown")
+			idle.step()
+			check(idle.started and idle.tick == 1 and idle.commands.is_empty(), "Traffic starts without a swipe")
+			var alerted := false
+			for frame in range(1500):
+				idle.step()
+				for event in idle.take_events():
+					if event.kind == "queue_alert":
+						alerted = idle.available(idle.roads[event.lane].direction)
+				if idle.failed_lane >= 0:
+					break
+			check(alerted and idle.overloaded and idle.blocked_count() == 0, "Idle play on level %d mode %d warns and ends in overload" % [level + 1, mode])
+			var frozen := idle.tick
+			advance(idle, 20)
+			check(idle.tick == frozen and idle.swipe(Traffic.NORTH) == 0, "Overload freezes traffic and grants")
+	# Same open crossing, different queue lengths. A van contributes two spaces.
+	for mode in range(3):
+		var timed := Traffic.new(42, 0, mode)
+		quiet(timed)
+		timed.lanes[0].clear()
+		timed.lanes[1].clear()
+		timed._admit(0, 1, true)
+		timed._admit(1, 1, true)
+		timed._admit(1, 2, true)
+		timed._admit(1, 2, true)
+		var ticks := (5 - mode) * 60
+		advance(timed, Traffic.START_DELAY - 1 + ticks - 1)
+		check(timed.failed_lane < 0 and timed.pressure[0][0] == ticks - 1 and timed.pressure[1][0] == (ticks - 1) * 5, "Pressure grows in proportion to stopped spaces")
+		timed.step()
+		check(timed.overloaded and timed.failed_lane == 1 and timed.tick == ticks, "Five spaces overload after the configured open time")
+	var one_way := Traffic.new(1725, 0)
+	for frame in range(3600):
+		if frame % 12 == 0:
+			one_way.swipe(Traffic.NORTH)
+		one_way.step()
+		if one_way.failed_lane >= 0 or one_way.completed:
+			break
+	check(one_way.score > 0 and one_way.overloaded and one_way.failed_lane == 1, "Repeated north swipes cannot keep the neglected east queue alive")
 	var incoming := Traffic.new(18, 0)
 	quiet(incoming)
 	incoming.lanes[1].clear()
@@ -83,6 +124,8 @@ func _initialize() -> void:
 	check(linked.score == 50 and linked.cleared == 5, "All linked cars score exactly once")
 	var circle := Traffic.new(51, 2)
 	quiet(circle)
+	circle.lanes[0].clear()
+	circle.lanes[2].clear()
 	check(circle.roundabout == 3 and circle.capacity_for(1, 1) == 3 and circle.capacity_for(3, 1) == 3, "Short roundabout approaches have three reserved spaces")
 	check(circle.swipe(Traffic.EAST) == 1 and circle.swipe(Traffic.SOUTH) == 1, "Both incoming streets can advance toward the roundabout")
 	advance(circle, 170)
@@ -105,10 +148,12 @@ func _initialize() -> void:
 	check(circle.score == 40 and circle.cleared == 4, "Every vehicle scores once across the linked curved route")
 	var circle_jam := Traffic.new(52, 2)
 	quiet(circle_jam)
+	circle_jam.lanes[0].clear()
+	circle_jam.lanes[2].clear()
 	circle_jam._admit(1, 1, true)
 	circle_jam.swipe(Traffic.EAST)
-	advance(circle_jam, 900)
-	check(circle_jam.warning[1][1] == Traffic.WARNING_TICKS and circle_jam.failed_lane < 0, "A full roundabout approach remains recoverable indefinitely")
+	advance(circle_jam, 400)
+	check(circle_jam.warning[1][1] == Traffic.WARNING_TICKS and circle_jam.failed_lane < 0, "A full roundabout approach gives time for relief")
 	check(circle_jam.swipe(Traffic.EAST) == 1, "The circle can release a backed-up approach")
 	advance(circle_jam, 300)
 	check(circle_jam.score == 30 and circle_jam.warning[1][1] == 0, "Clearing the approach removes congestion and scores")
@@ -162,25 +207,29 @@ func _initialize() -> void:
 	jam._admit(1, 2, true)
 	jam._admit(1, 2, true)
 	jam.swipe(Traffic.NORTH)
-	advance(jam, 900)
-	check(jam.failed_lane < 0 and jam.warning[1][0] == Traffic.WARNING_TICKS, "Full outside queue never causes a timed loss")
-	check(jam.swipe(Traffic.EAST) == 1, "A full outside queue can be released after a long wait")
+	advance(jam, 60)
+	check(jam.owners[0] != null and jam.pressure[1][0] == 0, "A conflicting reservation freezes the other queue's pressure")
+	while jam.owners[0] != null and jam.tick < 300:
+		jam.step()
+	advance(jam, 235)
+	check(jam.failed_lane < 0 and jam.queue_pressure(1, 0) >= Traffic.CRITICAL_FRACTION and jam.urgent_queue() == Vector2i(1, 0), "Five stopped spaces reach a critical but recoverable warning")
+	var before_reject: int = jam.pressure[1][0]
+	check(jam.swipe(Traffic.SOUTH) == 0 and jam.pressure[1][0] == before_reject, "Unrelated gestures cannot erase pressure")
+	check(jam.swipe(Traffic.EAST) == 1 and jam.pressure[1][0] == 0, "Serving a full approach relieves its pressure immediately")
 	advance(jam, 300)
 	check(jam.failed_lane < 0 and jam.warning[1][0] == 0 and jam.score == 60, "Late relief removes pressure and scores")
-	# Reproduce actual spillback with ordinary swipes and arrivals. The first
-	# blockage has a legal way out, even after a long wait. Continuing the
-	# careless rotation instead eventually closes the Downtown traffic cycle.
+	# Catch a recoverable blockage and a full deadlock on the same swipe trace.
 	var partial := Traffic.new(1725, 3)
 	var deadlock := Traffic.new(1725, 3)
 	var had_moving_lock := false
 	for t in range(10800):
-		if t % 45 == 0:
-			var heading := int(t / 45) % 4
+		if t % 36 == 0:
+			var heading := int(t / 36) % 4
 			deadlock.swipe(heading)
-			if partial.blocked_count() == 0:
+			if partial.relief_direction() < 0:
 				partial.swipe(heading)
 		deadlock.step()
-		if partial.blocked_count() == 0:
+		if partial.relief_direction() < 0:
 			partial.step()
 		if deadlock.blocked_count() == 4 and deadlock.deadlock_ticks == 0:
 			had_moving_lock = true
@@ -188,10 +237,9 @@ func _initialize() -> void:
 			break
 	check(partial.blocked_count() == 1 and partial.relief_direction() >= 0, "Real traffic backs up into one crossing with a legal relief swipe")
 	var before_relief := partial.score
-	advance(partial, 600)
-	check(partial.blocked_count() == 1 and partial.failed_lane < 0, "A physically blocked crossing remains playable after ten seconds")
+	check(partial.failed_lane < 0, "A single physically blocked crossing remains playable")
 	check(partial.swipe(partial.relief_direction()) > 0, "One global swipe drains the blocked crossing's downstream queue")
-	advance(partial, 400)
+	advance(partial, 180)
 	check(partial.blocked_count() == 0 and partial.score > before_relief, "Spillback clears physically and scoring resumes")
 	check(had_moving_lock, "All crossings can be blocked temporarily while some traffic still moves")
 	check(deadlock.failed_lane >= 0 and deadlock.blocked_count() == deadlock.crossing_count(), "Ordinary swipes can cause genuine network-wide gridlock")
@@ -211,6 +259,8 @@ func _initialize() -> void:
 	for level in [4, 5]:
 		var gated := Traffic.new(61, level)
 		quiet(gated)
+		for lane in range(1, gated.lane_count()):
+			gated.lanes[lane].clear()
 		gated.swipe(Traffic.NORTH)
 		advance(gated, 240)
 		gated.gate_due = gated.tick + 1
@@ -231,6 +281,7 @@ func _initialize() -> void:
 			gated._admit(0, 1, true)
 		check(gated.swipe(Traffic.NORTH) > 0, "Upstream street can move while timed crossing is closed")
 		advance(gated, 200)
+		check(gated.pressure[0][1] == 0, "Stopped traffic at a closed gate builds no pressure")
 		check(gated.gate_state == Traffic.CLOSED and gated.occupancy(0, 1) > 0 and gated.failed_lane < 0, "Traffic backs up safely during a temporary closure")
 		advance(gated, gated.gate_duration)
 		check(gated.gate_state == Traffic.OPEN and gated.swipe(Traffic.NORTH) > 0, "Crossing reopens and accepts the ordinary global swipe")

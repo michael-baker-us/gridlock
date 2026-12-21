@@ -1,4 +1,6 @@
-# Gridlock 1.8.0
+# Gridlock 1.9.0
+
+Version 1.9.0 adds Queue Overload on every board. After a three-second countdown or the first successful swipe, stopped vehicles build pressure whenever their crossing is available. A growing curb bar and a directional prompt warn the player. Releasing a group resets its bar. Five stopped spaces fill an empty bar in five seconds on Normal, four on Busy and three on Rush Hour. A neglected queue ends the run and stays highlighted. Gridlock still means the entire network is physically deadlocked. Incoming vehicles drive into view from offscreen.
 
 Version 1.8.0 introduces Normal, Busy and Rush Hour difficulties on every neighborhood. Busy schedules traffic at 1.5 times the standard rate and Rush Hour doubles it. Opening queues grow within the existing road capacities, and finite clearance targets scale with the arrival rate. Each difficulty has its own records, and unlocks are shared. The selected difficulty is saved locally.
 
@@ -32,7 +34,7 @@ The current build implements global directional traffic control in eleven origin
 
 ## Artifacts
 
-The generated release directory is `build/release-1.8.0/`.
+The generated release directory is `build/release-1.9.0/`.
 
 | File | Purpose |
 | --- | --- |
@@ -47,9 +49,17 @@ Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matchin
 
 ## GitHub Pages web package
 
-The same 1.8.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The same 1.9.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
 The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. The repository now has an origin remote. The Web build is ready to publish through the configured Pages workflow when the source changes reach main. The native release artifacts above remain available.
+
+## Version 1.9.0 verification
+
+- Passed 603 traffic, 1,398 scenery, 863 interaction and 755 playtest checks. The endurance suite validated 1,061,909 ticks in 330 runs across the three difficulties. The packaged progression test passed 59 checks with networking disabled.
+- Across all eleven boards, three difficulties and ten seeds (1725–1734), all 330 idle runs and all 330 runs attempting only north swipes every 0.2 seconds lost within 150 seconds. The comparison script and results are in `verification/play.gd` and `verification/play.log`.
+- With one swipe opportunity every 0.75 seconds on Normal, the pressure-aware policy cleared all ten finite levels on all 20 seeds. Bakery District had 1 clear with fixed rotation, 7 with the first available direction and 20 with pressure-aware selection. These are automated comparisons. Human difficulty and warning comprehension still need playtesting.
+- Rendered controls passed at 375×667, 390×844 and 430×932. On macOS, synthetic gesture-to-frame p95 was 34.05 ms for a release and 16.84 ms from retry to motion. Chrome and WebKit at 390×844 showed the directional warning, highlighted queue and swipe-up retry scoring three cars. Both sessions ran without console errors.
+- Mac, unsigned iPhone and static web exports succeeded. The verified web archive is `build/Gridlock-web.zip`. Physical iPhone checks remain outstanding.
 
 ## Version 1.8.0 verification
 

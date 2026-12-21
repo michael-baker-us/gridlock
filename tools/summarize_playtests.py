@@ -75,6 +75,9 @@ def main():
         if first_actions:
             print(f"  Median first accepted gesture (among starts): {median(first_actions):.2f}s")
         if losses:
+            if tuning >= 14:
+                overloads = sum(bool(run.get("overloaded")) for run in losses)
+                print(f"  Queue overloads {overloads} · gridlocks {len(losses) - overloads}")
             print(f"  Completed-run median score {median(run['score'] for run in losses):g}")
             print(f"  Completed-run median survival {median(run['tick'] / 60 for run in losses):.2f}s")
             print(f"  Losses by street {dict(Counter(run['failed_lane'] for run in losses))}")

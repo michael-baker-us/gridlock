@@ -100,7 +100,7 @@ func end_run(model: Traffic, reason: String) -> void:
 		return
 	_record(model, {
 		"type": "run_end", "reason": reason, "score": model.score,
-		"failed_lane": model.failed_lane, "cleared": model.cleared, "first_swipe_ms": first_swipe_ms,
+		"failed_lane": model.failed_lane, "overloaded": model.overloaded, "cleared": model.cleared, "first_swipe_ms": first_swipe_ms,
 		"accepted": accepted, "rejected": rejected, "crossing_releases": releases, "multi_swipes": multi_swipes
 	})
 	run_open = false

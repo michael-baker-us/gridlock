@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.8.0/screenshots"
+const OUTPUT := "res://build/release-1.9.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -104,13 +104,13 @@ func _run() -> void:
 	game.batch_pulse = 0.0
 	game.last_batch = 0
 	game.level = Traffic.ORIGINAL_LEVEL_COUNT - 1
-	game.run_seed = 1725
+	game.run_seed = 1726
 	game._reset()
 	game.best = 0
 	var captured_backup := false
 	for i in range(10800):
-		if i % 45 == 0:
-			game.model.swipe(int(i / 45) % 4)
+		if i % 36 == 0:
+			game.model.swipe(int(i / 36) % 4)
 		game.model.step()
 		game.model.take_events()
 		game.best = maxi(game.best, game.model.score)
@@ -120,7 +120,7 @@ func _run() -> void:
 			captured_backup = true
 		if game.model.failed_lane >= 0:
 			break
-	if not captured_backup or game.model.failed_lane < 0:
+	if not captured_backup or game.model.failed_lane < 0 or game.model.overloaded:
 		push_error("Expected recoverable and terminal gridlock preview states")
 		quit(1)
 		return
@@ -131,6 +131,23 @@ func _run() -> void:
 	game.best = 0
 	await _capture("15-downtown-rush-hour")
 	await _capture("16-difficulty-picker", true)
+	game.level = 0
+	game.difficulty = ArrivalDirector.Difficulty.NORMAL
+	game._reset()
+	game.best = 0
+	var captured_alert := false
+	for frame in range(1500):
+		game.model.step()
+		if not captured_alert and game.model.queue_pressure(0, 0) >= 0.8:
+			await _capture("17-queue-warning")
+			captured_alert = true
+		if game.model.overloaded:
+			break
+	if not captured_alert or not game.model.overloaded:
+		push_error("Expected an actionable warning and an idle overload")
+		quit(1)
+		return
+	await _capture("18-queue-overload")
 	game.queue_free()
 	game = null
 	await process_frame

@@ -256,6 +256,8 @@ func _physics_process(_delta: float) -> void:
 		if direction >= 0:
 			_attempt(direction, "stress")
 	model.step()
+	if not model.started and model.start_delay % 60 == 0:
+		hud.queue_redraw()
 	var terminal := false
 	for event in model.take_events():
 		var kind: String = event.kind
@@ -263,14 +265,18 @@ func _physics_process(_delta: float) -> void:
 			stress.record_event(model, event)
 		if playtest != null:
 			playtest.event(model, event)
-		if kind == "warning" or kind == "backup" or kind == "gate_warning":
+		if kind == "warning" or kind == "backup" or kind == "gate_warning" or kind == "queue_alert":
 			_feedback("warning", int(event.crossing))
 		elif kind == "gate_open":
 			for crossing in model.gate_crossings:
 				_feedback("release", crossing)
 		elif kind == "loss":
-			ring_pulses.fill(1.0)
-			ring_kinds.fill("loss")
+			if model.overloaded:
+				ring_pulses[event.crossing] = 1.0
+				ring_kinds[event.crossing] = "loss"
+			else:
+				ring_pulses.fill(1.0)
+				ring_kinds.fill("loss")
 			_cue("loss")
 			hud.queue_redraw()
 		elif kind == "score":

@@ -4,11 +4,11 @@ Test whether first-time players understand that a swipe releases all eligible tr
 
 ## Launch
 
-The current local app is `build/release-1.8.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
+The current local app is `build/release-1.9.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
 
 ```sh
-open -n -a "$PWD/build/release-1.8.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
-open -n -a "$PWD/build/release-1.8.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
+open -n -a "$PWD/build/release-1.9.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
+open -n -a "$PWD/build/release-1.9.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
 ```
 
 Use a different starting seed for each participant. The old `single` and `linked` playtest arguments select starting levels one and two. The current game uses global swipes in either layout.
@@ -17,10 +17,10 @@ Use a different starting seed for each participant. The old `single` and `linked
 
 1. Allow the player to start unaided. Record the time to first valid swipe and whether the player predicts all the affected groups.
 2. Let the player advance through the levels. Observe whether they deliberately release parallel roads and recognize a blocked downstream block. Observe whether players recognize bridge and train closures, clear temporary backups after reopening, and understand the long curved links and skewed straight crossings in the new-neighborhood series. Note where each swipe begins and any unintended direction or extra contact.
-3. Observe partial spillback and how the player clears it. On gridlock, ask why all four intersections stopped and which earlier release could have prevented the loss. Record voluntary retries and preference among layouts.
+3. Observe whether the player notices the growing bars and rescues a queue. After an overload, ask which road waited too long and which swipe would have saved it. Observe partial spillback and how the player clears it. On gridlock, ask why all four intersections stopped and which earlier release could have prevented the loss. Record voluntary retries and preference among layouts.
 4. Repeat with sound and haptics disabled and with both thumb grips. Record actual grip changes and missed input.
 
-The optional local JSONL logs contain tuning version, difficulty, level, seed, tick, direction, count of affected crossings, gesture outcome, scoring, congestion and completion. They contain no touch coordinates or player identity. Regular play creates no log. Playtest starts use separate preference files. Summarize local logs with `python3 tools/summarize_playtests.py "$HOME/Library/Application Support/Godot/app_userdata/Gridlock/playtests"`. Results are grouped by tuning version and difficulty. Older logs use Normal difficulty.
+The optional local JSONL logs contain tuning version, difficulty, level, seed, tick, direction, count of affected crossings, gesture outcome, scoring, congestion, overloads, gridlocks and completion. They contain no touch coordinates or player identity. Regular play creates no log. Playtest starts use separate preference files. Summarize local logs with `python3 tools/summarize_playtests.py "$HOME/Library/Application Support/Godot/app_userdata/Gridlock/playtests"`. Results are grouped by tuning version and difficulty. Older logs use Normal difficulty.
 
 ## Current observation sheet
 

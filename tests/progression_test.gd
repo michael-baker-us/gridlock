@@ -134,23 +134,23 @@ func _run() -> void:
 				break
 		check(game.model.score >= 100 and game.model.goal() == 0, "Endless city can score without a finite cap")
 		var was_paused := false
-		# Let a real queue fill. Interrupt its congestion and verify that the
+		# Let a real queue build pressure. Interrupt its congestion and verify that the
 		# ordinary resume control consumes the tap and discards stale input.
 		for frame in range(1600):
 			if game.model.failed_lane >= 0:
 				break
 			tick()
 			if not was_paused:
-				for warning in game.model.warning:
-					if warning.max() > 0:
+				for pressure in game.model.pressure:
+					if pressure.max() > 0:
 						var before: int = game.model.tick
-						var snapshot: Array = game.model.warning.duplicate(true)
+						var snapshot: Array = game.model.pressure.duplicate(true)
 						var finger := Vector2(65, game.hud.size.y * 0.6)
 						touch(finger, true)
 						game._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 						for idle in range(180):
 							game._physics_process(Traffic.DT)
-						check(game.model.tick == before and game.model.warning == snapshot and game.suspended, "Backgrounding freezes real queue congestion")
+						check(game.model.tick == before and game.model.pressure == snapshot and game.suspended, "Backgrounding freezes real queue congestion")
 						game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 						game.set_process(false)
 						game.set_physics_process(false)
@@ -161,14 +161,16 @@ func _run() -> void:
 						check(not game.suspended and game.model.commands.size() == commands and game.finger == -2, "Resume consumes its tap and discards interrupted input")
 						was_paused = true
 						break
-		check(was_paused, "A visible queue warning interruption was exercised")
-		check(game.model.failed_lane < 0, "Waiting with full queues does not cause gridlock")
+		check(was_paused, "An interruption paused queue pressure")
+		check(game.model.failed_lane >= 0 and game.model.overloaded and game.model.blocked_count() < game.model.crossing_count(), "Ignoring growing queues overloads an approach before network gridlock")
+		swipe(Traffic.NORTH)
+		check(game.model.started and game.model.failed_lane < 0 and not game.model.overloaded, "One swipe retries after a queue overload")
 		# Reset to a repeatable careless swipe trace in the unlocked city.
-		game.run_seed = 1725
+		game.run_seed = 1726
 		game._reset()
 		for frame in range(10800):
-			if frame % CADENCE == 0:
-				swipe(int(frame / CADENCE) % 4)
+			if frame % 36 == 0:
+				swipe(int(frame / 36) % 4)
 			tick()
 			if game.model.failed_lane >= 0:
 				break

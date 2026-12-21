@@ -12,6 +12,8 @@ static func choose(model: Traffic) -> int:
 			if group.is_empty():
 				continue
 			var lead: Traffic.Vehicle = group.front()
+			var pressure := model.queue_pressure(lead.lane, lead.segment)
+			value += pressure * pressure * 80.0
 			value += 3.0 + group.size() + model.warning[lead.lane][lead.segment] * 0.18
 			value -= 12.0 * model.spill_risk(group)
 			if lead.segment > 0 and model.blocked_crossings[model.roads[lead.lane].crossings[lead.segment - 1]]:

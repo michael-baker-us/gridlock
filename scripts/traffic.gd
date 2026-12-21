@@ -2,7 +2,13 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 13
+const TUNING_VERSION := 14
+const START_DELAY := 180
+# One point per stopped space per playable tick. Five spaces fill the
+# meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
+const QUEUE_LIMITS := [1500, 1200, 900]
+const ALERT_FRACTION := 0.5
+const CRITICAL_FRACTION := 0.75
 const DT := 1.0 / 60.0
 const NORTH := 0
 const EAST := 1
@@ -267,6 +273,9 @@ var blocked_crossings: Array[bool] = []
 var deadlock_ticks := 0
 var blocked: Array[int] = []
 var warning: Array[Array] = []
+var pressure: Array[Array] = []
+var queue_limit: int
+var overloaded := false
 var due: Array[int] = []
 var upcoming: Array[int] = []
 var rng := RandomNumberGenerator.new()
@@ -276,6 +285,7 @@ var tick := 0
 var score := 0
 var cleared := 0
 var started := false
+var start_delay := START_DELAY
 var completed := false
 var failed_lane := -1
 var failed_segment := -1
@@ -288,6 +298,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 	seed_value = run_seed
 	level = clampi(board, 0, LEVEL_COUNT - 1)
 	difficulty = clampi(traffic_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR)
+	queue_limit = QUEUE_LIMITS[difficulty]
 	_build_layout()
 	director = ArrivalDirector.new(run_seed, roads.size(), level, difficulty)
 	rng.seed = run_seed
@@ -303,6 +314,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		timers.resize(roads[lane].crossings.size())
 		timers.fill(0)
 		warning.append(timers)
+		pressure.append(timers.duplicate())
 		# Start the first journey early enough to account for the real run-in.
 		var travel_ticks := ceili(ENTRY_LENGTHS[level][lane] / CAR_SPEED / DT)
 		due.append(maxi(1, roundi((90 + lane * 32) / ArrivalDirector.TRAFFIC_RATES[difficulty]) - travel_ticks))
@@ -652,6 +664,7 @@ func swipe(direction: int) -> int:
 	commands.append(Vector2i(tick, direction))
 	for i in range(plans.size()):
 		var plan := plans[i]
+		pressure[plan.lane][plan.segment] = 0
 		for car in plan.cars:
 			car.granted = true
 		owners[crossings[i]] = plan
@@ -736,22 +749,56 @@ func _arrivals() -> void:
 func _pressure() -> void:
 	for lane in range(lane_count()):
 		for segment in range(segment_count(lane)):
-			var used := occupancy(lane, segment)
 			var waiting := 0
+			var stopped := 0
 			var outside := 0
 			for car: Vehicle in lanes[lane]:
 				if car.segment == segment and not car.granted:
 					waiting += car.units
+					if car.stalled:
+						stopped += car.units
 				elif segment == 0 and car.segment == INCOMING_SEGMENT and car.stalled and outside == 0:
 					outside = car.units
 			var capacity := capacity_for(lane, segment)
-			var full := waiting >= capacity or (segment == 0 and outside > 0 and used + outside > capacity and waiting + outside > capacity)
+			var full := waiting >= capacity or waiting + outside > capacity
 			if full:
 				if warning[lane][segment] == 0:
 					events.append({"kind": "warning", "lane": lane, "segment": segment, "crossing": roads[lane].crossings[segment]})
 				warning[lane][segment] = mini(WARNING_TICKS, warning[lane][segment] + 1)
 			else:
 				warning[lane][segment] = 0
+			var crossing := roads[lane].crossings[segment]
+			if stopped == 0 or owners[crossing] != null or gate_blocked(crossing):
+				continue
+			# Pressure follows the queue at this stop. Other roads may share
+			# the swipe direction but only a real grant clears this meter.
+			var before: int = pressure[lane][segment]
+			var load := mini(stopped + outside, CAPACITY)
+			pressure[lane][segment] = mini(before + load, queue_limit)
+			if pressure[lane][segment] >= queue_limit:
+				overloaded = true
+				failed_lane = lane
+				failed_segment = segment
+				events.append({"kind": "loss", "reason": "overload", "lane": lane, "segment": segment, "crossing": crossing})
+				return
+			var alert := queue_limit * ALERT_FRACTION
+			if before < alert and pressure[lane][segment] >= alert:
+				events.append({"kind": "queue_alert", "lane": lane, "segment": segment, "crossing": crossing})
+
+func queue_pressure(lane: int, segment: int) -> float:
+	return float(pressure[lane][segment]) / queue_limit
+
+func urgent_queue() -> Vector2i:
+	var urgent := Vector2i(-1, -1)
+	var highest := ALERT_FRACTION
+	for lane in range(lane_count()):
+		for segment in range(segment_count(lane)):
+			var crossing := roads[lane].crossings[segment]
+			var amount := queue_pressure(lane, segment)
+			if amount >= highest and owners[crossing] == null and not gate_blocked(crossing):
+				urgent = Vector2i(lane, segment)
+				highest = amount
+	return urgent
 
 func _check_gridlock() -> void:
 	for crossing in range(crossing_count()):
@@ -790,11 +837,16 @@ func _check_gridlock() -> void:
 		var owner := owners[0]
 		failed_lane = owner.lane
 		failed_segment = owner.segment
-		events.append({"kind": "loss", "lane": failed_lane, "segment": failed_segment, "crossing": 0, "blocked_count": crossing_count()})
+		events.append({"kind": "loss", "reason": "gridlock", "lane": failed_lane, "segment": failed_segment, "crossing": 0, "blocked_count": crossing_count()})
 
 func step() -> void:
-	if not started or completed or failed_lane >= 0:
+	if completed or failed_lane >= 0:
 		return
+	if not started:
+		start_delay -= 1
+		if start_delay > 0:
+			return
+		started = true
 	tick += 1
 	_move()
 	_clear()
@@ -805,7 +857,8 @@ func step() -> void:
 		return
 	_arrivals()
 	_pressure()
-	_check_gridlock()
+	if failed_lane < 0:
+		_check_gridlock()
 
 func take_events() -> Array[Dictionary]:
 	var result := events
