@@ -1,4 +1,6 @@
-# Gridlock 1.10.1
+# Gridlock 1.11.0
+
+Version 1.11.0 adds the simpler car-target HUD, clearer road feedback, same-seed practice, nonstop trip records, named neighborhood selection, earned stamps, staged settings and an offline daily drive. The traffic timing and score rule retain tuning 16.
 
 Version 1.10.1 fixes a pause between successive groups traveling on the same green. New arrivals and cars from upstream crossings can join a moving reservation in their own lane. Switching direction stops new followers, and existing reservations clear safely. Single-release controls and saved records are unchanged.
 
@@ -38,7 +40,7 @@ The current build implements global directional traffic control in eleven origin
 
 ## Artifacts
 
-The generated release directory is `build/release-1.10.1/`.
+The generated release directory is `build/release-1.11.0/`.
 
 | File | Purpose |
 | --- | --- |
@@ -53,9 +55,15 @@ Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matchin
 
 ## GitHub Pages web package
 
-The same 1.10.1 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The same 1.11.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
 The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. Version 1.10.0 was deployed at [Gridlock](https://michael-baker-us.github.io/gridlock/), verified on 21 December 2026 from main commit `a53ab2e`. The [Pages deployment](https://github.com/michael-baker-us/gridlock/actions/runs/50829339632) succeeded.
+
+## Version 1.11.0 verification
+
+- Model checks include nonstop trips, initial waits, mid-route stops, three-stop vans, simple crossings and simultaneous winning-tick final clearances. The 20-check rewards suite compares identical seed replays, checks staged settings and cancellation, menu navigation, daily stamps and score isolation. Native and Web packages passed the focused suite. The native package passed the 59-check offline progression suite.
+- On macOS, both compact left-thumb and large projected-axis rendered tests passed. Synthetic input timing measured 33.51 ms p95 for grants and 16.78 ms for retries. These are renderer callback measurements.
+- The isolated phone-sized WebKit browser passed staged controls, held green arrivals, real Market Corner completion, entering and leaving the daily drive, reload persistence and navigation to Old Town.
 
 ## Version 1.10.1 verification
 

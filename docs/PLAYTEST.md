@@ -4,11 +4,11 @@ Test whether first-time players understand that a swipe releases all eligible tr
 
 ## Launch
 
-The current local app is `build/release-1.10.1/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
+The current local app is `build/release-1.11.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
 
 ```sh
-open -n -a "$PWD/build/release-1.10.1/macos/Gridlock.app" --args -- --playtest=global --seed=1701
-open -n -a "$PWD/build/release-1.10.1/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
+open -n -a "$PWD/build/release-1.11.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
+open -n -a "$PWD/build/release-1.11.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
 ```
 
 Use a different starting seed for each participant. The old `single` and `linked` playtest arguments select starting levels one and two. The current game uses global swipes in either layout.
@@ -42,3 +42,10 @@ Use anonymous participant IDs and record only observations from actual sessions.
 | 10 | 1815 | | | | | | | | |
 
 Score comprehension, anticipation, fairness and voluntary replay against the roadmap targets. Keep genuine human observations distinct from the automated policy and touch results. This sheet is intentionally awaiting participant data.
+
+
+## Feedback and replay comparison
+
+Version 1.11.0 exposes the review's feedback, results, mastery, neighborhood and daily improvements. Use a baseline 1.10.1 build and counterbalance initial version order. Use the same seed for paired sessions. Add `--hide-mastery` to hide the nonstop prompts and results without changing traffic. A returning participant can use `--playtest=global --returning-profile=participant_01` to retain isolated settings and progress across launches. Fresh playtest launches have process-specific saves.
+
+Version 5 logs record explicit start reasons, the prior outcome, active result-to-choice milliseconds, zero-grant green choices, daily date and nonstop totals. The summarizer reports voluntary retries and replays against observed losses and clears. Older logs lack reliable retry intent. Collect player feedback about the new goal and whether they deliberately replay. Actual voluntary return visits and retention still require participants.

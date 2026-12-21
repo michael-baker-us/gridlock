@@ -238,6 +238,7 @@ class Vehicle:
 	var segment := 0
 	var granted := false
 	var scored := false
+	var stopped_between := false
 	var stalled := false
 	var length: float:
 		get: return units * UNIT - GAP
@@ -286,6 +287,7 @@ var seed_value: int
 var tick := 0
 var score := 0
 var cleared := 0
+var nonstop := 0
 var started := false
 var start_delay := START_DELAY
 var completed := false
@@ -688,6 +690,7 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 		return 0
 	for i in range(plans.size()):
 		var plan := plans[i]
+		var saved_queue := queue_pressure(plan.lane, plan.segment) >= CRITICAL_FRACTION
 		pressure[plan.lane][plan.segment] = 0
 		for car in plan.cars:
 			car.granted = true
@@ -696,7 +699,7 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 			owners[crossings[i]] = plan
 		else:
 			owner.cars.append_array(plan.cars)
-		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction, "cars": plan.cars.size(), "automatic": automatic, "following": owner != null})
+		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction, "cars": plan.cars.size(), "automatic": automatic, "following": owner != null, "saved_queue": saved_queue, "segment": plan.segment})
 	return plans.size()
 
 func _limit(car: Vehicle) -> float:
@@ -751,7 +754,10 @@ func _clear() -> void:
 					car.scored = true
 					cleared += 1
 					score += 10
-					events.append({"kind": "score", "value": 10})
+					var rolling := segment_count(car.lane) >= 2 and not car.stopped_between
+					if rolling:
+						nonstop += 1
+					events.append({"kind": "score", "value": 10, "vehicle": car.id, "crossing": crossing, "lane": car.lane, "stops": segment_count(car.lane), "nonstop": rolling})
 		if owner.cars.is_empty():
 			owners[crossing] = null
 	for lane in range(lane_count()):
@@ -892,6 +898,10 @@ func step() -> void:
 	tick += 1
 	_move()
 	_clear()
+	for lane in lanes:
+		for car: Vehicle in lane:
+			if car.segment >= 1 and not car.scored and car.stalled:
+				car.stopped_between = true
 	_advance_gate()
 	if goal() > 0 and cleared >= goal():
 		completed = true

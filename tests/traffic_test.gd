@@ -176,7 +176,54 @@ func continuous_flow_rules() -> void:
 		advance(gated, 300)
 		check(gated.cleared == 3 and gated.failed_lane < 0, "Traffic flows automatically after the gate opens")
 
+func nonstop_rules() -> void:
+	# Initial waiting is allowed. A held green carries a van through all
+	# three straight skewed stops, including the final rear clearance.
+	for flow in [false, true]:
+		var run := Traffic.new(1725, 8, 0, flow)
+		quiet(run)
+		for cars in run.lanes:
+			cars.clear()
+		run._admit(0, 2, true)
+		var van: Traffic.Vehicle = run.lanes[0].front()
+		run.started = true
+		advance(run, 60)
+		check(not van.stopped_between, "Initial wait is allowed for nonstop trip")
+		run.swipe(Traffic.NORTH)
+		if not flow:
+			# Let the second stop go red long enough to halt the van.
+			advance(run, 190)
+			check(van.stopped_between, "Waiting at a later stop ends nonstop trip")
+			run.swipe(Traffic.NORTH)
+			advance(run, 190)
+			run.swipe(Traffic.NORTH)
+		advance(run, 500)
+		check(run.cleared == 1 and run.score == 10 and run.nonstop == int(flow), "Three-stop van scores once, nonstop only if rolling")
+	var single := Traffic.new(1725, 0, 0, true)
+	quiet(single)
+	single.lanes[1].clear()
+	single.swipe(Traffic.NORTH)
+	advance(single, 240)
+	check(single.cleared == 3 and single.nonstop == 0, "Single-crossing cars never earn nonstop credit")
+	var simultaneous := Traffic.new(1725, 1, 0, true)
+	quiet(simultaneous)
+	for cars in simultaneous.lanes:
+		cars.clear()
+	var a := simultaneous._add_vehicle(0, 1, simultaneous.clearance_for(0, 1) + Traffic.UNIT)
+	a.segment = 1
+	a.granted = true
+	simultaneous.owners[1] = Traffic.Reservation.new(0, 1, [a])
+	var b := simultaneous._add_vehicle(1, 1, simultaneous.clearance_for(1, 0) + Traffic.UNIT)
+	b.granted = true
+	simultaneous.owners[0] = Traffic.Reservation.new(1, 0, [b])
+	simultaneous.started = true
+	simultaneous.cleared = simultaneous.goal() - 1
+	simultaneous.score = simultaneous.cleared * 10
+	simultaneous.step()
+	check(simultaneous.completed and simultaneous.cleared == simultaneous.goal() + 1 and simultaneous.nonstop == 1, "Winning tick counts simultaneous finishes exactly once")
+
 func _initialize() -> void:
+	nonstop_rules()
 	green_arrivals()
 	green_convoys()
 	continuous_flow_rules()

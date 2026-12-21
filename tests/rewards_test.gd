@@ -1,0 +1,133 @@
+extends SceneTree
+## Exercise the player-facing paths using real input and isolated saves.
+
+var game: Node3D
+var checks := 0
+var failures := 0
+var save_path := "user://gridlock-rewards-test-%d.cfg" % OS.get_process_id()
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error(message)
+
+func touch(at: Vector2, pressed: bool, id: int = 0, cancelled: bool = false) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = id
+	event.position = at
+	event.pressed = pressed
+	event.canceled = cancelled
+	game._input(event)
+
+func tap(at: Vector2) -> void:
+	touch(at, true)
+	touch(at, false)
+
+func swipe(at: Vector2, movement: Vector2) -> void:
+	touch(at, true)
+	var event := InputEventScreenDrag.new()
+	event.position = at + movement
+	game._input(event)
+	touch(event.position, false)
+
+func run_to_end() -> void:
+	for i in range(9000):
+		if i % 45 == 0:
+			game._attempt(GapPolicy.choose(game.model), "test")
+		game._physics_process(Traffic.DT)
+		game._process(Traffic.DT)
+		if game.model.completed or game.model.failed_lane >= 0:
+			break
+
+func _run() -> void:
+	game = load("res://scenes/main.tscn").instantiate()
+	game.save_path = save_path
+	root.add_child(game)
+	await process_frame
+	game.set_physics_process(false)
+	game.set_process(false)
+	game.window_active = true
+	game.sound_enabled = false
+	game.haptics_enabled = false
+	game.reduced_motion = true
+	game.unlocked_level = 2
+	game.level = 1
+	game._reset("launch", 1725)
+	game._attempt(Traffic.EAST, "test")
+	check(game.hud.direction_hint().title == "2 crossings", "Shared swipe feedback is visible")
+	var snapshot: Traffic = game.model
+	game._suspend()
+	tap(game.hud.menu_row(320).get_center())
+	tap(game.hud.flow_rect(1).get_center())
+	tap(game.hud.difficulty_rect(2).get_center())
+	check(game.settings_changed() and game.model == snapshot, "Settings edits are staged")
+	tap(game.hud.resume_rect().get_center())
+	tap(game.hud.resume_rect().get_center())
+	check(not game.suspended and game.model == snapshot and not game.continuous_flow and game.difficulty == 0, "Cancel and resume preserve live run")
+	game._suspend()
+	tap(game.hud.menu_row(256).get_center())
+	tap(game.hud.level_rect(1).get_center())
+	check(not game.suspended and game.model == snapshot, "Selecting current neighborhood resumes")
+	game._reset("launch", 1725)
+	game._resume()
+	run_to_end()
+	check(game.model.completed and game.model.nonstop > 0 and game.records.has_clear(1), "Real clear earns mastery and landmark")
+	var first_score: int = game.model.score
+	var first_nonstop: int = game.model.nonstop
+	var tick: int = game.model.tick
+	var commands: Array[Vector2i] = game.model.commands.duplicate()
+	var next_seed: int = game.run_seed
+	var same: Vector2 = game.hud.replay_rect().get_center()
+	touch(same, true)
+	touch(same, true, 1)
+	touch(same, false)
+	touch(same, false, 1)
+	check(game.model.completed, "Multitouch cancels replay tap")
+	touch(same, true)
+	touch(same, false, 0, true)
+	check(game.model.completed, "Canceled replay leaves result")
+	tap(same)
+	check(game.model.seed_value == 1725 and game.run_seed == next_seed and not game.model.started and game.starting_nonstop == first_nonstop, "Replay restores same seed and prior mastery")
+	game.mastery_enabled = false
+	run_to_end()
+	check(game.model.completed and game.model.score == first_score and game.model.nonstop == first_nonstop and game.model.tick == tick and game.model.commands == commands, "Hidden feedback changes no simulation outcome")
+	game.mastery_enabled = true
+	var before: Array[int] = game.level_bests.duplicate()
+	var ordinary_seed: int = game.model.seed_value
+	tap(game.hud.result_daily_rect().get_center())
+	check(not game.daily_date.is_empty() and game.difficulty == 0 and game.run_seed == next_seed, "Daily starts separately")
+	var date: String = game.daily_date
+	var daily_seed: int = game.model.seed_value
+	run_to_end()
+	check(game.model.completed and game.records.daily_cleared(date, false) and game.records.daily_best(date, false) > 0 and game.records.daily_nonstop(date, false) >= 0, "Daily completion earns date and mastery records")
+	check(game.level_bests == before and game.unlocked_level == 2 and game.records.daily_best(date, true) == 0, "Daily records and flow scores stay independent")
+	var expected_stamps: int = game.records.stamp_count()
+	swipe(game.hud.replay_rect().get_center(), Vector2.UP * 40)
+	check(game.model.seed_value == daily_seed and game.model.commands.size() == 1 and not game.daily_date.is_empty(), "Up swipe on daily replay starts exactly once")
+	game._suspend()
+	tap(game.hud.menu_row(256).get_center())
+	check(game.daily_date.is_empty() and game.level == 1 and game.model.seed_value == ordinary_seed and game.run_seed == next_seed, "Leaving daily restores ordinary seed and level")
+	game._load()
+	check(game.records.stamp_count() == expected_stamps and game.records.daily_cleared(date, false) and game.records.nonstop_best(1, 0, false) == first_nonstop, "Records survive reload")
+	var calendar := DriveRecords.new()
+	var old := calendar.day("2026-12-20", 1).duplicate()
+	check(calendar.day("2026-12-20", 2) == old, "Unlock cannot change a selected day")
+	check(calendar.day("2026-12-21", 2).seed != old.seed, "Next date uses a new seed")
+	check(calendar.day("2026-12-20", 2) == old, "Earlier date is preserved")
+	game.level = 4
+	game._reset("test", 1725)
+	game._attempt(Traffic.SOUTH, "test")
+	game.model.started = true
+	check(game.hud.direction_hint().title == "No road that way", "Unavailable direction has muted visual explanation")
+	game.model.pressure[0][0] = game.model.queue_limit - 1
+	check(game.hud.direction_hint().has("queue"), "Urgent warning outranks transient feedback")
+	game._save()
+	game.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	print("Rewards: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures else 0)

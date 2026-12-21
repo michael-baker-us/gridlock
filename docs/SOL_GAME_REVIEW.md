@@ -4,7 +4,7 @@
 
 Reviewed v1.10.0 · `bb525bc` · traffic tuning 15 · Godot 4.7.2
 
-**Status** — Proposal for the next iteration. The [current rules](GAME_DESIGN.md) and [release gates](ROADMAP.md#current-roadmap-acceptance) still apply.
+**Status** — Implemented in version 1.11.0 for the next player comparison. Retention, mastery preferences and physical iPhone usability await observed players. The [current rules](GAME_DESIGN.md) and [release gates](ROADMAP.md#current-roadmap-acceptance) still apply.
 
 ## Start with Park Avenue
 

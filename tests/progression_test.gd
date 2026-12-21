@@ -186,6 +186,12 @@ func _run() -> void:
 		check(game.level_bests[Traffic.ORIGINAL_LEVEL_COUNT - 1] >= finished_score, "Retry preserves the endless best")
 	# Explore the independent new-neighborhood progression through the picker.
 	game._suspend()
+	var browse: Vector2 = game.hud.menu_row(256).get_center()
+	touch(browse, true)
+	touch(browse, false)
+	var side: Vector2 = game.hud.page_rect(2).get_center()
+	touch(side, true)
+	touch(side, false)
 	var new_button: Vector2 = game.hud.level_rect(Traffic.ORIGINAL_LEVEL_COUNT).get_center()
 	touch(new_button, true)
 	touch(new_button, false)

@@ -1,0 +1,80 @@
+class_name DriveRecords
+extends RefCounted
+## Local progression alongside the existing score arrays.
+const SCHEDULE_VERSION := 1
+var clears: Dictionary = {}
+var nonstop_bests: Dictionary = {}
+var days: Dictionary = {}
+
+static func key(level: int, difficulty: int, flow: bool) -> String:
+	return "%d/%d/%d" % [level, difficulty, int(flow)]
+
+func load_from(config: ConfigFile) -> void:
+	for name in ["clears", "nonstop_bests", "days"]:
+		var value: Variant = config.get_value("drives", name, {})
+		set(name, value.duplicate(true) if value is Dictionary else {})
+
+func save_to(config: ConfigFile) -> void:
+	config.set_value("drives", "version", 1)
+	config.set_value("drives", "clears", clears)
+	config.set_value("drives", "nonstop_bests", nonstop_bests)
+	config.set_value("drives", "days", days)
+
+func has_clear(level: int) -> bool:
+	return clears.get(str(level), false) == true
+
+func nonstop_best(level: int, difficulty: int, flow: bool) -> int:
+	var value: Variant = nonstop_bests.get(key(level, difficulty, flow), -1)
+	return maxi(-1, value) if value is int else -1
+
+func record_clear(model: Traffic) -> void:
+	clears[str(model.level)] = true
+	if model.level in [1, 2]:
+		var record := key(model.level, model.difficulty, model.continuous_flow)
+		nonstop_bests[record] = maxi(nonstop_best(model.level, model.difficulty, model.continuous_flow), model.nonstop)
+
+func day(date: String, unlocked: int) -> Dictionary:
+	if unlocked < 1:
+		return {}
+	var existing: Variant = days.get(date)
+	if existing is Dictionary:
+		var board: Variant = existing.get("level")
+		var seed: Variant = existing.get("seed")
+		if board is int and board in [1, 2] and board <= unlocked and seed is int and seed >= 0:
+			return existing
+	# Use the local calendar day with a pinned schedule. A previously
+	# chosen day stays fixed even if another neighborhood is unlocked.
+	var midnight := Time.get_unix_time_from_datetime_string(date + "T00:00:00")
+	var ordinal := floori(float(midnight) / 86400.0)
+	var entry := {"version": SCHEDULE_VERSION, "level": 1 + posmod(ordinal, 2) if unlocked >= 2 else 1,
+		"seed": 1 + posmod(ordinal * 104729 + SCHEDULE_VERSION * 7919, 2147483646)}
+	days[date] = entry
+	return entry
+
+func daily_best(date: String, flow: bool) -> int:
+	var entry: Variant = days.get(date, {})
+	var value: Variant = entry.get("flow_score" if flow else "score", 0) if entry is Dictionary else 0
+	return maxi(0, value) if value is int else 0
+
+func daily_cleared(date: String, flow: bool) -> bool:
+	var entry: Variant = days.get(date, {})
+	return entry is Dictionary and entry.get("flow_clear" if flow else "clear", false) == true
+
+func daily_nonstop(date: String, flow: bool) -> int:
+	var entry: Variant = days.get(date, {})
+	var value: Variant = entry.get("flow_nonstop" if flow else "nonstop", -1) if entry is Dictionary else -1
+	return maxi(-1, value) if value is int else -1
+
+func record_daily(date: String, model: Traffic) -> void:
+	var entry: Dictionary = days[date]
+	entry["flow_score" if model.continuous_flow else "score"] = maxi(daily_best(date, model.continuous_flow), model.score)
+	if model.completed:
+		entry["flow_clear" if model.continuous_flow else "clear"] = true
+		entry["flow_nonstop" if model.continuous_flow else "nonstop"] = maxi(daily_nonstop(date, model.continuous_flow), model.nonstop)
+
+func stamp_count() -> int:
+	var count := 0
+	for entry in days.values():
+		if entry is Dictionary and (entry.get("clear", false) == true or entry.get("flow_clear", false) == true):
+			count += 1
+	return count

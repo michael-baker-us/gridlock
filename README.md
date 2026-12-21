@@ -1,10 +1,10 @@
-# Gridlock 1.10.1
+# Gridlock 1.11.0
 
 A portrait arcade traffic game set in an original, colorful isometric-style town. One swipe moves traffic in the same direction throughout the entire board. Keep the roads flowing before traffic backs up into every intersection.
 
 ## Play
 
-Open `build/release-1.10.1/macos/Gridlock.app` on this Mac or use the archive `build/release-1.10.1/Gridlock-macOS.zip`.
+Open `build/release-1.11.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.11.0/Gridlock-macOS.zip`.
 
 - Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work. Traffic starts after three seconds or on your first successful swipe.
 - Watch the bars along the curbs. The more cars waiting, the faster a bar fills. At halfway, a prompt shows which way to swipe. Release that queue before the bar fills or the run ends in **Queue Overload**. Bars pause at closed gates and while a crossing is busy in single-release mode.
@@ -13,8 +13,8 @@ Open `build/release-1.10.1/macos/Gridlock.app` on this Mac or use the archive `b
 - In Bakery District, Hilltop Circle and Crescent Circle, send eligible queues around the controlled roundabouts. Harbor Drawbridge raises for ferries and Rail Yard temporarily closes two crossings for passing trains. Both reopen automatically.
 - Clear the car target to unlock the seven original progression levels. Coastal Loop remains the original endless city grid. The pause menu offers a separate new-neighborhood series beginning with Old Town, available immediately, followed by Garden Bend and Crescent Circle. Existing scores and original unlocks carry forward.
 - Later levels introduce rotating traffic bursts. Full queues have amber curb marks. A backed-up intersection gets amber corner markers and a clearing hint when one is available. Gridlock occurs only when every intersection is physically blocked and no swipe or moving vehicle can clear traffic. Swipe up after either loss to retry, or after a clear to enter the next level.
-- Tap the speaker beside pause to turn sound on or off. Pause to choose any unlocked level or change sound, haptics and reduced motion. Records and unlocked levels save locally.
-- Choose Normal, Busy (1.5× traffic) or Rush Hour (2× traffic) in pause. Busier modes start with more waiting cars and have larger clearance targets. Changing difficulty restarts the current level. The game remembers the selected mode and each mode has its own best scores.
+- Tap the speaker beside Pause to turn sound on or off. Open **Neighborhoods** to browse the City route and Side streets, view personal records and collect landmark stamps. Open **Settings** to choose controls, traffic density, sound, haptics and reduced motion. Confirm traffic-control changes with **Restart with changes**.
+- Choose Normal, Busy (1.5× traffic) or Rush Hour (2× traffic) in Settings. Busier modes start with more waiting cars and have larger clearance targets. Confirming a difficulty change restarts the current level. The game remembers the selected mode and each mode has its own best scores.
 
 | Level | Crossings | Surroundings | Normal goal |
 | --- | ---: | --- | --- |
@@ -29,6 +29,10 @@ Open `build/release-1.10.1/macos/Gridlock.app` on this Mac or use the archive `b
 | Old Town | 3 | Historic clock square, market houses and skewed straight crossroads | 36 cars |
 | Garden Bend | 2 | Football stadium beside one long sweeping parkway | 42 cars |
 | Crescent Circle | 3 | Botanical conservatory and two long swept links leading to a rotary | 55 cars |
+
+- In Park Avenue and Bakery District, keep cars moving through linked crossings to earn **nonstop trips** and beat your best completed run. Initial waiting is allowed. Clearing cars still earns 10 points each.
+- After a loss or clear, tap **Replay same traffic** to practice the same arrival schedule. Swipe up to retry with fresh traffic or advance.
+- Clear Market Corner to unlock **Today's drive**, a date-seeded Normal challenge with its own scores, nonstop records and stamps. Daily retries use the same seed, and returning to your city restores your ordinary board and difficulty.
 
 Desktop controls are mouse drag, arrow keys or WASD. Escape pauses. The game uses Godot 4.7.2 stable, the Mobile renderer, original block-built 3D geometry and bundled audio, and runs offline.
 
@@ -67,6 +71,8 @@ godot --headless --path . --script tests/scenery_test.gd
 godot --headless --path . --script tests/playtest_test.gd
 godot --headless --path . --script tests/interaction_test.gd
 godot --headless --path . --script tests/progression_test.gd
+godot --headless --path . --script tests/rewards_test.gd
+python3 tests/summarize_playtests_test.py
 godot --headless --path . --script tests/endurance_test.gd
 godot --headless --path . --script tests/policy_test.gd
 godot --path . --resolution 375x667 --script tests/playable_test.gd -- --left-thumb
@@ -75,18 +81,18 @@ godot --path . --script tests/responsiveness_test.gd
 godot --path . --resolution 390x844 --script tests/capture_previews.gd
 ```
 
-The screenshots in `build/release-1.10.1/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+The screenshots in `build/release-1.11.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.10.1/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.11.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.10.1/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.11.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Add `--continuous-flow` to the game arguments to benchmark Continuous Flow.
 
 ```sh
-open -n -a "$PWD/build/release-1.10.1/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.10.1/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.11.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.11.0/verification/stress-repeat.json"
 ```
 
 ## Design
@@ -96,5 +102,5 @@ open -n -a "$PWD/build/release-1.10.1/macos/Gridlock.app" --args --resolution 39
 - [Traffic simulation](docs/TRAFFIC_SIMULATION.md)
 - [Art direction](docs/ART_DIRECTION.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Player feedback and replay plan for Sol (proposal)](docs/SOL_GAME_REVIEW.md)
+- [Player feedback and replay plan](docs/SOL_GAME_REVIEW.md)
 - [Original proposal](docs/PROPOSAL.md)

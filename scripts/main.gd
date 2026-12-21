@@ -53,6 +53,28 @@ var stress: StressRun
 var touch_started_suspended := false
 var touch_moved := false
 var requested_level := -1
+var records := DriveRecords.new()
+var starting_nonstop := -1
+var starting_clear := false
+var mastery_enabled := true
+var returning_profile := ""
+var daily_date := ""
+var ordinary_level := 0
+var ordinary_difficulty := 0
+var ordinary_seed := 0
+var browsed_date := ""
+var menu := "pause"
+var menu_page := 0
+var pending_difficulty := 0
+var pending_flow := false
+var tap_action := ""
+var feedback_text := ""
+var feedback_time := 0.0
+var feedback_direction := -1
+var feedback_warning := false
+var feedback_crossing := -1
+var best_batch := 0
+var celebrated_best := false
 
 func _ready() -> void:
 	var setup_started := Time.get_ticks_msec()
@@ -67,7 +89,8 @@ func _ready() -> void:
 	if requested_level >= 0:
 		level = requested_level
 		_unlock_level(level)
-	if playtest != null:
+	if playtest != null and returning_profile.is_empty():
+		records = DriveRecords.new()
 		for records in [level_bests, busy_bests, rush_hour_bests, flow_level_bests, flow_busy_bests, flow_rush_hour_bests]:
 			records.fill(0)
 		learned_directions = 0
@@ -102,6 +125,12 @@ func _configure_run() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--playtest="):
 			layout = argument.trim_prefix("--playtest=")
+		elif argument.begins_with("--returning-profile="):
+			var profile := argument.trim_prefix("--returning-profile=")
+			if profile.is_valid_identifier():
+				returning_profile = profile
+		elif argument == "--hide-mastery":
+			mastery_enabled = false
 		elif argument.begins_with("--level="):
 			var value := argument.trim_prefix("--level=")
 			if value.is_valid_int():
@@ -125,9 +154,12 @@ func _configure_run() -> void:
 		save_path = "user://gridlock-stress-%d.cfg" % OS.get_process_id()
 		return
 	if layout == "single" or layout == "linked" or layout == "global":
-		requested_level = 0 if layout == "single" else (1 if layout == "linked" else maxi(0, requested_level))
-		save_path = "user://gridlock-playtest-%s.cfg" % layout
-		playtest = PlaytestSession.new(layout)
+		if returning_profile.is_empty():
+			requested_level = 0 if layout == "single" else (1 if layout == "linked" else maxi(0, requested_level))
+			save_path = "user://gridlock-playtest-%s-%d.cfg" % [layout, OS.get_process_id()]
+		else:
+			save_path = "user://gridlock-returning-%s.cfg" % returning_profile
+		playtest = PlaytestSession.new(layout, "", mastery_enabled)
 	elif requested_level >= 0:
 		save_path = "user://gridlock-preview-level-%d.cfg" % requested_level
 	if not seed_set and playtest == null:
@@ -135,7 +167,7 @@ func _configure_run() -> void:
 		generator.randomize()
 		run_seed = generator.randi_range(1, 2147483647)
 
-func _reset() -> void:
+func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 	if resetting:
 		return
 	resetting = true
@@ -143,9 +175,14 @@ func _reset() -> void:
 		_save()
 	if playtest != null and model != null:
 		playtest.end_run(model, "restart")
+		playtest.capture_choice()
 	var rebuild := town == null or model == null or model.level != level
-	var next_model := Traffic.new(run_seed, level, difficulty, continuous_flow)
-	run_seed += 1
+	var seed := run_seed if seed_override < 0 else seed_override
+	if not daily_date.is_empty():
+		seed = int(records.days[daily_date]["seed"])
+	elif seed_override < 0:
+		run_seed += 1
+	var next_model := Traffic.new(seed, level, difficulty, continuous_flow)
 	if rebuild:
 		# Resource loading can service queued drawing callbacks. Keep the old
 		# model, camera and HUD consistent until the new town is ready.
@@ -160,8 +197,13 @@ func _reset() -> void:
 		town.clear_vehicles()
 		town.board = next_model
 	model = next_model
-	best = _bests_for(difficulty, continuous_flow)[level]
+	best = _bests_for(difficulty, continuous_flow)[level] if daily_date.is_empty() else records.daily_best(daily_date, continuous_flow)
 	starting_best = best
+	starting_nonstop = records.nonstop_best(level, difficulty, continuous_flow) if daily_date.is_empty() else records.daily_nonstop(daily_date, continuous_flow)
+	starting_clear = records.has_clear(level) if daily_date.is_empty() else records.daily_cleared(daily_date, continuous_flow)
+	best_batch = 0
+	celebrated_best = false
+	feedback_time = 0.0
 	ring_pulses.resize(model.crossing_count())
 	ring_pulses.fill(0.0)
 	ring_kinds.resize(model.crossing_count())
@@ -175,7 +217,9 @@ func _reset() -> void:
 	_update_safe_area()
 	Town.prefetch_scenery(level + 1)
 	if playtest != null:
-		playtest.begin_run(model)
+		playtest.begin_run(model, reason, daily_date)
+		if suspended:
+			playtest.mark(model, "pause")
 
 func _bests_for(mode: int, flow: bool = false) -> Array[int]:
 	if flow:
@@ -206,6 +250,7 @@ func _load() -> void:
 				for i in range(mini(stored.size(), Traffic.LEVEL_COUNT)):
 					if stored[i] is int:
 						records[i] = maxi(0, stored[i])
+	records.load_from(config)
 	var unlocked: Variant = config.get_value("player", "unlocked_level", 0)
 	unlocked_level = clampi(unlocked, 0, Traffic.ORIGINAL_LEVEL_COUNT - 1) if unlocked is int else 0
 	# Older Downtown records can already qualify for the next neighborhood.
@@ -244,14 +289,15 @@ func _save() -> void:
 		config.set_value("player", FLOW_BEST_KEYS[mode], _bests_for(mode, true))
 	config.set_value("player", "unlocked_level", unlocked_level)
 	config.set_value("player", "unlocked_new_level", unlocked_new_level)
-	config.set_value("player", "selected_level", level)
+	records.save_to(config)
+	config.set_value("player", "selected_level", level if daily_date.is_empty() else ordinary_level)
 	config.set_value("player", "global_directions", learned_directions)
 	config.set_value("player", "learned_multi", learned_multi)
 	config.set_value("player", "learned_roundabout", learned_roundabout)
 	config.set_value("settings", "sound", sound_enabled)
 	config.set_value("settings", "haptics", haptics_enabled)
 	config.set_value("settings", "reduced_motion", reduced_motion)
-	config.set_value("settings", "difficulty", difficulty)
+	config.set_value("settings", "difficulty", difficulty if daily_date.is_empty() else ordinary_difficulty)
 	config.set_value("settings", "continuous_flow", continuous_flow)
 	var temporary := save_path + ".%d.tmp" % OS.get_process_id()
 	var error := config.save(temporary)
@@ -275,7 +321,8 @@ func _update_safe_area() -> void:
 			hud.safe_top = maxf(16, safe.position.y * viewport_size.y / window.y)
 			hud.safe_bottom = maxf(16, (window.y - safe.end.y) * viewport_size.y / window.y)
 	if viewport_size.x > 0 and viewport_size.y > 0:
-		town.fit_board(viewport_size, hud.safe_top + 116.0, hud.safe_bottom + 84.0)
+		var terminal := model != null and (model.completed or model.failed_lane >= 0)
+		town.fit_board(viewport_size, hud.safe_top + (181.0 if terminal else 116.0), hud.safe_bottom + (138.0 if terminal else 84.0))
 		hud.queue_redraw()
 
 func _physics_process(_delta: float) -> void:
@@ -297,9 +344,18 @@ func _physics_process(_delta: float) -> void:
 			playtest.event(model, event)
 		if kind == "warning" or kind == "backup" or kind == "gate_warning" or kind == "queue_alert":
 			_feedback("warning", int(event.crossing))
-		elif kind == "release" and event.get("automatic", false) and not event.get("following", false):
-			ring_pulses[event.crossing] = 1.0
-			ring_kinds[event.crossing] = "release"
+		elif kind == "release":
+			if event.crossing == model.roundabout and not learned_roundabout:
+				learned_roundabout = true
+				save_dirty = true
+			if event.get("saved_queue", false):
+				ring_pulses[event.crossing] = 1.0
+				ring_kinds[event.crossing] = "saved"
+				if last_batch <= 1 or batch_pulse <= 0:
+					_show_feedback("Queue saved", event.direction, false, event.crossing)
+			elif event.get("automatic", false) and not event.get("following", false):
+				ring_pulses[event.crossing] = 1.0
+				ring_kinds[event.crossing] = "release"
 		elif kind == "gate_open":
 			for crossing in model.gate_crossings:
 				_feedback("release", crossing)
@@ -315,19 +371,35 @@ func _physics_process(_delta: float) -> void:
 		elif kind == "score":
 			score_gain = score_gain + int(event.value) if score_pulse > 0 else int(event.value)
 			score_pulse = 1.0
+			if shows_mastery() and event.get("nonstop", false):
+				ring_pulses[event.crossing] = 1.0
+				ring_kinds[event.crossing] = "nonstop"
+				if feedback_time <= 0 or (not feedback_warning and last_batch <= 1):
+					_show_feedback("Nonstop through %d" % event.stops, -1, false, event.crossing)
 		elif kind == "complete":
-			_unlock_level(mini(level + 1, Traffic.LEVEL_COUNT - 1))
+			if daily_date.is_empty():
+				records.record_clear(model)
+				_unlock_level(mini(level + 1, Traffic.LEVEL_COUNT - 1))
+			else:
+				records.record_daily(daily_date, model)
 			save_dirty = true
 			if sound_enabled:
 				audio.play_cue("bonus", 3)
 		if kind == "loss" or kind == "complete":
 			terminal = true
+			_update_safe_area()
 			committed = true
 			if playtest != null:
 				playtest.end_run(model, kind)
 	if model.score > best:
 		best = model.score
-		_bests_for(difficulty, continuous_flow)[level] = best
+		if daily_date.is_empty():
+			_bests_for(difficulty, continuous_flow)[level] = best
+		else:
+			records.record_daily(daily_date, model)
+		if model.goal() == 0 and best > starting_best and not celebrated_best:
+			celebrated_best = true
+			_show_feedback("New personal best!", -1)
 		save_dirty = true
 	if save_dirty and (terminal or Time.get_ticks_msec() - last_save_ms >= 450):
 		_save()
@@ -335,7 +407,12 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	if resetting or model == null or not window_active or suspended:
 		return
-	var animating := score_pulse > 0 or batch_pulse > 0
+	var animating := score_pulse > 0 or batch_pulse > 0 or feedback_time > 0
+	feedback_time = maxf(0, feedback_time - delta)
+	if feedback_time > 0 and not feedback_warning:
+		if model.urgent_queue().x >= 0 or model.blocked_count() > 0 or (model.gate_kind != 0 and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180)):
+			feedback_time = 0.0
+			batch_pulse = 0.0
 	for crossing in range(model.crossing_count()):
 		animating = animating or ring_pulses[crossing] > 0
 		ring_pulses[crossing] = maxf(0.0, ring_pulses[crossing] - delta * 3.0)
@@ -377,6 +454,8 @@ func _suspend() -> void:
 		return
 	if not suspended and playtest != null:
 		playtest.mark(model, "pause")
+	if not suspended:
+		menu = "pause"
 	suspended = true
 	_cancel_touch()
 	audio.stop_all()
@@ -406,6 +485,7 @@ func _notification(what: int) -> void:
 	if stress != null and not OS.has_feature("mobile"):
 		return
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		menu = "pause"
 		window_active = false
 		_suspend()
 		set_process(false)
@@ -426,6 +506,7 @@ func _exit_tree() -> void:
 
 func _resume() -> void:
 	suspended = false
+	menu = "pause"
 	Engine.max_fps = 60
 	hud.queue_redraw()
 	if playtest != null:
@@ -442,29 +523,137 @@ func _unlock_level(index: int) -> void:
 	else:
 		unlocked_new_level = maxi(unlocked_new_level, index)
 
-func _select_level(index: int) -> void:
-	if not level_available(index):
+func shows_mastery() -> bool:
+	return mastery_enabled and level in [1, 2]
+
+func today() -> String:
+	return Time.get_date_string_from_system()
+
+func today_drive(date: String = "") -> Dictionary:
+	if date.is_empty():
+		date = today()
+	var existed := records.days.has(date)
+	var entry := records.day(date, unlocked_level)
+	if not entry.is_empty() and not existed:
+		save_dirty = true
+	return entry
+
+func _start_daily() -> void:
+	var date := browsed_date if suspended and menu == "neighborhoods" and not browsed_date.is_empty() else today()
+	var entry := today_drive(date)
+	if entry.is_empty() or not daily_date.is_empty():
 		return
-	level = index
-	save_dirty = true
-	_reset()
+	ordinary_level = level
+	ordinary_difficulty = difficulty
+	ordinary_seed = model.seed_value
+	daily_date = date
+	level = int(entry.level)
+	difficulty = ArrivalDirector.Difficulty.NORMAL
+	_reset("daily")
+	_save()
 	_resume()
 
-func _select_difficulty(index: int) -> void:
-	if index == difficulty:
+func _leave_daily() -> void:
+	if daily_date.is_empty():
 		return
-	difficulty = index
-	_reset()
+	daily_date = ""
+	level = ordinary_level
+	difficulty = ordinary_difficulty
+	_reset("leave_daily", ordinary_seed)
 	_save()
-	if playtest != null:
-		playtest.mark(model, "pause")
+	_resume()
 
-func _toggle_flow() -> void:
-	continuous_flow = not continuous_flow
-	_reset()
-	_save()
-	if playtest != null:
-		playtest.mark(model, "pause")
+func _select_level(index: int) -> void:
+	if not level_available(index) or not daily_date.is_empty():
+		return
+	if index != level:
+		level = index
+		save_dirty = true
+		_reset("level_select")
+	_resume()
+
+func _open_settings() -> void:
+	menu = "settings"
+	pending_difficulty = difficulty
+	pending_flow = continuous_flow
+
+func settings_changed() -> bool:
+	return pending_difficulty != difficulty or pending_flow != continuous_flow
+
+func _apply_settings() -> void:
+	if settings_changed() and daily_date.is_empty():
+		var reason := "difficulty_change" if pending_difficulty != difficulty else "flow_change"
+		difficulty = pending_difficulty
+		continuous_flow = pending_flow
+		_reset(reason)
+		_save()
+	menu = "pause"
+
+func _show_feedback(message: String, direction: int, warning: bool = false, crossing: int = -1) -> void:
+	if warning and feedback_time > 0 and feedback_text == message:
+		return
+	feedback_text = message
+	feedback_direction = direction
+	feedback_warning = warning
+	feedback_crossing = crossing
+	feedback_time = 0.7 if warning else 0.65
+
+func _swipe_status(direction: int) -> String:
+	var present := false
+	var busy := false
+	var gate := false
+	for crossing in range(model.crossing_count()):
+		if model.road_at(crossing, direction) < 0:
+			continue
+		present = true
+		gate = gate or model.gate_blocked(crossing)
+		busy = busy or model.owners[crossing] != null
+	if not present:
+		return "No road that way"
+	if busy:
+		return "Crossing busy"
+	if gate:
+		return "Bridge closed" if model.gate_kind == Traffic.DRAWBRIDGE else "Train crossing closed"
+	return "Road clear"
+
+func _menu_action(action: String) -> void:
+	match action:
+		"resume": _resume()
+		"neighborhoods":
+			menu = "neighborhoods"
+			menu_page = 0
+			browsed_date = today()
+			today_drive(browsed_date)
+			if save_dirty:
+				_save()
+		"settings": _open_settings()
+		"back": menu = "pause"
+		"sound": _toggle_sound()
+		"haptics":
+			haptics_enabled = not haptics_enabled
+			_save()
+		"motion":
+			reduced_motion = not reduced_motion
+			_save()
+		"flow":
+			if daily_date.is_empty():
+				pending_flow = not pending_flow
+		"apply": _apply_settings()
+		"daily": _start_daily()
+		"leave_daily": _leave_daily()
+		"same_seed":
+			if model.completed or model.failed_lane >= 0:
+				_reset("same_seed", model.seed_value)
+		_:
+			if action in ["single", "continuous"] and daily_date.is_empty():
+				pending_flow = action == "continuous"
+			elif action.begins_with("difficulty_") and daily_date.is_empty():
+				pending_difficulty = int(action.trim_prefix("difficulty_"))
+			elif action.begins_with("page_"):
+				menu_page = int(action.trim_prefix("page_"))
+			elif action.begins_with("level_"):
+				_select_level(int(action.trim_prefix("level_")))
+	hud.queue_redraw()
 
 func _cancel_touch() -> void:
 	finger = -2
@@ -472,9 +661,11 @@ func _cancel_touch() -> void:
 	committed = false
 	touch_moved = false
 	touch_started_suspended = false
+	tap_action = ""
 
 func _begin(at: Vector2, id: int) -> void:
 	if finger != -2:
+		tap_action = ""
 		return
 	finger = id
 	Engine.max_fps = 60
@@ -483,29 +674,11 @@ func _begin(at: Vector2, id: int) -> void:
 	touch_moved = false
 	touch_started_suspended = suspended
 	if suspended:
+		tap_action = hud.menu_action_at(at)
 		committed = true
-		if hud.resume_rect().has_point(at):
-			_resume()
-		elif hud.toggle_rect(0).has_point(at):
-			_toggle_sound()
-		elif hud.toggle_rect(1).has_point(at):
-			haptics_enabled = not haptics_enabled
-			_save()
-		elif hud.toggle_rect(2).has_point(at):
-			reduced_motion = not reduced_motion
-			_save()
-		elif hud.toggle_rect(3).has_point(at):
-			_toggle_flow()
-		else:
-			for index in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
-				if hud.difficulty_rect(index).has_point(at):
-					_select_difficulty(index)
-					break
-			for index in range(Traffic.LEVEL_COUNT):
-				if hud.level_rect(index).has_point(at):
-					_select_level(index)
-		hud.queue_redraw()
 		return
+	if model.completed or model.failed_lane >= 0:
+		tap_action = hud.result_action_at(at)
 	if hud.sound_rect().has_point(at):
 		committed = true
 		preview_direction = -1
@@ -520,9 +693,13 @@ func _begin(at: Vector2, id: int) -> void:
 	hud.queue_redraw()
 
 func _drag(at: Vector2, id: int) -> void:
-	if finger != id or committed or suspended:
+	if finger != id:
 		return
 	var movement := at - origin
+	if movement.length() >= 12.0:
+		tap_action = ""
+	if committed or suspended:
+		return
 	touch_moved = touch_moved or movement.length() >= SWIPE
 	preview_direction = -1 if movement.length() < 7.0 else _direction_for_swipe(movement.normalized())
 	hud.queue_redraw()
@@ -545,10 +722,14 @@ func _attempt(direction: int, source: String) -> void:
 	if model.failed_lane >= 0 or model.completed:
 		if direction != Traffic.NORTH:
 			return
+		var reason := "retry_loss"
 		if model.completed:
-			level = mini(level + 1, Traffic.LEVEL_COUNT - 1)
-			save_dirty = true
-		_reset()
+			reason = "replay_clear"
+			if daily_date.is_empty() and level != Traffic.LEVEL_COUNT - 1:
+				level += 1
+				reason = "advance"
+				save_dirty = true
+		_reset(reason)
 	var ready: Array[int] = []
 	for crossing in range(model.crossing_count()):
 		if not model.candidates(crossing, direction).is_empty():
@@ -557,7 +738,8 @@ func _attempt(direction: int, source: String) -> void:
 	var accepted := model.swipe(direction)
 	var selected := model.commands.size() > before
 	if selected:
-		learned_directions |= 1 << direction
+		if accepted > 0:
+			learned_directions |= 1 << direction
 		learned_multi = learned_multi or accepted > 1
 		learned_roundabout = learned_roundabout or model.roundabout in ready
 		save_dirty = true
@@ -565,16 +747,37 @@ func _attempt(direction: int, source: String) -> void:
 			ring_pulses[crossing] = 1.0
 			ring_kinds[crossing] = "release"
 		last_batch = accepted
+		best_batch = maxi(best_batch, accepted)
 		batch_pulse = 1.0
+		if accepted > 1:
+			_show_feedback("%d crossings" % accepted, direction)
+		elif accepted == 0:
+			var status := _swipe_status(direction)
+			_show_feedback("Green %s · %s" % [Traffic.NAMES[direction], "road clear" if status == "Road clear" else "waiting"], direction)
+		else:
+			_show_feedback("Traffic moving", direction)
 		_cue("ready" if accepted == 0 else ("release" if accepted == 1 else "catch"))
 	else:
-		_cue("reject")
+		var status := _swipe_status(direction)
+		if feedback_time <= 0 or feedback_text != status:
+			_cue("reject")
+			var affected := -1
+			for crossing in range(model.crossing_count()):
+				if model.road_at(crossing, direction) >= 0:
+					affected = crossing
+					break
+			_show_feedback(status, direction, true, affected)
 	if playtest != null:
 		playtest.gesture(model, direction, "accepted" if selected else "unavailable", source, accepted)
 		hud.queue_redraw()
 
-func _end(id: int, cancelled: bool = false) -> void:
+func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
 	if finger != id:
+		return
+	var action := tap_action
+	if not cancelled and not action.is_empty() and (suspended or not committed) and origin.distance_to(at) < 12.0:
+		_cancel_touch()
+		_menu_action(action)
 		return
 	if playtest != null and not committed and not touch_started_suspended and not suspended:
 		var outcome := "cancelled" if cancelled else ("wrong_direction" if touch_moved else "short")
@@ -592,7 +795,7 @@ func _input(event: InputEvent) -> void:
 			_begin(event.position, event.index)
 		else:
 			_drag(event.position, event.index)
-			_end(event.index)
+			_end(event.index, false, event.position)
 	elif event is InputEventScreenDrag:
 		_drag(event.position, event.index)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -600,13 +803,17 @@ func _input(event: InputEvent) -> void:
 			_begin(event.position, -1)
 		else:
 			_drag(event.position, -1)
-			_end(-1)
+			_end(-1, false, event.position)
 	elif event is InputEventMouseMotion and finger == -1:
 		_drag(event.position, -1)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			if suspended:
-				_resume()
+				if menu != "pause":
+					menu = "pause"
+					hud.queue_redraw()
+				else:
+					_resume()
 			else:
 				_suspend()
 		elif not suspended:

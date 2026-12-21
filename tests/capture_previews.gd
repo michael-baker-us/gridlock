@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.10.1/screenshots"
+const OUTPUT := "res://build/release-1.11.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -11,6 +11,7 @@ func _capture(name: String, pause_state: bool = false) -> void:
 	game.suspended = pause_state
 	game.set_process(false)
 	game.set_physics_process(false)
+	game._update_safe_area()
 	game.town.sync(game.model, 1.0, game.reduced_motion)
 	game.hud.queue_redraw()
 	await RenderingServer.frame_post_draw
@@ -99,7 +100,11 @@ func _run() -> void:
 	game.suspended = true
 	game.unlocked_level = Traffic.ORIGINAL_LEVEL_COUNT - 1
 	game.unlocked_new_level = Traffic.LEVEL_COUNT - 1
+	game._menu_action("neighborhoods")
 	await _capture("12-level-picker", true)
+	game.menu_page = 2
+	await _capture("12-side-streets", true)
+	game.menu = "pause"
 	game.suspended = false
 	game.ring_pulses.fill(0.0)
 	game.batch_pulse = 0.0
@@ -131,6 +136,7 @@ func _run() -> void:
 	game._reset()
 	game.best = 0
 	await _capture("15-downtown-rush-hour")
+	game._open_settings()
 	await _capture("16-difficulty-picker", true)
 	game.level = 0
 	game.difficulty = ArrivalDirector.Difficulty.NORMAL
@@ -154,6 +160,7 @@ func _run() -> void:
 	game.run_seed = 1725
 	game._reset()
 	game.best = 0
+	game._open_settings()
 	await _capture("19-continuous-flow-settings", true)
 	game.suspended = false
 	game._attempt(Traffic.EAST, "preview")
@@ -167,6 +174,27 @@ func _run() -> void:
 		if game.model.urgent_queue().x >= 0:
 			await _capture("21-continuous-change-light")
 			break
+	game.level = 1
+	game.continuous_flow = false
+	game._reset("preview", 1725)
+	game.suspended = false
+	game.menu = "pause"
+	for i in range(9000):
+		if i % 45 == 0:
+			game._attempt(GapPolicy.choose(game.model), "preview")
+		game._physics_process(Traffic.DT)
+		if game.model.completed or game.model.failed_lane >= 0:
+			break
+	if not game.model.completed:
+		push_error("Expected true clear")
+		quit(1)
+		return
+	await _capture("22-mastered-park-avenue")
+	game._start_daily()
+	await _capture("23-daily-drive")
+	game._leave_daily()
+	game._suspend()
+	await _capture("24-pause", true)
 	game.queue_free()
 	game = null
 	await process_frame

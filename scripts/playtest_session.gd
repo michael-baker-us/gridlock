@@ -14,8 +14,13 @@ var accepted := 0
 var rejected := 0
 var releases := 0
 var multi_swipes := 0
+var previous_outcome := ""
+var ended_active_ms := -1
+var daily_date := ""
+var green_choices := 0
+var choice_at := -1
 
-func _init(layout: String, custom_path: String = "") -> void:
+func _init(layout: String, custom_path: String = "", show_mastery: bool = true) -> void:
 	var folder := "user://playtests"
 	if custom_path.is_empty():
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
@@ -27,7 +32,7 @@ func _init(layout: String, custom_path: String = "") -> void:
 	if file == null:
 		push_warning("Playtest log unavailable: " + path)
 		return
-	_write({"type": "session", "layout": layout, "tuning": Traffic.TUNING_VERSION, "schema": 4})
+	_write({"type": "session", "layout": layout, "tuning": Traffic.TUNING_VERSION, "schema": 5, "mastery_visible": show_mastery})
 	print("Playtest log: ", ProjectSettings.globalize_path(path))
 
 func _write(record: Dictionary) -> void:
@@ -36,7 +41,14 @@ func _write(record: Dictionary) -> void:
 	file.store_line(JSON.stringify(record))
 	file.flush()
 
-func begin_run(model: Traffic) -> void:
+func capture_choice() -> void:
+	choice_at = _active_ms()
+
+func begin_run(model: Traffic, reason: String = "launch", date: String = "") -> void:
+	var choice_ms := (choice_at if choice_at >= 0 else _active_ms()) - ended_active_ms if ended_active_ms >= 0 else -1
+	choice_at = -1
+	var last := previous_outcome
+	daily_date = date
 	run_number += 1
 	run_open = true
 	ready_ms = Time.get_ticks_msec()
@@ -47,7 +59,10 @@ func begin_run(model: Traffic) -> void:
 	rejected = 0
 	releases = 0
 	multi_swipes = 0
-	_record(model, {"type": "run_start"})
+	green_choices = 0
+	previous_outcome = ""
+	ended_active_ms = -1
+	_record(model, {"type": "run_start", "start_reason": reason, "previous_run": run_number - 1, "previous_outcome": last, "choice_ms": choice_ms})
 
 func _active_ms() -> int:
 	var now := Time.get_ticks_msec()
@@ -61,6 +76,7 @@ func _record(model: Traffic, record: Dictionary) -> void:
 	record["level"] = model.level + 1
 	record["difficulty"] = model.difficulty
 	record["continuous_flow"] = model.continuous_flow
+	record["daily_date"] = daily_date
 	record["elapsed_ms"] = _active_ms()
 	record["wall_ms"] = Time.get_ticks_msec() - ready_ms
 	_write(record)
@@ -70,6 +86,7 @@ func gesture(model: Traffic, direction: int, outcome: String, source: String, cr
 		return
 	if outcome == "accepted":
 		accepted += 1
+		green_choices += int(crossings == 0)
 		multi_swipes += int(crossings > 1)
 		if first_swipe_ms < 0:
 			first_swipe_ms = _active_ms()
@@ -87,14 +104,13 @@ func event(model: Traffic, value: Dictionary) -> void:
 	_record(model, record)
 
 func mark(model: Traffic, kind: String) -> void:
-	if not run_open:
-		return
 	if kind == "pause" and pause_start_ms < 0:
 		pause_start_ms = Time.get_ticks_msec()
 	elif kind == "resume" and pause_start_ms >= 0:
 		paused_ms += Time.get_ticks_msec() - pause_start_ms
 		pause_start_ms = -1
-	_record(model, {"type": kind})
+	if run_open:
+		_record(model, {"type": kind})
 
 func end_run(model: Traffic, reason: String) -> void:
 	if not run_open:
@@ -102,8 +118,10 @@ func end_run(model: Traffic, reason: String) -> void:
 	_record(model, {
 		"type": "run_end", "reason": reason, "score": model.score,
 		"failed_lane": model.failed_lane, "overloaded": model.overloaded, "cleared": model.cleared, "first_swipe_ms": first_swipe_ms,
-		"accepted": accepted, "rejected": rejected, "crossing_releases": releases, "multi_swipes": multi_swipes
+		"accepted": accepted, "rejected": rejected, "green_choices": green_choices, "nonstop": model.nonstop, "crossing_releases": releases, "multi_swipes": multi_swipes
 	})
+	previous_outcome = reason
+	ended_active_ms = _active_ms() if reason in ["complete", "loss"] else -1
 	run_open = false
 
 func close() -> void:

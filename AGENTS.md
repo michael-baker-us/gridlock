@@ -24,6 +24,8 @@ godot --headless --path . --script tests/policy_test.gd
 godot --headless --path . --script tests/playtest_test.gd
 godot --headless --path . --script tests/interaction_test.gd
 godot --headless --path . --script tests/progression_test.gd
+godot --headless --path . --script tests/rewards_test.gd
+python3 tests/summarize_playtests_test.py
 godot --headless --path . --script tests/endurance_test.gd
 godot --path . --script tests/playable_test.gd
 godot --path . --script tests/playable_test.gd -- --left-thumb

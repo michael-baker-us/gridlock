@@ -11,7 +11,7 @@ from statistics import median
 def read_sessions(paths):
     for path in paths:
         header = None
-        starts = Counter()
+        starts = []
         ends = []
         try:
             with path.open(encoding="utf-8") as stream:
@@ -26,7 +26,7 @@ def read_sessions(paths):
                     if record.get("type") == "session":
                         header = record
                     elif record.get("type") == "run_start":
-                        starts[(record.get("difficulty", 0), bool(record.get("continuous_flow", False)))] += 1
+                        starts.append(record)
                     elif record.get("type") == "run_end":
                         ends.append(record)
         except OSError as error:
@@ -34,6 +34,43 @@ def read_sessions(paths):
             continue
         if header is not None:
             yield header, starts, ends
+
+
+def report_choices(sessions):
+    outcomes = Counter()
+    choices = Counter()
+    reasons = Counter()
+    times = []
+    for starts, ends in sessions:
+        by_run = {run["run"]: run for run in ends}
+        for run in ends:
+            if run["reason"] in ("loss", "complete"):
+                outcomes[(run.get("level", 1), run["reason"])] += 1
+        for run in starts:
+            reason = run.get("start_reason", "unknown")
+            reasons[reason] += 1
+            previous = by_run.get(run.get("previous_run"))
+            if not previous or previous.get("level") != run.get("level"):
+                continue
+            if previous.get("daily_date", "") != run.get("daily_date", ""):
+                continue
+            outcome = previous["reason"]
+            if (outcome == "loss" and reason in ("retry_loss", "same_seed")) or (
+                outcome == "complete" and reason in ("replay_clear", "same_seed")
+            ):
+                choices[(run.get("level", 1), outcome)] += 1
+                if run.get("choice_ms", -1) >= 0:
+                    times.append(run["choice_ms"])
+    for outcome, title in [("loss", "Voluntary retries"), ("complete", "Voluntary replays")]:
+        numerator = sum(n for (_, result), n in choices.items() if result == outcome)
+        denominator = sum(n for (_, result), n in outcomes.items() if result == outcome)
+        print(f"  {title} {numerator}/{denominator}")
+    for level in sorted({level for level, _ in outcomes}):
+        print(f"  Level {level}: retries {choices[level, 'loss']}/{outcomes[level, 'loss']} · "
+              f"replays {choices[level, 'complete']}/{outcomes[level, 'complete']}")
+    print(f"  Start reasons {dict(reasons)}")
+    if times:
+        print(f"  Median active result-to-replay time {median(times) / 1000:.2f}s")
 
 
 def main():
@@ -47,14 +84,17 @@ def main():
     })
     groups = defaultdict(list)
     for header, starts, ends in read_sessions(files):
-        for difficulty, flow in set(starts) | {(run.get("difficulty", 0), bool(run.get("continuous_flow", False))) for run in ends} or {(0, False)}:
-            matching = [run for run in ends if run.get("difficulty", 0) == difficulty and bool(run.get("continuous_flow", False)) == flow]
-            groups[(header["layout"], header["tuning"], difficulty, flow)].append((starts[(difficulty, flow)], matching))
+        def mode(run):
+            return run.get("difficulty", 0), bool(run.get("continuous_flow", False))
+        for difficulty, flow in {mode(run) for run in starts + ends}:
+            matching = [run for run in ends if mode(run) == (difficulty, flow)]
+            beginnings = [run for run in starts if mode(run) == (difficulty, flow)]
+            groups[(header["layout"], header["tuning"], difficulty, flow, str(header.get("mastery_visible", "unknown")))].append((beginnings, matching, header.get("schema", 0)))
     if not groups:
         print("No playtest sessions found.")
         return
-    for (layout, tuning, difficulty, flow), sessions in sorted(groups.items()):
-        runs = [run for _, ends in sessions for run in ends]
+    for (layout, tuning, difficulty, flow, mastery), sessions in sorted(groups.items()):
+        runs = [run for _, ends, _ in sessions for run in ends]
         losses = [run for run in runs if run["reason"] == "loss"]
         first_runs = [run for run in runs if run["run"] == 1]
         first_actions = [
@@ -62,14 +102,19 @@ def main():
             for run in first_runs
             if run["first_swipe_ms"] >= 0
         ]
-        starts = sum(started for started, _ in sessions)
+        starts = sum(len(started) for started, _, _ in sessions)
         accepted = sum(run["accepted"] for run in runs)
         rejected = sum(run["rejected"] for run in runs)
         name = {0: "Normal", 1: "Busy", 2: "Rush Hour"}.get(difficulty, str(difficulty))
         control = "Continuous flow" if flow else "Single release"
-        print(f"\n{layout.title()} · tuning {tuning} · {name} · {control}")
+        print(f"\n{layout.title()} · tuning {tuning} · {name} · {control} · mastery {mastery}")
         print(f"  Sessions {len(sessions)} · runs {starts} · losses {len(losses)} · incomplete {starts - len(runs)}")
-        print(f"  Retry starts {sum(max(0, started - 1) for started, _ in sessions)}")
+        known = [(beginnings, endings) for beginnings, endings, schema in sessions if schema >= 5]
+        if any(schema < 5 for _, _, schema in sessions):
+            print("  Legacy sessions: retry intent unknown")
+        if known:
+            report_choices(known)
+        print(f"  End reasons {dict(Counter(run['reason'] for run in runs))}")
         if first_runs:
             within_five = sum(seconds <= 5 for seconds in first_actions)
             print(f"  First accepted gesture within 5s: {within_five}/{len(first_runs)}")
@@ -89,9 +134,10 @@ def main():
                 selected = [run for run in runs if run.get("level", 1) == level]
                 print(f"  Level {level}: {len(selected)} runs · {sum(run['reason'] == 'complete' for run in selected)} cleared · median cars {median(run.get('cleared', 0) for run in selected):g}")
         elif runs:
-            print(f"  Catches across ended runs {sum(run['catches'] for run in runs)}")
+            print(f"  Catches across ended runs {sum(run.get('catches', 0) for run in runs)}")
         if accepted + rejected:
             print(f"  Accepted gestures {accepted}/{accepted + rejected}")
+            print(f"  Green choices without grants {sum(run.get('green_choices', 0) for run in runs)}")
     print("\nObserver notes are needed to interpret intent, preference and pauses.")
 
 

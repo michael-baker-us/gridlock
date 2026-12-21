@@ -33,6 +33,21 @@ func swipe(at: Vector2, movement: Vector2) -> void:
 	drag(at + movement, 0)
 	touch(at + movement, 0, false)
 
+func tap(at: Vector2) -> void:
+	touch(at, 0, true)
+	touch(at, 0, false)
+
+func settings() -> void:
+	tap(game.hud.menu_row(320).get_center())
+	check(game.menu == "settings", "Settings is reachable from pause")
+
+func apply_settings() -> void:
+	tap(game.hud.menu_row(590).get_center())
+
+func neighborhoods(page: int) -> void:
+	tap(game.hud.menu_row(256).get_center())
+	tap(game.hud.page_rect(page).get_center())
+
 func fresh(level: int) -> void:
 	game.level = level
 	game._reset()
@@ -40,7 +55,7 @@ func fresh(level: int) -> void:
 
 func _run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
-	game.save_path = "user://gridlock-global-interaction-test.cfg"
+	game.save_path = "user://gridlock-global-interaction-test-%d.cfg" % OS.get_process_id()
 	root.add_child(game)
 	await process_frame
 	game.sound_enabled = false
@@ -67,6 +82,7 @@ func _run() -> void:
 		var sound_config := ConfigFile.new()
 		check(sound_config.load(game.save_path) == OK and sound_config.get_value("settings", "sound") == false, "Mute preference persists immediately")
 		game._suspend()
+		settings()
 		var setting: Vector2 = game.hud.toggle_rect(0).get_center()
 		touch(setting, 0, true)
 		touch(setting, 0, false)
@@ -76,10 +92,13 @@ func _run() -> void:
 		game._resume()
 		check(not game.sound_enabled, "Sound stays muted after resuming")
 		game._suspend()
-		var flow_toggle: Vector2 = game.hud.toggle_rect(3).get_center()
+		settings()
+		var flow_toggle: Vector2 = game.hud.flow_rect(1).get_center()
 		check(not game.hud.toggle_rect(3).intersects(game.hud.toggle_rect(0)) and game.hud.resume_rect().end.y < game.hud.size.y, "All pause controls fit the portrait viewport")
 		touch(flow_toggle, 0, true)
 		touch(flow_toggle, 0, false)
+		check(not game.continuous_flow and game.pending_flow, "Flow setting is staged")
+		apply_settings()
 		check(game.continuous_flow and game.model.continuous_flow and game.model.green_direction < 0 and game.suspended, "Flow toggle starts a fresh paused board")
 		game._resume()
 		swipe(Vector2(65, game.hud.size.y * 0.6), Vector2.RIGHT * 40)
@@ -98,8 +117,9 @@ func _run() -> void:
 		game.flow_level_bests.fill(0)
 		game._load()
 		check(game.continuous_flow and game.flow_level_bests[2] == flow_score, "Flow mode and its best scores persist")
-		touch(flow_toggle, 0, true)
-		touch(flow_toggle, 0, false)
+		settings()
+		tap(game.hud.flow_rect(0).get_center())
+		apply_settings()
 		check(not game.continuous_flow and not game.model.continuous_flow and game.model.green_direction < 0 and game.best == game.level_bests[2], "Turning off continuous flow restores the separate single-release record")
 		game._resume()
 		game._unlock_level(2)
@@ -109,14 +129,18 @@ func _run() -> void:
 		fresh(2)
 		swipe(Vector2(65, game.hud.size.y * 0.6), Vector2.RIGHT * 40)
 		game._suspend()
+		settings()
 		var busy: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.BUSY).get_center()
 		touch(busy, 0, true)
 		touch(busy, 0, false)
+		apply_settings()
 		check(game.difficulty == ArrivalDirector.Difficulty.BUSY and game.model.difficulty == game.difficulty and game.suspended and not game.model.started and game.model.commands.is_empty(), "Changing traffic difficulty restarts the same board while paused")
 		check(game.best == 10 and game.model.goal() == 53, "Busy has its own best and higher target")
 		var current_seed: int = game.model.seed_value
+		settings()
 		touch(busy, 0, true)
 		touch(busy, 0, false)
+		apply_settings()
 		check(game.model.seed_value == current_seed, "Selecting the current difficulty keeps the run")
 		game._resume()
 		game.model.score = 30
@@ -124,17 +148,21 @@ func _run() -> void:
 		game._physics_process(Traffic.DT)
 		check(game.busy_bests[2] == 30 and game.level_bests[2] == 300, "New best is stored within its difficulty")
 		game._suspend()
+		settings()
 		var rush: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.RUSH_HOUR).get_center()
 		touch(rush, 0, true)
 		touch(rush, 0, false)
+		apply_settings()
 		check(game.model.goal() == 70 and game.best == 20 and game.suspended, "Rush Hour doubles the finite target and has its own record")
 		game.difficulty = ArrivalDirector.Difficulty.NORMAL
 		game.busy_bests.fill(0)
 		game._load()
 		check(game.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.busy_bests[2] == 30 and game.level_bests[2] == 300 and game.rush_hour_bests[2] == 20, "Difficulty and separate best scores survive loading")
+		settings()
 		var normal: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.NORMAL).get_center()
 		touch(normal, 0, true)
 		touch(normal, 0, false)
+		apply_settings()
 		check(game.model.difficulty == ArrivalDirector.Difficulty.NORMAL and game.best == 300 and game.model.goal() == 35, "Returning to Normal restores its target and record")
 		game._resume()
 		for heading in range(4):
@@ -218,9 +246,11 @@ func _run() -> void:
 	game._select_level(0)
 	check(game.level == 0 and not game.suspended and not game.model.started, "Unlocked level can replay from pause")
 	game._suspend()
+	settings()
 	var rush_button: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.RUSH_HOUR).get_center()
 	touch(rush_button, 0, true)
 	touch(rush_button, 0, false)
+	apply_settings()
 	game.unlocked_level = 0
 	game._resume()
 	swipe(a, Vector2.UP * 40)
@@ -260,11 +290,13 @@ func _run() -> void:
 	check(game.level_bests.size() == Traffic.LEVEL_COUNT and game.level_bests.slice(0, 4) == [120, 220, 350, 1340] and game.unlocked_level == 4, "Legacy Downtown record unlocks new progression without losing records")
 	game._reset()
 	game._suspend()
+	neighborhoods(1)
 	var harbor: Vector2 = game.hud.level_rect(4).get_center()
 	touch(harbor, 0, true)
 	touch(harbor, 0, false)
 	check(game.level == 4 and game.model.gate_kind == Traffic.DRAWBRIDGE and not game.suspended, "Second-row level picker opens the unlocked drawbridge")
 	game._suspend()
+	neighborhoods(2)
 	var old_town_button: Vector2 = game.hud.level_rect(Traffic.ORIGINAL_LEVEL_COUNT).get_center()
 	touch(old_town_button, 0, true)
 	touch(old_town_button, 0, false)

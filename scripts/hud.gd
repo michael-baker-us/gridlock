@@ -75,34 +75,113 @@ func direction_arrow(at: Vector2, direction: Vector2, color: Color, scale_factor
 	draw_line(tip, tip - direction * 7.0 * scale_factor - normal * 6.0 * scale_factor, color, 3.0 * scale_factor, true)
 
 func pause_rect() -> Rect2:
-	return Rect2(size.x - 64, safe_top + (87 if game.model.failed_lane >= 0 else 15), 46, 46)
+	return Rect2(size.x - 74, safe_top + 15, 57, 57)
 
 func sound_rect() -> Rect2:
 	var rect := pause_rect()
-	rect.position.x -= 50
+	rect.position.x -= 63
 	return rect
 
 func pause_top() -> float:
-	return maxf(safe_top, (size.y - 638 + safe_top - safe_bottom) / 2.0)
+	return maxf(safe_top, (size.y - 732 + safe_top - safe_bottom) / 2.0)
+
+func sheet() -> Rect2:
+	var width := minf(size.x - 24, 460)
+	return Rect2((size.x - width) / 2, pause_top(), width, 732)
+
+func menu_row(y: float, height: float = 58) -> Rect2:
+	var box := sheet()
+	return Rect2(box.position.x + 16, box.position.y + y, box.size.x - 32, height)
 
 func toggle_rect(row: int) -> Rect2:
-	var y := pause_top() + (155 if row == 3 else 220 + row * 46)
-	return Rect2(size.x / 2.0 - 125, y, 250, 42)
+	return menu_row(136 if row == 3 else 334 + row * 64)
+
+func flow_rect(index: int) -> Rect2:
+	var box := toggle_rect(3)
+	var width := (box.size.x - 6) / 2
+	return Rect2(box.position + Vector2(index * (width + 6), 0), Vector2(width, box.size.y))
 
 func difficulty_rect(index: int) -> Rect2:
-	return Rect2(size.x / 2.0 - 125 + index * 85, pause_top() + 68, 80, 44)
+	var box := menu_row(232)
+	var width := (box.size.x - 12) / 3
+	return Rect2(box.position + Vector2(index * (width + 6), 0), Vector2(width, box.size.y))
 
 func level_rect(index: int) -> Rect2:
-	var row := pause_top() + 386 + (index / 4) * 49
-	if index >= Traffic.ORIGINAL_LEVEL_COUNT:
-		row = pause_top() + 510
-	return Rect2(size.x / 2.0 - 125 + (index % 4) * 64, row, 58, 44)
+	return menu_row(145 + (index % 4) * 80, 72)
 
 func retry_rect() -> Rect2:
-	return Rect2(23, size.y - safe_bottom - 68, size.x - 46, 53)
+	return Rect2(14, size.y - safe_bottom - 66, size.x - 28, 58)
+
+func replay_rect() -> Rect2:
+	var split: bool = game.unlocked_level >= 1 or not game.daily_date.is_empty()
+	var width := (size.x - 36) / 2 if split else size.x - 28
+	return Rect2(14, size.y - safe_bottom - 130, width, 58)
+
+func result_daily_rect() -> Rect2:
+	var replay := replay_rect()
+	return Rect2(replay.end.x + 8, replay.position.y, size.x - replay.end.x - 22, 58)
 
 func resume_rect() -> Rect2:
-	return Rect2(size.x / 2.0 - 125, pause_top() + 568, 250, 49)
+	return menu_row(658)
+
+func result_action_at(at: Vector2) -> String:
+	if replay_rect().has_point(at):
+		return "same_seed"
+	if game.unlocked_level >= 1 and result_daily_rect().has_point(at):
+		return "daily" if game.daily_date.is_empty() else "leave_daily"
+	return ""
+
+func page_rect(page: int) -> Rect2:
+	var box := menu_row(76)
+	var width := (box.size.x - 12) / 3
+	return Rect2(box.position + Vector2(page * (width + 6), 0), Vector2(width, box.size.y))
+
+func menu_action_at(at: Vector2) -> String:
+	if game.menu == "pause":
+		if resume_rect().has_point(at):
+			return "resume"
+		if menu_row(256).has_point(at):
+			return "neighborhoods" if game.daily_date.is_empty() else "leave_daily"
+		if menu_row(320).has_point(at):
+			return "settings"
+		if game.unlocked_level >= 1 and game.daily_date.is_empty() and menu_row(392).has_point(at):
+			return "daily"
+	elif game.menu == "settings":
+		if flow_rect(0).has_point(at):
+			return "single"
+		if flow_rect(1).has_point(at):
+			return "continuous"
+		for i in range(3):
+			if toggle_rect(i).has_point(at):
+				return ["sound", "haptics", "motion"][i]
+			if difficulty_rect(i).has_point(at):
+				return "difficulty_%d" % i
+		if menu_row(590).has_point(at):
+			return "apply"
+		if resume_rect().has_point(at):
+			return "back"
+	elif game.menu == "neighborhoods":
+		for page in range(3):
+			if page_rect(page).has_point(at):
+				return "page_%d" % page
+		for index in range(game.menu_page * 4, mini(game.menu_page * 4 + 4, Traffic.LEVEL_COUNT)):
+			if game.level_available(index) and level_rect(index).has_point(at):
+				return "level_%d" % index
+		if game.unlocked_level >= 1 and menu_row(505, 112).has_point(at):
+			return "daily"
+		if resume_rect().has_point(at):
+			return "back"
+	return ""
+
+func fit_label(at: Vector2, value: String, font_size: int, max_width: float, color: Color = CREAM, centered: bool = false, heavy: bool = true) -> void:
+	var face := bold if heavy else font
+	while font_size > 11 and face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
+		font_size -= 1
+	label(at, value, font_size, color, centered, heavy)
+
+func button(rect: Rect2, title: String, active: bool = false) -> void:
+	panel(rect, MINT if active else Color("#446463"), 15)
+	fit_label(rect.get_center() + Vector2(0, 6), title, 18, rect.size.x - 16, INK if active else CREAM, true)
 
 func _draw() -> void:
 	if game == null or game.model == null or game.town == null:
@@ -116,12 +195,14 @@ func _draw() -> void:
 		if model.blocked_crossings[crossing]:
 			_draw_blocked_crossing(crossing, AMBER)
 		if model.gate_blocked(crossing):
-			var badge := Rect2(junction(crossing) + Vector2(-27, -26), Vector2(54, 18))
+			var badge := Rect2(junction(crossing) + Vector2(-40, -26), Vector2(80, 18))
 			panel(badge, INK, 6)
-			label(badge.get_center() + Vector2(0, 4), "CLOSED" if model.gate_state == Traffic.CLOSED else "WAIT", 11, AMBER, true, true)
+			var status := "CLOSED %ds" % ceili(float(model.gate_duration - model.tick + model.gate_started) / 60.0) if model.gate_state == Traffic.CLOSED else "WAIT"
+			label(badge.get_center() + Vector2(0, 4), status, 12, AMBER, true, true)
 	_draw_feedback()
 	_draw_scoreboard(size.x)
-	_draw_direction_hint(size.x, size.y)
+	if not game.suspended:
+		_draw_direction_hint(size.x, size.y)
 	if game.finger != -2 and not game.committed and not game.suspended and game.preview_direction < 0:
 		draw_arc(game.origin, 13, 0, TAU, 24, Color(CREAM, 0.48), 2, true)
 	if model.failed_lane >= 0 or model.completed:
@@ -174,6 +255,9 @@ func _draw_pressure(lane: int, segment: int, pressure: float) -> void:
 	draw_polyline(fill, tint, 4.5, true)
 	var across := road_normal(lane, end) * 4.5
 	draw_line(path[-1] - across, path[-1] + across, CREAM, 2, true)
+	if pressure >= Traffic.CRITICAL_FRACTION:
+		draw_circle(path[-1], 8, INK)
+		label(path[-1] + Vector2(0, 4), "!", 13, CREAM, true, true)
 
 func _draw_blocked_crossing(crossing: int, tint: Color) -> void:
 	var center: Vector3 = game.model.centers[crossing] + Vector3(0, 0.10, 0)
@@ -199,6 +283,9 @@ func _draw_available_groups(crossing: int) -> void:
 	if model.owners[crossing] != null:
 		return
 	var selected: int = game.preview_direction if not game.committed and game.preview_direction >= 0 else model.green_direction
+	if selected < 0 and not model.started:
+		var lesson := _multi_hint()
+		selected = lesson.x if lesson.x >= 0 else Traffic.NORTH
 	for direction in range(Traffic.DIRECTIONS.size()):
 		var group := model.candidates(crossing, direction)
 		if group.is_empty():
@@ -217,12 +304,19 @@ func _draw_available_groups(crossing: int) -> void:
 				for i in range(11):
 					var progress := lerpf(last.rear, first.front, i / 10.0)
 					path.append(screen(first.lane, progress) + road_normal(first.lane, progress) * 11.0 * side)
-				draw_polyline(path, bracket, 2, true)
+				if bracket == AMBER:
+					for i in range(0, 10, 2):
+						draw_line(path[i], path[i + 1], bracket, 2, true)
+				else:
+					draw_polyline(path, bracket, 2, true)
 				draw_line(path[0], path[0] - road_normal(first.lane, last.rear) * side * 4, bracket, 2, true)
 				draw_line(path[-1], path[-1] - road_normal(first.lane, first.front) * side * 4, bracket, 2, true)
 			else:
 				var offset: Vector2 = orth * 11.0 * side
-				draw_line(p1 + offset, p2 + offset, bracket, 2, true)
+				if bracket == AMBER:
+					draw_dashed_line(p1 + offset, p2 + offset, bracket, 2, 6, true, true)
+				else:
+					draw_line(p1 + offset, p2 + offset, bracket, 2, true)
 				draw_line(p1 + offset, p1 + offset - orth * side * 4, bracket, 2, true)
 				draw_line(p2 + offset, p2 + offset - orth * side * 4, bracket, 2, true)
 
@@ -234,37 +328,38 @@ func _draw_feedback() -> void:
 		var kind: String = game.ring_kinds[crossing]
 		var tint := RED if kind == "loss" else (AMBER if kind == "warning" else MINT)
 		var radius := 25.0 if game.reduced_motion else 21.0 + (1.0 - pulse) * 27.0
-		draw_arc(junction(crossing), radius, 0, TAU, 48, Color(tint, pulse), 3.5, true)
+		if kind in ["saved", "nonstop"]:
+			var at := junction(crossing)
+			if kind == "saved":
+				draw_polyline(PackedVector2Array([at + Vector2(-7, 0), at + Vector2(-2, 6), at + Vector2(9, -7)]), MINT, 4, true)
+			else:
+				for offset in [-5, 5]:
+					draw_line(at + Vector2(offset - 3, 4), at + Vector2(offset + 3, -4), MINT, 3, true)
+		else:
+			draw_arc(junction(crossing), radius, 0, TAU, 48, Color(tint, pulse), 3.5, true)
 
 func _draw_scoreboard(width: float) -> void:
 	var model: Traffic = game.model
 	card(Rect2(14, safe_top, width - 28, 105), INK, 21)
-	var title := "LEVEL %d  ·  %s" % [model.level + 1, Traffic.LEVEL_NAMES[model.level]]
-	if model.difficulty != ArrivalDirector.Difficulty.NORMAL:
-		title += "  ·  " + ("BUSY" if model.difficulty == ArrivalDirector.Difficulty.BUSY else "RUSH")
-	var title_size := 12 if bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > width - 150 else 13
-	label(Vector2(28, safe_top + 22), title, title_size, CREAM, false, true)
-	label(Vector2(28, safe_top + 65), str(model.score), 36, CREAM, false, true)
-	var best_x := width - 185
-	label(Vector2(best_x, safe_top + 40), "BEST", 11, Color("#b7cfbe"), false, true)
-	label(Vector2(best_x, safe_top + 65), str(game.best), 21, CREAM, false, true)
-	if model.continuous_flow:
-		var light_status: String = "CHOOSE LIGHT" if model.green_direction < 0 else "GREEN " + Traffic.NAMES[model.green_direction].to_upper()
-		label(Vector2(width - 69, safe_top + 76), light_status, 11, MINT, true, true)
+	var title: String = Traffic.LEVEL_NAMES[model.level]
+	if not game.daily_date.is_empty():
+		title = "TODAY · " + title
+	elif model.difficulty != ArrivalDirector.Difficulty.NORMAL:
+		title += " · " + ("Busy" if model.difficulty == ArrivalDirector.Difficulty.BUSY else "Rush")
+	fit_label(Vector2(27, safe_top + 24), title, 15, width - 182, CREAM)
 	if model.goal() > 0:
-		var bar_width := width - 150.0
+		fit_label(Vector2(27, safe_top + 63), "%d / %d cars" % [mini(model.cleared, model.goal()), model.goal()], 30, width - 169, CREAM)
+		var bar_width := width - 54.0
+		panel(Rect2(27, safe_top + 87, bar_width, 7), Color("#446463"), 4)
 		var progress := clampf(float(model.cleared) / model.goal(), 0, 1)
-		panel(Rect2(28, safe_top + 83, bar_width, 7), Color("#446463"), 4)
 		if progress > 0:
-			panel(Rect2(28, safe_top + 83, bar_width * progress, 7), MINT, 4)
-		label(Vector2(width - 110, safe_top + 92), "%d / %d cars" % [mini(model.cleared, model.goal()), model.goal()], 12, MINT, false, true)
+			panel(Rect2(27, safe_top + 87, bar_width * progress, 7), MINT, 4)
 	else:
-		label(Vector2(28, safe_top + 91), "%d cars cleared  ·  Endless" % model.cleared, 12, MINT, false, true)
-	if game.score_pulse > 0 and model.failed_lane < 0:
-		var score_width := bold.get_string_size(str(model.score), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
-		var x := 35.0 + score_width
-		if x + 43 < best_x:
-			label(Vector2(x, safe_top + 59), "+%d" % game.score_gain, 14, MINT, false, true)
+		label(Vector2(27, safe_top + 63), str(model.score), 34, CREAM, false, true)
+		label(Vector2(27, safe_top + 93), "BEST  %d" % game.best, 14, MINT)
+	if model.continuous_flow:
+		var light_status: String = "Choose green" if model.green_direction < 0 else "Green " + Traffic.NAMES[model.green_direction]
+		label(Vector2(width - 80, safe_top + 83), light_status, 12, MINT, true, true)
 
 func _draw_controls() -> void:
 	panel(pause_rect(), Color("#446463"), 14)
@@ -301,43 +396,28 @@ func _multi_hint() -> Vector2i:
 			best = Vector2i(direction, count)
 	return best
 
-func _draw_direction_hint(width: float, height: float) -> void:
+func direction_hint() -> Dictionary:
 	var model: Traffic = game.model
 	if model.failed_lane >= 0 or model.completed:
-		return
+		return {}
 	var multi := _multi_hint()
 	if not model.started:
-		var intro := Rect2(18, height - safe_bottom - 76, width - 36, 62)
-		card(intro, INK, 19)
 		var heading := multi.x if multi.x >= 0 else Traffic.NORTH
-		direction_arrow(intro.position + Vector2(28, 31), game.CARDINALS[heading], MINT, 1.1)
-		var title := "SWIPE %s" % Traffic.NAMES[heading].to_upper() if multi.x >= 0 else "SWIPE TO MOVE TRAFFIC"
-		var detail := "Traffic starts in %ds · Clear queues before bars fill" % ceili(model.start_delay * Traffic.DT)
-		if model.continuous_flow:
-			title = "SWIPE TO SET GREEN LIGHT"
-			detail = "Traffic starts in %ds · Swipe again to change" % ceili(model.start_delay * Traffic.DT)
-		label(Vector2(width / 2 + 9, intro.position.y + 25), title, 15, CREAM, true, true)
-		label(Vector2(width / 2 + 9, intro.position.y + 45), detail, 12, MINT, true)
-		return
+		var title := "Swipe %s to send these cars" % Traffic.NAMES[heading]
+		if multi.x >= 0:
+			title = "Swipe %s • move both streets" % Traffic.NAMES[heading]
+		elif model.continuous_flow:
+			title = "Swipe %s to set green" % Traffic.NAMES[heading]
+		return {"title": title, "detail": "Traffic starts in %ds" % ceili(model.start_delay * Traffic.DT), "direction": heading, "tint": MINT}
 	var urgent := model.urgent_queue()
 	if urgent.x >= 0:
-		var pressure := model.queue_pressure(urgent.x, urgent.y)
 		var heading := model.roads[urgent.x].direction
-		var tint := RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER
-		var rect := Rect2(18, height - safe_bottom - 76, width - 36, 62)
-		card(rect, INK, 19)
-		direction_arrow(rect.position + Vector2(28, 31), game.CARDINALS[heading], tint, 1.15)
-		label(rect.position + Vector2(53, 25), "SWIPE %s" % Traffic.NAMES[heading].to_upper(), 16, CREAM, false, true)
-		var detail := "Change the green light before overload" if model.continuous_flow else "Clear the queue before it overloads"
-		label(rect.position + Vector2(53, 45), detail, 12, tint)
-		var bar := Rect2(rect.end.x - 124, rect.position.y + 14, 104, 10)
-		panel(bar, Color("#466565"), 5)
-		bar.size.x *= pressure
-		panel(bar, tint, 5)
-		return
+		var pressure := model.queue_pressure(urgent.x, urgent.y)
+		return {"title": "Swipe %s" % Traffic.NAMES[heading], "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER, "queue": urgent}
+	if model.blocked_count() > 0:
+		var relief := model.relief_direction()
+		return {"title": "%d of %d intersections blocked" % [model.blocked_count(), model.crossing_count()], "detail": "Swipe %s to free the exit" % Traffic.NAMES[relief] if relief >= 0 else "Waiting for traffic to clear", "direction": relief, "tint": AMBER}
 	if model.gate_kind != 0 and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180):
-		var rect := Rect2(18, height - safe_bottom - 76, width - 36, 62)
-		card(rect, INK, 19)
 		var bridge := model.gate_kind == Traffic.DRAWBRIDGE
 		var title := "Bridge closes soon" if bridge else "Train approaching"
 		var detail := "Move traffic while the road is open"
@@ -348,136 +428,223 @@ func _draw_direction_hint(width: float, height: float) -> void:
 			var seconds := ceili(float(model.gate_duration - model.tick + model.gate_started) / 60.0)
 			title = ("Bridge opens in %ds" if bridge else "Train passing · %ds") % seconds
 			detail = "Keep other streets moving"
-			if model.blocked_count() > 0:
-				detail = "%d intersections backed up" % model.blocked_count()
-		label(Vector2(width / 2, rect.position.y + 25), title, 15, AMBER, true, true)
-		label(Vector2(width / 2, rect.position.y + 45), detail, 13, CREAM, true)
-		return
-	var blocked := model.blocked_count()
-	if blocked > 0:
-		var rect := Rect2(18, height - safe_bottom - 76, width - 36, 62)
-		card(rect, INK, 19)
-		var title := "%d of %d intersections blocked" % [blocked, model.crossing_count()]
-		var relief := model.relief_direction()
-		var detail := "Traffic can still move"
-		if relief >= 0:
-			detail = "Swipe %s to clear a backup" % Traffic.NAMES[relief]
-		elif blocked == model.crossing_count():
-			detail = "Waiting for traffic to clear"
-			if model.deadlock_ticks > 0:
-				detail = "No direction can move"
-		label(Vector2(width / 2, rect.position.y + 25), title, 15, AMBER, true, true)
-		label(Vector2(width / 2, rect.position.y + 45), detail, 13, CREAM, true)
-		return
-	if model.continuous_flow:
-		if model.green_direction < 0:
-			_draw_tip(width, height, Traffic.NORTH, "Swipe to choose the green light")
-		else:
-			var rect := Rect2(18, height - safe_bottom - 76, width - 36, 62)
-			card(rect, INK, 19)
-			direction_arrow(rect.position + Vector2(28, 31), game.CARDINALS[model.green_direction], MINT, 1.15)
-			label(rect.position + Vector2(53, 25), "GREEN LIGHT · %s" % Traffic.NAMES[model.green_direction].to_upper(), 16, MINT, false, true)
-			label(rect.position + Vector2(53, 45), "Traffic flows until you change direction", 12, CREAM)
-		return
+		return {"title": title, "detail": detail, "direction": -1, "tint": AMBER}
+	if game.feedback_time > 0:
+		return {"title": game.feedback_text, "detail": "", "direction": game.feedback_direction, "tint": AMBER if game.feedback_warning else MINT, "crossing": game.feedback_crossing if game.feedback_warning else -1}
 	if game.batch_pulse > 0 and game.last_batch > 1:
-		var rect := Rect2(width / 2 - 96, height - safe_bottom - 54, 192, 38)
-		card(rect, INK, 15)
-		label(rect.get_center() + Vector2(0, 5), "%d crossings flowing!" % game.last_batch, 14, MINT, true, true)
-		return
+		return {"title": "%d crossings" % game.last_batch, "detail": "", "direction": -1, "tint": MINT}
 	if model.roundabout >= 0 and not game.learned_roundabout:
 		for direction in range(Traffic.DIRECTIONS.size()):
 			if not model.candidates(model.roundabout, direction).is_empty():
-				_draw_tip(width, height, direction, "Swipe %s through the circle" % Traffic.NAMES[direction])
-				return
-	if model.tick >= 900:
-		return
+				return {"title": "Swipe %s through the circle" % Traffic.NAMES[direction], "detail": "", "direction": direction, "tint": MINT}
+	if game.shows_mastery() and game.starting_nonstop < 0 and model.nonstop == 0:
+		for crossing in range(model.crossing_count()):
+			for direction in range(Traffic.DIRECTIONS.size()):
+				var group := model.candidates(crossing, direction)
+				if not group.is_empty() and group.front().segment > 0 and not group.front().stopped_between:
+					return {"title": "Keep this car rolling", "detail": "Swipe %s for a nonstop trip" % Traffic.NAMES[direction], "direction": direction, "tint": MINT}
+	if model.continuous_flow and model.green_direction < 0:
+		return {"title": "Swipe to choose green", "detail": "", "direction": Traffic.NORTH, "tint": MINT}
 	if multi.x >= 0:
-		_draw_tip(width, height, multi.x, "Swipe %s for %d crossings" % [Traffic.NAMES[multi.x], multi.y])
-		return
-	for direction in range(Traffic.DIRECTIONS.size()):
-		if (int(game.learned_directions) & (1 << direction)) != 0 or not model.available(direction):
-			continue
-		_draw_tip(width, height, direction, "Swipe %s to move traffic" % Traffic.NAMES[direction])
-		break
+		return {"title": "Swipe %s for %d crossings" % [Traffic.NAMES[multi.x], multi.y], "detail": "", "direction": multi.x, "tint": MINT}
+	if model.tick < 900:
+		for direction in range(Traffic.DIRECTIONS.size()):
+			if (int(game.learned_directions) & (1 << direction)) == 0 and model.available(direction):
+				return {"title": "Swipe %s to move traffic" % Traffic.NAMES[direction], "detail": "", "direction": direction, "tint": MINT}
+	return {}
 
-func _draw_tip(width: float, height: float, direction: int, text: String) -> void:
-	var rect := Rect2(31, height - safe_bottom - 55, width - 62, 40)
-	card(rect, INK, 15)
-	direction_arrow(rect.position + Vector2(26, 20), game.CARDINALS[direction], MINT, 0.9)
-	label(rect.get_center() + Vector2(9, 5), text, 14, CREAM, true, true)
+func _draw_direction_hint(width: float, height: float) -> void:
+	var hint := direction_hint()
+	if hint.is_empty():
+		return
+	var detail: String = hint.detail
+	var tint: Color = hint.tint
+	var direction: int = hint.direction
+	var rect := Rect2(14, height - safe_bottom - 76, width - 28, 62)
+	if detail.is_empty():
+		rect.position.y += 12
+		rect.size.y -= 12
+	card(rect, INK, 19)
+	var offset := 0.0
+	if direction >= 0:
+		direction_arrow(rect.position + Vector2(27, rect.size.y / 2), game.CARDINALS[direction], tint, 1.15)
+		offset = 36.0
+	fit_label(Vector2(rect.get_center().x + offset / 2, rect.position.y + (31 if detail.is_empty() else 26)), hint.title, 17, rect.size.x - offset - 20, tint, true)
+	if not detail.is_empty():
+		fit_label(Vector2(rect.get_center().x + offset / 2, rect.position.y + 46), detail, 13, rect.size.x - offset - 20, CREAM, true, false)
+	if hint.get("crossing", -1) >= 0:
+		draw_arc(junction(hint.crossing), 16, 0, TAU, 24, tint, 3, true)
+	if hint.has("queue"):
+		var queue: Vector2i = hint.queue
+		var stop: float = game.model.stop_for(queue.x, queue.y)
+		draw_arc(screen(queue.x, stop - 0.4), 17, 0, TAU, 30, tint, 3, true)
 
 func _draw_result(width: float) -> void:
 	var model: Traffic = game.model
-	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.27))
-	var result := "NEW BEST!" if model.score > game.starting_best else "BEST  %d" % game.best
-	if model.failed_lane >= 0:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.25))
+	var rect := Rect2(14, safe_top, width - 28, 166)
+	card(rect, INK, 21)
+	var title := "Neighborhood clear!" if model.completed else ("Queue overload" if model.overloaded else "Gridlock!")
+	fit_label(Vector2(27, safe_top + 31), title, 22, width - 174, MINT if model.completed else RED.lightened(0.2))
+	label(Vector2(27, safe_top + 58), Traffic.LEVEL_NAMES[model.level], 14, CREAM)
+	var progress := "%d points" % model.score if model.goal() == 0 else "%d / %d cars" % [mini(model.cleared, model.goal()), model.goal()]
+	if not model.completed and model.goal() > 0:
+		progress += " · %d short" % maxi(0, model.goal() - model.cleared)
+	fit_label(Vector2(width / 2, safe_top + 94), progress, 26, width - 50, CREAM, true)
+	var detail := "Best %d points" % game.best
+	if model.score > game.starting_best:
+		detail = "New best · %d points" % model.score
+	elif model.goal() == 0:
+		detail = "%d more cars to beat %d" % [maxi(1, (game.starting_best - model.score) / 10 + 1), game.starting_best]
+	if model.completed:
+		if game.shows_mastery():
+			var prior: int = game.starting_nonstop
+			detail = "%d cars nonstop" % model.nonstop
+			if prior >= 0:
+				detail += " · " + ("New best! Was %d" % prior if model.nonstop > prior else "Best %d" % prior)
+			elif model.nonstop == 0:
+				detail += " · Open the next crossing sooner"
+		elif not game.daily_date.is_empty():
+			detail = "Daily stamp earned"
+		elif game.starting_clear == false:
+			detail = "Landmark earned"
+		elif game.best_batch > 1:
+			detail = "Best move · %d crossings at once" % game.best_batch
+		fit_label(Vector2(width / 2, safe_top + 129), detail, 17, width - 50, MINT, true)
+		var footer: String = "%d points · Best %d" % [model.score, game.best] if game.daily_date.is_empty() else "Daily stamp earned · " + game.daily_date
+		label(Vector2(width / 2, safe_top + 151), footer, 13, CREAM, true)
+		if model.level in [0, 2] and game.daily_date.is_empty():
+			landmark(Vector2(width - 48, safe_top + 96), model.level, true)
+	else:
 		for crossing in range(model.crossing_count()):
 			if model.blocked_crossings[crossing]:
 				_draw_blocked_crossing(crossing, RED)
-		# Keep the frozen intersections visible below the result.
-		var rect := Rect2(14, safe_top, width - 28, 142)
-		card(rect, INK, 21)
 		if model.overloaded:
 			_draw_pressure(model.failed_lane, model.failed_segment, 1.0)
-			var heading := model.roads[model.failed_lane].direction
-			label(Vector2(width / 2, rect.position.y + 31), "QUEUE OVERLOAD", 24, RED.lightened(0.22), true, true)
-			label(Vector2(width / 2, rect.position.y + 55), "The highlighted queue waited too long", 15, CREAM, true, true)
-			label(Vector2(width / 2, rect.position.y + 76), "Swipe %s before the bar fills" % Traffic.NAMES[heading], 13, AMBER, true)
+			var heading: String = Traffic.NAMES[model.roads[model.failed_lane].direction]
+			fit_label(Vector2(width / 2, safe_top + 123), ("Switch to %s sooner" if model.continuous_flow else "Swipe %s before the bar fills") % heading, 15, width - 50, AMBER, true)
 		else:
-			label(Vector2(width / 2, rect.position.y + 31), "GRIDLOCK!", 27, RED.lightened(0.22), true, true)
-			label(Vector2(width / 2, rect.position.y + 55), "All %d intersections blocked" % model.crossing_count(), 16, CREAM, true, true)
-			label(Vector2(width / 2, rect.position.y + 76), "No swipe can clear the traffic", 13, AMBER, true)
-		label(Vector2(width / 2, rect.position.y + 108), str(model.score), 30, CREAM, true, true)
-		label(Vector2(width / 2, rect.position.y + 129), result, 13, MINT, true, true)
-	else:
-		var rect := Rect2(22, safe_top + 119, width - 44, 160)
-		card(rect, INK, 24)
-		label(Vector2(width / 2, rect.position.y + 31), "LEVEL CLEAR!", 23, MINT, true, true)
-		label(Vector2(width / 2, rect.position.y + 56), "%d cars cleared" % model.cleared, 16, CREAM, true)
-		label(Vector2(width / 2, rect.position.y + 107), str(model.score), 42, CREAM, true, true)
-		label(Vector2(width / 2, rect.position.y + 137), result, 14, MINT, true, true)
+			fit_label(Vector2(width / 2, safe_top + 123), "%d of %d blocked · Clear the exits sooner" % [model.blocked_count(), model.crossing_count()], 15, width - 50, AMBER, true)
+		fit_label(Vector2(width / 2, safe_top + 151), detail, 14, width - 50, MINT, true)
+	button(replay_rect(), "Replay same traffic")
+	if game.unlocked_level >= 1:
+		button(result_daily_rect(), "Today's drive" if game.daily_date.is_empty() else "City route")
 	var retry := retry_rect()
 	card(retry, MINT, 19)
-	direction_arrow(retry.position + Vector2(30, 27), Vector2.UP, INK, 1.15)
-	var action := "Swipe up anywhere to retry"
-	if model.completed:
-		action = "Swipe up to replay" if model.level == Traffic.LEVEL_COUNT - 1 else "Swipe up for next level"
-	label(retry.get_center() + Vector2(10, 6), action, 17, INK, true, true)
+	direction_arrow(retry.position + Vector2(27, 29), Vector2.UP, INK, 1.1)
+	var action := "Swipe up to retry"
+	var sub := "Fresh traffic"
+	if not game.daily_date.is_empty():
+		action = "Swipe up to replay"
+		sub = "Today's traffic"
+	elif model.completed:
+		if model.level == Traffic.LEVEL_COUNT - 1:
+			action = "Swipe up to replay"
+			sub = "Side streets complete"
+		else:
+			action = "Swipe up · " + Traffic.LEVEL_NAMES[model.level + 1]
+			sub = ["Two streets, one swipe", "Your first roundabout", "A connected city grid", "A lifting bridge", "Railway crossings", "Climb to the circle", "Endless traffic", "", "A sweeping road", "A final rotary"][model.level]
+	fit_label(retry.get_center() + Vector2(12, -2), action, 19, retry.size.x - 60, INK, true)
+	fit_label(retry.get_center() + Vector2(12, 17), sub, 13, retry.size.x - 60, INK, true, false)
+
+func landmark(at: Vector2, index: int, earned: bool) -> void:
+	# Small original landmark silhouettes derived from each town's theme.
+	var colors := [Color("#d98167"), Color("#70aaa8"), Color("#8bbabb"), Color("#91b2ca"), Color("#e6aa69"), Color("#b3a498"), Color("#87aa85"), Color("#69c7ca"), Color("#dcb88b"), Color("#94bc78"), Color("#9acac0")]
+	var tint: Color = colors[index]
+	panel(Rect2(at - Vector2(25, 25), Vector2(50, 50)), Color("#294a4c"), 12)
+	if index == 2 or index == 6 or index == 10:
+		draw_circle(at, 17, tint)
+		draw_circle(at, 10, Color("#446463"))
+		draw_circle(at, 5, CREAM)
+	elif index == 3:
+		for i in range(3):
+			draw_rect(Rect2(at + Vector2(-17 + i * 12, -18 + i * 5), Vector2(10, 34 - i * 5)), tint.lightened(i * 0.15))
+	elif index in [4, 5, 7, 9]:
+		draw_rect(Rect2(at - Vector2(19, 9), Vector2(38, 18)), tint)
+		for offset in [-11, 0, 11]:
+			draw_line(at + Vector2(offset, -16), at + Vector2(offset, 16), CREAM, 3, true)
+	else:
+		draw_rect(Rect2(at - Vector2(16, 5), Vector2(32, 22)), tint)
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-20, -5), at + Vector2(0, -20), at + Vector2(20, -5)]), CREAM)
+		draw_rect(Rect2(at + Vector2(-5, 4), Vector2(10, 13)), Color("#446463"))
+	if earned:
+		draw_circle(at + Vector2(19, 19), 10, MINT)
+		var stamp := at + Vector2(19, 19)
+		draw_polyline(PackedVector2Array([stamp + Vector2(-5, 0), stamp + Vector2(-1, 4), stamp + Vector2(6, -5)]), INK, 2.5, true)
 
 func _draw_pause(width: float, height: float) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.65))
-	var top := pause_top()
-	card(Rect2(width / 2 - 145, top, 290, 638), INK, 24)
-	label(Vector2(width / 2, top + 35), "Take a breather", 26, CREAM, true, true)
-	label(Vector2(width / 2, top + 59), "Traffic difficulty", 14, CREAM, true, true)
-	for index in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
-		var rect := difficulty_rect(index)
-		var selected: bool = game.difficulty == index
-		panel(rect, MINT if selected else Color("#466565"), 12)
-		label(rect.get_center() + Vector2(0, 5), ArrivalDirector.DIFFICULTY_NAMES[index], 13, INK if selected else CREAM, true, true)
-	var detail := ["Standard traffic", "1.5× traffic", "2× traffic"]
-	var description: String = detail[game.difficulty]
-	if game.model.goal() > 0 and game.difficulty != ArrivalDirector.Difficulty.NORMAL:
-		description += " · %d cars to clear" % game.model.goal()
-	label(Vector2(width / 2, top + 129), description, 13, MINT, true, true)
-	label(Vector2(width / 2, top + 146), "Changing difficulty or flow restarts the level", 11, CREAM, true)
-	var values := [game.sound_enabled, game.haptics_enabled, game.reduced_motion, game.continuous_flow]
-	var labels := ["Sound", "Haptics", "Reduced motion", "Continuous flow"]
-	for row in range(4):
-		var rect := toggle_rect(row)
-		panel(rect, Color("#466565"), 12)
-		label(rect.position + Vector2(14, 27), labels[row], 16, CREAM)
-		var toggle := Rect2(rect.end.x - 66, rect.position.y + 6, 55, 30)
-		panel(toggle, MINT if values[row] else Color("#29494c"), 12)
-		label(toggle.get_center() + Vector2(0, 5), "ON" if values[row] else "OFF", 13, INK if values[row] else CREAM, true, true)
-	var flow_detail := "Traffic flows until your next directional swipe" if game.continuous_flow else "Each swipe releases one group per crossing"
-	label(Vector2(width / 2, top + 212), flow_detail, 11, MINT, true)
-	label(Vector2(width / 2, top + 376), "Choose a level", 14, CREAM, true, true)
-	label(Vector2(width / 2, top + 501), "New neighborhoods", 14, CREAM, true, true)
-	for index in range(Traffic.LEVEL_COUNT):
-		var rect := level_rect(index)
-		var open: bool = game.level_available(index)
-		panel(rect, MINT if index == game.level else (Color("#466565") if open else Color("#29494c")), 12)
-		label(rect.get_center() + Vector2(0, 6), str(index + 1) if open else "–", 18, INK if index == game.level else CREAM, true, true)
-	panel(resume_rect(), MINT, 15)
-	label(resume_rect().get_center() + Vector2(0, 7), "Resume", 20, INK, true, true)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.72))
+	var box := sheet()
+	card(box, INK, 24)
+	var top := box.position.y
+	var center := width / 2
+	if game.menu == "settings":
+		label(Vector2(center, top + 43), "Settings", 29, CREAM, true, true)
+		label(Vector2(center, top + 116), "Traffic controls", 16, CREAM, true)
+		var flow: bool = game.pending_flow
+		button(flow_rect(0), "Single release", not flow)
+		button(flow_rect(1), "Continuous Flow", flow)
+		fit_label(Vector2(center, top + 214), "Keep the last direction green" if flow else "Send one group with each swipe", 14, box.size.x - 38, CREAM, true)
+		for i in range(3):
+			button(difficulty_rect(i), ArrivalDirector.DIFFICULTY_NAMES[i], game.pending_difficulty == i)
+		var target := roundi(Traffic.GOALS[game.level] * ArrivalDirector.TRAFFIC_RATES[game.pending_difficulty])
+		label(Vector2(center, top + 314), "%s  ·  %s" % [["Standard traffic", "1.5× traffic", "2× traffic"][game.pending_difficulty], "%d cars" % target if target > 0 else "Endless"], 14, MINT, true)
+		for i in range(3):
+			var enabled: bool = [game.sound_enabled, game.haptics_enabled, game.reduced_motion][i]
+			button(toggle_rect(i), "%s  ·  %s" % [["Sound", "Haptics", "Reduced motion"][i], "On" if enabled else "Off"], enabled)
+		if not game.daily_date.is_empty():
+			label(Vector2(center, top + 566), "Daily drive uses fixed traffic.", 13, AMBER, true)
+		button(menu_row(590), "Restart with changes" if game.settings_changed() else "Done", true)
+		button(resume_rect(), "Cancel / back")
+	elif game.menu == "neighborhoods":
+		label(Vector2(center, top + 44), "Neighborhoods", 29, CREAM, true, true)
+		label(Vector2(center, top + 64), "City route   ·   Side streets", 13, MINT, true)
+		for page in range(3):
+			button(page_rect(page), ["City 1–4", "City 5–8", "Old Town +"][page], page == game.menu_page)
+		for index in range(game.menu_page * 4, mini(game.menu_page * 4 + 4, Traffic.LEVEL_COUNT)):
+			var row := level_rect(index)
+			var available: bool = game.level_available(index)
+			var earned: bool = game.records.has_clear(index)
+			panel(row, Color("#547772") if game.level == index else Color("#355456"), 15)
+			landmark(row.position + Vector2(35, 36), index, earned)
+			fit_label(row.position + Vector2(72, 26), Traffic.LEVEL_NAMES[index], 18, row.size.x - 80, CREAM if available else Color("#aec5bb"))
+			var detail := "Endless" if index == Traffic.ORIGINAL_LEVEL_COUNT - 1 else "Cleared" if earned else "Ready to play"
+			if not available:
+				detail = "Clear " + Traffic.LEVEL_NAMES[index - 1]
+			elif game.level == index:
+				detail += " · Current"
+			if available:
+				var record: int = game._bests_for(game.difficulty, game.continuous_flow)[index]
+				if record > 0:
+					detail += " · Best %d" % record
+			fit_label(row.position + Vector2(72, 50), detail, 13, row.size.x - 80, MINT if available else CREAM, false, false)
+		var daily := menu_row(505, 112)
+		panel(daily, Color("#446463"), 18)
+		var entry: Variant = game.records.days.get(game.browsed_date, {})
+		if game.unlocked_level >= 1 and entry is Dictionary and not entry.is_empty():
+			label(daily.position + Vector2(16, 26), "TODAY'S DRIVE  ·  " + game.browsed_date, 13, MINT, false, true)
+			fit_label(daily.position + Vector2(16, 54), Traffic.LEVEL_NAMES[entry.level], 23, daily.size.x - 32)
+			var stamp := "%d cars · Best %d" % [Traffic.GOALS[entry.level], game.records.daily_best(game.browsed_date, game.continuous_flow)]
+			if game.records.daily_cleared(game.browsed_date, game.continuous_flow):
+				stamp = "Stamp earned · %d nonstop best" % game.records.daily_nonstop(game.browsed_date, game.continuous_flow)
+			label(daily.position + Vector2(16, 83), stamp, 14, CREAM)
+		else:
+			label(daily.position + Vector2(16, 43), "Today's drive", 20, CREAM, false, true)
+			label(daily.position + Vector2(16, 71), "Clear Market Corner to unlock", 14, MINT)
+		label(Vector2(center, top + 640), "%d daily stamps collected" % game.records.stamp_count(), 14, MINT, true)
+		button(resume_rect(), "Back")
+	else:
+		label(Vector2(center, top + 48), "Take a breather", 30, CREAM, true, true)
+		landmark(Vector2(center, top + 105), game.level, game.records.has_clear(game.level))
+		fit_label(Vector2(center, top + 162), Traffic.LEVEL_NAMES[game.level], 25, box.size.x - 34, CREAM, true)
+		label(Vector2(center, top + 192), "%s · %s" % [ArrivalDirector.DIFFICULTY_NAMES[game.difficulty], "Continuous Flow" if game.continuous_flow else "Single release"], 15, MINT, true)
+		label(Vector2(center, top + 219), "Best %d points" % game.best, 16, CREAM, true)
+		button(menu_row(256), "Neighborhoods" if game.daily_date.is_empty() else "Return to city route")
+		button(menu_row(320), "Settings")
+		if game.daily_date.is_empty() and game.unlocked_level >= 1:
+			button(menu_row(392), "Today's drive")
+		if game.shows_mastery() and game.starting_nonstop >= 0:
+			label(Vector2(center, top + 495), "Nonstop best   %d" % game.starting_nonstop, 16, MINT, true)
+		if game.shows_mastery():
+			fit_label(Vector2(center, top + 523), "Keep cars rolling after their first crossing.", 14, box.size.x - 34, CREAM, true, false)
+		button(resume_rect(), "Resume", true)
