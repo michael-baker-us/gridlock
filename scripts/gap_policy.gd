@@ -3,6 +3,21 @@ extends RefCounted
 ## Bounded directional policy used by tests and the optional stress runner.
 
 static func choose(model: Traffic) -> int:
+	if model.continuous_flow:
+		# Keep a high-pressure selection while the previous reservation
+		# drains. Its bar is frozen, but the queue still needs the next green.
+		var priority := -1
+		var highest := Traffic.ALERT_FRACTION
+		for lane in range(model.lane_count()):
+			for segment in range(model.segment_count(lane)):
+				var crossing := model.roads[lane].crossings[segment]
+				var pressure := model.queue_pressure(lane, segment)
+				if pressure < highest or model.gate_blocked(crossing) or model.blocked_crossings[crossing]:
+					continue
+				priority = model.roads[lane].direction
+				highest = pressure
+		if priority >= 0:
+			return priority
 	var best := -1
 	var best_value := -1.0
 	for direction in range(Traffic.DIRECTIONS.size()):

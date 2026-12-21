@@ -29,6 +29,7 @@ The authored landmarks reserve world-space lots before smaller scenery is distri
 | Release | Each affected crossing briefly pulses with a ring, and a shared sound and haptic cue acknowledge the swipe |
 | Multiple crossings | A contextual first-time hint and a brief count confirm how many crossings advance together |
 | Congestion | Amber occupancy marks beside full queues and vehicles approaching from offscreen |
+| Continuous flow | Mint curb markers for the selected direction and a persistent green-light direction in the scoreboard |
 | Queue pressure | A growing curb bar with a visible end mark, a directional warning at halfway and a red final quarter |
 | Queue overload | Frozen board with one full bar, the saving direction and swipe-up retry |
 | Timed closure | Physical barrier, moving bridge or train, WAIT/CLOSED marker and automatic reopening time |

@@ -16,7 +16,71 @@ func advance(model: Traffic, count: int) -> void:
 	for i in range(count):
 		model.step()
 
+func continuous_flow_rules() -> void:
+	var flow := Traffic.new(42, 0, ArrivalDirector.Difficulty.NORMAL, true)
+	quiet(flow)
+	flow.lanes[1].clear()
+	check(flow.swipe(Traffic.NORTH) == 1 and flow.green_direction == Traffic.NORTH, "Swipe changes the global green light")
+	advance(flow, 180)
+	check(flow.cleared == 3 and flow.commands.size() == 1, "Opening green traffic clears normally")
+	flow._admit(0, 1, true)
+	advance(flow, 180)
+	check(flow.cleared == 4 and flow.commands.size() == 1, "A later car crosses on the same green without another swipe")
+	flow._admit(0, 1, true)
+	flow.step()
+	check(flow.owners[0] != null and flow.owners[0].lane == 0, "Automatic grants use the usual reservation")
+	flow._admit(1, 1, true)
+	check(flow.pressure_active(1, 0), "Red queues build pressure while a green reservation is moving")
+	flow.blocked_crossings[0] = true
+	check(not flow.pressure_active(1, 0), "A physical spillback pauses red-queue pressure")
+	flow.blocked_crossings[0] = false
+	check(flow.swipe(Traffic.EAST) == 0 and flow.green_direction == Traffic.EAST and flow.commands.size() == 2, "A player can preselect the next light during an occupied crossing")
+	check(flow.owners[0].lane == 0, "Switching lights preserves the active reservation")
+	check(not flow.pressure_active(1, 0), "Preselecting the next light pauses pressure while old traffic clears")
+	advance(flow, 240)
+	check(flow.cleared == 6 and flow.green_direction == Traffic.EAST, "The next green starts after the previous group clears")
+	flow._admit(0, 1, true)
+	advance(flow, 60)
+	check(not flow.lanes[0].front().granted and flow.pressure[0][0] > 0, "Red traffic waits and builds pressure")
+	check(flow.swipe(Traffic.SOUTH) == 0 and flow.green_direction == Traffic.EAST and flow.commands.size() == 2, "A direction absent from the board does not change the green light")
+	flow.swipe(Traffic.NORTH)
+	advance(flow, 180)
+	check(flow.cleared == 7 and flow.pressure[0][0] == 0, "Selecting the red road releases it and resets its pressure")
+	for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+		for level in range(Traffic.LEVEL_COUNT):
+			var held := Traffic.new(1725, level, difficulty, true)
+			held.swipe(held.roads[0].direction)
+			for frame in range(9000):
+				held.step()
+				if held.failed_lane >= 0 or held.completed:
+					break
+			check(held.failed_lane >= 0 and held.overloaded, "Holding one light indefinitely overloads traffic on level %d mode %d" % [level + 1, difficulty])
+	for level in [4, 5]:
+		var gated := Traffic.new(61, level, ArrivalDirector.Difficulty.NORMAL, true)
+		quiet(gated)
+		for lane in range(1, gated.lane_count()):
+			gated.lanes[lane].clear()
+		gated.gate_due = 1
+		gated.swipe(Traffic.NORTH)
+		var closed_seen := false
+		var closed_clear := true
+		var reopened := false
+		for frame in range(1800):
+			gated.step()
+			if gated.gate_state == Traffic.CLOSED:
+				closed_seen = true
+				for crossing in gated.gate_crossings:
+					closed_clear = closed_clear and gated.owners[crossing] == null
+			elif closed_seen and gated.gate_state == Traffic.OPEN:
+				reopened = true
+				break
+		check(closed_seen and closed_clear, "Automatic green grants respect a closed gate")
+		check(reopened and gated.green_direction == Traffic.NORTH and gated.commands.size() == 1, "Green selection persists through a timed obstacle")
+		advance(gated, 300)
+		check(gated.cleared == 3 and gated.failed_lane < 0, "Traffic flows automatically after the gate opens")
+
 func _initialize() -> void:
+	continuous_flow_rules()
 	for level in range(Traffic.LEVEL_COUNT):
 		var model := Traffic.new(1, level)
 		check(model.crossing_count() == Traffic.CROSSING_COUNTS[level], "Layout has the correct number of intersections")

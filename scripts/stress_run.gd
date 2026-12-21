@@ -109,7 +109,8 @@ func _write_report(model: Traffic, viewport: Viewport, elapsed: int, completed: 
 		"cpu": OS.get_processor_name(),
 		"viewport": str(viewport.get_visible_rect().size),
 		"tuning": Traffic.TUNING_VERSION,
-		"difficulty": model.difficulty
+		"difficulty": model.difficulty,
+		"continuous_flow": model.continuous_flow
 	}
 	var json := JSON.stringify(report, "\t")
 	var file := FileAccess.open(report_path, FileAccess.WRITE)

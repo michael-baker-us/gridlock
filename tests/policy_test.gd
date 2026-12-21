@@ -11,14 +11,24 @@ func median(values: Array) -> float:
 
 func _initialize() -> void:
 	var failures := 0
+	var modes := [true] if "--flow-only" in OS.get_cmdline_user_args() else [false, true]
+	for flow in modes:
+		for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+			failures += compare_policies(difficulty, flow)
+	quit(1 if failures else 0)
+
+func compare_policies(difficulty: int, flow: bool) -> int:
+	var failures := 0
+	var control := "Continuous flow" if flow else "Single release"
 	for level in range(Traffic.LEVEL_COUNT):
 		var cars := [[], [], []]
 		var durations := [[], [], []]
 		var completions := [0, 0, 0]
+		var survivals := [0, 0, 0]
 		var multi := [0, 0, 0]
 		for seed_value in range(1725, 1725 + SEEDS):
 			for policy in range(3):
-				var run := Traffic.new(seed_value, level)
+				var run := Traffic.new(seed_value, level, difficulty, flow)
 				var headings: Array[int] = []
 				for road in run.roads:
 					if road.direction not in headings:
@@ -43,9 +53,15 @@ func _initialize() -> void:
 				cars[policy].append(run.cleared)
 				durations[policy].append(run.tick * Traffic.DT)
 				completions[policy] += int(run.completed)
+				survivals[policy] += int(not run.completed and run.failed_lane < 0)
+		# Finite levels must remain beatable at the benchmark cadence.
+		# Coastal Loop is endless, so compare score and survival without
+		# treating a 150-second survival as a required level clear.
 		if Traffic.GOALS[level] > 0 and completions[2] < 18:
 			failures += 1
 		var median_cars := [median(cars[0]), median(cars[1]), median(cars[2])]
 		var median_duration := [median(durations[0]), median(durations[1]), median(durations[2])]
-		print("Level %d / %d seeds: median cars %s, median time %s, completions %s, multi-release %s (rotation / first available / pressure-aware)" % [level + 1, SEEDS, median_cars, median_duration, completions, multi])
-	quit(1 if failures else 0)
+		if Traffic.GOALS[level] == 0 and median_duration[2] <= median_duration[1]:
+			failures += 1
+		print("%s / %s level %d / %d seeds: median cars %s, median time %s, completions %s, sustained runs %s, multi-release %s (rotation / first available / pressure-aware)" % [control, ArrivalDirector.DIFFICULTY_NAMES[difficulty], level + 1, SEEDS, median_cars, median_duration, completions, survivals, multi])
+	return failures

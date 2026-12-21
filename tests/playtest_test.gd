@@ -16,13 +16,14 @@ func _initialize() -> void:
 		for lane in [0, 1]:
 			check(one.next(lane, tick) == two.next(lane, tick), "Road sequences remain independent")
 	for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
-		_replay_difficulty(difficulty)
+		for flow in [false, true]:
+			_replay_difficulty(difficulty, flow)
 	print("Playtest: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
-func _replay_difficulty(difficulty: int) -> void:
-	var model := Traffic.new(6, 3, difficulty)
-	var path := "user://gridlock-global-replay-%d.jsonl" % difficulty
+func _replay_difficulty(difficulty: int, flow: bool) -> void:
+	var model := Traffic.new(6, 3, difficulty, flow)
+	var path := "user://gridlock-global-replay-%d-%d.jsonl" % [difficulty, int(flow)]
 	var session := PlaytestSession.new("global", path)
 	session.begin_run(model)
 	if difficulty == ArrivalDirector.Difficulty.BUSY:
@@ -32,8 +33,9 @@ func _replay_difficulty(difficulty: int) -> void:
 		if i % 15 == 0:
 			var heading := GapPolicy.choose(model)
 			if heading >= 0:
+				var before := model.commands.size()
 				var accepted := model.swipe(heading)
-				session.gesture(model, heading, "accepted" if accepted else "unavailable", "touch", accepted)
+				session.gesture(model, heading, "accepted" if model.commands.size() > before else "unavailable", "touch", accepted)
 		model.step()
 		for event in model.take_events():
 			session.event(model, event)
@@ -55,7 +57,8 @@ func _replay_difficulty(difficulty: int) -> void:
 				continue
 			if value.type == "run_start":
 				check(int(value.difficulty) == difficulty, "Log records the run's difficulty")
-				replay = Traffic.new(int(value.seed), int(value.level) - 1, int(value.difficulty))
+				check(bool(value.continuous_flow) == flow, "Log records the traffic control mode")
+				replay = Traffic.new(int(value.seed), int(value.level) - 1, int(value.difficulty), bool(value.continuous_flow))
 			elif value.type == "gesture" and value.outcome == "accepted":
 				while replay.tick < int(value.tick) and replay.failed_lane < 0 and not replay.completed:
 					replay.step()
@@ -63,5 +66,5 @@ func _replay_difficulty(difficulty: int) -> void:
 			elif value.type == "run_end":
 				while replay.tick < int(value.tick) and replay.failed_lane < 0 and not replay.completed:
 					replay.step()
-				check(replay.tick == int(value.tick) and replay.score == int(value.score), "Replay matches ending")
+				check(replay.tick == int(value.tick) and replay.score == int(value.score) and replay.green_direction == model.green_direction, "Replay matches ending")
 		file.close()

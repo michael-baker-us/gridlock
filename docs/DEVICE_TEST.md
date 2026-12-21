@@ -1,12 +1,14 @@
 # iPhone device acceptance
 
-Open `build/release-1.9.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.10.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
 | Cold launch in airplane mode | Opening traffic and swipe hint appear. |
 | Swipe in each direction from either comfortable thumb position | All eligible groups in the corresponding direction release, with a ring at every affected crossing. |
 | Swipe right on Park Avenue, or send a linked group at both stops in Downtown | Multiple crossing releases with one gesture. |
+| Turn on Continuous Flow in pause and swipe right | The board restarts with a green-direction status. Later arriving eastbound cars pass automatically. A single swipe up while the crossing is occupied selects the next green without interrupting traffic already crossing. |
+| Reload after switching control mode | Continuous Flow stays selected and its best scores remain independent of the single-release mode. |
 | Swipe right or down on Bakery District | Traffic reaches the roundabout approach, then enters on the matching swipe when the circle is free. Both routes clear safely. |
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |
 | Leave the opening board untouched | After three seconds traffic starts. A directional warning precedes Queue Overload and the failed road remains highlighted. |
@@ -32,6 +34,6 @@ Test at least 50 strokes from each grip on compact and large iPhones, including 
 
 ## Local release status
 
-The 1.9.0 native arm64 device Release build compiles with portrait-only orientation and iOS 16.0 minimum. No connected iPhone was listed by `xcrun devicectl list devices`. The installed iOS 26.5 simulator runtime lists arm64 only; `lipo -info` on `Gridlock.xcframework/ios-arm64_x86_64-simulator/libgodot.a` reports x86_64 only, so the pinned engine cannot link for that simulator. The Mac PCK and rendered network-denied tests have passed. Physical iPhone measurements and signing remain outstanding.
+The 1.10.0 native arm64 device Release build compiles with portrait-only orientation and iOS 16.0 minimum. No connected iPhone was listed by `xcrun devicectl list devices`. The installed iOS 26.5 simulator runtime lists arm64 only; `lipo -info` on `Gridlock.xcframework/ios-arm64_x86_64-simulator/libgodot.a` reports x86_64 only, so the pinned engine cannot link for that simulator. The Mac PCK and rendered network-denied tests have passed. Physical iPhone measurements and signing remain outstanding.
 
 For each hardware session, record the phone model and OS, grip and stroke counts, correct intended directional releases, double releases, grip changes, p95 first touch response and retry motion, cold launch time, 15-minute frame intervals, temperature/energy observations, airplane-mode lifecycle outcomes and any version-specific regressions. Record permission and signing errors separately from observed gameplay findings.

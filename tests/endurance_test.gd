@@ -83,13 +83,22 @@ func validate(run: Traffic) -> String:
 	return ""
 
 func _initialize() -> void:
+	var modes := [true] if "--flow-only" in OS.get_cmdline_user_args() else [false, true]
+	for flow in modes:
+		if not run_mode(flow):
+			quit(1)
+			return
+	quit()
+
+func run_mode(flow: bool) -> bool:
+	var control := "Continuous flow" if flow else "Single release"
 	for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
 		var total_ticks := 0
 		var multi := 0
 		var completions := 0
 		for seed_value in range(110):
 			var level := seed_value % Traffic.LEVEL_COUNT
-			var model := Traffic.new(10000 + seed_value, level, difficulty)
+			var model := Traffic.new(10000 + seed_value, level, difficulty, flow)
 			var random := RandomNumberGenerator.new()
 			random.seed = seed_value
 			for t in range(10800):
@@ -100,12 +109,11 @@ func _initialize() -> void:
 				model.take_events()
 				var error := validate(model)
 				if not error.is_empty():
-					push_error("Difficulty %d seed %d level %d tick %d: %s" % [difficulty, seed_value, level + 1, model.tick, error])
-					quit(1)
-					return
+					push_error("%s difficulty %d seed %d level %d tick %d: %s" % [control, difficulty, seed_value, level + 1, model.tick, error])
+					return false
 				total_ticks += 1
 				if model.completed or model.failed_lane >= 0:
 					completions += int(model.completed)
 					break
-		print("Endurance %s: 110 runs, %d validated ticks, %d multi-crossing swipes, %d completed levels" % [ArrivalDirector.DIFFICULTY_NAMES[difficulty], total_ticks, multi, completions])
-	quit()
+		print("Endurance %s / %s: 110 runs, %d validated ticks, %d multi-crossing swipes, %d completed levels" % [control, ArrivalDirector.DIFFICULTY_NAMES[difficulty], total_ticks, multi, completions])
+	return true

@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 14
+const TUNING_VERSION := 15
 const START_DELAY := 180
 # One point per stopped space per playable tick. Five spaces fill the
 # meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
@@ -275,6 +275,8 @@ var blocked: Array[int] = []
 var warning: Array[Array] = []
 var pressure: Array[Array] = []
 var queue_limit: int
+var continuous_flow := false
+var green_direction := -1
 var overloaded := false
 var due: Array[int] = []
 var upcoming: Array[int] = []
@@ -294,11 +296,12 @@ var events: Array[Dictionary] = []
 var commands: Array[Vector2i] = []
 var _next_id := 1
 
-func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalDirector.Difficulty.NORMAL) -> void:
+func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalDirector.Difficulty.NORMAL, keep_flowing: bool = false) -> void:
 	seed_value = run_seed
 	level = clampi(board, 0, LEVEL_COUNT - 1)
 	difficulty = clampi(traffic_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR)
 	queue_limit = QUEUE_LIMITS[difficulty]
+	continuous_flow = keep_flowing
 	_build_layout()
 	director = ArrivalDirector.new(run_seed, roads.size(), level, difficulty)
 	rng.seed = run_seed
@@ -648,27 +651,41 @@ func available(direction: int) -> bool:
 func swipe(direction: int) -> int:
 	if direction < 0 or direction >= DIRECTIONS.size() or completed or failed_lane >= 0:
 		return 0
+	if continuous_flow:
+		if not roads.any(func(road: Road) -> bool: return road.direction == direction):
+			return 0
+		green_direction = direction
+	var count := _grant_groups(direction, false)
+	if count > 0 or continuous_flow:
+		started = true
+		commands.append(Vector2i(tick, direction))
+	return count
+
+func _grant_groups(direction: int, automatic: bool) -> int:
 	# Snapshot all legal groups before changing any reservations. A car can
-	# cross at most one stop per stroke, including on linked roads.
+	# cross at most one stop per grant, including on linked roads.
 	var plans: Array[Reservation] = []
 	var crossings: Array[int] = []
 	for crossing in range(crossing_count()):
 		var members := candidates(crossing, direction)
 		if not members.is_empty():
 			var lane: int = members.front().lane
-			plans.append(Reservation.new(lane, roads[lane].crossings.find(crossing), members))
+			var segment := roads[lane].crossings.find(crossing)
+			# Let approaching traffic keep rolling through the green light,
+			# without reserving the junction for cars still far away.
+			if automatic and members.front().front < stop_for(lane, segment) - UNIT:
+				continue
+			plans.append(Reservation.new(lane, segment, members))
 			crossings.append(crossing)
 	if plans.is_empty():
 		return 0
-	started = true
-	commands.append(Vector2i(tick, direction))
 	for i in range(plans.size()):
 		var plan := plans[i]
 		pressure[plan.lane][plan.segment] = 0
 		for car in plan.cars:
 			car.granted = true
 		owners[crossings[i]] = plan
-		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction, "cars": plan.cars.size()})
+		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction, "cars": plan.cars.size(), "automatic": automatic})
 	return plans.size()
 
 func _limit(car: Vehicle) -> float:
@@ -746,6 +763,18 @@ func _arrivals() -> void:
 			else:
 				blocked[lane] = upcoming[lane]
 
+func pressure_active(lane: int, segment: int) -> bool:
+	var crossing := roads[lane].crossings[segment]
+	if gate_blocked(crossing):
+		return false
+	var owner := owners[crossing]
+	if owner == null:
+		return true
+	# In continuous mode a red queue can build pressure during a green
+	# reservation. Changing the light in advance stops that charge while
+	# the previously released traffic safely clears.
+	return continuous_flow and not blocked_crossings[crossing] and roads[owner.lane].direction == green_direction and roads[lane].direction != green_direction
+
 func _pressure() -> void:
 	for lane in range(lane_count()):
 		for segment in range(segment_count(lane)):
@@ -768,7 +797,7 @@ func _pressure() -> void:
 			else:
 				warning[lane][segment] = 0
 			var crossing := roads[lane].crossings[segment]
-			if stopped == 0 or owners[crossing] != null or gate_blocked(crossing):
+			if stopped == 0 or not pressure_active(lane, segment):
 				continue
 			# Pressure follows the queue at this stop. Other roads may share
 			# the swipe direction but only a real grant clears this meter.
@@ -793,9 +822,8 @@ func urgent_queue() -> Vector2i:
 	var highest := ALERT_FRACTION
 	for lane in range(lane_count()):
 		for segment in range(segment_count(lane)):
-			var crossing := roads[lane].crossings[segment]
 			var amount := queue_pressure(lane, segment)
-			if amount >= highest and owners[crossing] == null and not gate_blocked(crossing):
+			if amount >= highest and pressure_active(lane, segment):
 				urgent = Vector2i(lane, segment)
 				highest = amount
 	return urgent
@@ -856,6 +884,8 @@ func step() -> void:
 		events.append({"kind": "complete", "level": level})
 		return
 	_arrivals()
+	if continuous_flow and green_direction >= 0:
+		_grant_groups(green_direction, true)
 	_pressure()
 	if failed_lane < 0:
 		_check_gridlock()

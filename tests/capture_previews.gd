@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.9.0/screenshots"
+const OUTPUT := "res://build/release-1.10.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -30,6 +30,7 @@ func _run() -> void:
 	game.window_active = true
 	game.learned_directions = 0
 	game.difficulty = ArrivalDirector.Difficulty.NORMAL
+	game.continuous_flow = false
 	game.sound_enabled = false
 	game.haptics_enabled = false
 	for level in range(Traffic.LEVEL_COUNT):
@@ -148,6 +149,24 @@ func _run() -> void:
 		quit(1)
 		return
 	await _capture("18-queue-overload")
+	game.continuous_flow = true
+	game.level = 1
+	game.run_seed = 1725
+	game._reset()
+	game.best = 0
+	await _capture("19-continuous-flow-settings", true)
+	game.suspended = false
+	game._attempt(Traffic.EAST, "preview")
+	for frame in range(70):
+		game.model.step()
+		game.town.sync(game.model, 1.0, true, Traffic.DT)
+	await _capture("20-continuous-green-light")
+	for frame in range(600):
+		game.model.step()
+		game.town.sync(game.model, 1.0, true, Traffic.DT)
+		if game.model.urgent_queue().x >= 0:
+			await _capture("21-continuous-change-light")
+			break
 	game.queue_free()
 	game = null
 	await process_frame

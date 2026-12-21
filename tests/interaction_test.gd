@@ -48,6 +48,7 @@ func _run() -> void:
 	game.window_active = true
 	game.suspended = false
 	game.difficulty = ArrivalDirector.Difficulty.NORMAL
+	game.continuous_flow = false
 	fresh(2)
 	for resolution in [Vector2i(375, 667), Vector2i(430, 932)]:
 		root.size = resolution
@@ -74,6 +75,33 @@ func _run() -> void:
 		touch(setting, 0, false)
 		game._resume()
 		check(not game.sound_enabled, "Sound stays muted after resuming")
+		game._suspend()
+		var flow_toggle: Vector2 = game.hud.toggle_rect(3).get_center()
+		check(not game.hud.toggle_rect(3).intersects(game.hud.toggle_rect(0)) and game.hud.resume_rect().end.y < game.hud.size.y, "All pause controls fit the portrait viewport")
+		touch(flow_toggle, 0, true)
+		touch(flow_toggle, 0, false)
+		check(game.continuous_flow and game.model.continuous_flow and game.model.green_direction < 0 and game.suspended, "Flow toggle starts a fresh paused board")
+		game._resume()
+		swipe(Vector2(65, game.hud.size.y * 0.6), Vector2.RIGHT * 40)
+		check(game.model.green_direction == Traffic.EAST and game.model.commands.size() == 1, "Thumb swipe selects the green light")
+		game.model.score = 40
+		game.model.cleared = 4
+		game._physics_process(Traffic.DT)
+		game._suspend()
+		var flow_score: int = game.flow_level_bests[2]
+		var previous_light: int = game.model.green_direction
+		var previous_tick: int = game.model.tick
+		for frame in range(60):
+			game._physics_process(Traffic.DT)
+		check(game.model.tick == previous_tick and game.model.green_direction == previous_light, "Pause freezes the selected light and traffic")
+		game.continuous_flow = false
+		game.flow_level_bests.fill(0)
+		game._load()
+		check(game.continuous_flow and game.flow_level_bests[2] == flow_score, "Flow mode and its best scores persist")
+		touch(flow_toggle, 0, true)
+		touch(flow_toggle, 0, false)
+		check(not game.continuous_flow and not game.model.continuous_flow and game.model.green_direction < 0 and game.best == game.level_bests[2], "Turning off continuous flow restores the separate single-release record")
+		game._resume()
 		game._unlock_level(2)
 		game.level_bests[2] = 300
 		game.busy_bests[2] = 10
@@ -209,7 +237,7 @@ func _run() -> void:
 	config.save(game.save_path)
 	game.level_bests.fill(0)
 	game._load()
-	check(not game.sound_enabled and game.haptics_enabled and game.level == 0 and game.difficulty == ArrivalDirector.Difficulty.NORMAL, "Old and invalid settings load safely")
+	check(not game.sound_enabled and game.haptics_enabled and game.level == 0 and game.difficulty == ArrivalDirector.Difficulty.NORMAL and not game.continuous_flow, "Old and invalid settings load safely")
 	game.level_bests[0] = 120
 	game.unlocked_level = 2
 	game.level = 2

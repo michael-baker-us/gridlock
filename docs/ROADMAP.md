@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.10.0 adds optional Continuous Flow. A swipe sets a green direction until another swipe changes it. Automatic releases respect the shared crossing reservations. The control mode persists, and records are independent for each mode and difficulty.
+
 Version 1.9.0 starts traffic after a three-second countdown, measures the time and space occupied by stopped vehicles at each open crossing, and warns the player before a neglected queue overloads. All eleven neighborhoods can now end in Queue Overload. Physical network gridlock remains a separate outcome.
 
 Version 1.8.0 adds three traffic difficulties with scaled finite clearance targets and independent best scores. Version 1.7.2 adds a persistent speaker button and Web Audio gesture activation. Version 1.7.1 corrects all three rotary paths to counterclockwise circulation. Version 1.7.0 adds distinct authored scenery throughout the eleven neighborhoods while preserving all traffic layouts. Version 1.6.0 adds three separate neighborhoods and preserves the eight existing layouts and progression. Old Town has straight angled intersections, Garden Bend has a single long curve across two staggered crossings, and Crescent Circle has two long curves across three crossings including a rotary. The new series is accessible through the pause menu and unlocks independently from the original series.
@@ -27,19 +29,20 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | --- | --- | --- |
 | Game design and content | Eleven original neighborhoods, global one-thumb directional traffic, two timed obstacles, three rotaries, skewed straight streets and selective long curved links | Implemented |
 | Layout preservation | Version 1.7.0 matched all eleven 1.6.0 model layouts and runs. Version 1.7.1 changes the shared rotary circulation direction while preserving the layouts and controls. | Verified |
-| Traffic safety and scoring | 603 rule checks, 1,398 scenery checks, 755 replay checks, 1,061,909 validated ticks across 330 simulations covering all three difficulties and actual oriented vehicle body clearance | Automated pass |
+| Traffic safety and scoring | 655 rule checks, 1,398 scenery checks, 1,388 replay checks and 2,087,557 validated ticks from 660 endurance simulations across both control modes and all three difficulties | Automated pass |
 | Progression | 59-check network-denied packaged full progression covers original unlocks, true Coastal Loop gridlock and retry, separate new-neighborhood series and persisted progress | Automated pass |
-| Persistence and input | 863 interaction checks covering saved difficulty, independent best scores, progression across modes, speaker toggle, old saves and one-thumb directions | Automated pass |
-| Skill and decision depth | Idle play and repeated north swipes lost in all 330 cases each. On Normal, a pressure-aware strategy cleared all ten finite boards on all 20 seeds. In Bakery District, fixed rotation cleared 1 of 20 at the same cadence. | Automated comparison, human difficulty pending |
-| Visual feedback | Portrait captures show curb pressure, the recommended direction, a single overloaded queue, a recoverable backup and full gridlock. | Verified |
+| Persistence and input | 875 interaction checks covering saved difficulty and flow mode, independent best scores, progression across modes, speaker toggle, old saves and one-thumb directions | Automated pass |
+| Skill and decision depth | Single-release idle play and repeated north swipes lost in all 330 cases each. Holding a single green light lost on every board at every difficulty. With one swipe opportunity per 0.75 seconds, the pressure-aware strategy achieved 600/600 finite clears in single release and 597/600 in Continuous Flow. Rush Hour Continuous Flow survived 17/20 endless sessions for 150 seconds. | Automated comparison, human difficulty pending |
+| Visual feedback | Portrait captures show curb pressure, the recommended direction, a single overloaded queue, recoverable backup, full gridlock and the selected green light | Verified |
 | Release packaging | Eleven baked neighborhoods, Mac app, unsigned iPhone build and Web package | Local build complete |
-| Browser play | Chrome and WebKit at 390×844 showed a warning, Queue Overload and scoring after swipe-up retry. Earlier checks covered difficulty and sound preferences. | Automated pass, physical iPhone Safari pending |
-| Sustained renderer | Version 1.8.0 Downtown skyline, 25.008 seconds, 96.0% of intervals below 18 ms on Mac | Previous desktop short-run pass |
+| GitHub Pages deployment | Version 1.9.0 confirmed live at [Gridlock](https://michael-baker-us.github.io/gridlock/) on 21 December 2026 | Verified |
+| Browser play | Chrome and WebKit verified a continuous green light, automatic arrivals, selecting the next green, saved control mode and separate scores. The earlier live checks covered overload, retry, audio and difficulty. | Automated pass, physical iPhone Safari pending |
+| Sustained renderer | Version 1.9.0, 900.003 seconds, 97.22% of intervals below 18 ms on Mac. Version 1.10.0 Continuous Flow stress running. | Desktop pass for 1.9.0 |
 | Human comprehension | At least 8/10 first-time players swipe unaided within five seconds and predict affected direction and groups | Requires observed participants |
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.9.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.10.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones
