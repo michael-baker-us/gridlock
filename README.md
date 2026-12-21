@@ -96,4 +96,5 @@ open -n -a "$PWD/build/release-1.10.1/macos/Gridlock.app" --args --resolution 39
 - [Traffic simulation](docs/TRAFFIC_SIMULATION.md)
 - [Art direction](docs/ART_DIRECTION.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Player feedback and replay plan for Sol (proposal)](docs/SOL_GAME_REVIEW.md)
 - [Original proposal](docs/PROPOSAL.md)

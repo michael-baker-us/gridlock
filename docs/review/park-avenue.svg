@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1120 702" width="1120" height="702" role="img" aria-labelledby="title desc">
+<title id="title">Park Avenue proposed feedback sequence</title>
+<desc id="desc">Three schematic phone layouts. A right swipe opens two streets. Later a car on the connecting road clears both intersections without stopping. The result compares four nonstop trips with the previous best of three, and offers a replay or a swipe up to Bakery District.</desc>
+<defs>
+  <style>
+    text{font-family:"Arial Rounded MT Bold",Arial,sans-serif;font-weight:700;fill:#203c40}
+    .cream{fill:#fff6df}.mint{fill:#baf3ad}.label{font-size:14px;letter-spacing:1px}.small{font-size:15px}.body{font-size:18px}.big{font-size:30px}.mid{text-anchor:middle}
+  </style>
+  <clipPath id="frame"><rect width="330" height="570" rx="29"/></clipPath>
+  <g id="tree"><rect x="-12" y="-9" width="28" height="28" rx="6" fill="#7eb37f"/><rect x="-15" y="-15" width="26" height="26" rx="5" fill="#509571"/><rect x="-15" y="-15" width="23" height="21" rx="5" fill="#66ad78"/></g>
+  <g id="home"><rect width="62" height="47" rx="3" fill="#f3dfad"/><rect x="4" y="5" width="53" height="37" fill="#db886a"/><rect x="4" y="5" width="53" height="17" fill="#efa483"/></g>
+  <g id="map" clip-path="url(#frame)">
+    <rect width="330" height="570" fill="#afda99"/>
+    <path d="M-30 432L360 141" stroke="#efdfbb" stroke-width="68"/><path d="M-30 432L360 141" stroke="#80cfce" stroke-width="52"/>
+    <use xlink:href="#home" transform="translate(102 129) rotate(-36)"/>
+    <use xlink:href="#home" transform="translate(118 482) rotate(-36)"/>
+    <use xlink:href="#tree" x="175" y="112"/><use xlink:href="#tree" x="300" y="157"/>
+    <use xlink:href="#tree" x="38" y="331"/><use xlink:href="#tree" x="284" y="240"/>
+    <use xlink:href="#tree" x="165" y="466"/><use xlink:href="#tree" x="195" y="450"/>
+    <g fill="none" stroke-linecap="square">
+      <path d="M-35 94L370 499M-38 322L371 16M-38 532L371 226" stroke="#fff1c9" stroke-width="49"/>
+      <path d="M-35 94L370 499M-38 322L371 16M-38 532L371 226" stroke="#54696a" stroke-width="39"/>
+      <path d="M164 171l12 -9m-14 1l14 -1 -4 13M267 304l12 -9m-14 1l14 -1 -4 13M308 437l-11 -11m0 13v-13h13" stroke="#fff6df" stroke-width="3"/>
+    </g>
+  </g>
+  <g id="car"><rect x="-17" y="-8" width="36" height="19" rx="5" fill="#344a4b"/><rect x="-17" y="-10" width="34" height="18" rx="4" fill="#ff996e"/><rect x="-9" y="-9" width="20" height="16" rx="3" fill="#325c60"/><rect x="-5" y="-9" width="12" height="16" rx="2" fill="#fff0c9"/></g>
+  <g id="board">
+    <use xlink:href="#map"/>
+    <rect x="11" y="11" width="308" height="87" rx="18" fill="#203c40"/>
+    <text x="26" y="36" class="small cream">02   Park Avenue</text>
+    <rect x="217" y="23" width="42" height="42" fill="#436262" rx="12"/><rect x="265" y="23" width="42" height="42" fill="#436262" rx="12"/>
+    <path d="M230 41h5l6 -5v16l-6 -5h-5z" fill="#fff6df"/><path d="M245 39q4 5 0 10M282 37v14m8 -14v14" stroke="#fff6df" stroke-width="3" fill="none"/>
+    <rect x="26" y="78" width="276" height="6" fill="#486665" rx="3"/>
+  </g>
+</defs>
+<rect width="1120" height="702" rx="25" fill="#f4f1e5"/>
+<text x="35" y="36" class="label">GRIDLOCK    /    UI STUDY       •       PARK AVENUE</text>
+<text x="1083" y="36" text-anchor="end" class="label">PROPOSED STATES</text>
+<g transform="translate(32 61)">
+  <use xlink:href="#board"/>
+  <text x="26" y="66" class="big cream">6 / 22 <tspan class="small mint">cars</tspan></text><rect x="26" y="78" width="75" height="6" rx="3" fill="#baf3ad"/>
+  <use xlink:href="#car" transform="translate(57 251) rotate(-37)"/><use xlink:href="#car" transform="translate(25 275) rotate(-37)"/>
+  <use xlink:href="#car" transform="translate(177 371) rotate(-37)"/><use xlink:href="#car" transform="translate(145 395) rotate(-37)"/>
+  <g stroke="#baf3ad" stroke-width="4" fill="none"><circle cx="94" cy="223" r="25"/><circle cx="214" cy="343" r="25"/></g>
+  <rect x="68" y="504" width="194" height="43" rx="18" fill="#203c40"/>
+  <text x="165" y="532" class="mid body mint">2 crossings</text>
+  <text x="165" y="610" class="mid body">1   One swipe opens both</text>
+</g>
+<g transform="translate(395 61)">
+  <use xlink:href="#board"/>
+  <text x="26" y="66" class="big cream">9 / 22 <tspan class="small mint">cars</tspan></text><rect x="26" y="78" width="113" height="6" rx="3" fill="#baf3ad"/>
+  <use xlink:href="#car" transform="translate(59 188) rotate(-135)"/>
+  <path d="M96 211h-12v12m25 1h-12v12" fill="none" stroke="#baf3ad" stroke-width="5" stroke-linecap="round"/>
+  <use xlink:href="#car" transform="translate(166 380) rotate(-37)"/><use xlink:href="#car" transform="translate(133 404) rotate(-37)"/>
+  <rect x="54" y="504" width="222" height="43" rx="18" fill="#203c40"/>
+  <text x="165" y="532" class="mid body mint">Nonstop through 2</text>
+  <text x="165" y="610" class="mid body">2   Later, a car stays moving</text>
+</g>
+<g transform="translate(758 61)">
+  <use xlink:href="#map"/>
+  <rect width="330" height="570" rx="29" fill="#203c40" opacity=".27"/>
+  <rect x="11" y="11" width="308" height="157" rx="20" fill="#203c40"/>
+  <text x="165" y="43" class="mid label mint">PARK AVENUE CLEAR</text>
+  <text x="165" y="85" class="mid big cream">4 nonstop</text>
+  <text x="165" y="115" class="mid body mint">New best  •  Was 3</text>
+  <text x="165" y="144" class="mid small cream">22 cars   /   220 points</text>
+  <rect x="69" y="430" width="192" height="48" rx="16" fill="#203c40"/>
+  <text x="165" y="460" class="mid body cream">Replay same traffic</text>
+  <rect x="12" y="491" width="306" height="61" rx="18" fill="#baf3ad"/>
+  <path d="M37 533v-21m-8 8l8 -8 8 8" stroke="#203c40" stroke-width="3" fill="none"/>
+  <text x="180" y="517" class="mid body">Swipe up for Bakery District</text>
+  <text x="180" y="539" class="mid small">Your first roundabout</text>
+  <text x="165" y="610" class="mid body">3   Beat four or move on</text>
+</g>
+</svg>
