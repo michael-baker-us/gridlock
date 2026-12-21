@@ -25,6 +25,17 @@ const RIVER_HALF := 1.18
 const TERRACE_EDGE := 4.90
 const TERRACE_HEIGHT := 1.0
 const TOWN_FONT := preload("res://assets/Nunito-Black.ttf")
+const WEATHER_SHADER := preload("res://assets/shaders/town_weather.gdshader")
+const WATER_COLORS: Array[Color] = [
+	Color("#62b0c3"), Color("#82c2bb"), Color("#a9dbe0"), Color("#72becd"),
+	Color("#65bbce"), Color("#b2e2e7"), Color("#9ed8d1"), Color("#60b5c9"),
+	Color("#eef3d7"), Color("#a7dfe1"), Color("#83c6d4"),
+	Color("#69b3c6"), Color("#a2d7db")
+]
+static var WINDOW_COLORS: Array[Color] = [
+	GLASS, GLASS.lightened(0.10), GLASS.lightened(0.14), GLASS.lightened(0.15), GLASS.lightened(0.20),
+	Color("#4f778c"), Color("#647c8b"), Color("#5c7584"), Color("#5e8194")
+]
 
 class CarVisual:
 	extends Node3D
@@ -56,6 +67,18 @@ var force_procedural := false
 var baked_scenery := false
 var shadow_material: StandardMaterial3D
 var vertex_material: StandardMaterial3D
+var atmosphere_material: ShaderMaterial
+var vehicle_weather_material: ShaderMaterial
+var active_vehicle_material: Material
+var town_solids: Array[MeshInstance3D] = []
+var environment: Environment
+var sun: DirectionalLight3D
+var lamp_positions: PackedVector3Array = []
+var lamp_glows: MultiMeshInstance3D
+var headlights: MultiMeshInstance3D
+var time_of_day := TownConditions.TimeOfDay.DAY
+var weather := TownConditions.Weather.CLEAR
+var lights_on := false
 var vehicle_shadows: MultiMeshInstance3D
 var bridge_leaves: Array[Node3D] = []
 var gate_arms: Array[Node3D] = []
@@ -186,16 +209,14 @@ func _ready() -> void:
 	vertex_material.vertex_color_use_as_albedo = true
 	vertex_material.vertex_color_is_srgb = true
 	vertex_material.roughness = 0.8
-	var environment := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = ground_color
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#e5eff3")
-	env.ambient_light_energy = 0.59
-	environment.environment = env
-	add_child(environment)
-	var sun := DirectionalLight3D.new()
+	var world_environment := WorldEnvironment.new()
+	environment = Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = ground_color
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world_environment.environment = environment
+	add_child(world_environment)
+	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -31, 0)
 	sun.light_color = Color("#fff3dd")
 	sun.light_energy = 1.15
@@ -229,6 +250,8 @@ func _ready() -> void:
 	_build_gate_visuals()
 	_build_exit_paths()
 	_make_vehicle_shadows()
+	_make_atmosphere()
+	set_conditions(time_of_day, weather)
 	camera.current = true
 
 static func scenery_path(level: int) -> String:
@@ -263,6 +286,11 @@ func _load_baked_scenery() -> bool:
 		return false
 	var scenery := resource.instantiate()
 	add_child(scenery)
+	var solid := scenery.get_node("TownScenery") as MeshInstance3D
+	solid.material_override = vertex_material
+	var shadows := scenery.get_node("TownShadows") as MeshInstance3D
+	shadows.material_override = shadow_material
+	lamp_positions = scenery.get_meta("lamp_positions", PackedVector3Array())
 	return true
 
 func fit_board(viewport: Vector2, top: float, bottom: float) -> void:
@@ -1243,13 +1271,13 @@ func _tower_section(parent: Node3D, base: float, height: float, breadth: Vector2
 		var y := base + (floor + 0.54) * spacing
 		var window_height := spacing * 0.63
 		if banded:
-			box(parent, Vector3(0, y, breadth.y / 2.0 + 0.015), Vector3(breadth.x - 0.20, window_height, 0.035), glass.lightened(0.04 if floor % 3 == 0 else 0.0))
-			box(parent, Vector3(-breadth.x / 2.0 - 0.015, y, 0), Vector3(0.035, window_height, breadth.y - 0.20), glass.darkened(0.09))
+			box(parent, Vector3(0, y, breadth.y / 2.0 + 0.015), Vector3(breadth.x - 0.20, window_height, 0.035), glass.lightened(0.04 if floor % 3 == 0 else 0.0)).set_meta("weather_surface", TownConditions.Surface.WINDOW)
+			box(parent, Vector3(-breadth.x / 2.0 - 0.015, y, 0), Vector3(0.035, window_height, breadth.y - 0.20), glass.darkened(0.09)).set_meta("weather_surface", TownConditions.Surface.WINDOW)
 		else:
 			for column in [-1, 0, 1]:
-				box(parent, Vector3(column * breadth.x * 0.29, y, breadth.y / 2.0 + 0.025), Vector3(breadth.x * 0.19, window_height, 0.045), glass)
+				box(parent, Vector3(column * breadth.x * 0.29, y, breadth.y / 2.0 + 0.025), Vector3(breadth.x * 0.19, window_height, 0.045), glass).set_meta("weather_surface", TownConditions.Surface.WINDOW)
 			for column in [-1, 1]:
-				box(parent, Vector3(-breadth.x / 2.0 - 0.025, y, column * breadth.y * 0.25), Vector3(0.045, window_height, breadth.y * 0.30), glass.darkened(0.08))
+				box(parent, Vector3(-breadth.x / 2.0 - 0.025, y, column * breadth.y * 0.25), Vector3(0.045, window_height, breadth.y * 0.30), glass.darkened(0.08)).set_meta("weather_surface", TownConditions.Surface.WINDOW)
 	if banded:
 		for x in [-0.30, 0.0, 0.30]:
 			box(parent, Vector3(x * breadth.x, base + height / 2.0, breadth.y / 2.0 + 0.045), Vector3(0.058, height, 0.040), facade.lightened(0.13))
@@ -1621,10 +1649,11 @@ func _add_lamps() -> void:
 				_street_lamp(center + Vector3(side * 1.38, 0, -side * 1.38))
 
 func _street_lamp(position: Vector3) -> void:
+	lamp_positions.append(position)
 	var pole := Color("#506c6b")
 	box(self, position + Vector3(0, 0.11, 0), Vector3(0.22, 0.20, 0.22), pole)
 	box(self, position + Vector3(0, 0.62, 0), Vector3(0.09, 1.05, 0.09), pole)
-	rounded(self, position + Vector3(0, 1.19, 0), Vector3(0.25, 0.25, 0.25), Color("#fff0c3"), 0.035)
+	rounded(self, position + Vector3(0, 1.19, 0), Vector3(0.25, 0.25, 0.25), Color("#fff0c3"), 0.035).set_meta("weather_surface", TownConditions.Surface.LAMP)
 	box(self, position + Vector3(0, 1.34, 0), Vector3(0.30, 0.07, 0.30), pole)
 
 func _grove(position: Vector3, random: RandomNumberGenerator) -> void:
@@ -1845,11 +1874,25 @@ func _park(pos: Vector3, small: bool = false) -> void:
 		_ellipsoid(self, flower, Vector3(0.18, 0.20, 0.18), Color("#71936b"))
 		_ellipsoid(self, flower + Vector3(0.02, 0.10, 0), Vector3(0.14, 0.08, 0.13), Color("#efc879") if i % 2 == 0 else Color("#e99a88"))
 
+func _weather_surface(part: MeshInstance3D, color: Color) -> int:
+	if part.has_meta("weather_surface"):
+		return int(part.get_meta("weather_surface"))
+	if color == ROAD:
+		return TownConditions.Surface.ASPHALT
+	if color == PAINT or color == CURB:
+		return TownConditions.Surface.MARKING
+	if color in WATER_COLORS:
+		return TownConditions.Surface.WATER
+	if color in WINDOW_COLORS:
+		return TownConditions.Surface.WINDOW
+	return TownConditions.Surface.SCENERY
+
 func _colored_batch(parent: Node3D, nodes: Array[MeshInstance3D]) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for part in nodes:
 		var material := part.material_override as StandardMaterial3D
+		var surface_kind := _weather_surface(part, material.albedo_color)
 		var local := parent.global_transform.affine_inverse() * part.global_transform
 		var normals_transform := local.basis.inverse().transposed()
 		for number in range(part.mesh.get_surface_count()):
@@ -1861,6 +1904,7 @@ func _colored_batch(parent: Node3D, nodes: Array[MeshInstance3D]) -> MeshInstanc
 			for index in range(count):
 				var vertex: int = indices[index] if indices != null and not indices.is_empty() else index
 				surface.set_color(material.albedo_color)
+				surface.set_uv(Vector2(surface_kind, 0.0))
 				surface.set_normal((normals_transform * normals[vertex]).normalized() if not normals.is_empty() else Vector3.UP)
 				surface.add_vertex(local * positions[vertex])
 		part.visible = false
@@ -1913,8 +1957,8 @@ func _make_vehicle_template(units: int) -> ArrayMesh:
 			var mark := box(rig, Vector3(0, 0.87, -0.01 + i * 0.22), Vector3(0.23, 0.022, 0.052), Color("#f6d38c"))
 			mark.rotation_degrees.y = 24
 	for x in [-0.22, 0.22]:
-		rounded(rig, Vector3(x, 0.28, -length / 2.0 - 0.008), Vector3(0.14, 0.08, 0.032), Color("#fff1bc"), 0.01)
-		rounded(rig, Vector3(x, 0.27, length / 2.0 + 0.008), Vector3(0.14, 0.085, 0.032), BRAKE_SLOT, 0.01)
+		rounded(rig, Vector3(x, 0.28, -length / 2.0 - 0.008), Vector3(0.14, 0.08, 0.032), Color("#fff1bc"), 0.01).set_meta("weather_surface", TownConditions.Surface.HEADLIGHT)
+		rounded(rig, Vector3(x, 0.27, length / 2.0 + 0.008), Vector3(0.14, 0.085, 0.032), BRAKE_SLOT, 0.01).set_meta("weather_surface", TownConditions.Surface.TAILLIGHT)
 	for x in [-0.30, 0.30]:
 		for z in [-length * 0.31, length * 0.31]:
 			_wheel(rig, Vector3(x, 0.115, z))
@@ -1949,6 +1993,99 @@ func _vehicle_mesh(units: int, tint: Color, stopped: bool) -> ArrayMesh:
 	variant.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	vehicle_variants[key] = variant
 	return variant
+
+func _glow_batch(count: int, color: Color) -> MultiMeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE
+	var instances := MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.mesh = plane
+	instances.instance_count = count
+	instances.visible_instance_count = 0
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = shadow_material.albedo_texture
+	material.albedo_color = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var batch := MultiMeshInstance3D.new()
+	batch.multimesh = instances
+	batch.material_override = material
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(batch)
+	return batch
+
+func _make_atmosphere() -> void:
+	for item: Node in find_children("*", "MeshInstance3D", true, false):
+		var part := item as MeshInstance3D
+		if part.visible and part.material_override == vertex_material:
+			town_solids.append(part)
+	atmosphere_material = ShaderMaterial.new()
+	atmosphere_material.shader = WEATHER_SHADER
+	vehicle_weather_material = ShaderMaterial.new()
+	vehicle_weather_material.shader = WEATHER_SHADER
+	vehicle_weather_material.set_shader_parameter("vehicle", true)
+	lamp_glows = _glow_batch(lamp_positions.size(), Color(1.0, 0.73, 0.36, 0.30))
+	lamp_glows.name = "StreetLightPools"
+	for i in range(lamp_positions.size()):
+		lamp_glows.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(2.65, 1.0, 2.65)), lamp_positions[i] + Vector3.UP * 0.101))
+	headlights = _glow_batch(32, Color(1.0, 0.88, 0.64, 0.25))
+	headlights.name = "HeadlightPools"
+
+func set_conditions(time_choice: int, weather_choice: int) -> void:
+	time_of_day = time_choice
+	weather = weather_choice
+	var lighting := TownConditions.lighting(time_of_day, weather)
+	environment.ambient_light_color = lighting.ambient
+	environment.ambient_light_energy = lighting.fill
+	sun.rotation_degrees = lighting.angle
+	sun.light_color = lighting.sun
+	sun.light_energy = lighting.energy
+	var snow := 1.0 if weather == TownConditions.Weather.SNOW else 0.0
+	var wet := 1.0 if weather == TownConditions.Weather.RAIN else 0.0
+	var cloud := 0.0 if weather == TownConditions.Weather.CLEAR else 1.0
+	var lamp_strength: float = lighting.lamps
+	environment.background_color = ground_color.lerp(Color("#dce9f3"), snow * 0.9).lerp(Color("#283e5c"), 0.68 if time_of_day == TownConditions.TimeOfDay.NIGHT else 0.0)
+	shadow_material.albedo_color = Color(0.10, 0.18, 0.18, 0.52 if cloud == 0.0 and lamp_strength < 0.5 else 0.28)
+	for material in [atmosphere_material, vehicle_weather_material]:
+		material.set_shader_parameter("snow", snow)
+		material.set_shader_parameter("wet", wet)
+		material.set_shader_parameter("cloud", cloud)
+		material.set_shader_parameter("lamps", lamp_strength)
+	var shaded := snow > 0.0 or wet > 0.0 or cloud > 0.0 or lamp_strength > 0.0
+	var current: Material = atmosphere_material if shaded else vertex_material
+	active_vehicle_material = vehicle_weather_material if shaded else vertex_material
+	for part in town_solids:
+		part.material_override = current
+	for collection in [vehicles.values(), departing, pool[1], pool[2]]:
+		for node: CarVisual in collection:
+			node.solid.material_override = active_vehicle_material
+	lights_on = lamp_strength >= 0.2
+	var street_material := lamp_glows.material_override as StandardMaterial3D
+	street_material.albedo_color.a = lamp_strength * 0.28
+	lamp_glows.multimesh.visible_instance_count = lamp_positions.size() if lights_on else 0
+	var headlight_material := headlights.material_override as StandardMaterial3D
+	headlight_material.albedo_color.a = lamp_strength * 0.22
+	if not lights_on:
+		headlights.multimesh.visible_instance_count = 0
+	else:
+		_update_headlights()
+
+func _update_headlights() -> void:
+	if not lights_on:
+		return
+	var instances := headlights.multimesh
+	var total := vehicles.size() + departing.size()
+	if total > instances.instance_count:
+		instances.instance_count = maxi(total, instances.instance_count * 2)
+	var index := 0
+	for collection in [vehicles.values(), departing]:
+		for node: CarVisual in collection:
+			var pool_transform := Transform3D(Basis.from_scale(Vector3(0.88, 1.0, 1.55)), Vector3(0, -0.004, -node.length / 2.0 - 0.47))
+			instances.set_instance_transform(index, node.transform * pool_transform)
+			index += 1
+	instances.visible_instance_count = total
 
 func _make_vehicle_shadows() -> void:
 	var plane := PlaneMesh.new()
@@ -1989,7 +2126,8 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		add_child(node)
 		node.rig = Node3D.new()
 		node.add_child(node.rig)
-		node.solid = _mesh(node.rig, Vector3.ZERO, _vehicle_mesh(car.units, car.tint, car.speed < 0.2), vertex_material)
+		node.solid = _mesh(node.rig, Vector3.ZERO, _vehicle_mesh(car.units, car.tint, car.speed < 0.2), active_vehicle_material)
+	node.solid.material_override = active_vehicle_material
 	node.lane = car.lane
 	node.length = car.length
 	node.tint = car.tint
@@ -2043,6 +2181,7 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 	if delta > 0.0:
 		_advance_departures(delta)
 	_update_vehicle_shadows()
+	_update_headlights()
 
 func clear_vehicles() -> void:
 	for node: CarVisual in vehicles.values():
@@ -2052,3 +2191,5 @@ func clear_vehicles() -> void:
 	vehicles.clear()
 	departing.clear()
 	vehicle_shadows.multimesh.visible_instance_count = 0
+	if headlights != null:
+		headlights.multimesh.visible_instance_count = 0

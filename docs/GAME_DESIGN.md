@@ -58,3 +58,8 @@ Results show progress toward the goal, the failed road or network blockage, a re
 Pause offers Resume, Neighborhoods, Settings and Today's drive when accessible. The neighborhood browser shows named boards in two progression tracks, actual clear stamps and personal records. Sound, haptics and reduced motion apply immediately. Confirm a new difficulty or control mode to restart, or cancel to preserve all active traffic. Older saves retain their unlocks and points. Clear stamps come from observed completions.
 
 Today's drive unlocks after Market Corner, picks an unlocked Park Avenue or Bakery District from the local calendar date and stores the date's seed and layout. Traffic stays at Normal density, with the selected control mode. A daily clear earns a dated stamp. Records for the two controls are independent. A run keeps its date through midnight or suspension. Return to the ordinary neighborhood with its prior seed and difficulty. All progression data is local.
+
+
+## Atmosphere choices · 1.12
+
+Pause → Time & weather selects Morning, Day, Sunset or Night and Clear, Overcast, Rain, Snow or Fog independently. Auto varies the presentation with each new traffic seed. A manual change updates the current town immediately while time is paused and is remembered locally. Both selections can be applied to any of the eleven neighborhoods and any difficulty or control mode. Weather is a visual variation at this stage, so acceleration, safety, gate timing, pressure limits, difficulty and point records remain consistent.

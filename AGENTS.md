@@ -8,6 +8,7 @@ Gridlock is an iPhone-first portrait game in Godot 4.7.2 stable with typed GDScr
 - Make simulation rules deterministic at 60 Hz. Preserve separation between rules, presentation and phone services.
 - Use exclusive crossing reservations and bumper-based clearance, including the curved roundabout and its shorter approaches. Allow safe traffic spillback into a reserved crossing. Score exactly once per vehicle on final crossing clearance.
 - Keep full queues recoverable before their pressure bars fill. Queue Overload ends a run when an available queue reaches its pressure limit. Declare Gridlock when all intersections contain stalled traffic and no swipe or automatic motion can free them. Preserve visual blockage cues, offline persistence and a one-swipe retry.
+- Keep time of day and weather independent of traffic rules and reusable across every neighborhood. Preserve road paint, vehicle colors and pressure cues, including at night and in precipitation.
 - Keep the complete board visible in portrait, with large targets, visual cues independent of sound/color and lightweight geometry. Preserve the angled orthographic composition and both projected-axis and cardinal swipes.
 - Preserve the original eight neighborhoods and their global directional controls. The separate new-neighborhood progression introduces selective long curved links and skewed straight crossings. Keep the game self-contained, without accounts or broad dependencies. Timed bridge and railway closures must drain any active reservation before closing, and their timers must freeze on pause.
 - Update the relevant design and roadmap when an implementation changes an approved rule. Treat tuning values as experimental until tested.
@@ -25,6 +26,7 @@ godot --headless --path . --script tests/playtest_test.gd
 godot --headless --path . --script tests/interaction_test.gd
 godot --headless --path . --script tests/progression_test.gd
 godot --headless --path . --script tests/rewards_test.gd
+godot --headless --path . --script tests/conditions_test.gd
 python3 tests/summarize_playtests_test.py
 godot --headless --path . --script tests/endurance_test.gd
 godot --path . --script tests/playable_test.gd

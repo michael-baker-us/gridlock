@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.12.0 adds independent runtime time-of-day and weather presets across all eleven neighborhoods. The player can change either from Pause while preserving their exact traffic state, or select Auto for seeded variety. Fog, snow, rain and nocturnal lighting preserve the original scoring and safety model.
+
 Version 1.11.0 implements the [player feedback and replay review](SOL_GAME_REVIEW.md). The finite HUD shows cars first, warning and release messages share one priority order, and results explain progress and offer same-seed practice. Park Avenue and Bakery District have completed-run nonstop records. Named neighborhoods, earned stamps, staged settings and the offline daily drive are implemented. Playtest logs distinguish retry, replay and advance choices. The milestone still needs human comparison and physical-device tests for enjoyment, retention and ergonomics.
 
 Version 1.10.1 keeps Continuous Flow moving when earlier cars in the same lane are still crossing. In 93 isolated open-road trials covering every legal direction and all difficulties, 129 vehicles stopped at green in 1.10.0 and zero did in 1.10.1. These trials exclude cross traffic and gate closures. Separate tests verify that switching lights and closing gates prevent new followers from joining.
@@ -46,7 +48,7 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.11.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.12.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones

@@ -121,7 +121,7 @@ func _run() -> void:
 	game.difficulty = ArrivalDirector.Difficulty.RUSH_HOUR
 	game._reset("difficulty_change", 842)
 	game._suspend()
-	tap(game.hud.menu_row(392).get_center())
+	tap(game.hud.menu_row(448).get_center())
 	check(game.difficulty == ArrivalDirector.Difficulty.NORMAL and game.ordinary_difficulty == ArrivalDirector.Difficulty.RUSH_HOUR, "Daily uses Normal while storing the selected difficulty")
 	var stored := ConfigFile.new()
 	check(stored.load(game.save_path) == OK and stored.get_value("settings", "difficulty") == ArrivalDirector.Difficulty.RUSH_HOUR and stored.get_value("player", "selected_level") == 1, "Daily saves preserve ordinary selection")

@@ -124,6 +124,21 @@ func result_daily_rect() -> Rect2:
 func resume_rect() -> Rect2:
 	return menu_row(658)
 
+func conditions_sheet() -> Rect2:
+	var width := minf(size.x - 24, 460)
+	return Rect2((size.x - width) / 2.0, size.y - safe_bottom - 452, width, 444)
+
+func condition_rect(index: int, is_weather: bool) -> Rect2:
+	var box := conditions_sheet()
+	var width := (box.size.x - 44) / 3.0
+	var row := index / 3
+	var column := index % 3
+	return Rect2(box.position + Vector2(16 + column * (width + 6), (218 if is_weather else 55) + row * 62), Vector2(width, 58))
+
+func condition_back_rect() -> Rect2:
+	var box := conditions_sheet()
+	return Rect2(box.position + Vector2(16, 370), Vector2(box.size.x - 32, 58))
+
 func result_action_at(at: Vector2) -> String:
 	if replay_rect().has_point(at):
 		return "same_seed"
@@ -144,8 +159,19 @@ func menu_action_at(at: Vector2) -> String:
 			return "neighborhoods" if game.daily_date.is_empty() else "leave_daily"
 		if menu_row(320).has_point(at):
 			return "settings"
-		if game.unlocked_level >= 1 and game.daily_date.is_empty() and menu_row(392).has_point(at):
+		if menu_row(384).has_point(at):
+			return "conditions"
+		if game.unlocked_level >= 1 and game.daily_date.is_empty() and menu_row(448).has_point(at):
 			return "daily"
+	elif game.menu == "conditions":
+		for i in range(TownConditions.TIME_NAMES.size()):
+			if condition_rect(i, false).has_point(at):
+				return "time_%d" % i
+		for i in range(TownConditions.WEATHER_NAMES.size()):
+			if condition_rect(i, true).has_point(at):
+				return "weather_%d" % i
+		if condition_back_rect().has_point(at):
+			return "back"
 	elif game.menu == "settings":
 		if flow_rect(0).has_point(at):
 			return "single"
@@ -232,7 +258,8 @@ func _draw_queue(lane: int, segment: int) -> void:
 		var heading := road_direction(lane, progress) if bent else -outward
 		var offset := road_normal(lane, progress) * road_offset(lane, progress) if bent else straight_normal * straight_shoulder
 		var at := screen(lane, progress) + offset
-		var color := AMBER if i < used and warning > 0 else (INK if i < used else Color(INK, 0.22))
+		var occupied_color := CREAM if game.town.time_of_day == TownConditions.TimeOfDay.NIGHT else INK
+		var color := AMBER if i < used and warning > 0 else (occupied_color if i < used else Color(occupied_color, 0.28))
 		draw_line(at - heading * 5, at + heading * 5, color, 3.2, true)
 	var pressure := model.queue_pressure(lane, segment)
 	if pressure > 0.0 and model.failed_lane < 0 and not model.completed:
@@ -349,6 +376,7 @@ func _draw_scoreboard(width: float) -> void:
 	fit_label(Vector2(27, safe_top + 24), title, 15, width - 182, CREAM)
 	if model.goal() > 0:
 		fit_label(Vector2(27, safe_top + 63), "%d / %d cars" % [mini(model.cleared, model.goal()), model.goal()], 30, width - 169, CREAM)
+		fit_label(Vector2(27, safe_top + 82), game.condition_summary(), 12, width - 180, Color("#c8d8cb"))
 		var bar_width := width - 54.0
 		panel(Rect2(27, safe_top + 87, bar_width, 7), Color("#446463"), 4)
 		var progress := clampf(float(model.cleared) / model.goal(), 0, 1)
@@ -356,7 +384,7 @@ func _draw_scoreboard(width: float) -> void:
 			panel(Rect2(27, safe_top + 87, bar_width * progress, 7), MINT, 4)
 	else:
 		label(Vector2(27, safe_top + 63), str(model.score), 34, CREAM, false, true)
-		label(Vector2(27, safe_top + 93), "BEST  %d" % game.best, 14, MINT)
+		fit_label(Vector2(27, safe_top + 93), "BEST %d  ·  %s" % [game.best, game.condition_summary()], 13, width - 50, MINT)
 	if model.continuous_flow:
 		var light_status: String = "Choose green" if model.green_direction < 0 else "Green " + Traffic.NAMES[model.green_direction]
 		label(Vector2(width - 80, safe_top + 83), light_status, 12, MINT, true, true)
@@ -574,7 +602,25 @@ func landmark(at: Vector2, index: int, earned: bool) -> void:
 		var stamp := at + Vector2(19, 19)
 		draw_polyline(PackedVector2Array([stamp + Vector2(-5, 0), stamp + Vector2(-1, 4), stamp + Vector2(6, -5)]), INK, 2.5, true)
 
+func _draw_conditions() -> void:
+	# Keep a substantial part of the live town visible as a preview.
+	var box := conditions_sheet()
+	card(box, INK, 24)
+	var center := box.get_center().x
+	var top := box.position.y
+	label(Vector2(center, top + 33), "Time of day", 22, CREAM, true, true)
+	for i in range(TownConditions.TIME_NAMES.size()):
+		button(condition_rect(i, false), TownConditions.TIME_NAMES[i], game.time_choice == i)
+	label(Vector2(center, top + 202), "Weather", 22, CREAM, true, true)
+	for i in range(TownConditions.WEATHER_NAMES.size()):
+		button(condition_rect(i, true), TownConditions.WEATHER_NAMES[i], game.weather_choice == i)
+	label(Vector2(center, top + 354), game.condition_summary(), 14, MINT, true)
+	button(condition_back_rect(), "Back", true)
+
 func _draw_pause(width: float, height: float) -> void:
+	if game.menu == "conditions":
+		_draw_conditions()
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.72))
 	var box := sheet()
 	card(box, INK, 24)
@@ -643,10 +689,12 @@ func _draw_pause(width: float, height: float) -> void:
 		label(Vector2(center, top + 219), "Best %d points" % game.best, 16, CREAM, true)
 		button(menu_row(256), "Neighborhoods" if game.daily_date.is_empty() else "Return to town")
 		button(menu_row(320), "Settings")
+		button(menu_row(384), "Time & weather")
 		if game.daily_date.is_empty() and game.unlocked_level >= 1:
-			button(menu_row(392), "Today's drive")
+			button(menu_row(448), "Today's drive")
+		label(Vector2(center, top + 538), game.condition_summary(), 15, CREAM, true)
 		if game.shows_mastery() and game.starting_nonstop >= 0:
-			label(Vector2(center, top + 495), "Nonstop best   %d" % game.starting_nonstop, 16, MINT, true)
+			label(Vector2(center, top + 568), "Nonstop best   %d" % game.starting_nonstop, 16, MINT, true)
 		if game.shows_mastery():
-			fit_label(Vector2(center, top + 523), "Keep cars rolling after their first crossing.", 14, box.size.x - 34, CREAM, true, false)
+			fit_label(Vector2(center, top + 596), "Keep cars rolling after their first crossing.", 14, box.size.x - 34, CREAM, true, false)
 		button(resume_rect(), "Resume", true)

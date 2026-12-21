@@ -22,6 +22,7 @@ func _run() -> void:
 		root.add_child(town)
 		var scenery := Node3D.new()
 		scenery.name = "Neighborhood"
+		scenery.set_meta("lamp_positions", town.lamp_positions)
 		for name in ["TownScenery", "TownShadows"]:
 			var original := town.get_node(name) as MeshInstance3D
 			var copy := MeshInstance3D.new()

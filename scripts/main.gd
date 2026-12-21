@@ -35,6 +35,13 @@ var reduced_motion := false
 var difficulty: int = ArrivalDirector.Difficulty.NORMAL
 var continuous_flow := false
 var requested_flow := false
+var time_choice := TownConditions.TimeOfDay.AUTO
+var weather_choice := TownConditions.Weather.AUTO
+var requested_time := -1
+var requested_weather := -1
+var precipitation: ColorRect
+var precipitation_material: ShaderMaterial
+var weather_clock := 0.0
 var suspended := false
 var preview_direction := -1
 var finger := -2
@@ -86,6 +93,10 @@ func _ready() -> void:
 	_load()
 	if requested_flow:
 		continuous_flow = true
+	if requested_time >= 0:
+		time_choice = requested_time
+	if requested_weather >= 0:
+		weather_choice = requested_weather
 	if requested_level >= 0:
 		level = requested_level
 		_unlock_level(level)
@@ -98,6 +109,15 @@ func _ready() -> void:
 		learned_roundabout = false
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	precipitation = ColorRect.new()
+	precipitation.name = "Precipitation"
+	precipitation.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	precipitation.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	precipitation_material = ShaderMaterial.new()
+	precipitation_material.shader = preload("res://assets/shaders/precipitation.gdshader")
+	precipitation.material = precipitation_material
+	precipitation.visible = false
+	layer.add_child(precipitation)
 	hud = StreetHUD.new()
 	hud.game = self
 	layer.add_child(hud)
@@ -141,6 +161,10 @@ func _configure_run() -> void:
 				stress_seconds = clampi(value.to_int(), 1, 3600)
 		elif argument == "--continuous-flow":
 			requested_flow = true
+		elif argument.begins_with("--time-of-day="):
+			requested_time = TownConditions.TIME_NAMES.find(argument.trim_prefix("--time-of-day=").capitalize())
+		elif argument.begins_with("--weather="):
+			requested_weather = TownConditions.WEATHER_NAMES.find(argument.trim_prefix("--weather=").capitalize())
 		elif argument.begins_with("--stress-report="):
 			report_path = argument.trim_prefix("--stress-report=")
 		elif argument.begins_with("--seed="):
@@ -183,11 +207,15 @@ func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 	elif seed_override < 0:
 		run_seed += 1
 	var next_model := Traffic.new(seed, level, difficulty, continuous_flow)
+	var selected_time := TownConditions.time_for(time_choice, seed)
+	var selected_weather := TownConditions.weather_for(weather_choice, seed)
 	if rebuild:
 		# Resource loading can service queued drawing callbacks. Keep the old
 		# model, camera and HUD consistent until the new town is ready.
 		var next_town := Town.new()
 		next_town.board = next_model
+		next_town.time_of_day = selected_time
+		next_town.weather = selected_weather
 		add_child(next_town)
 		if town != null:
 			remove_child(town)
@@ -196,7 +224,10 @@ func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 	else:
 		town.clear_vehicles()
 		town.board = next_model
+		town.set_conditions(selected_time, selected_weather)
 	model = next_model
+	weather_clock = 0.0
+	_update_precipitation()
 	best = _bests_for(difficulty, continuous_flow)[level] if daily_date.is_empty() else records.daily_best(daily_date, continuous_flow)
 	starting_best = best
 	starting_nonstop = records.nonstop_best(level, difficulty, continuous_flow) if daily_date.is_empty() else records.daily_nonstop(daily_date, continuous_flow)
@@ -268,6 +299,8 @@ func _load() -> void:
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", false)
 	var stored_difficulty: Variant = config.get_value("settings", "difficulty", ArrivalDirector.Difficulty.NORMAL)
 	var stored_flow: Variant = config.get_value("settings", "continuous_flow", false)
+	var stored_time: Variant = config.get_value("settings", "time_of_day", TownConditions.TimeOfDay.AUTO)
+	var stored_weather: Variant = config.get_value("settings", "weather", TownConditions.Weather.AUTO)
 	var stored_directions: Variant = config.get_value("player", "global_directions", 0)
 	var stored_multi: Variant = config.get_value("player", "learned_multi", false)
 	var stored_roundabout: Variant = config.get_value("player", "learned_roundabout", false)
@@ -276,6 +309,8 @@ func _load() -> void:
 	reduced_motion = stored_motion if stored_motion is bool else false
 	difficulty = clampi(stored_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR) if stored_difficulty is int else ArrivalDirector.Difficulty.NORMAL
 	continuous_flow = stored_flow if stored_flow is bool else false
+	time_choice = stored_time if stored_time is int and stored_time >= 0 and stored_time < TownConditions.TIME_NAMES.size() else TownConditions.TimeOfDay.AUTO
+	weather_choice = stored_weather if stored_weather is int and stored_weather >= 0 and stored_weather < TownConditions.WEATHER_NAMES.size() else TownConditions.Weather.AUTO
 	learned_directions = clampi(stored_directions, 0, 15) if stored_directions is int else 0
 	learned_multi = stored_multi if stored_multi is bool else false
 	learned_roundabout = stored_roundabout if stored_roundabout is bool else false
@@ -299,6 +334,8 @@ func _save() -> void:
 	config.set_value("settings", "reduced_motion", reduced_motion)
 	config.set_value("settings", "difficulty", difficulty if daily_date.is_empty() else ordinary_difficulty)
 	config.set_value("settings", "continuous_flow", continuous_flow)
+	config.set_value("settings", "time_of_day", time_choice)
+	config.set_value("settings", "weather", weather_choice)
 	var temporary := save_path + ".%d.tmp" % OS.get_process_id()
 	var error := config.save(temporary)
 	if error == OK:
@@ -321,6 +358,8 @@ func _update_safe_area() -> void:
 			hud.safe_top = maxf(16, safe.position.y * viewport_size.y / window.y)
 			hud.safe_bottom = maxf(16, (window.y - safe.end.y) * viewport_size.y / window.y)
 	if viewport_size.x > 0 and viewport_size.y > 0:
+		if precipitation_material != null:
+			precipitation_material.set_shader_parameter("viewport_size", viewport_size)
 		var terminal := model != null and (model.completed or model.failed_lane >= 0)
 		town.fit_board(viewport_size, hud.safe_top + (181.0 if terminal else 116.0), hud.safe_bottom + (138.0 if terminal else 84.0))
 		hud.queue_redraw()
@@ -404,6 +443,20 @@ func _physics_process(_delta: float) -> void:
 	if save_dirty and (terminal or Time.get_ticks_msec() - last_save_ms >= 450):
 		_save()
 
+func condition_summary() -> String:
+	return "%s · %s" % [TownConditions.TIME_NAMES[town.time_of_day], TownConditions.WEATHER_NAMES[town.weather]]
+
+func _update_precipitation() -> void:
+	precipitation.visible = town.weather in [TownConditions.Weather.RAIN, TownConditions.Weather.SNOW, TownConditions.Weather.FOG]
+	precipitation_material.set_shader_parameter("weather", town.weather)
+	precipitation_material.set_shader_parameter("elapsed", weather_clock)
+
+func _change_conditions() -> void:
+	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
+	_update_precipitation()
+	_save()
+	hud.queue_redraw()
+
 func _process(delta: float) -> void:
 	if resetting or model == null or not window_active or suspended:
 		return
@@ -419,6 +472,9 @@ func _process(delta: float) -> void:
 	score_pulse = maxf(0.0, score_pulse - delta * 1.8)
 	batch_pulse = maxf(0.0, batch_pulse - delta * 1.65)
 	var running := model.started and model.failed_lane < 0 and not model.completed
+	if precipitation.visible and not reduced_motion and model.failed_lane < 0 and not model.completed:
+		weather_clock += delta
+		precipitation_material.set_shader_parameter("elapsed", weather_clock)
 	Engine.max_fps = 60 if running or animating or finger != -2 or stress != null else 30
 	if running or animating:
 		town.sync(model, Engine.get_physics_interpolation_fraction() if running else 1.0, reduced_motion, delta if running else 0.0)
@@ -627,6 +683,7 @@ func _menu_action(action: String) -> void:
 			if save_dirty:
 				_save()
 		"settings": _open_settings()
+		"conditions": menu = "conditions"
 		"back": menu = "pause"
 		"sound": _toggle_sound()
 		"haptics":
@@ -645,7 +702,13 @@ func _menu_action(action: String) -> void:
 			if model.completed or model.failed_lane >= 0:
 				_reset("same_seed", model.seed_value)
 		_:
-			if action in ["single", "continuous"] and daily_date.is_empty():
+			if action.begins_with("time_"):
+				time_choice = clampi(int(action.trim_prefix("time_")), 0, TownConditions.TIME_NAMES.size() - 1)
+				_change_conditions()
+			elif action.begins_with("weather_"):
+				weather_choice = clampi(int(action.trim_prefix("weather_")), 0, TownConditions.WEATHER_NAMES.size() - 1)
+				_change_conditions()
+			elif action in ["single", "continuous"] and daily_date.is_empty():
 				pending_flow = action == "continuous"
 			elif action.begins_with("difficulty_") and daily_date.is_empty():
 				pending_difficulty = int(action.trim_prefix("difficulty_"))

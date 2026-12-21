@@ -38,3 +38,14 @@ The authored landmarks reserve world-space lots before smaller scenery is distri
 | Complete | Frozen board, clear result and swipe-up action |
 
 Bundled synthesized audio and optional vibration reinforce movement and warnings. Reduced motion keeps the direction and warning cues while removing vehicle tilt and expanding rings. The level picker sits in the pause menu, leaving the play area free for one-thumb swipes.
+
+
+## Time of day and weather
+
+Every neighborhood uses the same runtime atmosphere system. Morning has warmer low-angle lighting and cool fill. Day uses the original bright palette. Sunset brings amber light and early illuminated lamps. Night uses cooler light, warm glowing windows and lamp pools, plus illuminated headlights and rear lights. Road markings and vehicle colors retain visibility.
+
+Clear uses the selected sunlight. Overcast softens light and desaturates the scene. Rain draws moving streaks over dark, irregularly wet asphalt. Snow covers upward-facing land, roofs, trees and other scenery with snow while water, road paint and cleared roads remain visible. Fog adds slowly drifting translucent mist with bounded opacity. Reduced motion freezes the animated weather layer. The overlay sits under the game HUD and uses a single canvas shader.
+
+The existing baked vertex-colored meshes carry surface classifications in their UV channel. A shared runtime material uses these classifications to distinguish asphalt, road paint, water, windows and lights. Lamp positions are baked alongside the unchanged town geometry. A small instanced batch draws lamp pools and another draws headlight pools. Day-clear uses the original material and lighting. Changing conditions swaps the material and lighting state at runtime without rebaking or rebuilding neighborhood geometry.
+
+The time and weather selections are independent. Auto chooses each value reproducibly from the traffic seed using a separate presentation randomizer. The same traffic seed gives the same automatic conditions, including for a daily challenge. Manual choices apply immediately from Pause → Time & weather, can be combined with Auto, and carry across every board. The game pauses traffic while previewing a change and preserves scores, car positions, reservations and timing.

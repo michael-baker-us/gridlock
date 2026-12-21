@@ -1,9 +1,10 @@
 # iPhone device acceptance
 
-Open `build/release-1.11.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.12.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
+| Change time of day and weather on a busy level | Preview updates immediately. Resume preserves the exact queue and light state. Paint, headlights and pressure warnings remain readable in night rain and snow. |
 | Cold launch in airplane mode | Opening traffic and swipe hint appear. |
 | Swipe in each direction from either comfortable thumb position | All eligible groups in the corresponding direction release, with a ring at every affected crossing. |
 | Swipe right on Park Avenue, or send a linked group at both stops in Downtown | Multiple crossing releases with one gesture. |
