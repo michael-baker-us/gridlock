@@ -1,6 +1,6 @@
 # iPhone device acceptance
 
-Open `build/release-1.10.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.10.1/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
@@ -8,6 +8,7 @@ Open `build/release-1.10.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Swipe in each direction from either comfortable thumb position | All eligible groups in the corresponding direction release, with a ring at every affected crossing. |
 | Swipe right on Park Avenue, or send a linked group at both stops in Downtown | Multiple crossing releases with one gesture. |
 | Turn on Continuous Flow in pause and swipe right | The board restarts with a green-direction status. Later arriving eastbound cars pass automatically. A single swipe up while the crossing is occupied selects the next green without interrupting traffic already crossing. |
+| Swipe up once on Old Town in Continuous Flow | Watch the same cars pass all three open crossings. Later arrivals follow without stopping for the car in front to finish crossing. |
 | Reload after switching control mode | Continuous Flow stays selected and its best scores remain independent of the single-release mode. |
 | Swipe right or down on Bakery District | Traffic reaches the roundabout approach, then enters on the matching swipe when the circle is free. Both routes clear safely. |
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |

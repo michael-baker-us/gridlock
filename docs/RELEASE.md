@@ -1,4 +1,6 @@
-# Gridlock 1.10.0
+# Gridlock 1.10.1
+
+Version 1.10.1 fixes a pause between successive groups traveling on the same green. New arrivals and cars from upstream crossings can join a moving reservation in their own lane. Switching direction stops new followers, and existing reservations clear safely. Single-release controls and saved records are unchanged.
 
 Version 1.10.0 adds the optional Continuous Flow setting. Each swipe selects a green travel direction across the board. Matching vehicles automatically reserve free crossings as they approach. A new swipe selects the next light even while earlier vehicles are moving through a crossing. Green curb markers and a persistent directional status show the current selection. Red queues build pressure while green traffic passes, and pressure pauses behind physically blocked crossings and closed gates. Single-release mode remains the default. Each mode and difficulty has independent best scores and shares the neighborhood unlocks.
 
@@ -36,7 +38,7 @@ The current build implements global directional traffic control in eleven origin
 
 ## Artifacts
 
-The generated release directory is `build/release-1.10.0/`.
+The generated release directory is `build/release-1.10.1/`.
 
 | File | Purpose |
 | --- | --- |
@@ -51,9 +53,15 @@ Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matchin
 
 ## GitHub Pages web package
 
-The same 1.10.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The same 1.10.1 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
-The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. Version 1.10.0 is live at [Gridlock](https://michael-baker-us.github.io/gridlock/), verified on 21 December 2026 from main commit `a53ab2e`. The [Pages deployment](https://github.com/michael-baker-us/gridlock/actions/runs/50829339632) succeeded.
+The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. Version 1.10.0 was deployed at [Gridlock](https://michael-baker-us.github.io/gridlock/), verified on 21 December 2026 from main commit `a53ab2e`. The [Pages deployment](https://github.com/michael-baker-us/gridlock/actions/runs/50829339632) succeeded.
+
+## Version 1.10.1 verification
+
+- Godot 4.7.2, tuning 16, build 23. All 783 traffic, 1,389 replay, 875 interaction, 1,398 scenery and 59 network-denied packaged progression checks passed. Seven close-following fixtures reproduced stops on the old model and passed on the fix. Coverage includes switching during a moving line and denying followers during bridge closure. The 330 Continuous Flow endurance runs across three difficulties checked 1,010,117 ticks without a spacing, ownership or scoring violation.
+- For each legal direction on all eleven boards and three difficulties, seed 1725 received one swipe. Other approaches were empty and timed gates were held open. Runs ended at completion or 30 seconds. Across 93 trials, vehicles observed motionless at a green stop line fell from 129 in the previous package to zero in the new Web package. Of the 1,520 vehicles cleared in the new trials, 886 crossed multiple intersections.
+- Mac, unsigned arm64 iPhone and Web builds succeeded. Compact left-thumb and large projected-axis rendered smoke checks passed. Single-release traces from both packages matched on every level and difficulty with seed 1725, sampling vehicle position, grants, score and pressure every second and at the end of each run. No physical device validation was performed.
 
 ## Version 1.10.0 verification
 

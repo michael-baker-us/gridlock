@@ -4,16 +4,16 @@ Test whether first-time players understand that a swipe releases all eligible tr
 
 ## Launch
 
-The current local app is `build/release-1.10.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
+The current local app is `build/release-1.10.1/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
 
 ```sh
-open -n -a "$PWD/build/release-1.10.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
-open -n -a "$PWD/build/release-1.10.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
+open -n -a "$PWD/build/release-1.10.1/macos/Gridlock.app" --args -- --playtest=global --seed=1701
+open -n -a "$PWD/build/release-1.10.1/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
 ```
 
 Use a different starting seed for each participant. The old `single` and `linked` playtest arguments select starting levels one and two. The current game uses global swipes in either layout.
 
-Use the Continuous Flow setting for a paired control-mode session, or add `--continuous-flow` to the launch arguments. Observe whether players understand that their selected green direction persists, anticipate when to switch, and prefer the additional control over light timing. Logs include the control mode for each run.
+Use the Continuous Flow setting for a paired control-mode session, or add `--continuous-flow` to the launch arguments. On Old Town, observe whether a single up swipe carries later arrivals through the three intersections when the road is open. Observe whether players understand that their selected green direction persists, anticipate when to switch, and prefer the additional control over light timing. Logs include the control mode for each run.
 
 ## Session
 

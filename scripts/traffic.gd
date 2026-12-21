@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 15
+const TUNING_VERSION := 16
 const START_DELAY := 180
 # One point per stopped space per playable tick. Five spaces fill the
 # meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
@@ -586,18 +586,25 @@ func _advance_gate() -> void:
 		gate_due = tick + 660
 		events.append({"kind": "gate_open", "crossing": gate_crossings[0]})
 
-func candidates(crossing: int, direction: int) -> Array[Vehicle]:
+func candidates(crossing: int, direction: int, follow_green: bool = false) -> Array[Vehicle]:
 	var result: Array[Vehicle] = []
-	if crossing < 0 or crossing >= crossing_count() or owners[crossing] != null or gate_blocked(crossing):
+	if crossing < 0 or crossing >= crossing_count() or gate_blocked(crossing):
+		return result
+	var owner := owners[crossing]
+	if owner != null and (not follow_green or blocked_crossings[crossing]):
 		return result
 	var lane := road_at(crossing, direction)
-	if lane < 0:
+	if lane < 0 or (owner != null and owner.lane != lane):
 		return result
 	var segment := roads[lane].crossings.find(crossing)
 	# A release commits the entire waiting group. When the next block has
 	# insufficient room, safe following can stop that group in the junction.
 	for car: Vehicle in lanes[lane]:
 		if car.segment == segment and not car.granted:
+			# Only commit close followers to an existing stream. A light
+			# change must still stop traffic farther up the road.
+			if owner != null and car.front < stop_for(lane, segment) - UNIT:
+				break
 			result.append(car)
 	return result
 
@@ -667,7 +674,7 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 	var plans: Array[Reservation] = []
 	var crossings: Array[int] = []
 	for crossing in range(crossing_count()):
-		var members := candidates(crossing, direction)
+		var members := candidates(crossing, direction, automatic)
 		if not members.is_empty():
 			var lane: int = members.front().lane
 			var segment := roads[lane].crossings.find(crossing)
@@ -684,8 +691,12 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 		pressure[plan.lane][plan.segment] = 0
 		for car in plan.cars:
 			car.granted = true
-		owners[crossings[i]] = plan
-		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction, "cars": plan.cars.size(), "automatic": automatic})
+		var owner := owners[crossings[i]]
+		if owner == null:
+			owners[crossings[i]] = plan
+		else:
+			owner.cars.append_array(plan.cars)
+		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction, "cars": plan.cars.size(), "automatic": automatic, "following": owner != null})
 	return plans.size()
 
 func _limit(car: Vehicle) -> float:
@@ -726,11 +737,14 @@ func _clear() -> void:
 		if owner == null:
 			continue
 		var finish := clearance_for(owner.lane, owner.segment)
-		var all_clear := true
-		for car in owner.cars:
+		# Cars cannot overtake. Retire the cleared prefix even when a
+		# continuous line of followers keeps the reservation alive.
+		while not owner.cars.is_empty():
+			var car: Vehicle = owner.cars.front()
 			if car.rear < finish:
-				all_clear = false
-			elif car.segment == owner.segment:
+				break
+			owner.cars.pop_front()
+			if car.segment == owner.segment:
 				car.segment += 1
 				car.granted = false
 				if car.segment == segment_count(car.lane):
@@ -738,7 +752,7 @@ func _clear() -> void:
 					cleared += 1
 					score += 10
 					events.append({"kind": "score", "value": 10})
-		if all_clear:
+		if owner.cars.is_empty():
 			owners[crossing] = null
 	for lane in range(lane_count()):
 		for index in range(lanes[lane].size() - 1, -1, -1):

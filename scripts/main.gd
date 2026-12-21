@@ -297,7 +297,7 @@ func _physics_process(_delta: float) -> void:
 			playtest.event(model, event)
 		if kind == "warning" or kind == "backup" or kind == "gate_warning" or kind == "queue_alert":
 			_feedback("warning", int(event.crossing))
-		elif kind == "release" and event.get("automatic", false):
+		elif kind == "release" and event.get("automatic", false) and not event.get("following", false):
 			ring_pulses[event.crossing] = 1.0
 			ring_kinds[event.crossing] = "release"
 		elif kind == "gate_open":

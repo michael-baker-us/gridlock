@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.10.1 keeps Continuous Flow moving when earlier cars in the same lane are still crossing. In 93 isolated open-road trials covering every legal direction and all difficulties, 129 vehicles stopped at green in 1.10.0 and zero did in 1.10.1. These trials exclude cross traffic and gate closures. Separate tests verify that switching lights and closing gates prevent new followers from joining.
+
 Version 1.10.0 adds optional Continuous Flow. A swipe sets a green direction until another swipe changes it. Automatic releases respect the shared crossing reservations. The control mode persists, and records are independent for each mode and difficulty.
 
 Version 1.9.0 starts traffic after a three-second countdown, measures the time and space occupied by stopped vehicles at each open crossing, and warns the player before a neglected queue overloads. All eleven neighborhoods can now end in Queue Overload. Physical network gridlock remains a separate outcome.
@@ -29,10 +31,10 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | --- | --- | --- |
 | Game design and content | Eleven original neighborhoods, global one-thumb directional traffic, two timed obstacles, three rotaries, skewed straight streets and selective long curved links | Implemented |
 | Layout preservation | Version 1.7.0 matched all eleven 1.6.0 model layouts and runs. Version 1.7.1 changes the shared rotary circulation direction while preserving the layouts and controls. | Verified |
-| Traffic safety and scoring | 655 rule checks, 1,398 scenery checks, 1,388 replay checks and 2,087,557 validated ticks from 660 endurance simulations across both control modes and all three difficulties | Automated pass |
+| Traffic safety and scoring | 783 rule checks, 1,398 scenery checks and 1,389 replay checks on 1.10.1. The 330 Continuous Flow endurance runs checked 1,010,117 ticks on 1.10.1. | Automated pass |
 | Progression | 59-check network-denied packaged full progression covers original unlocks, true Coastal Loop gridlock and retry, separate new-neighborhood series and persisted progress | Automated pass |
 | Persistence and input | 875 interaction checks covering saved difficulty and flow mode, independent best scores, progression across modes, speaker toggle, old saves and one-thumb directions | Automated pass |
-| Skill and decision depth | Single-release idle play and repeated north swipes lost in all 330 cases each. Holding a single green light lost on every board at every difficulty. With one swipe opportunity per 0.75 seconds, the pressure-aware strategy achieved 600/600 finite clears in single release and 597/600 in Continuous Flow. Rush Hour Continuous Flow survived 17/20 endless sessions for 150 seconds. | Automated comparison, human difficulty pending |
+| Skill and decision depth | Single-release idle play and repeated north swipes lost in all 330 cases each. Holding a single green light lost on every board at every difficulty. In 1.10.0, with one swipe opportunity per 0.75 seconds, the pressure-aware strategy achieved 600/600 finite clears in single release and 597/600 in Continuous Flow. Rush Hour Continuous Flow survived 17/20 endless sessions for 150 seconds. | Automated comparison, human difficulty pending |
 | Visual feedback | Portrait captures show curb pressure, the recommended direction, a single overloaded queue, recoverable backup, full gridlock and the selected green light | Verified |
 | Release packaging | Eleven baked neighborhoods, Mac app, unsigned iPhone build and Web package | Local build complete |
 | GitHub Pages deployment | Version 1.10.0 confirmed live at [Gridlock](https://michael-baker-us.github.io/gridlock/) on 21 December 2026 from commit `a53ab2e` | Verified |
@@ -42,7 +44,7 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.10.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.10.1/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones

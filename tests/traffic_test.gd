@@ -16,6 +16,103 @@ func advance(model: Traffic, count: int) -> void:
 	for i in range(count):
 		model.step()
 
+func green_arrivals() -> void:
+	# Exercise actual scheduled arrivals for every supported direction.
+	# Exclude competing traffic and gates so every stop line stays green.
+	for level in range(Traffic.LEVEL_COUNT):
+		for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+			for direction in range(Traffic.DIRECTIONS.size()):
+				var run := Traffic.new(1725, level, difficulty, true)
+				if not run.roads.any(func(road: Traffic.Road) -> bool: return road.direction == direction):
+					continue
+				var opening := 0
+				for lane in range(run.lane_count()):
+					if run.roads[lane].direction == direction:
+						opening += run.lanes[lane].size()
+					else:
+						run.lanes[lane].clear()
+						run.due[lane] = 999999
+				run.gate_due = 999999
+				run.swipe(direction)
+				var waited := false
+				for t in range(1800):
+					run.step()
+					for lane in range(run.lane_count()):
+						for car: Traffic.Vehicle in run.lanes[lane]:
+							if car.segment < 0 or car.granted or car.scored:
+								continue
+							if car.front == car.previous and absf(car.front - run.stop_for(lane, car.segment)) < 0.001:
+								waited = true
+					if run.completed or run.failed_lane >= 0:
+						break
+				check(not waited and run.cleared > opening and run.commands.size() == 1,
+					"Later arrivals pass open greens on level %d difficulty %d direction %d" % [level + 1, difficulty, direction])
+
+func green_convoys() -> void:
+	# A fresh car enters from offscreen every 20 ticks. The spacing is wider
+	# than the curved-road gap but shorter than a crossing's clearance time.
+	for level in [0, 1, 2, 6, 8, 9, 10]:
+		var run := Traffic.new(1725, level, ArrivalDirector.Difficulty.NORMAL, true)
+		var lane := 1 if level == 2 else 0
+		quiet(run)
+		for cars in run.lanes:
+			cars.clear()
+		var direction := run.roads[lane].direction
+		check(run.swipe(direction) == 0 and run.green_direction == direction, "Green can be selected before traffic arrives")
+		var spawned := 0
+		var stopped := false
+		var grants := 0
+		for t in range(1200):
+			if t < 160 and t % 20 == 0 and run._spawn_incoming(lane, 1):
+				spawned += 1
+			run.step()
+			for car: Traffic.Vehicle in run.lanes[lane]:
+				if car.front <= car.previous:
+					stopped = true
+			for event in run.take_events():
+				if event.kind == "release" and event.automatic:
+					grants += event.cars
+		check(spawned >= 5 and not stopped, "Open green keeps arrivals moving through every stop on level %d" % (level + 1))
+		check(grants == spawned * run.segment_count(lane) and run.commands.size() == 1, "One green grants each stop once per car")
+		check(run.score == spawned * 10 and run.owners.count(null) == run.crossing_count(), "Convoy scores once per vehicle and releases every crossing")
+
+	# Switch just after a new car joins a moving reservation. A third car
+	# farther back must wait for another green, even as the first two clear.
+	var light := Traffic.new(65, 0, ArrivalDirector.Difficulty.NORMAL, true)
+	quiet(light)
+	light.lanes[0].resize(1)
+	light.swipe(Traffic.NORTH)
+	var convoy := light.owners[0]
+	var follower := light._add_vehicle(0, 1, light.stop_for(0) - Traffic.UNIT)
+	var distant := light._add_vehicle(0, 1, light.stop_for(0) - 3.0 * Traffic.UNIT)
+	light.step()
+	check(light.owners[0] == convoy and follower.granted and not distant.granted, "Only a nearby follower joins the same reservation")
+	check(light.swipe(Traffic.EAST) == 0, "Conflicting green waits for the convoy")
+	var safe := true
+	for t in range(300):
+		light.step()
+		if not follower.scored and light.owners[0] != convoy:
+			safe = false
+	check(safe and follower.scored and convoy.cars.is_empty(), "The final follower's rear bumper releases the crossing")
+	check(light.cleared == 3 and not distant.granted and distant.stalled, "Cross traffic proceeds and the old green accepts no new cars")
+
+	var gate := Traffic.new(74, 4, ArrivalDirector.Difficulty.NORMAL, true)
+	quiet(gate)
+	for cars in gate.lanes:
+		cars.clear()
+	var lead := gate._add_vehicle(0, 1, gate.stop_for(0, 1))
+	lead.segment = 1
+	gate.swipe(Traffic.NORTH)
+	var next := gate._add_vehicle(0, 1, gate.stop_for(0, 1) - Traffic.UNIT)
+	next.segment = 1
+	gate.gate_due = 1
+	gate.step()
+	check(gate.gate_state == Traffic.DRAINING and not next.granted, "A draining bridge refuses new followers on green")
+	advance(gate, 240)
+	check(gate.gate_state == Traffic.CLOSED and lead.scored and not next.granted, "Only committed traffic clears before closure")
+	advance(gate, 600)
+	check(next.scored and gate.commands.size() == 1, "Waiting followers resume on the same green after reopening")
+
 func continuous_flow_rules() -> void:
 	var flow := Traffic.new(42, 0, ArrivalDirector.Difficulty.NORMAL, true)
 	quiet(flow)
@@ -80,6 +177,8 @@ func continuous_flow_rules() -> void:
 		check(gated.cleared == 3 and gated.failed_lane < 0, "Traffic flows automatically after the gate opens")
 
 func _initialize() -> void:
+	green_arrivals()
+	green_convoys()
 	continuous_flow_rules()
 	for level in range(Traffic.LEVEL_COUNT):
 		var model := Traffic.new(1, level)
