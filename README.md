@@ -83,7 +83,7 @@ Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.p
 
 For iPhone, open `build/release-1.10.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
-An opt-in stress run benchmarks the busiest board using the actual renderer and a separate preferences file.
+An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Add `--continuous-flow` to the game arguments to benchmark Continuous Flow.
 
 ```sh
 open -n -a "$PWD/build/release-1.10.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.10.0/verification/stress-repeat.json"
