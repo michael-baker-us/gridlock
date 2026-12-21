@@ -118,9 +118,21 @@ func _run() -> void:
 	check(calendar.day("2026-12-20", 2) == old, "Unlock cannot change a selected day")
 	check(calendar.day("2026-12-21", 2).seed != old.seed, "Next date uses a new seed")
 	check(calendar.day("2026-12-20", 2) == old, "Earlier date is preserved")
+	game.difficulty = ArrivalDirector.Difficulty.RUSH_HOUR
+	game._reset("difficulty_change", 842)
+	game._suspend()
+	tap(game.hud.menu_row(392).get_center())
+	check(game.difficulty == ArrivalDirector.Difficulty.NORMAL and game.ordinary_difficulty == ArrivalDirector.Difficulty.RUSH_HOUR, "Daily uses Normal while storing the selected difficulty")
+	var stored := ConfigFile.new()
+	check(stored.load(game.save_path) == OK and stored.get_value("settings", "difficulty") == ArrivalDirector.Difficulty.RUSH_HOUR and stored.get_value("player", "selected_level") == 1, "Daily saves preserve ordinary selection")
+	game._suspend()
+	tap(game.hud.menu_row(256).get_center())
+	check(game.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.model.seed_value == 842, "Leaving daily restores the actual selected difficulty")
+	game.difficulty = ArrivalDirector.Difficulty.NORMAL
 	game.level = 4
 	game._reset("test", 1725)
 	game._attempt(Traffic.SOUTH, "test")
+	check(game.hud.direction_hint().title == "No road that way", "Opening countdown preserves rejected swipe explanation")
 	game.model.started = true
 	check(game.hud.direction_hint().title == "No road that way", "Unavailable direction has muted visual explanation")
 	game.model.pressure[0][0] = game.model.queue_limit - 1

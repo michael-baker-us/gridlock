@@ -402,6 +402,8 @@ func direction_hint() -> Dictionary:
 		return {}
 	var multi := _multi_hint()
 	if not model.started:
+		if game.feedback_time > 0 and game.feedback_warning:
+			return {"title": game.feedback_text, "detail": "Traffic starts in %ds" % ceili(model.start_delay * Traffic.DT), "direction": game.feedback_direction, "tint": AMBER}
 		var heading := multi.x if multi.x >= 0 else Traffic.NORTH
 		var title := "Swipe %s to send these cars" % Traffic.NAMES[heading]
 		if multi.x >= 0:
@@ -524,16 +526,16 @@ func _draw_result(width: float) -> void:
 			var heading: String = Traffic.NAMES[model.roads[model.failed_lane].direction]
 			fit_label(Vector2(width / 2, safe_top + 123), ("Switch to %s sooner" if model.continuous_flow else "Swipe %s before the bar fills") % heading, 15, width - 50, AMBER, true)
 		else:
-			fit_label(Vector2(width / 2, safe_top + 123), "%d of %d blocked · Clear the exits sooner" % [model.blocked_count(), model.crossing_count()], 15, width - 50, AMBER, true)
+			fit_label(Vector2(width / 2, safe_top + 123), "%d of %d blocked · No direction can move" % [model.blocked_count(), model.crossing_count()], 15, width - 50, AMBER, true)
 		fit_label(Vector2(width / 2, safe_top + 151), detail, 14, width - 50, MINT, true)
 	button(replay_rect(), "Replay same traffic")
 	if game.unlocked_level >= 1:
-		button(result_daily_rect(), "Today's drive" if game.daily_date.is_empty() else "City route")
+		button(result_daily_rect(), "Today's drive" if game.daily_date.is_empty() else "Return to town")
 	var retry := retry_rect()
 	card(retry, MINT, 19)
 	direction_arrow(retry.position + Vector2(27, 29), Vector2.UP, INK, 1.1)
 	var action := "Swipe up to retry"
-	var sub := "Fresh traffic"
+	var sub := "Clear the exits sooner" if model.failed_lane >= 0 and not model.overloaded else "Fresh traffic"
 	if not game.daily_date.is_empty():
 		action = "Swipe up to replay"
 		sub = "Today's traffic"
@@ -593,7 +595,7 @@ func _draw_pause(width: float, height: float) -> void:
 			var enabled: bool = [game.sound_enabled, game.haptics_enabled, game.reduced_motion][i]
 			button(toggle_rect(i), "%s  ·  %s" % [["Sound", "Haptics", "Reduced motion"][i], "On" if enabled else "Off"], enabled)
 		if not game.daily_date.is_empty():
-			label(Vector2(center, top + 566), "Daily drive uses fixed traffic.", 13, AMBER, true)
+			fit_label(Vector2(center, top + 566), "Return to town to change controls or traffic.", 13, box.size.x - 34, AMBER, true)
 		button(menu_row(590), "Restart with changes" if game.settings_changed() else "Done", true)
 		button(resume_rect(), "Cancel / back")
 	elif game.menu == "neighborhoods":
@@ -639,7 +641,7 @@ func _draw_pause(width: float, height: float) -> void:
 		fit_label(Vector2(center, top + 162), Traffic.LEVEL_NAMES[game.level], 25, box.size.x - 34, CREAM, true)
 		label(Vector2(center, top + 192), "%s · %s" % [ArrivalDirector.DIFFICULTY_NAMES[game.difficulty], "Continuous Flow" if game.continuous_flow else "Single release"], 15, MINT, true)
 		label(Vector2(center, top + 219), "Best %d points" % game.best, 16, CREAM, true)
-		button(menu_row(256), "Neighborhoods" if game.daily_date.is_empty() else "Return to city route")
+		button(menu_row(256), "Neighborhoods" if game.daily_date.is_empty() else "Return to town")
 		button(menu_row(320), "Settings")
 		if game.daily_date.is_empty() and game.unlocked_level >= 1:
 			button(menu_row(392), "Today's drive")
