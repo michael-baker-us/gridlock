@@ -245,16 +245,6 @@ func _draw() -> void:
 		var count := model.garage_wave_size() - model.garage_spawned % model.garage_wave_size()
 		panel(Rect2(at - Vector2(43, 9), Vector2(86, 18)), INK, 6)
 		label(at + Vector2(0, 4), "%d OUT · %ds" % [count, ceili(eta / 60.0)], 11, AMBER, true, true)
-	if model.level in [Traffic.HIGHWAY, Traffic.EXPRESS]:
-		var at := junction(Traffic.MERGE_CROSSING) + Vector2(0, -24)
-		panel(Rect2(at - Vector2(31, 9), Vector2(62, 18)), INK, 6)
-		label(at + Vector2(0, 4), "MERGE" if model.level == Traffic.HIGHWAY else "EXIT", 11, MINT, true, true)
-	if model.level == Traffic.EXPRESS:
-		for car: Traffic.Vehicle in model.lanes[0]:
-			if car.destination == Traffic.FORK_EXIT and car.segment >= 0 and not car.scored:
-				var at := screen(0, car.front - car.length / 2.0) + Vector2(0, -17)
-				panel(Rect2(at - Vector2(15, 7), Vector2(30, 14)), INK, 5)
-				label(at + Vector2(0, 4), "EXIT", 10, MINT, true, true)
 	for closure in model.local_gates:
 		if model.started and (closure.state != Traffic.OPEN or closure.due - model.tick <= 180):
 			var status := "CLOSING"
