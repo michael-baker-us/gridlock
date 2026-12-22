@@ -4,6 +4,19 @@ Gridlock is a one-thumb directional traffic game. Every swipe is a single global
 
 ## Levels
 
+The five chapters introduced in 1.18 follow this sequence. A clear offers the next suggested neighborhood. Market Corner, Old Town and all eight newer routes are independently accessible. Within the classic City and Side tracks, clearing a board unlocks its next board in the sequence. Existing unlocks, scores and daily selections retain their stable board IDs.
+
+| Chapter | Route |
+| --- | --- |
+| Basics | Market Corner → Park Avenue → Old Town → Garden Bend |
+| Roads | Garage Rush → Highway Merge → Express Exit → Skyway Exit |
+| Timing | Spiral Terrace → Bakery District → Tram Avenue → Terminal Loop |
+| Pressure | Incident Response → Rail Yard → Crescent Circle → Harbor Drawbridge |
+| Finals | Hilltop Circle → Downtown → Coastal Loop (endless) |
+
+The original layout IDs remain the keys for traffic and historical records. See the [level order review](SOL_LEVEL_ORDER_PLAN.md) for the evidence and transition rules.
+
+
 | Level | Layout | Normal clear target |
 | --- | --- | --- |
 | 1 · Market Corner | One intersection, north and east traffic | 12 vehicles |
@@ -26,7 +39,7 @@ The drawbridge announces an upcoming closure, then stops accepting new reservati
 
 Hilltop Circle adds a road that bends and rises one world unit to a raised terrace. Its modeled arc length and tangent determine car positions, spacing and heading. Coastal Loop uses four winding approaches to a cyclic street grid. Old Town has entirely straight, skewed streets. Garden Bend has a single curved internal link of roughly 10.1 world units between its two crossings. Crescent Circle has two curved internal links of about 8.4 and 7.4 units leading toward its rotary. The curves begin just beyond the reserved intersection areas and the side streets remain straight. All releases still use the four global travel directions.
 
-Downtown has a 100-car target so players can progress into the new districts. Older scores and unlocks retain their indices, and a previous Downtown best of 1,000 points qualifies for Harbor Drawbridge.
+Downtown has a 100-car target and concludes the finite route. Older scores and unlocks retain their indices, and a previous Downtown best of 1,000 points qualifies for Harbor Drawbridge.
 
 ## Scoring and pressure
 
@@ -38,7 +51,7 @@ A three-second countdown gives the player time to read the board. A successful s
 
 At halfway, the game highlights the most urgent queue with a swipe direction for an available crossing or a countdown for a timed gate. The closing warning gives the player time to clear the approach and manage upstream traffic. The bar turns red at three quarters. A successful swipe resets the bars for every group it releases. This rewards choosing a direction that clears several queues while watching for spillback at the next crossing. A full bar ends the run in **Queue Overload** on any board. The result highlights that road and offers advice about the direction to serve or holding traffic upstream of a gate.
 
-Each car or van scores 10 points after its rear bumper clears the final stop. A car uses one space unit and a van two, with five units per regular block and three per roundabout approach. A swipe releases the entire eligible group at each free crossing. Bumper spacing keeps cars safe if the next block fills. Full waiting queues get persistent amber curb marks, and amber brackets identify releases that may overfill the next block. A stopped car occupying the intersection creates a visible amber blockage. Partial blockages can be cleared with directional swipes. Gridlock freezes the board only once every crossing is physically obstructed, all cars are stopped, and no swipe can release traffic. The result marks each blocked crossing red and explains the loss. Market Corner, Park Avenue, Bakery District, Harbor Drawbridge, Rail Yard and Hilltop Circle allow recovery from congestion. Downtown and Coastal Loop can develop cyclic deadlocks. Clear a target to unlock the next level. Swipe up anywhere to restart or advance, sending the first eligible northbound groups. Coastal Loop remains the endless high-score run. Old Town, Garden Bend and Crescent Circle form a separate finite progression accessible through the new-neighborhood row of the pause menu, beginning with Old Town. Original level records and unlocks remain independent.
+Each car or van scores 10 points after its rear bumper clears the final stop. A car uses one space unit and a van two, with five units per regular block and three per roundabout approach. A swipe releases the entire eligible group at each free crossing. Bumper spacing keeps cars safe if the next block fills. Full waiting queues get persistent amber curb marks, and amber brackets identify releases that may overfill the next block. A stopped car occupying the intersection creates a visible amber blockage. Partial blockages can be cleared with directional swipes. Gridlock freezes the board only once every crossing is physically obstructed, all cars are stopped, and no swipe can release traffic. The result marks each blocked crossing red and explains the loss. Market Corner, Park Avenue, Bakery District, Harbor Drawbridge, Rail Yard and Hilltop Circle allow recovery from congestion. Downtown and Coastal Loop can develop cyclic deadlocks. Clear a target to unlock the next level. Swipe up anywhere to restart or advance, sending the first eligible northbound groups. Coastal Loop remains the endless high-score run. Old Town, Garden Bend and Crescent Circle retain their independent unlock track within the five chapters.
 
 ## Phone interaction
 
@@ -55,7 +68,7 @@ A nonstop trip counts a vehicle that clears at least two intersections without s
 
 Results show progress toward the goal, the failed road or network blockage, a record comparison, and the named next district. Swipe up retries with a fresh seed or advances. Replay same traffic is a tap that restores the finished seed with its opening countdown. Identical decisions at the same ticks reproduce the run. The result camera adjusts to fit the frozen traffic between the header and actions.
 
-Pause offers Resume, Neighborhoods, Settings and Today's drive when accessible. The neighborhood browser shows named boards in two progression tracks, actual clear stamps and personal records. Sound, haptics and reduced motion apply immediately. Confirm a new difficulty or control mode to restart, or cancel to preserve all active traffic. Older saves retain their unlocks and points. Clear stamps come from observed completions.
+Pause offers Resume, Neighborhoods, Settings and Today's drive when accessible. The neighborhood browser displays five chapters, actual clear stamps and personal records. Sound, haptics and reduced motion apply immediately. Confirm a new difficulty or control mode to restart, or cancel to preserve all active traffic. Older saves retain their unlocks and points. Clear stamps come from observed completions.
 
 Today's drive unlocks after Market Corner, picks an unlocked Park Avenue or Bakery District from the local calendar date and stores the date's seed and layout. Traffic stays at Normal density, with the selected control mode. A daily clear earns a dated stamp. Records for the two controls are independent. A run keeps its date through midnight or suspension. Return to the ordinary neighborhood with its prior seed and difficulty. All progression data is local.
 
@@ -67,7 +80,7 @@ Pause → Time & weather selects Morning, Day, Sunset or Night and Clear, Overca
 
 ## Experimental routes · 1.15
 
-Pause → Neighborhoods → Roads or More opens eight independently selectable finite routes. Their records use appended level IDs and remain separate from the City route and Side streets. Clear and retry use the existing swipe and same-seed controls.
+Version 1.15 introduced seven independently selectable finite routes, with Spiral Terrace added in 1.16. All eight appear in the five-chapter picker in 1.18. Their records use appended level IDs and remain separate from the City route and Side streets. Clear and retry use the existing swipe and same-seed controls.
 
 | Route | Normal goal | New decision |
 | --- | ---: | --- |

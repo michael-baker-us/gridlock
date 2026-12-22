@@ -107,19 +107,14 @@ func difficulty_rect(index: int) -> Rect2:
 	return Rect2(box.position + Vector2(index * (width + 6), 0), Vector2(width, box.size.y))
 
 func level_rect(index: int) -> Rect2:
-	var slot := index % 4
-	if index >= Traffic.CLASSIC_LEVEL_COUNT:
-		for page in PAGE_LEVELS:
-			if index in page:
-				slot = page.find(index)
-				break
+	var slot := LevelRoute.ORDER.find(index) % LevelRoute.PAGE_SIZE
 	return menu_row(145 + slot * 80, 72)
 
 func retry_rect() -> Rect2:
 	return Rect2(14, size.y - safe_bottom - 66, size.x - 28, 58)
 
 func replay_rect() -> Rect2:
-	var split: bool = game.unlocked_level >= 1 or not game.daily_date.is_empty()
+	var split: bool = game.level_available(1) or not game.daily_date.is_empty()
 	var width := (size.x - 36) / 2 if split else size.x - 28
 	return Rect2(14, size.y - safe_bottom - 130, width, 58)
 
@@ -148,19 +143,16 @@ func condition_back_rect() -> Rect2:
 func result_action_at(at: Vector2) -> String:
 	if replay_rect().has_point(at):
 		return "same_seed"
-	if game.unlocked_level >= 1 and result_daily_rect().has_point(at):
+	if game.level_available(1) and result_daily_rect().has_point(at):
 		return "daily" if game.daily_date.is_empty() else "leave_daily"
 	return ""
 
-const PAGE_LEVELS := [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10], [Traffic.RETURN_ROAD, Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS], [Traffic.GARAGE, Traffic.TRAM, Traffic.INCIDENT, Traffic.SPIRAL]]
-const PAGE_NAMES := ["City I", "City II", "Side", "Roads", "More"]
-
 func page_levels(page: int) -> Array:
-	return PAGE_LEVELS[page]
+	return LevelRoute.page_levels(page)
 
 func page_rect(page: int) -> Rect2:
 	var box := menu_row(76)
-	var width := (box.size.x - 6 * (PAGE_NAMES.size() - 1)) / PAGE_NAMES.size()
+	var width := (box.size.x - 6 * (LevelRoute.CHAPTERS.size() - 1)) / LevelRoute.CHAPTERS.size()
 	return Rect2(box.position + Vector2(page * (width + 6), 0), Vector2(width, box.size.y))
 
 func menu_action_at(at: Vector2) -> String:
@@ -173,7 +165,7 @@ func menu_action_at(at: Vector2) -> String:
 			return "settings"
 		if menu_row(384).has_point(at):
 			return "conditions"
-		if game.unlocked_level >= 1 and game.daily_date.is_empty() and menu_row(448).has_point(at):
+		if game.level_available(1) and game.daily_date.is_empty() and menu_row(448).has_point(at):
 			return "daily"
 	elif game.menu == "conditions":
 		for i in range(TownConditions.TIME_NAMES.size()):
@@ -199,13 +191,13 @@ func menu_action_at(at: Vector2) -> String:
 		if resume_rect().has_point(at):
 			return "back"
 	elif game.menu == "neighborhoods":
-		for page in range(PAGE_NAMES.size()):
+		for page in range(LevelRoute.CHAPTERS.size()):
 			if page_rect(page).has_point(at):
 				return "page_%d" % page
 		for index in page_levels(game.menu_page):
 			if game.level_available(index) and level_rect(index).has_point(at):
 				return "level_%d" % index
-		if game.unlocked_level >= 1 and menu_row(505, 112).has_point(at):
+		if game.level_available(1) and menu_row(505, 112).has_point(at):
 			return "daily"
 		if resume_rect().has_point(at):
 			return "back"
@@ -673,7 +665,7 @@ func _draw_result(width: float) -> void:
 			fit_label(Vector2(width / 2, safe_top + 123), "%d of %d blocked · No direction can move" % [model.blocked_count(), model.crossing_count()], 15, width - 50, AMBER, true)
 		fit_label(Vector2(width / 2, safe_top + 151), detail, 14, width - 50, MINT, true)
 	button(replay_rect(), "Replay same traffic")
-	if game.unlocked_level >= 1:
+	if game.level_available(1):
 		button(result_daily_rect(), "Today's drive" if game.daily_date.is_empty() else "Return to town")
 	var retry := retry_rect()
 	card(retry, MINT, 19)
@@ -684,12 +676,13 @@ func _draw_result(width: float) -> void:
 		action = "Swipe up to replay"
 		sub = "Today's traffic"
 	elif model.completed:
-		if model.level >= Traffic.CLASSIC_LEVEL_COUNT - 1:
-			action = "Swipe up to replay"
-			sub = "Side streets complete" if model.level == Traffic.CLASSIC_LEVEL_COUNT - 1 else "Try the route again"
+		var destination: int = game.next_destination()
+		if destination >= 0:
+			action = "Swipe up · " + Traffic.LEVEL_NAMES[destination]
+			sub = LevelRoute.LESSONS[destination]
 		else:
-			action = "Swipe up · " + Traffic.LEVEL_NAMES[model.level + 1]
-			sub = ["Two streets, one swipe", "Your first roundabout", "A connected city grid", "A lifting bridge", "Railway crossings", "Climb to the circle", "Endless traffic", "", "A sweeping road", "A final rotary"][model.level]
+			action = "Swipe up to replay"
+			sub = "Fresh traffic"
 	fit_label(retry.get_center() + Vector2(12, -2), action, 19, retry.size.x - 60, INK, true)
 	fit_label(retry.get_center() + Vector2(12, 17), sub, 13, retry.size.x - 60, INK, true, false)
 
@@ -762,9 +755,9 @@ func _draw_pause(width: float, height: float) -> void:
 		button(resume_rect(), "Cancel / back")
 	elif game.menu == "neighborhoods":
 		label(Vector2(center, top + 44), "Neighborhoods", 29, CREAM, true, true)
-		label(Vector2(center, top + 64), "City route · Side streets · New routes", 13, MINT, true)
-		for page in range(PAGE_NAMES.size()):
-			button(page_rect(page), PAGE_NAMES[page], page == game.menu_page)
+		label(Vector2(center, top + 64), "%d / %d neighborhoods cleared" % [LevelRoute.ORDER.filter(func(board): return game.records.has_clear(board) and Traffic.GOALS[board] > 0).size(), Traffic.LEVEL_COUNT - 1], 13, MINT, true)
+		for page in range(LevelRoute.CHAPTERS.size()):
+			button(page_rect(page), LevelRoute.CHAPTERS[page], page == game.menu_page)
 		for index in page_levels(game.menu_page):
 			var row := level_rect(index)
 			var available: bool = game.level_available(index)
@@ -774,7 +767,7 @@ func _draw_pause(width: float, height: float) -> void:
 			fit_label(row.position + Vector2(72, 26), Traffic.LEVEL_NAMES[index], 18, row.size.x - 80, CREAM if available else Color("#aec5bb"))
 			var detail := "Endless" if index == Traffic.ORIGINAL_LEVEL_COUNT - 1 else "Cleared" if earned else "Ready to play"
 			if not available:
-				detail = "Clear " + Traffic.LEVEL_NAMES[index - 1]
+				detail = "Clear " + Traffic.LEVEL_NAMES[LevelRoute.track_neighbor(index, -1)]
 			elif game.level == index:
 				detail += " · Current"
 			if available:
@@ -785,7 +778,7 @@ func _draw_pause(width: float, height: float) -> void:
 		var daily := menu_row(505, 112)
 		panel(daily, Color("#446463"), 18)
 		var entry: Variant = game.records.days.get(game.browsed_date, {})
-		if game.unlocked_level >= 1 and entry is Dictionary and not entry.is_empty():
+		if game.level_available(1) and entry is Dictionary and not entry.is_empty():
 			label(daily.position + Vector2(16, 26), "TODAY'S DRIVE  ·  " + game.browsed_date, 13, MINT, false, true)
 			fit_label(daily.position + Vector2(16, 54), Traffic.LEVEL_NAMES[entry.level], 23, daily.size.x - 32)
 			var stamp := "%d cars · Best %d" % [Traffic.GOALS[entry.level], game.records.daily_best(game.browsed_date, game.continuous_flow)]
@@ -806,7 +799,7 @@ func _draw_pause(width: float, height: float) -> void:
 		button(menu_row(256), "Neighborhoods" if game.daily_date.is_empty() else "Return to town")
 		button(menu_row(320), "Settings")
 		button(menu_row(384), "Time & weather")
-		if game.daily_date.is_empty() and game.unlocked_level >= 1:
+		if game.daily_date.is_empty() and game.level_available(1):
 			button(menu_row(448), "Today's drive")
 		label(Vector2(center, top + 538), game.condition_summary(), 15, CREAM, true)
 		if game.shows_mastery() and game.starting_nonstop >= 0:

@@ -3,6 +3,7 @@ extends SceneTree
 ## Can run against the exported PCK with macOS network access denied.
 
 const CADENCE := 45
+const EXPECTED_ORDER := [0, 1, 8, 9, 13, 14, 17, 12, 18, 2, 15, 11, 16, 5, 10, 4, 6, 3, 7]
 const CARDINALS := [Vector2.UP, Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]
 var game: Node3D
 var checks := 0
@@ -84,7 +85,8 @@ func _run() -> void:
 	launch()
 	await process_frame
 	check(game.continuous_flow and game.model.continuous_flow, "Fresh profile defaults to Continuous Flow")
-	game.continuous_flow = false
+	var flow := "--flow" in OS.get_cmdline_user_args()
+	game.continuous_flow = flow
 	game.run_seed = opening_seed
 	game._reset()
 	game.set_process(false)
@@ -92,12 +94,24 @@ func _run() -> void:
 	game.sound_enabled = false
 	game.haptics_enabled = false
 	game.reduced_motion = true
-	check(game.level == 0 and game.unlocked_level == 0 and not game.model.started, "Fresh profile opens the first level")
+	check(game.level == 0 and not game.level_available(1) and not game.model.started, "Fresh profile opens the first level")
 	check(game.level_available(Traffic.ORIGINAL_LEVEL_COUNT) and not game.level_available(Traffic.ORIGINAL_LEVEL_COUNT + 1), "First new neighborhood is available independently")
 	check(game.playtest == null, "Ordinary play does not create playtest logs")
 	var started_at := Time.get_ticks_msec()
-	for level in range(Traffic.ORIGINAL_LEVEL_COUNT - 1):
-		check(game.level == level, "Progression reached level %d" % (level + 1))
+	check(LevelRoute.ORDER == EXPECTED_ORDER, "Campaign uses the approved chapter order")
+	for position in range(EXPECTED_ORDER.size() - 1):
+		var level: int = EXPECTED_ORDER[position]
+		var destination: int = EXPECTED_ORDER[position + 1]
+		check(game.level == level, "Progression reached " + Traffic.LEVEL_NAMES[level])
+		game._suspend()
+		var browse: Vector2 = game.hud.menu_row(256).get_center()
+		touch(browse, true)
+		touch(browse, false)
+		check(game.hud.page_levels(game.menu_page).has(level), "Picker opens on the current chapter")
+		var current: Vector2 = game.hud.level_rect(level).get_center()
+		touch(current, true)
+		touch(current, false)
+		check(not game.suspended and game.level == level, "Current row resumes active traffic")
 		var retries := 0
 		while not game.model.completed and retries < 3:
 			for frame in range(10800):
@@ -117,12 +131,12 @@ func _run() -> void:
 		check(game.model.completed and game.model.cleared >= game.model.goal(), "Level %d genuinely completed by directional touch events" % (level + 1))
 		if not game.model.completed:
 			break
-		check(game.unlocked_level >= level + 1 and game.level_bests[level] == game.model.score, "Completion saved level %d progress" % (level + 1))
+		check(game.level_available(destination) and game.next_destination() == destination and game.records.has_clear(level) and game._bests_for(0, flow)[level] == game.model.score, "Completion saves the board and makes its actual successor available")
 		completed_scores.append(game.model.score)
 		print("Completed level %d: %d cars, %.2f simulated seconds, %d retries" % [level + 1, game.model.cleared, game.model.tick * Traffic.DT, retries])
 		swipe(Traffic.NORTH)
-		check(game.level == level + 1 and game.model.started and game.model.commands.size() == 1, "One up swipe advances into the next neighborhood and releases traffic")
-	check(completed_scores.size() == Traffic.ORIGINAL_LEVEL_COUNT - 1 and game.level == Traffic.ORIGINAL_LEVEL_COUNT - 1, "Reached the endless city through normal unlocks")
+		check(game.level == destination and game.model.started and game.model.commands.size() == 1, "One up swipe advances into the next neighborhood and releases traffic")
+	check(completed_scores.size() == Traffic.LEVEL_COUNT - 1 and game.level == Traffic.ORIGINAL_LEVEL_COUNT - 1, "Reached the endless city through normal unlocks")
 	check(game.learned_multi and game.learned_roundabout and concurrent_releases > 0 and roundabout_releases > 0, "Shared releases and controlled roundabout were exercised")
 	check(observed_bridge and observed_train, "Reached real drawbridge and train closures during ordinary progression")
 	if game.level == Traffic.ORIGINAL_LEVEL_COUNT - 1:
@@ -167,7 +181,8 @@ func _run() -> void:
 		check(game.model.failed_lane >= 0 and game.model.overloaded and game.model.blocked_count() < game.model.crossing_count(), "Ignoring growing queues overloads an approach before network gridlock")
 		swipe(Traffic.NORTH)
 		check(game.model.started and game.model.failed_lane < 0 and not game.model.overloaded, "One swipe retries after a queue overload")
-		# Reset to a repeatable careless swipe trace in the unlocked city.
+		# Reset to a repeatable Single Release deadlock trace in the unlocked city.
+		game.continuous_flow = false
 		game.run_seed = 1726
 		game._reset()
 		for frame in range(10800):
@@ -186,39 +201,15 @@ func _run() -> void:
 		swipe(Traffic.NORTH)
 		check(game.model.failed_lane < 0 and game.model.started and game.model.seed_value != seed_before and game.model.score == 0 and game.level == Traffic.ORIGINAL_LEVEL_COUNT - 1, "One up swipe retries the same level immediately")
 		check(game.level_bests[Traffic.ORIGINAL_LEVEL_COUNT - 1] >= finished_score, "Retry preserves the endless best")
-	# Explore the independent new-neighborhood progression through the picker.
-	game._suspend()
-	var browse: Vector2 = game.hud.menu_row(256).get_center()
-	touch(browse, true)
-	touch(browse, false)
-	var side: Vector2 = game.hud.page_rect(2).get_center()
-	touch(side, true)
-	touch(side, false)
-	var new_button: Vector2 = game.hud.level_rect(Traffic.ORIGINAL_LEVEL_COUNT).get_center()
-	touch(new_button, true)
-	touch(new_button, false)
-	check(game.level == Traffic.ORIGINAL_LEVEL_COUNT and game.unlocked_level == Traffic.ORIGINAL_LEVEL_COUNT - 1, "The new series is selectable without altering the original levels")
-	for level in range(Traffic.ORIGINAL_LEVEL_COUNT, Traffic.CLASSIC_LEVEL_COUNT):
-		check(game.level == level, "Reached new neighborhood %d" % (level + 1))
-		for frame in range(10800):
-			if frame % CADENCE == 0:
-				var direction := GapPolicy.choose(game.model)
-				if direction >= 0:
-					swipe(direction)
-			tick()
-			if game.model.completed or game.model.failed_lane >= 0:
-				break
-		check(game.model.completed and game.level_bests[level] >= game.model.goal() * 10, "New neighborhood genuinely completes")
-		print("Completed new level %d: %d cars, %.2f simulated seconds" % [level + 1, game.model.cleared, game.model.tick * Traffic.DT])
-		swipe(Traffic.NORTH)
-		check(game.level == mini(level + 1, Traffic.CLASSIC_LEVEL_COUNT - 1) and game.model.started, "One swipe continues or replays the new series")
-	var expected_bests: Array[int] = game.level_bests.duplicate()
+	var expected_bests: Array[int] = game._bests_for(0, flow).duplicate()
+	var expected_access: Array[int] = game.available_levels.duplicate()
+	expected_access.sort()
 	game._suspend()
 	game.queue_free()
 	await process_frame
 	launch()
 	await process_frame
-	check(game.level == Traffic.CLASSIC_LEVEL_COUNT - 1 and game.unlocked_level == Traffic.ORIGINAL_LEVEL_COUNT - 1 and game.unlocked_new_level == Traffic.CLASSIC_LEVEL_COUNT - 1 and game.level_bests == expected_bests, "Relaunch preserves all unlocks and per-level records")
+	check(game.level == 7 and game.available_levels == expected_access and expected_access.size() == Traffic.LEVEL_COUNT and game._bests_for(0, flow) == expected_bests, "Relaunch preserves all unlocks and per-level records")
 	check(not game.sound_enabled and not game.haptics_enabled and game.reduced_motion, "Offline settings persist across relaunch")
 	check(not game.model.started and game.model.score == 0, "Relaunch starts a fresh still board")
 	check(game.learned_roundabout and game.learned_multi, "Learned swipe cues persist across relaunch")

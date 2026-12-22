@@ -13,8 +13,7 @@ var audio: GameAudio
 var best := 0
 var starting_best := 0
 var level := 0
-var unlocked_level := 0
-var unlocked_new_level := Traffic.ORIGINAL_LEVEL_COUNT
+var available_levels: Array[int] = LevelRoute.initial_access()
 var level_bests: Array[int] = []
 var busy_bests: Array[int] = []
 var rush_hour_bests: Array[int] = []
@@ -248,7 +247,7 @@ func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 	town.sync(model, 1.0, reduced_motion)
 	resetting = false
 	_update_safe_area()
-	Town.prefetch_scenery(level + 1)
+	Town.prefetch_scenery(LevelRoute.next_board(level))
 	if playtest != null:
 		playtest.begin_run(model, reason, daily_date)
 		if suspended:
@@ -284,18 +283,9 @@ func _load() -> void:
 					if stored[i] is int:
 						records[i] = maxi(0, stored[i])
 	records.load_from(config)
-	var unlocked: Variant = config.get_value("player", "unlocked_level", 0)
-	unlocked_level = clampi(unlocked, 0, Traffic.ORIGINAL_LEVEL_COUNT - 1) if unlocked is int else 0
-	# Older Downtown records can already qualify for the next neighborhood.
-	while unlocked_level < Traffic.ORIGINAL_LEVEL_COUNT - 1 and level_bests[unlocked_level] >= Traffic.GOALS[unlocked_level] * 10:
-		unlocked_level += 1
-	var new_unlock: Variant = config.get_value("player", "unlocked_new_level", Traffic.ORIGINAL_LEVEL_COUNT)
-	unlocked_new_level = clampi(new_unlock, Traffic.ORIGINAL_LEVEL_COUNT, Traffic.CLASSIC_LEVEL_COUNT - 1) if new_unlock is int else Traffic.ORIGINAL_LEVEL_COUNT
+	_load_access(config)
 	var selected: Variant = config.get_value("player", "selected_level", 0)
-	if selected is int:
-		level = selected if selected >= Traffic.ORIGINAL_LEVEL_COUNT and level_available(selected) else clampi(selected, 0, unlocked_level)
-	else:
-		level = 0
+	level = selected if selected is int and level_available(selected) else 0
 	var stored_sound: Variant = config.get_value("settings", "sound", true)
 	var stored_haptics: Variant = config.get_value("settings", "haptics", true)
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", false)
@@ -324,8 +314,8 @@ func _save() -> void:
 	for mode in range(BEST_KEYS.size()):
 		config.set_value("player", BEST_KEYS[mode], _bests_for(mode))
 		config.set_value("player", FLOW_BEST_KEYS[mode], _bests_for(mode, true))
-	config.set_value("player", "unlocked_level", unlocked_level)
-	config.set_value("player", "unlocked_new_level", unlocked_new_level)
+	config.set_value("player", "route_version", LevelRoute.SAVE_VERSION)
+	config.set_value("player", "available_levels", available_levels)
 	records.save_to(config)
 	config.set_value("player", "selected_level", level if daily_date.is_empty() else ordinary_level)
 	config.set_value("player", "global_directions", learned_directions)
@@ -427,7 +417,8 @@ func _physics_process(_delta: float) -> void:
 		elif kind == "complete":
 			if daily_date.is_empty():
 				records.record_clear(model)
-				_unlock_level(mini(level + 1, Traffic.LEVEL_COUNT - 1))
+				_unlock_level(LevelRoute.track_neighbor(level, 1))
+				Town.prefetch_scenery(next_destination())
 			else:
 				records.record_daily(daily_date, model)
 			save_dirty = true
@@ -577,16 +568,55 @@ func _resume() -> void:
 	if playtest != null:
 		playtest.mark(model, "resume")
 
+func _load_access(config: ConfigFile) -> void:
+	available_levels = LevelRoute.initial_access()
+	var stored: Variant = config.get_value("player", "available_levels", [])
+	var route_version: Variant = config.get_value("player", "route_version", 0)
+	var legacy: bool = route_version != LevelRoute.SAVE_VERSION or not stored is Array
+	if legacy:
+		var old_city: Variant = config.get_value("player", "unlocked_level", 0)
+		var city_limit := clampi(old_city, 0, Traffic.ORIGINAL_LEVEL_COUNT - 1) if old_city is int else 0
+		# Apply the original score backfill before converting old unlocks.
+		while city_limit < Traffic.ORIGINAL_LEVEL_COUNT - 1 and level_bests[city_limit] >= Traffic.GOALS[city_limit] * 10:
+			city_limit += 1
+		for board in range(city_limit + 1):
+			_unlock_level(board)
+		var old_side: Variant = config.get_value("player", "unlocked_new_level", Traffic.ORIGINAL_LEVEL_COUNT)
+		var side_limit := clampi(old_side, Traffic.ORIGINAL_LEVEL_COUNT, Traffic.CLASSIC_LEVEL_COUNT - 1) if old_side is int else Traffic.ORIGINAL_LEVEL_COUNT
+		for board in range(Traffic.ORIGINAL_LEVEL_COUNT, side_limit + 1):
+			_unlock_level(board)
+	else:
+		for board in stored:
+			if board is int:
+				_unlock_level(board)
+	# A clear earns the next unlock even if a previous save used a
+	# different campaign order. Historical scores do not create stamps.
+	for board in range(Traffic.LEVEL_COUNT):
+		var cleared := records.has_clear(board)
+		if legacy and Traffic.GOALS[board] > 0:
+			for flow in [false, true]:
+				for mode in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+					var target := roundi(Traffic.GOALS[board] * ArrivalDirector.TRAFFIC_RATES[mode]) * 10
+					cleared = cleared or _bests_for(mode, flow)[board] >= target
+		if cleared:
+			_unlock_level(board)
+			_unlock_level(LevelRoute.track_neighbor(board, 1))
+	available_levels.sort()
+
 func level_available(index: int) -> bool:
-	if index < 0 or index >= Traffic.LEVEL_COUNT:
-		return false
-	return index >= Traffic.CLASSIC_LEVEL_COUNT or (index <= unlocked_level if index < Traffic.ORIGINAL_LEVEL_COUNT else index <= unlocked_new_level)
+	return index in available_levels
 
 func _unlock_level(index: int) -> void:
-	if index < Traffic.ORIGINAL_LEVEL_COUNT:
-		unlocked_level = maxi(unlocked_level, index)
-	elif index < Traffic.CLASSIC_LEVEL_COUNT:
-		unlocked_new_level = maxi(unlocked_new_level, index)
+	if index >= 0 and index < Traffic.LEVEL_COUNT and not level_available(index):
+		available_levels.append(index)
+
+func next_destination() -> int:
+	var candidate := LevelRoute.next_board(level)
+	# Players can jump ahead to open routes. If the subsequent board is
+	# locked, send them to its nearest available prerequisite.
+	while candidate >= 0 and not level_available(candidate):
+		candidate = LevelRoute.track_neighbor(candidate, -1)
+	return candidate
 
 func shows_mastery() -> bool:
 	return mastery_enabled and (level in [1, 2] or level >= Traffic.CLASSIC_LEVEL_COUNT)
@@ -598,7 +628,7 @@ func today_drive(date: String = "") -> Dictionary:
 	if date.is_empty():
 		date = today()
 	var existed := records.days.has(date)
-	var entry := records.day(date, unlocked_level)
+	var entry := records.day(date, level_available(1), level_available(2))
 	if not entry.is_empty() and not existed:
 		save_dirty = true
 	return entry
@@ -689,7 +719,7 @@ func _menu_action(action: String) -> void:
 		"resume": _resume()
 		"neighborhoods":
 			menu = "neighborhoods"
-			menu_page = 0
+			menu_page = LevelRoute.page_of(level)
 			browsed_date = today()
 			today_drive(browsed_date)
 			if save_dirty:
@@ -800,8 +830,9 @@ func _attempt(direction: int, source: String) -> void:
 		var reason := "retry_loss"
 		if model.completed:
 			reason = "replay_clear"
-			if daily_date.is_empty() and level < Traffic.CLASSIC_LEVEL_COUNT - 1:
-				level += 1
+			var destination := next_destination() if daily_date.is_empty() else -1
+			if destination >= 0:
+				level = destination
 				reason = "advance"
 				save_dirty = true
 		_reset(reason)

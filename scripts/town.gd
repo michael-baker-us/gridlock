@@ -275,7 +275,7 @@ static func scenery_path(level: int) -> String:
 	return "res://assets/neighborhoods/level-%d.scn" % (level + 1)
 
 static func prefetch_scenery(level: int) -> void:
-	if OS.has_feature("web") or level >= Traffic.LEVEL_COUNT:
+	if OS.has_feature("web") or level < 0 or level >= Traffic.LEVEL_COUNT:
 		return
 	var path := scenery_path(level)
 	if ResourceLoader.exists(path) and not pending_scenery.has(path):

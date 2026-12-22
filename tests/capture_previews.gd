@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.17.0/screenshots"
+const OUTPUT := "res://build/release-1.18.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -98,12 +98,12 @@ func _run() -> void:
 				game.model.step()
 			await _capture("%02d-long-route-traffic" % (level + 1))
 	game.suspended = true
-	game.unlocked_level = Traffic.ORIGINAL_LEVEL_COUNT - 1
-	game.unlocked_new_level = Traffic.LEVEL_COUNT - 1
+	for board in range(Traffic.LEVEL_COUNT):
+		game._unlock_level(board)
 	game._menu_action("neighborhoods")
-	await _capture("12-level-picker", true)
-	game.menu_page = 2
-	await _capture("12-side-streets", true)
+	for page in range(LevelRoute.CHAPTERS.size()):
+		game.menu_page = page
+		await _capture("12-chapter-%d" % (page + 1), true)
 	game.menu = "pause"
 	game.suspended = false
 	game.ring_pulses.fill(0.0)

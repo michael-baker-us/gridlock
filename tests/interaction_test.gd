@@ -252,7 +252,7 @@ func _run() -> void:
 	game.model.cleared = game.model.goal()
 	game.model.score = game.model.cleared * 10
 	game._physics_process(Traffic.DT)
-	check(game.model.completed and game.unlocked_level >= 1, "Completion unlocks next level")
+	check(game.model.completed and game.level_available(1), "Completion unlocks next level")
 	swipe(a, Vector2.UP * 40)
 	check(game.level == 1 and game.model.crossing_count() == 2 and game.model.started, "Swipe advances into next level and sends")
 	game._suspend()
@@ -264,13 +264,13 @@ func _run() -> void:
 	touch(rush_button, 0, true)
 	touch(rush_button, 0, false)
 	apply_settings()
-	game.unlocked_level = 0
+	game.available_levels = LevelRoute.initial_access()
 	game._resume()
 	swipe(a, Vector2.UP * 40)
 	game.model.cleared = game.model.goal()
 	game.model.score = game.model.cleared * 10
 	game._physics_process(Traffic.DT)
-	check(game.model.completed and game.unlocked_level == 1 and game.rush_hour_bests[0] >= 240, "Rush Hour completion unlocks the next original level and saves its record")
+	check(game.model.completed and game.level_available(1) and not game.level_available(2) and game.rush_hour_bests[0] >= 240, "Rush Hour completion unlocks the next original level and saves its record")
 	swipe(a, Vector2.UP * 40)
 	check(game.level == 1 and game.model.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.model.goal() == 44, "Next level keeps the selected difficulty")
 	var config := ConfigFile.new()
@@ -282,14 +282,15 @@ func _run() -> void:
 	game._load()
 	check(not game.sound_enabled and game.haptics_enabled and game.level == 0 and game.difficulty == ArrivalDirector.Difficulty.NORMAL and game.continuous_flow, "Old saves without a control setting default to Continuous Flow")
 	game.level_bests[0] = 120
-	game.unlocked_level = 2
+	game._unlock_level(1)
+	game._unlock_level(2)
 	game.level = 2
 	game.learned_directions = 15
 	game.learned_multi = true
 	game.learned_roundabout = true
 	game._save()
 	var loaded := ConfigFile.new()
-	check(loaded.load(game.save_path) == OK and loaded.get_value("player", "level_bests")[0] == 120 and loaded.get_value("player", "unlocked_level") == 2 and loaded.get_value("player", "selected_level") == 2 and loaded.get_value("player", "best") == 510 and loaded.get_value("player", "learned_multi") == true and loaded.get_value("player", "learned_roundabout") == true, "Atomic save preserves progress and legacy record")
+	check(loaded.load(game.save_path) == OK and loaded.get_value("player", "level_bests")[0] == 120 and 2 in loaded.get_value("player", "available_levels") and loaded.get_value("player", "selected_level") == 2 and loaded.get_value("player", "best") == 510 and loaded.get_value("player", "learned_multi") == true and loaded.get_value("player", "learned_roundabout") == true, "Atomic save preserves progress and legacy record")
 	check(not FileAccess.file_exists(game.save_path + ".%d.tmp" % OS.get_process_id()), "No partial save left")
 	# Existing four-level saves retain their original records. A Downtown
 	# high score that satisfies the new target unlocks Harbor Drawbridge.
@@ -300,29 +301,29 @@ func _run() -> void:
 	prior.save(game.save_path)
 	game.level_bests.fill(0)
 	game._load()
-	check(game.level_bests.size() == Traffic.LEVEL_COUNT and game.level_bests.slice(0, 4) == [120, 220, 350, 1340] and game.unlocked_level == 4, "Legacy Downtown record unlocks new progression without losing records")
+	check(game.level_bests.size() == Traffic.LEVEL_COUNT and game.level_bests.slice(0, 4) == [120, 220, 350, 1340] and game.level_available(4), "Legacy Downtown record unlocks new progression without losing records")
 	game._reset()
 	game._suspend()
-	neighborhoods(1)
+	neighborhoods(LevelRoute.page_of(4))
 	var harbor: Vector2 = game.hud.level_rect(4).get_center()
 	touch(harbor, 0, true)
 	touch(harbor, 0, false)
 	check(game.level == 4 and game.model.gate_kind == Traffic.DRAWBRIDGE and not game.suspended, "Second-row level picker opens the unlocked drawbridge")
 	game._suspend()
-	neighborhoods(2)
+	neighborhoods(LevelRoute.page_of(8))
 	var old_town_button: Vector2 = game.hud.level_rect(Traffic.ORIGINAL_LEVEL_COUNT).get_center()
 	touch(old_town_button, 0, true)
 	touch(old_town_button, 0, false)
-	check(game.level == Traffic.ORIGINAL_LEVEL_COUNT and game.unlocked_level == 4 and game.level_available(8) and not game.level_available(9), "New neighborhoods are accessible without modifying existing unlocks")
-	for page in [3, 4]:
-		for index in game.hud.page_levels(page):
-			game._suspend()
-			neighborhoods(page)
-			var at: Vector2 = game.hud.level_rect(index).get_center()
-			touch(at, 0, true)
-			touch(at, 0, false)
-			check(game.level == index and not game.suspended and game.model.level == index, "New prototype is selectable with ordinary touch input")
-			check(game.unlocked_level == 4 and game.unlocked_new_level == Traffic.ORIGINAL_LEVEL_COUNT, "Prototype selection preserves both classic progression tracks")
+	check(game.level == Traffic.ORIGINAL_LEVEL_COUNT and game.level_available(4) and game.level_available(8) and not game.level_available(9), "New neighborhoods are accessible without modifying existing unlocks")
+	var previous_access: Array[int] = game.available_levels.duplicate()
+	for index in range(Traffic.CLASSIC_LEVEL_COUNT, Traffic.LEVEL_COUNT):
+		game._suspend()
+		neighborhoods(LevelRoute.page_of(index))
+		var at: Vector2 = game.hud.level_rect(index).get_center()
+		touch(at, 0, true)
+		touch(at, 0, false)
+		check(game.level == index and not game.suspended and game.model.level == index, "Open route is selectable with ordinary touch input")
+		check(game.available_levels == previous_access, "Open route selection preserves existing unlocks")
 	game._save()
 	game._load()
 	check(game.level == Traffic.SPIRAL, "Selected experimental route survives relaunch")

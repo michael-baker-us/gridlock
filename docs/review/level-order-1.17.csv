@@ -1,0 +1,267 @@
+board_id,name,difficulty,control,strategy,decision_seconds,runs,clears,overloads,gridlocks,survived_150s,median_seconds,median_cars,median_actions,median_sampled_peak_pct,runs_with_alert,runs_with_blockage
+0,Market Corner,Normal,flow,pressure-aware,0.75,20,20,0,0,0,15.12,12.0,8.0,8.07,0,0
+0,Market Corner,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,16.43,12.0,5.0,51.8,20,0
+0,Market Corner,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,16.85,12.0,5.0,17.47,0,0
+0,Market Corner,Normal,single,pressure-aware,0.75,20,20,0,0,0,15.12,12.0,8.0,1.4,0,0
+0,Market Corner,Busy,flow,pressure-aware,0.75,20,20,0,0,0,15.12,18.0,7.0,20.17,0,0
+0,Market Corner,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,15.87,18.0,6.0,66.17,20,0
+0,Market Corner,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,15.87,18.0,6.0,33.83,0,0
+0,Market Corner,Busy,single,pressure-aware,0.75,20,20,0,0,0,15.12,18.0,9.0,2.08,0,0
+0,Market Corner,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,16.3,24.0,6.0,67.61,20,0
+0,Market Corner,Rush Hour,flow,alternate-east-first,2.0,20,20,0,0,0,16.11,24.0,9.0,58.89,20,0
+0,Market Corner,Rush Hour,flow,alternate-north-first,0.75,20,20,0,0,0,16.57,24.0,23.0,32.56,0,0
+0,Market Corner,Rush Hour,flow,alternate-north-first,1.5,20,20,0,0,0,16.06,24.0,11.0,30.0,0,0
+0,Market Corner,Rush Hour,flow,alternate-north-first,2.0,20,20,0,0,0,16.22,24.0,9.0,40.89,0,0
+0,Market Corner,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,16.62,24.0,8.0,5.78,0,0
+1,Park Avenue,Normal,flow,pressure-aware,0.75,20,20,0,0,0,18.87,22.0,12.0,15.2,0,0
+1,Park Avenue,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,19.53,22.0,5.0,51.13,20,0
+1,Park Avenue,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,20.87,22.0,6.0,31.47,0,0
+1,Park Avenue,Normal,single,pressure-aware,0.75,20,20,0,0,0,19.54,22.0,18.0,5.3,0,0
+1,Park Avenue,Busy,flow,pressure-aware,0.75,20,20,0,0,0,20.38,33.0,13.0,40.33,0,0
+1,Park Avenue,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,20.62,33.0,7.0,59.0,20,0
+1,Park Avenue,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,21.87,33.0,8.0,48.33,0,0
+1,Park Avenue,Busy,single,pressure-aware,0.75,20,20,0,0,0,21.12,33.0,19.0,6.33,0,0
+1,Park Avenue,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,21.77,44.0,10.5,50.0,20,0
+1,Park Avenue,Rush Hour,flow,alternate-east-first,2.0,20,20,0,0,0,21.41,44.0,11.0,66.67,20,0
+1,Park Avenue,Rush Hour,flow,alternate-north-first,0.75,20,20,0,0,0,21.42,44.0,29.0,40.0,0,0
+1,Park Avenue,Rush Hour,flow,alternate-north-first,1.5,20,20,0,0,0,21.27,44.0,15.0,40.0,0,0
+1,Park Avenue,Rush Hour,flow,alternate-north-first,2.0,20,20,0,0,0,21.7,44.0,11.0,54.89,20,0
+1,Park Avenue,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,22.51,44.0,18.0,14.22,0,0
+2,Bakery District,Normal,flow,pressure-aware,0.75,20,20,0,0,0,30.68,35.0,22.0,16.13,1,0
+2,Bakery District,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,31.58,35.0,8.0,45.2,0,0
+2,Bakery District,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,31.72,35.0,8.0,33.6,0,0
+2,Bakery District,Normal,single,pressure-aware,0.75,20,20,0,0,0,32.43,35.0,41.0,15.2,1,2
+2,Bakery District,Busy,flow,pressure-aware,0.75,20,20,0,0,0,33.15,53.0,22.0,48.71,11,13
+2,Bakery District,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,33.65,53.0,12.0,60.0,20,12
+2,Bakery District,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,33.11,53.0,11.5,43.75,8,13
+2,Bakery District,Busy,single,pressure-aware,0.75,20,20,0,0,0,36.7,53.0,43.0,61.71,20,20
+2,Bakery District,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,34.58,70.0,17.0,68.83,20,20
+2,Bakery District,Rush Hour,flow,alternate-east-first,2.0,20,11,9,0,0,35.42,70.0,18.0,88.0,20,20
+2,Bakery District,Rush Hour,flow,alternate-north-first,0.75,20,14,6,0,0,34.52,70.0,46.5,82.83,20,20
+2,Bakery District,Rush Hour,flow,alternate-north-first,1.5,20,9,11,0,0,32.6,68.5,22.5,100.0,20,20
+2,Bakery District,Rush Hour,flow,alternate-north-first,2.0,20,9,11,0,0,37.24,67.0,19.0,100.0,20,20
+2,Bakery District,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,42.42,70.0,43.0,67.5,20,20
+3,Downtown,Normal,flow,pressure-aware,0.75,20,20,0,0,0,69.5,100.0,56.0,14.93,1,0
+3,Downtown,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,71.17,100.0,18.0,45.2,1,0
+3,Downtown,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,69.97,100.0,18.0,40.67,4,0
+3,Downtown,Normal,single,pressure-aware,0.75,20,20,0,0,0,71.53,100.0,93.0,23.07,0,0
+3,Downtown,Busy,flow,pressure-aware,0.75,20,20,0,0,0,71.85,150.0,40.0,58.13,18,4
+3,Downtown,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,72.42,150.0,25.0,60.0,20,7
+3,Downtown,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,72.82,150.0,25.0,54.08,20,8
+3,Downtown,Busy,single,pressure-aware,0.75,20,20,0,0,0,75.17,150.0,95.5,36.88,5,1
+3,Downtown,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,76.62,200.0,35.0,73.67,20,5
+3,Downtown,Rush Hour,flow,alternate-east-first,2.0,20,16,1,3,0,79.54,200.0,40.0,81.5,20,20
+3,Downtown,Rush Hour,flow,alternate-north-first,0.75,20,1,15,4,0,62.3,147.5,83.5,100.0,20,19
+3,Downtown,Rush Hour,flow,alternate-north-first,1.5,20,8,11,1,0,73.31,179.0,49.0,100.0,20,20
+3,Downtown,Rush Hour,flow,alternate-north-first,2.0,20,10,2,8,0,77.4,196.5,39.0,76.22,20,20
+3,Downtown,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,84.4,200.0,104.0,57.0,20,8
+4,Harbor Drawbridge,Normal,flow,pressure-aware,0.75,20,20,0,0,0,46.32,35.0,22.0,26.38,4,1
+4,Harbor Drawbridge,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,48.22,35.0,13.0,54.52,20,7
+4,Harbor Drawbridge,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,46.22,35.0,12.0,50.93,20,1
+4,Harbor Drawbridge,Normal,single,pressure-aware,0.75,20,20,0,0,0,47.79,35.0,34.0,23.35,1,1
+4,Harbor Drawbridge,Busy,flow,pressure-aware,0.75,20,20,0,0,0,49.12,53.0,19.0,57.25,14,6
+4,Harbor Drawbridge,Busy,flow,alternate-east-first,3.0,20,2,18,0,0,16.82,8.0,6.0,100.0,20,20
+4,Harbor Drawbridge,Busy,flow,alternate-north-first,3.0,20,15,5,0,0,53.62,53.0,18.5,75.22,16,13
+4,Harbor Drawbridge,Busy,single,pressure-aware,0.75,20,20,0,0,0,51.11,53.0,30.0,64.0,20,16
+4,Harbor Drawbridge,Rush Hour,flow,pressure-aware,0.75,20,18,2,0,0,56.7,70.0,20.5,90.11,20,18
+4,Harbor Drawbridge,Rush Hour,flow,alternate-east-first,2.0,20,4,16,0,0,39.75,39.0,20.0,100.0,20,20
+4,Harbor Drawbridge,Rush Hour,flow,alternate-north-first,0.75,20,7,13,0,0,56.78,65.0,76.0,100.0,20,20
+4,Harbor Drawbridge,Rush Hour,flow,alternate-north-first,1.5,20,0,20,0,0,17.46,14.5,12.0,100.0,20,20
+4,Harbor Drawbridge,Rush Hour,flow,alternate-north-first,2.0,20,2,18,0,0,16.48,15.0,9.0,100.0,20,20
+4,Harbor Drawbridge,Rush Hour,single,pressure-aware,0.75,20,18,2,0,0,57.81,70.0,32.0,79.85,20,7
+5,Rail Yard,Normal,flow,pressure-aware,0.75,20,20,0,0,0,47.23,45.0,28.0,36.81,1,0
+5,Rail Yard,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,49.03,45.0,13.0,45.2,5,1
+5,Rail Yard,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,48.28,45.0,13.0,45.8,6,0
+5,Rail Yard,Normal,single,pressure-aware,0.75,20,20,0,0,0,47.47,45.0,49.0,33.1,1,0
+5,Rail Yard,Busy,flow,pressure-aware,0.75,20,20,0,0,0,49.44,68.0,27.0,51.25,13,5
+5,Rail Yard,Busy,flow,alternate-east-first,3.0,20,17,3,0,0,55.18,68.0,19.0,79.62,20,20
+5,Rail Yard,Busy,flow,alternate-north-first,3.0,20,19,1,0,0,52.65,68.0,18.0,78.13,20,19
+5,Rail Yard,Busy,single,pressure-aware,0.75,20,20,0,0,0,51.26,68.0,49.0,59.19,16,0
+5,Rail Yard,Rush Hour,flow,pressure-aware,0.75,20,19,1,0,0,52.11,90.0,25.0,73.55,20,18
+5,Rail Yard,Rush Hour,flow,alternate-east-first,2.0,20,6,14,0,0,53.89,84.0,27.0,100.0,20,20
+5,Rail Yard,Rush Hour,flow,alternate-north-first,0.75,20,15,5,0,0,56.06,90.0,75.5,89.53,20,20
+5,Rail Yard,Rush Hour,flow,alternate-north-first,1.5,20,6,14,0,0,35.87,51.0,24.0,100.0,20,20
+5,Rail Yard,Rush Hour,flow,alternate-north-first,2.0,20,8,12,0,0,38.38,56.0,19.5,100.0,20,20
+5,Rail Yard,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,55.66,90.0,49.0,71.68,20,10
+6,Hilltop Circle,Normal,flow,pressure-aware,0.75,20,20,0,0,0,48.37,50.0,20.0,51.83,11,2
+6,Hilltop Circle,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,48.38,50.0,13.0,55.67,20,0
+6,Hilltop Circle,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,47.74,50.0,12.0,34.67,1,0
+6,Hilltop Circle,Normal,single,pressure-aware,0.75,20,20,0,0,0,50.37,50.0,33.5,39.6,3,20
+6,Hilltop Circle,Busy,flow,pressure-aware,0.75,20,20,0,0,0,51.35,75.0,14.0,63.33,20,14
+6,Hilltop Circle,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,57.41,75.0,20.0,75.0,20,20
+6,Hilltop Circle,Busy,flow,alternate-north-first,3.0,20,19,1,0,0,57.52,75.0,20.0,76.5,20,20
+6,Hilltop Circle,Busy,single,pressure-aware,0.75,20,20,0,0,0,57.5,75.0,31.0,45.54,12,20
+6,Hilltop Circle,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,61.62,100.0,16.0,73.67,20,20
+6,Hilltop Circle,Rush Hour,flow,alternate-east-first,2.0,20,0,20,0,0,11.75,20.0,6.0,100.0,20,0
+6,Hilltop Circle,Rush Hour,flow,alternate-north-first,0.75,20,0,20,0,0,9.78,7.0,14.0,100.0,20,20
+6,Hilltop Circle,Rush Hour,flow,alternate-north-first,1.5,20,0,20,0,0,6.3,11.0,5.0,100.0,20,0
+6,Hilltop Circle,Rush Hour,flow,alternate-north-first,2.0,20,0,20,0,0,5.4,7.0,3.0,100.0,20,0
+6,Hilltop Circle,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,67.6,100.0,36.0,57.17,19,20
+7,Coastal Loop,Normal,flow,pressure-aware,0.75,20,0,0,0,20,150.0,319.0,83.5,63.03,20,5
+7,Coastal Loop,Normal,flow,alternate-east-first,4.0,20,0,1,0,19,150.0,321.5,38.0,66.9,20,4
+7,Coastal Loop,Normal,flow,alternate-north-first,4.0,20,0,2,0,18,150.0,317.5,38.0,67.8,20,4
+7,Coastal Loop,Normal,single,pressure-aware,0.75,20,0,0,0,20,150.0,294.5,189.5,35.9,1,3
+7,Coastal Loop,Busy,flow,pressure-aware,0.75,20,0,0,0,20,150.0,380.0,70.0,68.21,20,11
+7,Coastal Loop,Busy,flow,alternate-east-first,3.0,20,0,3,0,17,150.0,381.0,50.0,60.0,20,19
+7,Coastal Loop,Busy,flow,alternate-north-first,3.0,20,0,4,0,16,150.0,379.5,50.0,59.75,20,16
+7,Coastal Loop,Busy,single,pressure-aware,0.75,20,0,0,0,20,150.0,342.5,182.0,46.33,13,10
+7,Coastal Loop,Rush Hour,flow,pressure-aware,0.75,20,0,1,0,19,150.0,419.0,62.5,74.61,20,12
+7,Coastal Loop,Rush Hour,flow,alternate-east-first,2.0,20,0,4,8,8,123.26,306.0,62.0,88.78,20,20
+7,Coastal Loop,Rush Hour,flow,alternate-north-first,0.75,20,0,17,3,0,67.28,158.0,90.0,100.0,20,20
+7,Coastal Loop,Rush Hour,flow,alternate-north-first,1.5,20,0,16,2,2,83.62,207.0,56.0,100.0,20,20
+7,Coastal Loop,Rush Hour,flow,alternate-north-first,2.0,20,0,2,8,10,139.09,343.5,70.0,88.0,20,20
+7,Coastal Loop,Rush Hour,single,pressure-aware,0.75,20,0,0,0,20,150.0,373.0,184.0,58.94,20,10
+8,Old Town,Normal,flow,pressure-aware,0.75,20,20,0,0,0,29.19,36.0,17.0,24.2,0,0
+8,Old Town,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,30.96,36.0,8.0,48.4,20,0
+8,Old Town,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,30.03,36.0,8.0,32.0,0,0
+8,Old Town,Normal,single,pressure-aware,0.75,20,20,0,0,0,30.07,36.0,33.0,9.5,0,0
+8,Old Town,Busy,flow,pressure-aware,0.75,20,20,0,0,0,30.42,54.0,14.5,40.71,4,0
+8,Old Town,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,31.68,54.0,11.0,55.58,20,1
+8,Old Town,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,30.22,54.0,11.0,45.0,2,0
+8,Old Town,Busy,single,pressure-aware,0.75,20,20,0,0,0,31.34,54.0,34.0,17.21,0,0
+8,Old Town,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,31.73,72.0,13.0,66.78,20,1
+8,Old Town,Rush Hour,flow,alternate-east-first,2.0,20,19,1,0,0,32.01,72.0,16.5,66.67,20,8
+8,Old Town,Rush Hour,flow,alternate-north-first,0.75,20,19,1,0,0,31.75,72.0,43.0,58.78,16,10
+8,Old Town,Rush Hour,flow,alternate-north-first,1.5,20,19,1,0,0,32.1,72.0,22.0,50.56,11,9
+8,Old Town,Rush Hour,flow,alternate-north-first,2.0,20,19,1,0,0,32.1,72.0,17.0,62.89,20,6
+8,Old Town,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,33.75,72.0,34.0,32.94,6,1
+9,Garden Bend,Normal,flow,pressure-aware,0.75,20,20,0,0,0,40.86,42.0,19.5,24.2,0,0
+9,Garden Bend,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,42.21,42.0,11.0,51.13,20,0
+9,Garden Bend,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,40.78,42.0,11.0,46.27,9,0
+9,Garden Bend,Normal,single,pressure-aware,0.75,20,20,0,0,0,42.17,42.0,31.5,8.4,0,0
+9,Garden Bend,Busy,flow,pressure-aware,0.75,20,20,0,0,0,42.36,63.0,16.0,48.5,11,0
+9,Garden Bend,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,42.65,63.0,15.0,59.0,20,0
+9,Garden Bend,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,42.12,63.0,15.0,45.0,0,0
+9,Garden Bend,Busy,single,pressure-aware,0.75,20,20,0,0,0,43.36,63.0,32.0,17.21,0,0
+9,Garden Bend,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,45.28,84.0,15.5,69.5,20,0
+9,Garden Bend,Rush Hour,flow,alternate-east-first,2.0,20,18,2,0,0,44.71,84.0,23.0,67.5,20,0
+9,Garden Bend,Rush Hour,flow,alternate-north-first,0.75,20,10,10,0,0,43.32,83.5,58.0,95.72,19,2
+9,Garden Bend,Rush Hour,flow,alternate-north-first,1.5,20,15,5,0,0,45.02,84.0,30.5,73.39,19,0
+9,Garden Bend,Rush Hour,flow,alternate-north-first,2.0,20,19,1,0,0,44.85,84.0,23.0,64.94,20,0
+9,Garden Bend,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,45.94,84.0,29.5,21.39,0,0
+10,Crescent Circle,Normal,flow,pressure-aware,0.75,20,20,0,0,0,46.59,55.0,24.5,28.3,2,0
+10,Crescent Circle,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,47.31,55.0,12.0,48.4,20,0
+10,Crescent Circle,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,46.56,55.0,12.0,32.4,0,0
+10,Crescent Circle,Normal,single,pressure-aware,0.75,20,20,0,0,0,47.63,55.0,46.0,9.97,0,0
+10,Crescent Circle,Busy,flow,pressure-aware,0.75,20,20,0,0,0,48.1,83.0,19.0,56.54,19,1
+10,Crescent Circle,Busy,flow,alternate-east-first,3.0,20,19,1,0,0,49.21,83.0,17.0,74.79,20,3
+10,Crescent Circle,Busy,flow,alternate-north-first,3.0,20,19,1,0,0,48.2,83.0,17.0,66.04,15,3
+10,Crescent Circle,Busy,single,pressure-aware,0.75,20,20,0,0,0,49.49,83.0,45.0,26.71,1,2
+10,Crescent Circle,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,52.86,110.0,19.0,71.17,20,15
+10,Crescent Circle,Rush Hour,flow,alternate-east-first,2.0,20,0,20,0,0,25.2,48.0,13.0,100.0,20,16
+10,Crescent Circle,Rush Hour,flow,alternate-north-first,0.75,20,0,20,0,0,12.78,23.0,18.0,100.0,20,4
+10,Crescent Circle,Rush Hour,flow,alternate-north-first,1.5,20,0,20,0,0,20.68,38.0,14.0,100.0,20,8
+10,Crescent Circle,Rush Hour,flow,alternate-north-first,2.0,20,1,19,0,0,23.75,45.0,12.0,100.0,20,16
+10,Crescent Circle,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,53.76,110.0,44.5,40.22,7,7
+11,Terminal Loop,Normal,flow,pressure-aware,0.75,20,20,0,0,0,63.0,36.0,26.5,14.07,0,0
+11,Terminal Loop,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,62.58,36.0,16.0,45.2,0,0
+11,Terminal Loop,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,65.3,36.0,17.0,22.6,1,0
+11,Terminal Loop,Normal,single,pressure-aware,0.75,20,20,0,0,0,63.38,36.0,57.0,8.13,0,0
+11,Terminal Loop,Busy,flow,pressure-aware,0.75,20,20,0,0,0,64.14,54.0,25.0,25.12,2,0
+11,Terminal Loop,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,64.86,54.0,22.0,55.33,20,0
+11,Terminal Loop,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,63.33,54.0,22.0,28.25,1,0
+11,Terminal Loop,Busy,single,pressure-aware,0.75,20,20,0,0,0,64.98,54.0,61.0,15.54,0,0
+11,Terminal Loop,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,61.08,72.0,22.0,67.22,20,2
+11,Terminal Loop,Rush Hour,flow,alternate-east-first,2.0,20,11,9,0,0,62.07,72.0,31.5,98.68,20,5
+11,Terminal Loop,Rush Hour,flow,alternate-north-first,0.75,20,9,11,0,0,62.49,70.0,84.0,100.0,20,4
+11,Terminal Loop,Rush Hour,flow,alternate-north-first,1.5,20,9,11,0,0,54.85,59.0,37.0,100.0,20,4
+11,Terminal Loop,Rush Hour,flow,alternate-north-first,2.0,20,9,11,0,0,60.71,67.0,30.5,100.0,20,1
+11,Terminal Loop,Rush Hour,single,pressure-aware,0.75,20,18,2,0,0,63.48,72.0,56.0,66.32,19,7
+12,Skyway Exit,Normal,flow,pressure-aware,0.75,20,20,0,0,0,42.12,36.0,24.0,11.5,0,0
+12,Skyway Exit,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,42.58,36.0,11.0,45.2,0,0
+12,Skyway Exit,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,44.87,36.0,12.0,36.93,0,0
+12,Skyway Exit,Normal,single,pressure-aware,0.75,20,20,0,0,0,42.31,36.0,33.5,6.2,0,0
+12,Skyway Exit,Busy,flow,pressure-aware,0.75,20,20,0,0,0,43.62,54.0,31.0,22.12,0,0
+12,Skyway Exit,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,43.55,54.0,15.0,55.33,20,0
+12,Skyway Exit,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,43.75,54.0,15.0,41.5,0,0
+12,Skyway Exit,Busy,single,pressure-aware,0.75,20,20,0,0,0,44.05,54.0,40.0,11.21,0,0
+12,Skyway Exit,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,42.83,72.0,30.0,56.18,18,0
+12,Skyway Exit,Rush Hour,flow,alternate-east-first,2.0,20,14,6,0,0,42.12,72.0,22.0,73.61,20,0
+12,Skyway Exit,Rush Hour,flow,alternate-north-first,0.75,20,15,5,0,0,42.19,72.0,57.0,45.28,11,0
+12,Skyway Exit,Rush Hour,flow,alternate-north-first,1.5,20,14,6,0,0,42.61,72.0,29.0,68.06,20,0
+12,Skyway Exit,Rush Hour,flow,alternate-north-first,2.0,20,8,12,0,0,25.04,36.0,13.0,100.0,20,0
+12,Skyway Exit,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,43.64,72.0,39.5,45.76,11,0
+13,Garage Rush,Normal,flow,pressure-aware,0.75,20,20,0,0,0,43.98,36.0,21.5,11.77,0,0
+13,Garage Rush,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,43.92,36.0,11.0,45.2,0,0
+13,Garage Rush,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,45.08,36.0,12.0,30.67,0,0
+13,Garage Rush,Normal,single,pressure-aware,0.75,20,20,0,0,0,43.94,36.0,38.0,7.1,0,0
+13,Garage Rush,Busy,flow,pressure-aware,0.75,20,20,0,0,0,44.28,54.0,22.5,21.33,0,0
+13,Garage Rush,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,44.61,54.0,15.0,55.33,20,0
+13,Garage Rush,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,45.79,54.0,16.0,45.0,0,0
+13,Garage Rush,Busy,single,pressure-aware,0.75,20,20,0,0,0,44.8,54.0,42.0,11.79,0,0
+13,Garage Rush,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,43.06,72.0,17.0,65.62,18,0
+13,Garage Rush,Rush Hour,flow,alternate-east-first,2.0,20,20,0,0,0,42.74,72.0,22.0,73.61,20,0
+13,Garage Rush,Rush Hour,flow,alternate-north-first,0.75,20,20,0,0,0,42.64,72.0,57.5,52.64,10,0
+13,Garage Rush,Rush Hour,flow,alternate-north-first,1.5,20,20,0,0,0,42.52,72.0,29.0,48.12,20,0
+13,Garage Rush,Rush Hour,flow,alternate-north-first,2.0,20,20,0,0,0,43.0,72.0,22.0,58.89,20,0
+13,Garage Rush,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,44.07,72.0,35.5,26.11,1,0
+14,Highway Merge,Normal,flow,pressure-aware,0.75,20,20,0,0,0,65.54,36.0,22.5,14.63,0,0
+14,Highway Merge,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,66.09,36.0,17.0,30.13,0,0
+14,Highway Merge,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,68.71,36.0,18.0,22.73,0,0
+14,Highway Merge,Normal,single,pressure-aware,0.75,20,20,0,0,0,65.54,36.0,39.0,14.63,0,0
+14,Highway Merge,Busy,flow,pressure-aware,0.75,20,20,0,0,0,67.16,54.0,28.0,32.0,0,0
+14,Highway Merge,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,67.63,54.0,23.0,41.5,0,0
+14,Highway Merge,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,67.28,54.0,23.0,30.0,0,0
+14,Highway Merge,Busy,single,pressure-aware,0.75,20,20,0,0,0,67.16,54.0,45.5,28.42,0,0
+14,Highway Merge,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,68.31,72.0,26.0,63.44,18,3
+14,Highway Merge,Rush Hour,flow,alternate-east-first,2.0,20,20,0,0,0,68.22,72.0,35.0,58.89,20,3
+14,Highway Merge,Rush Hour,flow,alternate-north-first,0.75,20,20,0,0,0,68.05,72.0,91.0,54.6,16,3
+14,Highway Merge,Rush Hour,flow,alternate-north-first,1.5,20,20,0,0,0,68.08,72.0,46.0,54.6,16,3
+14,Highway Merge,Rush Hour,flow,alternate-north-first,2.0,20,20,0,0,0,67.96,72.0,34.0,54.43,20,3
+14,Highway Merge,Rush Hour,single,pressure-aware,0.75,20,19,1,0,0,68.82,72.0,45.0,54.6,16,1
+15,Tram Avenue,Normal,flow,pressure-aware,0.75,20,20,0,0,0,48.58,42.0,32.5,18.4,0,0
+15,Tram Avenue,Normal,flow,alternate-east-first,4.0,20,19,1,0,0,49.33,42.0,13.0,58.27,13,0
+15,Tram Avenue,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,51.07,42.0,13.0,30.13,0,0
+15,Tram Avenue,Normal,single,pressure-aware,0.75,20,20,0,0,0,49.01,42.0,51.5,18.27,0,0
+15,Tram Avenue,Busy,flow,pressure-aware,0.75,20,20,0,0,0,51.09,63.0,33.0,32.89,4,0
+15,Tram Avenue,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,51.93,63.0,18.0,56.56,20,1
+15,Tram Avenue,Busy,flow,alternate-north-first,3.0,20,18,2,0,0,52.13,63.0,18.0,51.13,11,1
+15,Tram Avenue,Busy,single,pressure-aware,0.75,20,20,0,0,0,52.25,63.0,56.0,29.87,1,0
+15,Tram Avenue,Rush Hour,flow,pressure-aware,0.75,20,18,2,0,0,50.17,84.0,28.5,68.3,20,1
+15,Tram Avenue,Rush Hour,flow,alternate-east-first,2.0,20,0,20,0,0,35.08,51.5,18.0,100.0,20,8
+15,Tram Avenue,Rush Hour,flow,alternate-north-first,0.75,20,16,4,0,0,49.59,84.0,67.0,61.22,20,4
+15,Tram Avenue,Rush Hour,flow,alternate-north-first,1.5,20,17,3,0,0,49.52,84.0,33.5,79.65,20,4
+15,Tram Avenue,Rush Hour,flow,alternate-north-first,2.0,20,18,2,0,0,50.08,84.0,26.0,80.73,20,3
+15,Tram Avenue,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,52.1,84.0,52.5,64.34,20,0
+16,Incident Response,Normal,flow,pressure-aware,0.75,20,20,0,0,0,44.83,36.0,25.0,18.16,0,0
+16,Incident Response,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,45.5,36.0,12.0,45.2,5,0
+16,Incident Response,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,44.48,36.0,12.0,30.27,0,0
+16,Incident Response,Normal,single,pressure-aware,0.75,20,20,0,0,0,44.96,36.0,44.0,22.18,0,0
+16,Incident Response,Busy,flow,pressure-aware,0.75,20,20,0,0,0,45.09,54.0,27.0,36.05,3,0
+16,Incident Response,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,45.87,54.0,16.0,55.33,20,2
+16,Incident Response,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,45.1,54.0,16.0,41.5,3,0
+16,Incident Response,Busy,single,pressure-aware,0.75,20,20,0,0,0,45.28,54.0,46.5,32.64,0,0
+16,Incident Response,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,44.29,72.0,25.0,73.38,20,6
+16,Incident Response,Rush Hour,flow,alternate-east-first,2.0,20,14,6,0,0,43.92,72.0,22.5,91.64,20,8
+16,Incident Response,Rush Hour,flow,alternate-north-first,0.75,20,20,0,0,0,44.0,72.0,59.0,66.54,20,12
+16,Incident Response,Rush Hour,flow,alternate-north-first,1.5,20,15,5,0,0,44.13,72.0,30.0,89.18,20,8
+16,Incident Response,Rush Hour,flow,alternate-north-first,2.0,20,0,20,0,0,34.95,48.0,18.0,100.0,20,16
+16,Incident Response,Rush Hour,single,pressure-aware,0.75,20,18,2,0,0,45.5,72.0,41.0,46.91,10,1
+17,Express Exit,Normal,flow,pressure-aware,0.75,20,20,0,0,0,52.21,36.0,24.0,8.07,0,0
+17,Express Exit,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,53.3,36.0,14.0,45.2,0,0
+17,Express Exit,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,53.32,36.0,14.0,21.47,0,0
+17,Express Exit,Normal,single,pressure-aware,0.75,20,20,0,0,0,52.4,36.0,43.0,5.03,0,0
+17,Express Exit,Busy,flow,pressure-aware,0.75,20,20,0,0,0,53.16,54.0,28.0,20.17,0,0
+17,Express Exit,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,53.28,54.0,18.0,55.33,20,0
+17,Express Exit,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,53.93,54.0,18.0,27.67,1,0
+17,Express Exit,Busy,single,pressure-aware,0.75,20,20,0,0,0,53.73,54.0,54.0,10.42,0,0
+17,Express Exit,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,53.74,72.0,29.0,39.31,6,0
+17,Express Exit,Rush Hour,flow,alternate-east-first,2.0,20,19,1,0,0,53.85,72.0,27.0,73.61,20,0
+17,Express Exit,Rush Hour,flow,alternate-north-first,0.75,20,20,0,0,0,53.56,72.0,72.0,37.5,0,0
+17,Express Exit,Rush Hour,flow,alternate-north-first,1.5,20,20,0,0,0,53.62,72.0,36.0,37.5,1,0
+17,Express Exit,Rush Hour,flow,alternate-north-first,2.0,20,19,1,0,0,53.68,72.0,27.0,50.0,20,0
+17,Express Exit,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,54.48,72.0,56.0,20.83,1,0
+18,Spiral Terrace,Normal,flow,pressure-aware,0.75,20,20,0,0,0,42.68,50.0,28.0,15.2,0,0
+18,Spiral Terrace,Normal,flow,alternate-east-first,4.0,20,20,0,0,0,43.08,50.0,11.0,45.2,0,0
+18,Spiral Terrace,Normal,flow,alternate-north-first,4.0,20,20,0,0,0,44.87,50.0,12.0,32.0,0,0
+18,Spiral Terrace,Normal,single,pressure-aware,0.75,20,20,0,0,0,43.26,50.0,51.0,14.43,0,0
+18,Spiral Terrace,Busy,flow,pressure-aware,0.75,20,20,0,0,0,44.42,75.0,27.0,40.33,3,0
+18,Spiral Terrace,Busy,flow,alternate-east-first,3.0,20,20,0,0,0,44.41,75.0,15.0,55.33,20,0
+18,Spiral Terrace,Busy,flow,alternate-north-first,3.0,20,20,0,0,0,45.87,75.0,16.0,45.0,1,0
+18,Spiral Terrace,Busy,single,pressure-aware,0.75,20,20,0,0,0,45.46,75.0,56.5,22.71,0,0
+18,Spiral Terrace,Rush Hour,flow,pressure-aware,0.75,20,20,0,0,0,44.18,100.0,25.5,62.5,20,0
+18,Spiral Terrace,Rush Hour,flow,alternate-east-first,2.0,20,19,1,0,0,44.87,100.0,23.0,83.33,20,0
+18,Spiral Terrace,Rush Hour,flow,alternate-north-first,0.75,20,20,0,0,0,44.12,100.0,59.0,50.0,20,0
+18,Spiral Terrace,Rush Hour,flow,alternate-north-first,1.5,20,19,1,0,0,44.42,100.0,30.0,50.0,20,0
+18,Spiral Terrace,Rush Hour,flow,alternate-north-first,2.0,20,20,0,0,0,43.91,100.0,22.0,66.67,20,0
+18,Spiral Terrace,Rush Hour,single,pressure-aware,0.75,20,20,0,0,0,45.92,100.0,54.0,40.14,8,0

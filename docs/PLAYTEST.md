@@ -4,11 +4,11 @@ Test whether first-time players understand that a swipe releases all eligible tr
 
 ## Launch
 
-The current local app is `build/release-1.16.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
+The current local app is `build/release-1.18.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
 
 ```sh
-open -n -a "$PWD/build/release-1.16.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
-open -n -a "$PWD/build/release-1.16.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
+open -n -a "$PWD/build/release-1.18.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
+open -n -a "$PWD/build/release-1.18.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
 ```
 
 Use a different starting seed for each participant. The old `single` and `linked` playtest arguments select starting levels one and two. The current game uses global swipes in either layout.
@@ -18,7 +18,7 @@ Continuous Flow is the default. Add `--single-release` for a paired classic sess
 ## Session
 
 1. Allow the player to start unaided. Record the time to first valid swipe and whether the player predicts all the affected groups.
-2. Let the player advance through the levels. Observe whether they deliberately release parallel roads and recognize a blocked downstream block. Observe whether players recognize bridge and train closures, clear temporary backups after reopening, and understand the long curved links and skewed straight crossings in the new-neighborhood series. Note where each swipe begins and any unintended direction or extra contact.
+2. Let the player advance through the five chapters using the named next-neighborhood action. Compare first-attempt clears, retries and time to clear against the previous 1.17 route in a counterbalanced opening session. Record whether each new decision is understood without coaching. Observe whether they deliberately release parallel roads and recognize a blocked downstream block. Observe whether players recognize bridge and train closures, clear temporary backups after reopening, and understand the long curved links and skewed straight crossings in the new-neighborhood series. Note where each swipe begins and any unintended direction or extra contact.
 3. Observe whether the player notices the growing bars and rescues a queue. After an overload, ask which road waited too long and which swipe would have saved it. Observe partial spillback and how the player clears it. On gridlock, ask why all four intersections stopped and which earlier release could have prevented the loss. Record voluntary retries and preference among layouts.
 4. Repeat with sound and haptics disabled and with both thumb grips. Record actual grip changes and missed input.
 

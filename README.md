@@ -1,47 +1,47 @@
-# Gridlock 1.17.0
+# Gridlock 1.18.0
 
-Version 1.17 redesigns the scenery on all nineteen neighborhoods with authored land use, connected walks, purpose-built architecture, gardens and terrain. [Art direction](docs/ART_DIRECTION.md).
+Version 1.18 introduces five chapters ordered by the decisions players learn and the measured difficulty of each neighborhood. Complete the route from Market Corner through Downtown, then pursue a personal best on Coastal Loop. [Level order review](docs/SOL_LEVEL_ORDER_PLAN.md).
 
 A portrait arcade traffic game set in an original, colorful isometric-style town. One swipe turns both directions of a road axis green throughout the entire board. Keep the roads flowing before traffic backs up into every intersection.
 
 ## Play
 
-Eight experimental routes are available immediately from Pause → Neighborhoods → Roads or More. Try Terminal Loop, Skyway Exit, Highway Merge, Express Exit, Garage Rush, Tram Avenue, Incident Response and Spiral Terrace. Each has its own score and replay. See the [level variation plan and implementation status](docs/SOL_LEVEL_VARIATION_PLAN.md).
+Open Pause → Neighborhoods to browse Basics, Roads, Timing, Pressure and Finals. Market Corner, Old Town and the eight newer routes are available immediately. Each neighborhood has its own score and replay.
 
-Open `build/release-1.17.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.17.0/Gridlock-macOS.zip`.
+Open `build/release-1.18.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.18.0/Gridlock-macOS.zip`.
 
 - Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work. Traffic starts after three seconds or on your first successful swipe.
 - Watch the bars along the curbs. The more cars waiting, the faster a bar fills. At halfway, a prompt highlights the urgent queue. Release that queue before the bar fills or the run ends in **Queue Overload**. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the closing countdown and hold traffic upstream when the gate queue is filling.
 - Each ready group traveling on the selected phase advances with the same gesture. Painted road arrows show travel direction and brackets identify available traffic. Occupied intersections hold their reservations until cars clear. Amber brackets warn when a release may overfill the next block.
 - **Continuous Flow** is the default. Swipe up or down to turn both vertical directions green. Swipe left or right to turn both horizontal directions green. Cars entering in either green direction flow automatically through successive intersections. They wait for active crossing traffic, backups or closed gates, then resume while green. Use Settings to select Single release for independent directional swipes. The control preferences and existing records persist locally.
 - In Bakery District, Hilltop Circle and Crescent Circle, send eligible queues around the controlled roundabouts. Harbor Drawbridge raises for ferries and Rail Yard temporarily closes two crossings for passing trains. Both reopen automatically. Gate approaches have a larger fixed pressure budget to account for the scheduled interruption.
-- Clear the car target to unlock the seven original progression levels. Coastal Loop remains the original endless city grid. The pause menu offers a separate new-neighborhood series beginning with Old Town, available immediately, followed by Garden Bend and Crescent Circle. Existing scores and original unlocks carry forward.
+- Clear the car target to unlock the next neighborhood in its unlock track. Swipe up after a clear to follow the suggested chapter order. If you jump ahead and the next board is locked, the result offers a playable prerequisite. Existing scores and unlocked neighborhoods carry forward.
 - Later levels introduce rotating traffic bursts. Full queues have amber curb marks. A backed-up intersection gets amber corner markers and a clearing hint when one is available. Gridlock occurs only when every intersection is physically blocked and no swipe or moving vehicle can clear traffic. Swipe up after either loss to retry, or after a clear to enter the next level.
 - Open **Time & weather** from Pause to preview and apply Morning, Day, Sunset, Night, Clear, Overcast, Rain, Snow or Fog to any neighborhood. Select Auto independently for varied conditions on each new run. Choices save locally and apply to the current traffic immediately.
-- Tap the speaker beside Pause to turn sound on or off. Open **Neighborhoods** to browse the City route and Side streets, view personal records and collect landmark stamps. Open **Settings** to choose controls, traffic density, sound, haptics and reduced motion. Confirm traffic-control changes with **Restart with changes**.
+- Tap the speaker beside Pause to turn sound on or off. Open **Neighborhoods** to browse the five chapters, view personal records and collect landmark stamps. Open **Settings** to choose controls, traffic density, sound, haptics and reduced motion. Confirm traffic-control changes with **Restart with changes**.
 - Choose Normal, Busy (1.5× traffic) or Rush Hour (2× traffic) in Settings. Busier modes start with more waiting cars and have larger clearance targets. Confirming a difficulty change restarts the current level. The game remembers the selected mode and each mode has its own best scores.
 
-| Level | Crossings | Surroundings | Normal goal |
-| --- | ---: | --- | --- |
-| Market Corner | 1 | Farm village, barn, silo, market stalls and gardens | 12 cars |
-| Park Avenue | 2 | Riverside suburbs, garages, lawns, pools, playgrounds and bridge | 22 cars |
-| Bakery District | 3 + roundabout | Autumn shops, rowhouses and a controlled roundabout | 35 cars |
-| Downtown | 4 | Glass and stepped skyscrapers, urban plazas and central park | 100 cars |
-| Harbor Drawbridge | 2 | Canal, lifting bridge, ferry, cargo crane and harbor shops | 35 cars |
-| Rail Yard | 4 | Weathered freight depot, salvage yards, workshop and train | 45 cars |
-| Hilltop Circle | 2 | Raised terrace, alpine lodge, curved uphill road and rotary | 50 cars |
-| Coastal Loop | 4 | Sandy beach, turquoise sea, palms, umbrellas and seaside streets | Endless |
-| Old Town | 3 | Historic clock square, market houses and skewed straight crossroads | 36 cars |
-| Garden Bend | 2 | Football stadium beside one long sweeping parkway | 42 cars |
-| Crescent Circle | 3 | Botanical conservatory and two long swept links leading to a rotary | 55 cars |
-| Terminal Loop | 3 | Curving terminal road with changing directions | 36 cars |
-| Skyway Exit | 3 | Raised expressway and descending exit | 36 cars |
-| Garage Rush | 2 | Scheduled garage departure waves | 36 cars |
-| Highway Merge | 3 | Metered ramp and shared receiving lane | 36 cars |
-| Tram Avenue | 4 | Independent tram crossing closures | 42 cars |
-| Incident Response | 3 | Timed closure with police and tow trips | 36 cars |
-| Express Exit | 4 | Shared feeder with two destinations | 36 cars |
-| Spiral Terrace | 4 | Two ground-level and two elevated crossings joined by a climbing curve | 50 cars |
+| Chapter | Level | Crossings | Surroundings | Normal goal |
+| --- | --- | ---: | --- | --- |
+| Basics | Market Corner | 1 | Farm village, barn, silo, market stalls and gardens | 12 cars |
+| Basics | Park Avenue | 2 | Riverside suburbs, garages, lawns, pools, playgrounds and bridge | 22 cars |
+| Basics | Old Town | 3 | Historic clock square, market houses and skewed straight crossroads | 36 cars |
+| Basics | Garden Bend | 2 | Football stadium beside one long sweeping parkway | 42 cars |
+| Roads | Garage Rush | 2 | Scheduled garage departure waves | 36 cars |
+| Roads | Highway Merge | 3 | Metered ramp and shared receiving lane | 36 cars |
+| Roads | Express Exit | 4 | Shared feeder with two destinations | 36 cars |
+| Roads | Skyway Exit | 3 | Raised expressway and descending exit | 36 cars |
+| Timing | Spiral Terrace | 4 | Two ground-level and two elevated crossings joined by a climbing curve | 50 cars |
+| Timing | Bakery District | 3 + roundabout | Autumn shops, rowhouses and a controlled roundabout | 35 cars |
+| Timing | Tram Avenue | 4 | Independent tram crossing closures | 42 cars |
+| Timing | Terminal Loop | 3 | Curving terminal road with changing directions | 36 cars |
+| Pressure | Incident Response | 3 | Timed closure with police and tow trips | 36 cars |
+| Pressure | Rail Yard | 4 | Weathered freight depot, salvage yards, workshop and train | 45 cars |
+| Pressure | Crescent Circle | 3 | Botanical conservatory and two long swept links leading to a rotary | 55 cars |
+| Pressure | Harbor Drawbridge | 2 | Canal, lifting bridge, ferry, cargo crane and harbor shops | 35 cars |
+| Finals | Hilltop Circle | 2 | Raised terrace, alpine lodge, curved uphill road and rotary | 50 cars |
+| Finals | Downtown | 4 | Glass and stepped skyscrapers, urban plazas and central park | 100 cars |
+| Finals | Coastal Loop | 4 | Sandy beach, turquoise sea, palms, umbrellas and seaside streets | Endless |
 
 - In Park Avenue, Bakery District and the experimental routes, keep cars moving through linked crossings to earn **nonstop trips** and beat your best completed run. Initial waiting is allowed. Clearing cars still earns 10 points each.
 - After a loss or clear, tap **Replay same traffic** to practice the same arrival schedule. Swipe up to retry with fresh traffic or advance.
@@ -84,6 +84,8 @@ godot --headless --path . --script tests/scenery_test.gd
 godot --headless --path . --script tests/playtest_test.gd
 godot --headless --path . --script tests/interaction_test.gd
 godot --headless --path . --script tests/progression_test.gd
+godot --headless --path . --script tests/progression_test.gd -- --flow
+godot --headless --path . --script tests/level_route_test.gd
 godot --headless --path . --script tests/rewards_test.gd
 godot --headless --path . --script tests/conditions_test.gd
 python3 tests/summarize_playtests_test.py
@@ -95,18 +97,18 @@ godot --path . --script tests/responsiveness_test.gd
 godot --path . --resolution 390x844 --script tests/capture_previews.gd
 ```
 
-The screenshots in `build/release-1.17.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+The screenshots in `build/release-1.18.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.17.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.18.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.17.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.18.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default; add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.17.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.17.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.18.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.18.0/verification/stress-repeat.json"
 ```
 
 ## Design

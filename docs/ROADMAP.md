@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.18.0 implements the five-chapter [level progression plan](SOL_LEVEL_ORDER_PLAN.md). The picker and result action share stable board identities and the new route. A versioned set of available levels preserves legacy unlocks. Both controls cleared all 18 finite boards in sequence into Coastal Loop with no retries in the automated campaign. All 262 progression, 292 access/migration, 933 interaction, 31 rewards, 1,324 replay, 1,287 traffic and 62 route checks passed. Human evaluation of the difficulty curve remains pending.
+
 Version 1.17.0 completes the nineteen-board [streetscape redesign](SOL_STREETSCAPE_PLAN.md). Each board uses an authored composition. The scenery fixture verifies composition coverage, mesh extents, road clearance, pier clearance, access links and projected queue visibility. All 19,995 scenery checks passed. All 114 matched traffic traces agree with 1.16, and the Web package decreased by 33.8%. Human visual recognition, preference and iPhone validation remain open.
 
 Version 1.16.0 adds Spiral Terrace, with a climbing half-turn joining two ground-level and two upper-level intersections. Both floors remain active and use the same global swipes. The route is available from Neighborhoods → More. All 120 informed-policy trials cleared, and 60 endurance runs validated 152,368 ticks. All 108 pre-existing model traces matched 1.15.0.
@@ -58,7 +60,7 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.16.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.18.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones

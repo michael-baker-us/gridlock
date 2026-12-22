@@ -56,7 +56,8 @@ func _run() -> void:
 	game.reduced_motion = true
 	check(game.continuous_flow and game.model.continuous_flow, "Fresh profile defaults to Continuous Flow")
 	game.continuous_flow = false
-	game.unlocked_level = 2
+	game._unlock_level(1)
+	game._unlock_level(2)
 	game.level = 1
 	game._reset("launch", 1725)
 	game._attempt(Traffic.EAST, "test")
@@ -106,7 +107,7 @@ func _run() -> void:
 	var daily_seed: int = game.model.seed_value
 	run_to_end()
 	check(game.model.completed and game.records.daily_cleared(date, false) and game.records.daily_best(date, false) > 0 and game.records.daily_nonstop(date, false) >= 0, "Daily completion earns date and mastery records")
-	check(game.level_bests == before and game.unlocked_level == 2 and game.records.daily_best(date, true) == 0, "Daily records and flow scores stay independent")
+	check(game.level_bests == before and game.level_available(2) and not game.level_available(5) and game.records.daily_best(date, true) == 0, "Daily records and flow scores stay independent")
 	var expected_stamps: int = game.records.stamp_count()
 	swipe(game.hud.replay_rect().get_center(), Vector2.UP * 40)
 	check(game.model.seed_value == daily_seed and game.model.commands.size() == 1 and not game.daily_date.is_empty(), "Up swipe on daily replay starts exactly once")
@@ -116,10 +117,10 @@ func _run() -> void:
 	game._load()
 	check(game.records.stamp_count() == expected_stamps and game.records.daily_cleared(date, false) and game.records.nonstop_best(1, 0, false) == first_nonstop, "Records survive reload")
 	var calendar := DriveRecords.new()
-	var old := calendar.day("2026-12-20", 1).duplicate()
-	check(calendar.day("2026-12-20", 2) == old, "Unlock cannot change a selected day")
-	check(calendar.day("2026-12-21", 2).seed != old.seed, "Next date uses a new seed")
-	check(calendar.day("2026-12-20", 2) == old, "Earlier date is preserved")
+	var old := calendar.day("2026-12-20", true, false).duplicate()
+	check(calendar.day("2026-12-20", true, true) == old, "Unlock cannot change a selected day")
+	check(calendar.day("2026-12-21", true, true).seed != old.seed, "Next date uses a new seed")
+	check(calendar.day("2026-12-20", true, true) == old, "Earlier date is preserved")
 	game.difficulty = ArrivalDirector.Difficulty.RUSH_HOUR
 	game._reset("difficulty_change", 842)
 	game._suspend()

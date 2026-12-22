@@ -1,4 +1,8 @@
-# Gridlock 1.17.0
+# Gridlock 1.18.0
+
+Version 1.18.0 (build 31) ships the five chapters from the [level progression review](SOL_LEVEL_ORDER_PLAN.md). The order introduces linked streets, routes and elevation, timed traffic and rotary pressure, then Downtown before Coastal Loop's endless run. Local records, prior access and seeded daily challenges migrate using stable board IDs. Traffic tuning remains 20.
+
+The full campaign cleared in both control modes without retries. The 262 progression checks, 292 route/migration checks, 933 interaction checks, 31 rewards checks, 1,324 replay checks, 1,287 traffic checks, 62 route checks, 19,995 scenery checks and 1,569 conditions checks passed. The 262 campaign checks also passed in the exported Mac pack, and the 292 migration checks passed in the exported Web pack. All 114 deterministic traffic traces match 1.17.0. Mac signing and Web ZIP integrity passed, and the unsigned iPhone target compiled.
 
 Version 1.17.0 redesigns the nineteen neighborhood streetscapes with deterministic authored land uses, continuous footpaths, building frontages, physical terraces and local landmarks. The eight experimental routes have individual compositions. Baked solids decreased from 839,950 to 531,725 vertices across the nineteen scenes, and static roof labels decreased from 143 to four. The Web game pack decreased from 6,177,900 to 4,090,536 bytes. The user-facing version advances to 1.17.0 (build 30) and the simulation remains tuning 20.
 

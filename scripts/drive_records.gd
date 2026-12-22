@@ -33,20 +33,20 @@ func record_clear(model: Traffic) -> void:
 		var record := key(model.level, model.difficulty, model.continuous_flow)
 		nonstop_bests[record] = maxi(nonstop_best(model.level, model.difficulty, model.continuous_flow), model.nonstop)
 
-func day(date: String, unlocked: int) -> Dictionary:
-	if unlocked < 1:
+func day(date: String, park_available: bool, bakery_available: bool) -> Dictionary:
+	if not park_available:
 		return {}
 	var existing: Variant = days.get(date)
 	if existing is Dictionary:
 		var board: Variant = existing.get("level")
 		var seed: Variant = existing.get("seed")
-		if board is int and board in [1, 2] and board <= unlocked and seed is int and seed >= 0:
+		if board is int and board in [1, 2] and (board == 1 or bakery_available) and seed is int and seed >= 0:
 			return existing
 	# Use the local calendar day with a pinned schedule. A previously
 	# chosen day stays fixed even if another neighborhood is unlocked.
 	var midnight := Time.get_unix_time_from_datetime_string(date + "T00:00:00")
 	var ordinal := floori(float(midnight) / 86400.0)
-	var entry := {"version": SCHEDULE_VERSION, "level": 1 + posmod(ordinal, 2) if unlocked >= 2 else 1,
+	var entry := {"version": SCHEDULE_VERSION, "level": 1 + posmod(ordinal, 2) if bakery_available else 1,
 		"seed": 1 + posmod(ordinal * 104729 + SCHEDULE_VERSION * 7919, 2147483646)}
 	days[date] = entry
 	return entry
