@@ -69,6 +69,7 @@ Rank boards by the decisions a player needs to learn, then use observed queue pr
 - The 292-check route fixture covers each old City/Side unlock boundary, all six score arrays, a legacy Downtown record, saved date/seed/stamps, chapter membership, out-of-order play and a second load. It also passed against the Web package.
 - All 114 matched traffic traces agree with 1.17 by stable board ID, including vehicle positions, grants, reservations, pressure, score and terminal conditions.
 - The existing interaction, replay, rewards, traffic, scenery, route and conditions suites passed. The native screenshots show the reordered chapters and Park Avenue's named link to Old Town.
+- The deployed Web pack passed the migration fixture. Live WebKit and Chromium at 390×844 selected the open routes and advanced through real clears of Market Corner and Park Avenue into Old Town. Chromium audio output was disabled.
 - Human learning, difficulty and physical iPhone checks remain pending.
 
 ## Evidence and limits
