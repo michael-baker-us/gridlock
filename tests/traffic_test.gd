@@ -263,12 +263,55 @@ func nonstop_rules() -> void:
 	simultaneous.step()
 	check(simultaneous.completed and simultaneous.cleared == simultaneous.goal() + 1 and simultaneous.nonstop == 1, "Winning tick counts simultaneous finishes exactly once")
 
+func timed_gate_pressure() -> void:
+	for level in [4, 5]:
+		for flow in [false, true]:
+			for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
+				var run := Traffic.new(89, level, difficulty, flow)
+				quiet(run)
+				for cars in run.lanes:
+					cars.clear()
+				run.started = true
+				run.gate_due = 1
+				var van := run._add_vehicle(0, 2, run.stop_for(0, 1))
+				van.segment = 1
+				run.step()
+				check(run.gate_state == Traffic.DRAINING and run.pressure[0][1] == 2, "A waiting van charges two spaces per tick during gate draining")
+				check(run.swipe(Traffic.NORTH) == 0 and not van.granted, "Swiping cannot clear a closed gate or reset its queue")
+				advance(run, Traffic.GATE_WARNING_TICKS)
+				check(run.gate_state == Traffic.CLOSED and run.pressure[0][1] == 2 * run.tick, "Pressure continues through the transition to a closed gate")
+				var before: int = run.pressure[0][1]
+				advance(run, 60)
+				check(run.pressure[0][1] == before + 120 and run.score == 0, "A stopped van keeps charging throughout closure")
+				advance(run, run.gate_duration)
+				check(run.gate_state == Traffic.OPEN and run.failed_lane < 0, "A small queue can wait safely until reopening")
+				if not flow:
+					run.swipe(Traffic.NORTH)
+				check(van.granted and run.pressure[0][1] == 0, "A real grant after reopening clears the pressure")
+				advance(run, 240)
+				check(van.scored and run.score == 10, "The waiting vehicle safely clears and scores once")
+				var missed := Traffic.new(89, level, difficulty, flow)
+				quiet(missed)
+				for cars in missed.lanes:
+					cars.clear()
+				missed.started = true
+				missed.gate_due = 999999
+				var load := missed.capacity_for(0, 1)
+				for i in range(load):
+					var car := missed._add_vehicle(0, 1, missed.stop_for(0, 1) - i * Traffic.UNIT)
+					car.segment = 1
+				advance(missed, ceili(float(missed.pressure_limit(0, 1)) / (2 * load)))
+				missed.gate_due = missed.tick + 1
+				advance(missed, Traffic.GATE_WARNING_TICKS + missed.gate_duration)
+				check(missed.gate_state == Traffic.CLOSED and missed.overloaded and missed.failed_lane == 0 and missed.failed_segment == 1, "A neglected gate queue can overload before the obstacle clears")
+
 func _initialize() -> void:
 	green_phases()
 	nonstop_rules()
 	green_arrivals()
 	green_convoys()
 	continuous_flow_rules()
+	timed_gate_pressure()
 	for level in range(Traffic.LEVEL_COUNT):
 		var model := Traffic.new(1, level)
 		check(model.crossing_count() == Traffic.CROSSING_COUNTS[level], "Layout has the correct number of intersections")
@@ -533,8 +576,8 @@ func _initialize() -> void:
 			gated._admit(0, 1, true)
 		check(gated.swipe(Traffic.NORTH) > 0, "Upstream street can move while timed crossing is closed")
 		advance(gated, 200)
-		check(gated.pressure[0][1] == 0, "Stopped traffic at a closed gate builds no pressure")
-		check(gated.gate_state == Traffic.CLOSED and gated.occupancy(0, 1) > 0 and gated.failed_lane < 0, "Traffic backs up safely during a temporary closure")
+		check(gated.pressure[0][1] > 0, "Stopped traffic at a closed gate builds pressure")
+		check(gated.gate_state == Traffic.CLOSED and gated.occupancy(0, 1) > 0 and gated.failed_lane < 0, "A small queue can survive a temporary closure")
 		advance(gated, gated.gate_duration)
 		check(gated.gate_state == Traffic.OPEN and gated.swipe(Traffic.NORTH) > 0, "Crossing reopens and accepts the ordinary global swipe")
 		advance(gated, 300)

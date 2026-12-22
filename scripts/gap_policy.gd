@@ -14,6 +14,8 @@ static func choose(model: Traffic) -> int:
 				var pressure := model.queue_pressure(lane, segment)
 				if pressure < highest or model.gate_blocked(crossing) or model.blocked_crossings[crossing]:
 					continue
+				if pressure < Traffic.CRITICAL_FRACTION and _feeds_dangerous_gate(model, lane, segment):
+					continue
 				priority = model.roads[lane].direction
 				highest = pressure
 		if priority >= 0:
@@ -32,6 +34,8 @@ static func choose(model: Traffic) -> int:
 			value += pressure * pressure * 80.0
 			value += 3.0 + group.size() + model.warning[lead.lane][lead.segment] * 0.18
 			value -= 12.0 * model.spill_risk(group)
+			if pressure < Traffic.CRITICAL_FRACTION and _feeds_dangerous_gate(model, lead.lane, lead.segment):
+				value -= 65.0
 			if lead.segment > 0 and model.blocked_crossings[model.roads[lead.lane].crossings[lead.segment - 1]]:
 				value += 12.0
 			if lead.segment + 1 == model.segment_count(lead.lane):
@@ -39,4 +43,26 @@ static func choose(model: Traffic) -> int:
 		if value > best_value and value > 0.0:
 			best = direction
 			best_value = value
+	# With a persistent light, stop feeding a closed approach even when
+	# there is currently no cross traffic waiting for the other phase.
+	if best < 0 and model.continuous_flow and model.gate_state != Traffic.OPEN:
+		for lane in range(model.lane_count()):
+			if model.is_green(model.roads[lane].direction) and _feeds_dangerous_gate(model, lane, 0):
+				return Traffic.EAST if Traffic.same_phase(model.roads[lane].direction, Traffic.NORTH) else Traffic.NORTH
 	return best
+
+static func _feeds_dangerous_gate(model: Traffic, lane: int, segment: int) -> bool:
+	var next := segment + 1
+	if next >= model.segment_count(lane) or not model.gate_blocked(model.roads[lane].crossings[next]):
+		return false
+	var remaining := model.gate_duration
+	if model.gate_state == Traffic.DRAINING:
+		remaining += maxi(0, Traffic.GATE_WARNING_TICKS - model.tick + model.gate_started)
+	else:
+		remaining -= model.tick - model.gate_started
+	var load := model.occupancy(lane, next)
+	var incoming := model.occupancy(lane, segment)
+	# Conservative forecast for a potentially long queue. Allow about two
+	# seconds of travel before newly released traffic reaches the stop.
+	var projected: int = model.pressure[lane][next] + load * remaining + incoming * maxi(0, remaining - 120)
+	return projected >= model.pressure_limit(lane, next) * Traffic.CRITICAL_FRACTION

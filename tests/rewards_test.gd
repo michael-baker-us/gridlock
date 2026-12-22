@@ -139,6 +139,19 @@ func _run() -> void:
 	check(game.hud.direction_hint().title == "No road that way", "Unavailable direction has muted visual explanation")
 	game.model.pressure[0][0] = game.model.queue_limit - 1
 	check(game.hud.direction_hint().has("queue"), "Urgent warning outranks transient feedback")
+	for level in [4, 5]:
+		game.level = level
+		game._reset("test", 1725)
+		game.model.started = true
+		game.model.tick = game.model.gate_due - 120
+		var hint: Dictionary = game.hud.direction_hint()
+		check(hint.title.ends_with("2s") and hint.direction == -1, "The timed obstacle shows an advance countdown")
+		game.model.gate_state = Traffic.CLOSED
+		game.model.gate_started = game.model.tick
+		game.model.pressure[0][1] = ceili(game.model.pressure_limit(0, 1) * Traffic.CRITICAL_FRACTION)
+		hint = game.hud.direction_hint()
+		check(hint.title.ends_with("%ds" % (game.model.gate_duration / 60)) and hint.direction == -1 and hint.queue == Vector2i(0, 1), "A critical gate queue shows its reopening countdown and highlights the affected stop")
+		check(hint.detail.contains("hold traffic upstream"), "The gate warning explains the player's available action")
 	game._save()
 	game.queue_free()
 	await process_frame

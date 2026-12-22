@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.14.0 charges stopped vehicles throughout the draining and closed phases of Harbor Drawbridge and Rail Yard. Gate approaches have a fixed larger pressure budget to accommodate the timed interruption. Closing and reopening countdowns remain visible, critical warnings highlight the blocked queue, and the loss screen advises managing incoming traffic. The scheduled closure durations are preserved. All 943 rule checks passed, including 96 new gate-pressure checks. The pressure-aware policy cleared 235 of 240 gate runs at a 0.75-second command cadence, and 120 gate endurance runs validated 354,745 ticks. Mac, unsigned iPhone and Web exports succeeded.
+
 Version 1.13.0 makes Continuous Flow the default control for new profiles and introduces two green phases shared by all neighborhoods. Either vertical swipe serves both up and down, and either horizontal swipe serves both left and right. New arrivals follow the selected phase until the player changes it. Existing reservations clear before cross traffic, and saved control preferences and scores persist.
 
 Version 1.12.0 adds independent runtime time-of-day and weather presets across all eleven neighborhoods. The player can change either from Pause while preserving their exact traffic state, or select Auto for seeded variety. Fog, snow, rain and nocturnal lighting preserve the original scoring and safety model.
@@ -50,7 +52,7 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.13.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.14.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones

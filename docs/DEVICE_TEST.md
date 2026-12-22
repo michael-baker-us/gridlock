@@ -1,6 +1,6 @@
 # iPhone device acceptance
 
-Open `build/release-1.13.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.14.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
@@ -20,7 +20,7 @@ Open `build/release-1.13.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |
 | Leave the opening board untouched | After three seconds traffic starts. A directional warning precedes Queue Overload and the failed road remains highlighted. |
 | Follow the warning before the curb bar fills | The swipe releases the indicated queue and clears its bar. Unserved queues retain their progress. |
-| Watch a waiting queue at an occupied crossing or a closed gate | Single-release pressure holds while the crossing is occupied. In Continuous Flow, the opposing red queue builds pressure while the selected green direction is moving. Closed gates and physical spillback pause pressure in both modes. Pausing freezes the countdown and bars. |
+| Watch a waiting queue at an occupied crossing or a closed gate | Single-release pressure holds while the crossing is occupied. In Continuous Flow, the opposing red queue builds pressure while the selected green direction is moving. Physical spillback pauses pressure at ordinary occupied crossings. Draining and closed gates charge stopped traffic in both modes, show closing and reopening countdowns, and can cause Queue Overload. Pausing freezes the countdown and bars. |
 | Cause spillback into one Downtown junction | Amber corner markers and a recoverable blockage count appear. A clearing swipe drains the downstream block. |
 | Cause all Downtown intersections to block and settle | All four intersections are marked red, the result explains that no swipe can clear traffic, and the board freezes. |
 | Wait at Harbor Drawbridge and Rail Yard | Crossing arms and moving scenery show the temporary closure, queues build safely, closure time pauses in background and the road reopens automatically. |

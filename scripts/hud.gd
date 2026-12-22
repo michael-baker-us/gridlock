@@ -220,10 +220,14 @@ func _draw() -> void:
 		_draw_available_groups(crossing)
 		if model.blocked_crossings[crossing]:
 			_draw_blocked_crossing(crossing, AMBER)
-		if model.gate_blocked(crossing):
-			var badge := Rect2(junction(crossing) + Vector2(-40, -26), Vector2(80, 18))
+		if crossing in model.gate_crossings and model.started and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180):
+			var badge := Rect2(junction(crossing) + Vector2(-45, -26), Vector2(90, 18))
 			panel(badge, INK, 6)
-			var status := "CLOSED %ds" % ceili(float(model.gate_duration - model.tick + model.gate_started) / 60.0) if model.gate_state == Traffic.CLOSED else "WAIT"
+			var status := "CLOSING"
+			if model.gate_state == Traffic.CLOSED:
+				status = "CLOSED %ds" % ceili(float(model.gate_duration - model.tick + model.gate_started) / 60.0)
+			elif model.gate_state == Traffic.OPEN:
+				status = "CLOSE %ds" % ceili(float(model.gate_due - model.tick) / 60.0)
 			label(badge.get_center() + Vector2(0, 4), status, 12, AMBER, true, true)
 	_draw_feedback()
 	_draw_scoreboard(size.x)
@@ -444,22 +448,19 @@ func direction_hint() -> Dictionary:
 	if urgent.x >= 0:
 		var heading := model.roads[urgent.x].direction
 		var pressure := model.queue_pressure(urgent.x, urgent.y)
-		return {"title": "Swipe %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER, "queue": urgent}
+		var tint := RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER
+		if model.gate_blocked(model.roads[urgent.x].crossings[urgent.y]):
+			var hint := _gate_hint(model)
+			hint["detail"] = "Queue filling · hold traffic upstream"
+			hint["queue"] = urgent
+			hint["tint"] = tint
+			return hint
+		return {"title": "Swipe %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": tint, "queue": urgent}
 	if model.blocked_count() > 0:
 		var relief := model.relief_direction()
 		return {"title": "%d of %d intersections blocked" % [model.blocked_count(), model.crossing_count()], "detail": "Swipe %s to free the exit" % Traffic.NAMES[relief] if relief >= 0 else "Waiting for traffic to clear", "direction": relief, "tint": AMBER}
 	if model.gate_kind != 0 and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180):
-		var bridge := model.gate_kind == Traffic.DRAWBRIDGE
-		var title := "Bridge closes soon" if bridge else "Train approaching"
-		var detail := "Move traffic while the road is open"
-		if model.gate_state == Traffic.DRAINING:
-			title = "Bridge preparing to raise" if bridge else "Train gates closing"
-			detail = "Waiting for cars to clear"
-		elif model.gate_state == Traffic.CLOSED:
-			var seconds := ceili(float(model.gate_duration - model.tick + model.gate_started) / 60.0)
-			title = ("Bridge opens in %ds" if bridge else "Train passing · %ds") % seconds
-			detail = "Keep other streets moving"
-		return {"title": title, "detail": detail, "direction": -1, "tint": AMBER}
+		return _gate_hint(model)
 	if game.feedback_time > 0:
 		return {"title": game.feedback_text, "detail": "", "direction": game.feedback_direction, "tint": AMBER if game.feedback_warning else MINT, "crossing": game.feedback_crossing if game.feedback_warning else -1}
 	if game.batch_pulse > 0 and game.last_batch > 1:
@@ -483,6 +484,23 @@ func direction_hint() -> Dictionary:
 			if (int(game.learned_directions) & (1 << direction)) == 0 and model.available(direction):
 				return {"title": "Swipe %s to move traffic" % (Traffic.phase_name(direction) if model.continuous_flow else Traffic.NAMES[direction]), "detail": "", "direction": direction, "tint": MINT}
 	return {}
+
+func _gate_hint(model: Traffic) -> Dictionary:
+	var bridge := model.gate_kind == Traffic.DRAWBRIDGE
+	var title: String
+	var detail: String
+	if model.gate_state == Traffic.DRAINING:
+		title = "Bridge preparing to raise" if bridge else "Train gates closing"
+		detail = "Cars clearing · hold traffic upstream"
+	elif model.gate_state == Traffic.CLOSED:
+		var seconds := ceili(float(model.gate_duration - model.tick + model.gate_started) / 60.0)
+		title = ("Bridge opens in %ds" if bridge else "Train passing · %ds") % seconds
+		detail = "Queues keep building · use other streets"
+	else:
+		var seconds := ceili(float(model.gate_due - model.tick) / 60.0)
+		title = ("Bridge closes in %ds" if bridge else "Train arrives in %ds") % seconds
+		detail = "Clear the approach before closure"
+	return {"title": title, "detail": detail, "direction": -1, "tint": AMBER}
 
 func _draw_direction_hint(width: float, height: float) -> void:
 	var hint := direction_hint()
@@ -553,7 +571,10 @@ func _draw_result(width: float) -> void:
 		if model.overloaded:
 			_draw_pressure(model.failed_lane, model.failed_segment, 1.0)
 			var heading: String = Traffic.NAMES[model.roads[model.failed_lane].direction]
-			fit_label(Vector2(width / 2, safe_top + 123), ("Switch to %s sooner" if model.continuous_flow else "Swipe %s before the bar fills") % heading, 15, width - 50, AMBER, true)
+			var advice := ("Switch to %s sooner" if model.continuous_flow else "Swipe %s before the bar fills") % heading
+			if model.gate_blocked(model.roads[model.failed_lane].crossings[model.failed_segment]):
+				advice = "Bridge queue filled · hold traffic upstream" if model.gate_kind == Traffic.DRAWBRIDGE else "Rail queue filled · hold traffic upstream"
+			fit_label(Vector2(width / 2, safe_top + 123), advice, 15, width - 50, AMBER, true)
 		else:
 			fit_label(Vector2(width / 2, safe_top + 123), "%d of %d blocked · No direction can move" % [model.blocked_count(), model.crossing_count()], 15, width - 50, AMBER, true)
 		fit_label(Vector2(width / 2, safe_top + 151), detail, 14, width - 50, MINT, true)

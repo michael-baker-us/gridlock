@@ -20,7 +20,8 @@ func _initialize() -> void:
 func compare_policies(difficulty: int, flow: bool) -> int:
 	var failures := 0
 	var control := "Continuous flow" if flow else "Single release"
-	for level in range(Traffic.LEVEL_COUNT):
+	var levels := [4, 5] if "--gates-only" in OS.get_cmdline_user_args() else range(Traffic.LEVEL_COUNT)
+	for level in levels:
 		var cars := [[], [], []]
 		var durations := [[], [], []]
 		var completions := [0, 0, 0]

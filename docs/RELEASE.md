@@ -1,4 +1,6 @@
-# Gridlock 1.13.0
+# Gridlock 1.14.0
+
+Version 1.14.0 keeps queue pressure running through drawbridge and railway closures in both control modes. Players see a closing countdown at each gate, a warning when a blocked approach fills, and specific loss feedback. Gate approaches have a larger fixed pressure budget, with the same per-space charge throughout the cycle. The six-second railway and seven-second bridge closures retain their timing.
 
 Version 1.13.0 makes Continuous Flow the default for fresh profiles. Up/down swipes turn both vertical directions green and left/right swipes turn both horizontal directions green. Cars follow the shared green through available crossings. Existing reservations, queue pressure and timed gate rules protect conflicting traffic. The original directional single-release mode is still an option and saved preferences and scores are retained.
 
@@ -44,7 +46,7 @@ The current build implements global directional traffic control in eleven origin
 
 ## Artifacts
 
-The generated release directory is `build/release-1.13.0/`.
+The generated release directory is `build/release-1.14.0/`.
 
 | File | Purpose |
 | --- | --- |
@@ -59,9 +61,15 @@ Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matchin
 
 ## GitHub Pages web package
 
-The same 1.13.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The same 1.14.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
 The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. Version 1.10.0 was deployed at [Gridlock](https://michael-baker-us.github.io/gridlock/), verified on 21 December 2026 from main commit `a53ab2e`. The [Pages deployment](https://github.com/michael-baker-us/gridlock/actions/runs/50829339632) succeeded.
+
+## Version 1.14.0 verification
+
+- Godot 4.7.2, tuning 18, build 27. The source suites passed 943 traffic, 1,398 scenery, 1,324 replay, 916 interaction, 60 progression, 31 reward and 913 condition checks. New fixtures verify per-space pressure during draining and closure, preservation of the meter on a rejected swipe, a grant-based reset after reopening, and overload before reopening across both gate levels, difficulty settings and controls.
+- The focused gate policy comparison exercised 720 runs with 0.75-second swipe opportunities. The pressure-aware policy cleared 235 of its 240 runs, including 80/80 Normal, 80/80 Busy and 75/80 Rush Hour. Every combination met the 18-of-20 benchmark. The 120 gate endurance runs validated 354,745 ticks of vehicle spacing, ownership and scoring.
+- Mac and unsigned iPhone device builds and Web export succeeded. Phone-sized packaged-renderer captures of the closing countdown, critical gate queue and gate overload are in `build/release-1.14.0/screenshots/`. Physical-device and human playtests remain pending.
 
 ## Version 1.13.0 verification
 

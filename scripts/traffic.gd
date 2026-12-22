@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 17
+const TUNING_VERSION := 18
 const START_DELAY := 180
 # One point per stopped space per playable tick. Five spaces fill the
 # meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
@@ -805,7 +805,8 @@ func _arrivals() -> void:
 func pressure_active(lane: int, segment: int) -> bool:
 	var crossing := roads[lane].crossings[segment]
 	if gate_blocked(crossing):
-		return false
+		# Waiting at a timed obstacle counts even while reservations drain.
+		return true
 	var owner := owners[crossing]
 	if owner == null:
 		return true
@@ -813,6 +814,12 @@ func pressure_active(lane: int, segment: int) -> bool:
 	# reservation. Changing the light in advance stops that charge while
 	# the previously released traffic safely clears.
 	return continuous_flow and not blocked_crossings[crossing] and is_green(roads[owner.lane].direction) and not is_green(roads[lane].direction)
+
+func pressure_limit(lane: int, segment: int) -> int:
+	var crossing := roads[lane].crossings[segment]
+	# Allow a short convoy to wait through the scheduled closure. This
+	# fixed budget applies whether the gate is open, draining or closed.
+	return queue_limit + gate_duration * 3 + GATE_WARNING_TICKS * 2 if crossing in gate_crossings else queue_limit
 
 func _pressure() -> void:
 	for lane in range(lane_count()):
@@ -842,19 +849,20 @@ func _pressure() -> void:
 			# the swipe direction but only a real grant clears this meter.
 			var before: int = pressure[lane][segment]
 			var load := mini(stopped + outside, CAPACITY)
-			pressure[lane][segment] = mini(before + load, queue_limit)
-			if pressure[lane][segment] >= queue_limit:
+			var limit := pressure_limit(lane, segment)
+			pressure[lane][segment] = mini(before + load, limit)
+			if pressure[lane][segment] >= limit:
 				overloaded = true
 				failed_lane = lane
 				failed_segment = segment
 				events.append({"kind": "loss", "reason": "overload", "lane": lane, "segment": segment, "crossing": crossing})
 				return
-			var alert := queue_limit * ALERT_FRACTION
+			var alert := limit * ALERT_FRACTION
 			if before < alert and pressure[lane][segment] >= alert:
 				events.append({"kind": "queue_alert", "lane": lane, "segment": segment, "crossing": crossing})
 
 func queue_pressure(lane: int, segment: int) -> float:
-	return float(pressure[lane][segment]) / queue_limit
+	return float(pressure[lane][segment]) / pressure_limit(lane, segment)
 
 func urgent_queue() -> Vector2i:
 	var urgent := Vector2i(-1, -1)

@@ -96,8 +96,12 @@ func run_mode(flow: bool) -> bool:
 		var total_ticks := 0
 		var multi := 0
 		var completions := 0
+		var runs := 0
 		for seed_value in range(110):
 			var level := seed_value % Traffic.LEVEL_COUNT
+			if "--gates-only" in OS.get_cmdline_user_args() and level not in [4, 5]:
+				continue
+			runs += 1
 			var model := Traffic.new(10000 + seed_value, level, difficulty, flow)
 			var random := RandomNumberGenerator.new()
 			random.seed = seed_value
@@ -115,5 +119,5 @@ func run_mode(flow: bool) -> bool:
 				if model.completed or model.failed_lane >= 0:
 					completions += int(model.completed)
 					break
-		print("Endurance %s / %s: 110 runs, %d validated ticks, %d multi-crossing swipes, %d completed levels" % [control, ArrivalDirector.DIFFICULTY_NAMES[difficulty], total_ticks, multi, completions])
+		print("Endurance %s / %s: %d runs, %d validated ticks, %d multi-crossing swipes, %d completed levels" % [control, ArrivalDirector.DIFFICULTY_NAMES[difficulty], runs, total_ticks, multi, completions])
 	return true
