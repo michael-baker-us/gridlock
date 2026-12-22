@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 18
+const TUNING_VERSION := 19
 const START_DELAY := 180
 # One point per stopped space per playable tick. Five spaces fill the
 # meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
@@ -30,7 +30,9 @@ const ENTRY_LENGTHS := [
 	[5.0, 4.5], [6.0, 11.0, 5.0], [12.0, 7.0, 8.5, 10.0],
 	[16.5, 6.5, 16.5, 6.5], [5.5, 7.0], [15.0, 7.5, 6.5],
 	[4.5, 8.5, 8.5], [19.0, 5.5, 19.0, 5.5], [8.5, 15.5, 9.5, 6.5],
-	[6.0, 11.0, 5.0], [8.5, 17.5, 11.0, 7.5]
+	[6.0, 11.0, 5.0], [8.5, 17.5, 11.0, 7.5],
+	[14.0, 15.0], [16.0, 14.0, 10.0], [12.0, 12.0, 10.0],
+	[14.0, 14.0, 14.0, 14.0], [14.0, 14.0, 12.0], [14.0, 14.0, 12.0], [15.0, 0.0, 0.0, 14.0, 14.0]
 ]
 const CROSS_HALF := 0.78
 const SKEW_HALF := 1.25
@@ -45,11 +47,19 @@ const WARNING_TICKS := 180 # Saturation for queue urgency; never a loss timer.
 const BLOCKED_CONFIRM_TICKS := 6
 const DEADLOCK_CONFIRM_TICKS := 12
 const STALL_EPSILON := 0.001
-const LEVEL_NAMES := ["Market Corner", "Park Avenue", "Bakery District", "Downtown", "Harbor Drawbridge", "Rail Yard", "Hilltop Circle", "Coastal Loop", "Old Town", "Garden Bend", "Crescent Circle"]
-const GOALS := [12, 22, 35, 100, 35, 45, 50, 0, 36, 42, 55]
+const LEVEL_NAMES := ["Market Corner", "Park Avenue", "Bakery District", "Downtown", "Harbor Drawbridge", "Rail Yard", "Hilltop Circle", "Coastal Loop", "Old Town", "Garden Bend", "Crescent Circle", "Terminal Loop", "Skyway Exit", "Garage Rush", "Highway Merge", "Tram Avenue", "Incident Response", "Express Exit"]
+const GOALS := [12, 22, 35, 100, 35, 45, 50, 0, 36, 42, 55, 36, 36, 36, 36, 42, 36, 36]
 const ORIGINAL_LEVEL_COUNT := 8
-const LEVEL_COUNT := 11
-const CROSSING_COUNTS := [1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3]
+const CLASSIC_LEVEL_COUNT := 11
+const LEVEL_COUNT := 18
+const RETURN_ROAD := 11
+const SKYWAY := 12
+const GARAGE := 13
+const HIGHWAY := 14
+const TRAM := 15
+const INCIDENT := 16
+const EXPRESS := 17
+const CROSSING_COUNTS := [1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3, 3, 3, 2, 3, 4, 3, 4]
 const DRAWBRIDGE := 1
 const RAILWAY := 2
 const OPEN := 0
@@ -63,6 +73,7 @@ const PALETTE := [Color("#f6bb54"), Color("#e87f68"), Color("#64aeb4"), Color("#
 
 class Road:
 	var direction: int
+	var stop_directions: Array[int] = []
 	var crossings: Array[int]
 	var origin: Vector3
 	var stops: Array[float] = []
@@ -87,6 +98,8 @@ class Road:
 	func _init(heading: int, junctions: Array[int], centers: Array[Vector3], circle: int, gates: Array[int], gate_half: float) -> void:
 		direction = heading
 		crossings = junctions
+		stop_directions.resize(crossings.size())
+		stop_directions.fill(direction)
 		origin = centers[junctions[0]]
 		var travel: Vector3 = DIRECTIONS[direction]
 		for crossing in crossings:
@@ -117,14 +130,13 @@ class Road:
 	## crossing stubs keep clearance predictable, while the links can bend
 	## immediately after the reserved area. A rotary remains a curved exit.
 	func shape(centers: Array[Vector3], circle: int, gates: Array[int], gate_half: float, angles: Array[float]) -> void:
-		var travel: Vector3 = DIRECTIONS[direction]
 		var headings: Array[Vector3] = []
 		var before: Array[Vector3] = []
 		var after: Array[Vector3] = []
 		var halves: Array[float] = []
 		for i in range(crossings.size()):
 			var crossing := crossings[i]
-			var heading := travel.rotated(Vector3.UP, deg_to_rad(angles[i]))
+			var heading: Vector3 = DIRECTIONS[stop_directions[i]].rotated(Vector3.UP, deg_to_rad(angles[i]))
 			var half := gate_half if crossing in gates else SKEW_HALF
 			if crossing == circle:
 				half = ROUNDABOUT_EDGE
@@ -229,6 +241,20 @@ class Road:
 		curve.add_point(center + travel * ROUNDABOUT_EDGE, -travel * 0.40)
 		return curve
 
+class LocalGate:
+	var crossing: int
+	var due: int
+	var duration: int
+	var state := OPEN
+	var started := 0
+	var deadline := 0
+	var cycle := 0
+
+	func _init(at: int, first_due: int, closed_ticks: int) -> void:
+		crossing = at
+		due = first_due
+		duration = closed_ticks
+
 class Vehicle:
 	var id: int
 	var lane: int
@@ -241,6 +267,10 @@ class Vehicle:
 	var granted := false
 	var scored := false
 	var stopped_between := false
+	var previous_stops := 0
+	var service := 0
+	var service_cycle := -1
+	var destination := 0
 	var stalled := false
 	var length: float:
 		get: return units * UNIT - GAP
@@ -268,6 +298,23 @@ var gate_state := OPEN
 var gate_due := 480
 var gate_started := 0
 var gate_duration := 420
+var garage_spawned := 0
+const GARAGE_LANE := 1
+const MERGE_CROSSING := 1
+const MERGE_RECEIVER := 2
+const MERGE_RECEIVER_START := -7.0
+const FORK_CROSSING := 1
+const FORK_THROUGH := 1
+const FORK_EXIT := 2
+var route_rng := RandomNumberGenerator.new()
+var mainline_admissions := 0
+var local_gates: Array[LocalGate] = []
+var escort_sent := false
+var tow_sent := false
+var escort_cleared := false
+var tow_helped := false
+var tow_rescues := 0
+var tow_arrived := false
 var roads: Array[Road] = []
 var lanes: Array[Array] = []
 var owners: Array[Reservation] = []
@@ -305,10 +352,13 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 	level = clampi(board, 0, LEVEL_COUNT - 1)
 	difficulty = clampi(traffic_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR)
 	queue_limit = QUEUE_LIMITS[difficulty]
+	if level >= CLASSIC_LEVEL_COUNT and difficulty == ArrivalDirector.Difficulty.RUSH_HOUR:
+		queue_limit = 720
 	continuous_flow = keep_flowing
 	_build_layout()
 	director = ArrivalDirector.new(run_seed, roads.size(), level, difficulty)
 	rng.seed = run_seed
+	route_rng.seed = run_seed * 3571 + 701
 	owners.resize(centers.size())
 	crossing_stall.resize(centers.size())
 	crossing_stall.fill(0)
@@ -328,6 +378,12 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		upcoming.append(1)
 		var opening := 3 if lane == 0 else (2 if level > 0 and lane < 3 else 1)
 		opening = mini(capacity_for(lane), opening + difficulty)
+		if level == GARAGE and lane == GARAGE_LANE:
+			opening = 0
+			due[lane] = 360
+		if is_receiver(lane):
+			opening = 0
+			due[lane] = 999999
 		for i in range(opening):
 			_admit(lane, 1, true)
 			lanes[lane].back().tint = PALETTE[(lane + i) % PALETTE.size()]
@@ -432,6 +488,114 @@ func _build_layout() -> void:
 			_add_road(WEST, [1], [0.0])
 			_add_road(EAST, [2])
 
+		RETURN_ROAD:
+			centers = [Vector3(-4.8, 0, 2.2), Vector3(0, 0, -5.5), Vector3(4.8, 0, 2.2)]
+			_add_turning_road([NORTH, EAST, SOUTH], [0, 1, 2])
+			_add_road(NORTH, [1])
+		SKYWAY:
+			centers = [Vector3(-0.3, 3.0, 7.0), Vector3(-0.3, 0, -8.5), Vector3(-5.8, 0, 0)]
+			# The lower street crosses the upper lane at z=0 without a stop.
+			_add_turning_road([NORTH, NORTH], [0, 1])
+			_add_road(EAST, [2])
+			_add_road(EAST, [1])
+		GARAGE:
+			centers = [Vector3(0, 0, 3.8), Vector3(0, 0, -4.2)]
+			_add_road(NORTH, [0, 1])
+			_add_road(EAST, [0])
+			_add_road(WEST, [1])
+		HIGHWAY:
+			centers = [Vector3(-6.0, 0, 5.0), Vector3.ZERO, Vector3(0, 0, -9.0)]
+			_add_road(NORTH, [1])
+			roads[0].stops[0] = -2.0
+			roads[0].clearances[0] = 2.0
+			_add_road(NORTH, [0, 1])
+			_build_merge_ramp(roads[1])
+			_add_road(NORTH, [2])
+			_add_road(EAST, [2])
+		TRAM:
+			centers = [Vector3(-3.5, 0, 4.0), Vector3(-3.5, 0, -4.0), Vector3(3.5, 0, -4.0), Vector3(3.5, 0, 4.0)]
+			_add_road(NORTH, [0, 1])
+			_add_road(EAST, [0, 3])
+			_add_road(NORTH, [3, 2])
+			local_gates = [LocalGate.new(1, 480, 240), LocalGate.new(2, 999999, 240)]
+		INCIDENT:
+			centers = [Vector3(0, 0, 5.0), Vector3(0, 0, -3.0), Vector3(6.4, 0, 5.0)]
+			_add_road(NORTH, [0, 1])
+			_add_road(EAST, [0, 2])
+			_add_road(NORTH, [2])
+			local_gates = [LocalGate.new(1, 540, 360)]
+		EXPRESS:
+			centers = [Vector3(0, 0, 5.0), Vector3(0, 0, -1.0), Vector3(0, 0, -10.0), Vector3(7.0, 0, -6.8)]
+			_add_road(NORTH, [0, 1])
+			roads[0].clearances[1] = roads[0].junction_progress[1] + 1.0
+			_add_road(NORTH, [2])
+			_add_road(EAST, [3])
+			_build_exit_ramp(roads[2])
+			_add_road(EAST, [0])
+			_add_road(SOUTH, [3])
+
+func direction_at(lane: int, segment: int) -> int:
+	return roads[lane].stop_directions[segment]
+
+func _build_exit_ramp(road: Road) -> void:
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.06
+	curve.add_point(Vector3(0, 0, -2), Vector3.ZERO, Vector3(0, 0, -0.65))
+	curve.add_point(Vector3(0, 0, -3.9), Vector3(0, 0, 0.65), Vector3(0, 0, -1.6))
+	curve.add_point(Vector3(2.8, 0, -6.8), Vector3(-1.6, 0, 0), Vector3(1.4, 0, 0))
+	curve.add_point(road.origin, Vector3(-1.4, 0, 0), Vector3(1.4, 0, 0))
+	curve.add_point(road.origin + Vector3(6.7, 0, 0), Vector3(-2.2, 0, 0))
+	road.route = curve
+	road.route_start = -curve.get_closest_offset(road.origin)
+	road.route_end = road.route_start + curve.get_baked_length()
+	road.route_head = Vector3.FORWARD
+	road.route_tail = Vector3.RIGHT
+	road.curved_sections = [Vector2(road.route_start, -CROSS_HALF)]
+
+func is_receiver(lane: int) -> bool:
+	return (level == HIGHWAY and lane == MERGE_RECEIVER) or (level == EXPRESS and lane in [FORK_THROUGH, FORK_EXIT])
+
+func receiver_start(lane: int) -> float:
+	if level == HIGHWAY:
+		return MERGE_RECEIVER_START
+	return -8.0 if lane == FORK_THROUGH else roads[lane].route_start
+
+func is_feeder(lane: int) -> bool:
+	return (level == HIGHWAY and lane in [0, 1]) or (level == EXPRESS and lane == 0)
+
+func automatic_crossing(crossing: int) -> bool:
+	return (level == HIGHWAY and crossing == MERGE_CROSSING) or (level == EXPRESS and crossing == FORK_CROSSING)
+
+func _build_merge_ramp(road: Road) -> void:
+	# The ramp turns into the common northbound lane inside the exclusive
+	# merge reservation. Its terminal rear-clearance point is the mainline's.
+	road.stop_directions = [NORTH, EAST]
+	var curve := Curve3D.new()
+	curve.bake_interval = 0.06
+	curve.add_point(Vector3(-6, 0, 13), Vector3.ZERO, Vector3(0, 0, -2))
+	curve.add_point(road.origin, Vector3(0, 0, 1.8), Vector3(0, 0, -1.8))
+	curve.add_point(Vector3(-2, 0, 0), Vector3(-2.0, 0, 0), Vector3(1.105, 0, 0))
+	curve.add_point(Vector3(0, 0, -2), Vector3(0, 0, 1.105), Vector3.ZERO)
+	road.route = curve
+	road.route_head = Vector3.FORWARD
+	road.route_tail = Vector3.FORWARD
+	road.route_start = -curve.get_closest_offset(road.origin)
+	road.route_end = road.route_start + curve.get_baked_length()
+	road.stops = [-CROSS_HALF, road.route_start + curve.get_closest_offset(Vector3(-2, 0, 0))]
+	road.clearances = [CROSS_HALF, road.route_end]
+	road.junction_progress = [0.0, (road.stops[1] + road.clearances[1]) / 2.0]
+	road.capacities = [CAPACITY, mini(CAPACITY, floori((road.stops[1] - CROSS_HALF) / (UNIT + 0.16)))]
+	road.curved_sections = [Vector2(CROSS_HALF, road.route_end)]
+
+func _add_turning_road(directions: Array[int], crossings: Array[int]) -> void:
+	_add_road(directions[0], crossings)
+	var road: Road = roads.back()
+	road.stop_directions = directions
+	var angles: Array[float] = []
+	angles.resize(crossings.size())
+	angles.fill(0.0)
+	road.shape(centers, roundabout, gate_crossings, RAIL_STOP_HALF, angles)
+
 func lane_count() -> int:
 	return roads.size()
 
@@ -454,6 +618,8 @@ func entrance_boundary(lane: int) -> float:
 	return stop_for(lane) - capacity_for(lane) * UNIT
 
 func entry_for(lane: int) -> float:
+	if level == GARAGE and lane == GARAGE_LANE:
+		return -10.2
 	return entrance_boundary(lane) - ENTRY_LENGTHS[level][lane]
 
 func exit_for(lane: int) -> float:
@@ -542,6 +708,8 @@ func _add_vehicle(lane: int, units: int, front: float) -> Vehicle:
 	car.lane = lane
 	car.units = units
 	car.tint = PALETTE[rng.randi_range(0, PALETTE.size() - 1)]
+	if level == EXPRESS and lane == 0:
+		car.destination = FORK_EXIT if route_rng.randf() < 0.55 else FORK_THROUGH
 	car.front = front
 	car.previous = front
 	lanes[lane].append(car)
@@ -549,6 +717,8 @@ func _add_vehicle(lane: int, units: int, front: float) -> Vehicle:
 	return car
 
 func _spawn_incoming(lane: int, units: int) -> bool:
+	if is_receiver(lane):
+		return false
 	var front := entry_for(lane)
 	if not lanes[lane].is_empty():
 		var tail: Vehicle = lanes[lane].back()
@@ -557,16 +727,76 @@ func _spawn_incoming(lane: int, units: int) -> bool:
 	var car := _add_vehicle(lane, units, front)
 	car.segment = INCOMING_SEGMENT
 	car.speed = car.max_speed
+	if level == INCIDENT and lane == 1:
+		if not escort_sent:
+			car.service = 1
+			car.tint = Color("#82aee6")
+			escort_sent = true
+		elif not tow_sent and (local_gates[0].state != OPEN or tick >= local_gates[0].due - 240):
+			car.service = 2
+			car.service_cycle = local_gates[0].cycle
+			car.tint = Color("#efb94e")
+			car.units = 2
+			car.speed = car.max_speed
+			tow_sent = true
 	return true
 
 func road_at(crossing: int, direction: int) -> int:
 	for lane in range(roads.size()):
-		if roads[lane].direction == direction and crossing in roads[lane].crossings:
+		var segment := roads[lane].crossings.find(crossing)
+		if segment >= 0 and direction_at(lane, segment) == direction:
 			return lane
 	return -1
 
+func local_gate(crossing: int) -> LocalGate:
+	for closure in local_gates:
+		if closure.crossing == crossing:
+			return closure
+	return null
+
 func gate_blocked(crossing: int) -> bool:
-	return gate_state != OPEN and crossing in gate_crossings
+	var closure := local_gate(crossing)
+	return closure.state != OPEN if closure != null else gate_state != OPEN and crossing in gate_crossings
+
+func _advance_local_gates() -> void:
+	for closure in local_gates:
+		if closure.state == OPEN and tick >= closure.due:
+			closure.state = DRAINING
+			closure.started = tick
+			events.append({"kind": "gate_warning", "crossing": closure.crossing})
+		elif closure.state == DRAINING and tick - closure.started >= GATE_WARNING_TICKS and owners[closure.crossing] == null:
+			closure.state = CLOSED
+			closure.started = tick
+			closure.deadline = tick + closure.duration
+			if level == INCIDENT and tow_arrived:
+				closure.deadline = tick + 120
+				tow_helped = true
+				tow_rescues += 1
+				events.append({"kind": "tow", "crossing": closure.crossing})
+			events.append({"kind": "gate_closed", "crossing": closure.crossing})
+			if level == TRAM and closure == local_gates[0]:
+				local_gates[1].due = tick + 180
+		elif closure.state == CLOSED and tick >= closure.deadline:
+			closure.state = OPEN
+			closure.due = tick + 660 if level == INCIDENT else 999999
+			closure.cycle += 1
+			if level == INCIDENT:
+				tow_sent = false
+				tow_arrived = false
+				tow_helped = false
+			events.append({"kind": "gate_open", "crossing": closure.crossing})
+			if level == TRAM and closure == local_gates[1]:
+				local_gates[0].due = tick + 660
+
+func closure_remaining(crossing: int) -> int:
+	var closure := local_gate(crossing)
+	if closure != null:
+		if closure.state == CLOSED:
+			return maxi(0, closure.deadline - tick)
+		return closure.duration + maxi(0, GATE_WARNING_TICKS - tick + closure.started)
+	if gate_state == CLOSED:
+		return maxi(0, gate_duration - tick + gate_started)
+	return gate_duration + maxi(0, GATE_WARNING_TICKS - tick + gate_started)
 
 func gate_progress() -> float:
 	return clampf(float(tick - gate_started) / gate_duration, 0.0, 1.0) if gate_state == CLOSED else 0.0
@@ -609,7 +839,7 @@ func swipe_candidates(crossing: int, direction: int, follow_green: bool = false)
 
 func candidates(crossing: int, direction: int, follow_green: bool = false) -> Array[Vehicle]:
 	var result: Array[Vehicle] = []
-	if crossing < 0 or crossing >= crossing_count() or gate_blocked(crossing):
+	if crossing < 0 or crossing >= crossing_count() or gate_blocked(crossing) or automatic_crossing(crossing):
 		return result
 	var owner := owners[crossing]
 	if owner != null and (not follow_green or blocked_crossings[crossing]):
@@ -643,10 +873,10 @@ func spill_risk(group: Array[Vehicle]) -> int:
 	var projected := occupancy(lead.lane, next)
 	for car in group:
 		projected += car.units
-	if downstream == null:
-		for car in candidates(downstream_crossing, roads[lead.lane].direction):
+	if downstream == null and (direction_at(lead.lane, next) == direction_at(lead.lane, lead.segment) or (continuous_flow and same_phase(direction_at(lead.lane, next), direction_at(lead.lane, lead.segment)))):
+		for car in candidates(downstream_crossing, direction_at(lead.lane, next)):
 			projected -= car.units
-	elif downstream.lane == lead.lane:
+	elif downstream != null and downstream.lane == lead.lane:
 		for car in downstream.cars:
 			if car.segment == next:
 				projected -= car.units
@@ -663,7 +893,13 @@ func relief_direction() -> int:
 		if owner == null or owner.segment + 1 >= segment_count(owner.lane):
 			continue
 		var next := roads[owner.lane].crossings[owner.segment + 1]
-		var direction := roads[owner.lane].direction
+		var direction := direction_at(owner.lane, owner.segment + 1)
+		if automatic_crossing(next):
+			if level == EXPRESS:
+				var car := _transfer_waiting(owner.lane, next)
+				if car != null:
+					return direction_at(car.destination, 0)
+			return NORTH
 		if not candidates(next, direction).is_empty():
 			return direction
 	return -1
@@ -680,7 +916,7 @@ func swipe(direction: int) -> int:
 	if direction < 0 or direction >= DIRECTIONS.size() or completed or failed_lane >= 0:
 		return 0
 	if continuous_flow:
-		if not roads.any(func(road: Road) -> bool: return same_phase(road.direction, direction)):
+		if not roads.any(func(road: Road) -> bool: return road.stop_directions.has(direction) or road.stop_directions.has(OPPOSITE[direction])):
 			return 0
 		green_direction = direction
 	var count := _grant_groups(direction, false)
@@ -718,8 +954,60 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 			owners[crossings[i]] = plan
 		else:
 			owner.cars.append_array(plan.cars)
-		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": roads[plan.lane].direction, "cars": plan.cars.size(), "automatic": automatic, "following": owner != null, "saved_queue": saved_queue, "segment": plan.segment})
+		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction_at(plan.lane, plan.segment), "cars": plan.cars.size(), "automatic": automatic, "following": owner != null, "saved_queue": saved_queue, "segment": plan.segment})
 	return plans.size()
+
+func _transfer_waiting(lane: int, crossing: int) -> Vehicle:
+	var segment := roads[lane].crossings.find(crossing)
+	for car: Vehicle in lanes[lane]:
+		if car.segment == segment and not car.granted and car.front >= stop_for(lane, segment) - UNIT:
+			return car
+	return null
+
+func _grant_merge() -> void:
+	if level != HIGHWAY or owners[MERGE_CROSSING] != null:
+		return
+	var main := _transfer_waiting(0, MERGE_CROSSING)
+	var ramp := _transfer_waiting(1, MERGE_CROSSING)
+	var car: Vehicle = ramp if ramp != null and (main == null or mainline_admissions >= 2) else main
+	if car == null:
+		return
+	if not _receiver_has_space(MERGE_RECEIVER, car):
+		return
+	mainline_admissions = mainline_admissions + 1 if car.lane == 0 else 0
+	_reserve_transfer(car, MERGE_CROSSING)
+
+func _receiver_has_space(lane: int, car: Vehicle) -> bool:
+	if occupancy(lane) + car.units > capacity_for(lane):
+		return false
+	if lanes[lane].is_empty():
+		return true
+	var tail: Vehicle = lanes[lane].back()
+	return tail.rear >= receiver_start(lane) + car.length + ROUNDABOUT_GAP + 0.1
+
+func _grant_fork() -> void:
+	if level != EXPRESS or owners[FORK_CROSSING] != null:
+		return
+	var car := _transfer_waiting(0, FORK_CROSSING)
+	if car == null or not _receiver_has_space(car.destination, car):
+		return
+	# Both exits share their first few metres. Wait until the previous
+	# departure's rear has cleared the divergence, regardless of its lane.
+	for lane in [FORK_THROUGH, FORK_EXIT]:
+		if not lanes[lane].is_empty():
+			var tail: Vehicle = lanes[lane].back()
+			if tail.rear < receiver_start(lane) + 4.2:
+				return
+	_reserve_transfer(car, FORK_CROSSING)
+
+func _reserve_transfer(car: Vehicle, crossing: int) -> void:
+	var lane := car.lane
+	var segment := car.segment
+	var saved := queue_pressure(lane, segment) >= CRITICAL_FRACTION
+	car.granted = true
+	pressure[lane][segment] = 0
+	owners[crossing] = Reservation.new(lane, segment, [car])
+	events.append({"kind": "release", "crossing": crossing, "lane": lane, "direction": direction_at(lane, segment), "cars": 1, "automatic": true, "following": false, "saved_queue": saved, "segment": segment})
 
 func _limit(car: Vehicle) -> float:
 	var next := car.segment + int(car.granted)
@@ -767,13 +1055,42 @@ func _clear() -> void:
 				break
 			owner.cars.pop_front()
 			if car.segment == owner.segment:
+				if automatic_crossing(crossing):
+					var receiver := MERGE_RECEIVER if level == HIGHWAY else car.destination
+					var start := receiver_start(receiver)
+					lanes[car.lane].erase(car)
+					car.previous_stops += car.segment + 1
+					car.front = start + car.front - finish
+					car.previous = start + car.previous - finish
+					car.lane = receiver
+					car.segment = 0
+					car.granted = false
+					lanes[receiver].append(car)
+					events.append({"kind": "merge" if level == HIGHWAY else "fork", "vehicle": car.id, "crossing": crossing, "lane": receiver})
+					continue
 				car.segment += 1
 				car.granted = false
 				if car.segment == segment_count(car.lane):
 					car.scored = true
+					if car.service != 0:
+						if car.service == 1:
+							escort_cleared = not car.stopped_between
+							events.append({"kind": "escort", "crossing": crossing, "vehicle": car.id, "nonstop": escort_cleared})
+						elif car.service_cycle == local_gates[0].cycle:
+							var closure := local_gates[0]
+							tow_arrived = true
+							if closure.state != CLOSED:
+								continue
+							var shortened := mini(closure.deadline, tick + 120)
+							tow_helped = shortened < closure.deadline
+							closure.deadline = shortened
+							if tow_helped:
+								tow_rescues += 1
+								events.append({"kind": "tow", "crossing": closure.crossing, "vehicle": car.id})
+						continue
 					cleared += 1
 					score += 10
-					var rolling := segment_count(car.lane) >= 2 and not car.stopped_between
+					var rolling := segment_count(car.lane) + car.previous_stops >= 2 and not car.stopped_between
 					if rolling:
 						nonstop += 1
 					events.append({"kind": "score", "value": 10, "vehicle": car.id, "crossing": crossing, "lane": car.lane, "stops": segment_count(car.lane), "nonstop": rolling})
@@ -785,13 +1102,24 @@ func _clear() -> void:
 			if car.scored and car.rear > exit_for(lane):
 				lanes[lane].remove_at(index)
 
+func garage_wave_size() -> int:
+	return 3 + 2 * difficulty
+
 func _schedule(lane: int) -> void:
+	if level == GARAGE and lane == GARAGE_LANE:
+		garage_spawned += 1
+		var wave_size := garage_wave_size()
+		due[lane] = tick + (720 - 60 * difficulty if garage_spawned % wave_size == 0 else 90 - 30 * difficulty)
+		upcoming[lane] = 1
+		return
 	var arrival := director.next(lane, tick)
 	due[lane] = tick + arrival.x
 	upcoming[lane] = arrival.y
 
 func _arrivals() -> void:
 	for lane in range(lane_count()):
+		if is_receiver(lane):
+			continue
 		if blocked[lane] != 0:
 			if _spawn_incoming(lane, blocked[lane]):
 				blocked[lane] = 0
@@ -804,6 +1132,8 @@ func _arrivals() -> void:
 
 func pressure_active(lane: int, segment: int) -> bool:
 	var crossing := roads[lane].crossings[segment]
+	if automatic_crossing(crossing):
+		return true
 	if gate_blocked(crossing):
 		# Waiting at a timed obstacle counts even while reservations drain.
 		return true
@@ -813,12 +1143,17 @@ func pressure_active(lane: int, segment: int) -> bool:
 	# In continuous mode a red queue can build pressure during a green
 	# reservation. Changing the light in advance stops that charge while
 	# the previously released traffic safely clears.
-	return continuous_flow and not blocked_crossings[crossing] and is_green(roads[owner.lane].direction) and not is_green(roads[lane].direction)
+	return continuous_flow and not blocked_crossings[crossing] and is_green(direction_at(owner.lane, owner.segment)) and not is_green(direction_at(lane, segment))
 
 func pressure_limit(lane: int, segment: int) -> int:
 	var crossing := roads[lane].crossings[segment]
+	if automatic_crossing(crossing):
+		return QUEUE_LIMITS[difficulty] + 1200
 	# Allow a short convoy to wait through the scheduled closure. This
 	# fixed budget applies whether the gate is open, draining or closed.
+	var closure := local_gate(crossing)
+	if closure != null:
+		return queue_limit + closure.duration * (2 if level == TRAM and difficulty == ArrivalDirector.Difficulty.RUSH_HOUR else 3) + GATE_WARNING_TICKS * 2
 	return queue_limit + gate_duration * 3 + GATE_WARNING_TICKS * 2 if crossing in gate_crossings else queue_limit
 
 func _pressure() -> void:
@@ -927,9 +1262,10 @@ func step() -> void:
 	_clear()
 	for lane in lanes:
 		for car: Vehicle in lane:
-			if car.segment >= 1 and not car.scored and car.stalled:
+			if (car.segment >= 1 or car.previous_stops > 0) and not car.scored and car.stalled:
 				car.stopped_between = true
 	_advance_gate()
+	_advance_local_gates()
 	if goal() > 0 and cleared >= goal():
 		completed = true
 		events.append({"kind": "complete", "level": level})
@@ -937,6 +1273,8 @@ func step() -> void:
 	_arrivals()
 	if continuous_flow and green_direction >= 0:
 		_grant_groups(green_direction, true)
+	_grant_merge()
+	_grant_fork()
 	_pressure()
 	if failed_lane < 0:
 		_check_gridlock()

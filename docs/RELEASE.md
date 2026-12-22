@@ -1,4 +1,6 @@
-# Gridlock 1.14.0
+# Gridlock 1.15.0
+
+Version 1.15.0 adds seven experimental neighborhoods directly to the picker. Per-stop directions, active grade-separated roads, automatic merges and forks, garage waves, staggered tram closures and service-vehicle interventions run on the existing deterministic traffic simulation. The two classic progression tracks retain their original layout IDs.
 
 Version 1.14.0 keeps queue pressure running through drawbridge and railway closures in both control modes. Players see a closing countdown at each gate, a warning when a blocked approach fills, and specific loss feedback. Gate approaches have a larger fixed pressure budget, with the same per-space charge throughout the cycle. The six-second railway and seven-second bridge closures retain their timing.
 
@@ -42,11 +44,11 @@ Version 1.1.2 accelerates later traffic and adds rotating surges, a contextual f
 
 Version 1.1.1 removes the circular intersection direction indicators and ongoing reservation arcs. Road arrows, car brackets, brief release pulses and jam warnings remain.
 
-The current build implements global directional traffic control in eleven original angled voxel-style street layouts. One swipe releases all eligible groups heading in that direction. Cars obey exclusive intersection reservations and safe bumper spacing, including when a downstream queue backs up into the intersection. Ten boards have clearance goals and Coastal Loop has endless escalating arrivals. Progress, per-level scores and preferences persist locally.
+The current build implements global directional traffic control in eighteen original angled voxel-style street layouts. One swipe releases all eligible groups heading in that direction. Cars obey exclusive intersection reservations and safe bumper spacing, including when a downstream queue backs up into the intersection. Seventeen boards have clearance goals and Coastal Loop has endless escalating arrivals. Progress, per-level scores and preferences persist locally.
 
 ## Artifacts
 
-The generated release directory is `build/release-1.14.0/`.
+The generated release directory is `build/release-1.15.0/`.
 
 | File | Purpose |
 | --- | --- |
@@ -61,9 +63,15 @@ Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matchin
 
 ## GitHub Pages web package
 
-The same 1.14.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The same 1.15.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
 The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. Version 1.10.0 was deployed at [Gridlock](https://michael-baker-us.github.io/gridlock/), verified on 21 December 2026 from main commit `a53ab2e`. The [Pages deployment](https://github.com/michael-baker-us/gridlock/actions/runs/50829339632) succeeded.
+
+## Version 1.15.0 verification
+
+- Tuning 19, build 28. Twenty seeds across seven experimental routes, two controls and three difficulties yielded 833 of 840 clears for the pressure-aware policy. Every group met the 18-of-20 benchmark. On Rush Hour, Terminal Loop cleared 20/20 with the informed Flow policy and 9/20 with either fixed cadence. Skyway cleared 20/20 informed and 15/20 or 14/20 fixed. Garage, Highway Merge and Express Exit still clear readily under fixed rotation. These are playable prototypes for evaluating new interactions, with further decision-depth tuning and human feedback pending.
+- Source checks cover 1,235 traffic rules, 47 focused route and replay assertions, 2,097 scenery checks, 931 interaction checks, 1,324 replay checks, 60 classic progression checks, 31 reward checks and 1,487 atmosphere checks. All 66 classic traces on seed 1725 matched the packaged 1.14.0 model over 1,800 ticks or until terminal state. Mac, unsigned iPhone and Web exports completed. The local capture directory includes real phone-sized gameplay.
+- The optional full-lap circuit, school crossing, sweeper and multi-garage wave are later experiments. Physical iPhone and observed human playtests are still pending.
 
 ## Version 1.14.0 verification
 

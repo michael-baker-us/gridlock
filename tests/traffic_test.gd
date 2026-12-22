@@ -19,7 +19,7 @@ func advance(model: Traffic, count: int) -> void:
 func green_arrivals() -> void:
 	# Exercise actual scheduled arrivals for every supported direction.
 	# Exclude competing traffic and gates so every stop line stays green.
-	for level in range(Traffic.LEVEL_COUNT):
+	for level in range(Traffic.CLASSIC_LEVEL_COUNT):
 		for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
 			for direction in range(Traffic.DIRECTIONS.size()):
 				var run := Traffic.new(1725, level, difficulty, true)
@@ -325,7 +325,10 @@ func _initialize() -> void:
 			check(harder.goal() == roundi(model.goal() * ArrivalDirector.TRAFFIC_RATES[mode]), "Clearance target follows selected traffic rate")
 			for lane in range(model.lane_count()):
 				check(harder.due[lane] <= previous.due[lane] and harder.due[lane] >= 1, "Busier modes begin the first journey at least as early")
-				check(harder.occupancy(lane) == mini(harder.capacity_for(lane), previous.occupancy(lane) + 1), "Opening queues increase within capacity")
+				if (level == Traffic.GARAGE and lane == Traffic.GARAGE_LANE) or model.is_receiver(lane):
+					check(harder.occupancy(lane) == 0, "Special source starts empty")
+				else:
+					check(harder.occupancy(lane) == mini(harder.capacity_for(lane), previous.occupancy(lane) + 1), "Opening queues increase within capacity")
 				var earlier := previous_director.next(lane, 1800)
 				var later := harder.director.next(lane, 1800)
 				check(later.x < earlier.x and later.y == earlier.y, "Busier mode reduces the arrival interval for the same seeded vehicle")
@@ -589,7 +592,7 @@ func _initialize() -> void:
 	check(absf(hill.world(0, hill_road.bend_start).x - hill.world(0, hill_road.bend_end).x) > 1.5, "Curved approach has genuine lateral displacement")
 	# The new route series deliberately has zero, one and two long curved
 	# links. Every existing neighborhood retains its original layout.
-	for level in range(Traffic.ORIGINAL_LEVEL_COUNT, Traffic.LEVEL_COUNT):
+	for level in range(Traffic.ORIGINAL_LEVEL_COUNT, Traffic.CLASSIC_LEVEL_COUNT):
 		var shaped := Traffic.new(83, level)
 		var curved_links := 0
 		for lane in range(shaped.lane_count()):

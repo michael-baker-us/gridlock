@@ -107,7 +107,13 @@ func difficulty_rect(index: int) -> Rect2:
 	return Rect2(box.position + Vector2(index * (width + 6), 0), Vector2(width, box.size.y))
 
 func level_rect(index: int) -> Rect2:
-	return menu_row(145 + (index % 4) * 80, 72)
+	var slot := index % 4
+	if index >= Traffic.CLASSIC_LEVEL_COUNT:
+		for page in PAGE_LEVELS:
+			if index in page:
+				slot = page.find(index)
+				break
+	return menu_row(145 + slot * 80, 72)
 
 func retry_rect() -> Rect2:
 	return Rect2(14, size.y - safe_bottom - 66, size.x - 28, 58)
@@ -146,9 +152,15 @@ func result_action_at(at: Vector2) -> String:
 		return "daily" if game.daily_date.is_empty() else "leave_daily"
 	return ""
 
+const PAGE_LEVELS := [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10], [Traffic.RETURN_ROAD, Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS], [Traffic.GARAGE, Traffic.TRAM, Traffic.INCIDENT]]
+const PAGE_NAMES := ["City I", "City II", "Side", "Roads", "Events"]
+
+func page_levels(page: int) -> Array:
+	return PAGE_LEVELS[page]
+
 func page_rect(page: int) -> Rect2:
 	var box := menu_row(76)
-	var width := (box.size.x - 12) / 3
+	var width := (box.size.x - 6 * (PAGE_NAMES.size() - 1)) / PAGE_NAMES.size()
 	return Rect2(box.position + Vector2(page * (width + 6), 0), Vector2(width, box.size.y))
 
 func menu_action_at(at: Vector2) -> String:
@@ -187,10 +199,10 @@ func menu_action_at(at: Vector2) -> String:
 		if resume_rect().has_point(at):
 			return "back"
 	elif game.menu == "neighborhoods":
-		for page in range(3):
+		for page in range(PAGE_NAMES.size()):
 			if page_rect(page).has_point(at):
 				return "page_%d" % page
-		for index in range(game.menu_page * 4, mini(game.menu_page * 4 + 4, Traffic.LEVEL_COUNT)):
+		for index in page_levels(game.menu_page):
 			if game.level_available(index) and level_rect(index).has_point(at):
 				return "level_%d" % index
 		if game.unlocked_level >= 1 and menu_row(505, 112).has_point(at):
@@ -229,6 +241,40 @@ func _draw() -> void:
 			elif model.gate_state == Traffic.OPEN:
 				status = "CLOSE %ds" % ceili(float(model.gate_due - model.tick) / 60.0)
 			label(badge.get_center() + Vector2(0, 4), status, 12, AMBER, true, true)
+	if model.level == Traffic.GARAGE and model.started and model.due[Traffic.GARAGE_LANE] - model.tick <= 180:
+		var at := screen(Traffic.GARAGE_LANE, -7.0) + Vector2(0, -22)
+		var eta: int = maxi(0, model.due[Traffic.GARAGE_LANE] - model.tick)
+		var count := model.garage_wave_size() - model.garage_spawned % model.garage_wave_size()
+		panel(Rect2(at - Vector2(43, 9), Vector2(86, 18)), INK, 6)
+		label(at + Vector2(0, 4), "%d OUT · %ds" % [count, ceili(eta / 60.0)], 11, AMBER, true, true)
+	if model.level in [Traffic.HIGHWAY, Traffic.EXPRESS]:
+		var at := junction(Traffic.MERGE_CROSSING) + Vector2(0, -24)
+		panel(Rect2(at - Vector2(31, 9), Vector2(62, 18)), INK, 6)
+		label(at + Vector2(0, 4), "MERGE" if model.level == Traffic.HIGHWAY else "EXIT", 11, MINT, true, true)
+	if model.level == Traffic.EXPRESS:
+		for car: Traffic.Vehicle in model.lanes[0]:
+			if car.destination == Traffic.FORK_EXIT and car.segment >= 0 and not car.scored:
+				var at := screen(0, car.front - car.length / 2.0) + Vector2(0, -17)
+				panel(Rect2(at - Vector2(15, 7), Vector2(30, 14)), INK, 5)
+				label(at + Vector2(0, 4), "EXIT", 10, MINT, true, true)
+	for closure in model.local_gates:
+		if model.started and (closure.state != Traffic.OPEN or closure.due - model.tick <= 180):
+			var status := "CLOSING"
+			if closure.state == Traffic.OPEN:
+				status = "CLOSE %ds" % ceili(maxi(0, closure.due - model.tick) / 60.0)
+			elif closure.state == Traffic.CLOSED:
+				status = "CLOSED %ds" % ceili(model.closure_remaining(closure.crossing) / 60.0)
+			var badge := Rect2(junction(closure.crossing) + Vector2(-45, -26), Vector2(90, 18))
+			panel(badge, INK, 6)
+			label(badge.get_center() + Vector2(0, 4), status, 12, AMBER, true, true)
+	if model.level == Traffic.INCIDENT:
+		for cars in model.lanes:
+			for car: Traffic.Vehicle in cars:
+				if car.service != 0 and not car.scored:
+					var at := screen(car.lane, car.front - car.length / 2.0) + Vector2(0, -22)
+					var badge := Rect2(at - Vector2(21, 8), Vector2(42, 16))
+					panel(badge, INK, 6)
+					label(at + Vector2(0, 4), "POLICE" if car.service == 1 else "TOW", 10, MINT, true, true)
 	_draw_feedback()
 	_draw_scoreboard(size.x)
 	if not game.suspended:
@@ -252,7 +298,7 @@ func _draw_queue(lane: int, segment: int) -> void:
 	var bent := model.roads[lane].curves_between(end, stop)
 	var straight_normal := road_normal(lane, stop - 0.05)
 	var straight_shoulder := road_offset(lane, stop - 0.05)
-	if model.is_green(model.roads[lane].direction) and not model.gate_blocked(model.roads[lane].crossings[segment]) and model.failed_lane < 0 and not model.completed:
+	if not model.automatic_crossing(model.roads[lane].crossings[segment]) and model.is_green(model.direction_at(lane, segment)) and not model.gate_blocked(model.roads[lane].crossings[segment]) and model.failed_lane < 0 and not model.completed:
 		var marker := screen(lane, stop) + straight_normal * straight_shoulder
 		var along := road_direction(lane, stop - 0.05)
 		draw_line(marker - along * 7, marker + along * 7, INK, 8, true)
@@ -446,21 +492,38 @@ func direction_hint() -> Dictionary:
 		return {"title": title, "detail": "Traffic starts in %ds" % ceili(model.start_delay * Traffic.DT), "direction": heading, "tint": MINT}
 	var urgent := model.urgent_queue()
 	if urgent.x >= 0:
-		var heading := model.roads[urgent.x].direction
+		var heading := model.direction_at(urgent.x, urgent.y)
 		var pressure := model.queue_pressure(urgent.x, urgent.y)
 		var tint := RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER
 		if model.gate_blocked(model.roads[urgent.x].crossings[urgent.y]):
-			var hint := _gate_hint(model)
+			var closure := model.local_gate(model.roads[urgent.x].crossings[urgent.y])
+			var hint := _local_gate_hint(model, closure) if closure != null else _gate_hint(model)
 			hint["detail"] = "Queue filling · hold traffic upstream"
 			hint["queue"] = urgent
 			hint["tint"] = tint
 			return hint
+		if model.automatic_crossing(model.roads[urgent.x].crossings[urgent.y]):
+			var exit_heading := Traffic.NORTH
+			if model.level == Traffic.EXPRESS:
+				for car: Traffic.Vehicle in model.lanes[0]:
+					if car.segment == 1 and not car.granted:
+						exit_heading = model.direction_at(car.destination, 0)
+						break
+			return {"title": "Swipe %s to drain the exit" % Traffic.NAMES[exit_heading], "detail": "Waiting for space ahead", "direction": exit_heading, "tint": tint, "queue": urgent}
 		return {"title": "Swipe %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": tint, "queue": urgent}
 	if model.blocked_count() > 0:
 		var relief := model.relief_direction()
 		return {"title": "%d of %d intersections blocked" % [model.blocked_count(), model.crossing_count()], "detail": "Swipe %s to free the exit" % Traffic.NAMES[relief] if relief >= 0 else "Waiting for traffic to clear", "direction": relief, "tint": AMBER}
 	if model.gate_kind != 0 and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180):
 		return _gate_hint(model)
+	for closure in model.local_gates:
+		if closure.state != Traffic.OPEN or closure.due - model.tick <= 180:
+			return _local_gate_hint(model, closure)
+	if model.level == Traffic.GARAGE:
+		var eta: int = model.due[Traffic.GARAGE_LANE] - model.tick
+		if eta <= 180:
+			var count := model.garage_wave_size() - model.garage_spawned % model.garage_wave_size()
+			return {"title": "Garage wave in %ds" % ceili(maxi(0, eta) / 60.0) if eta > 0 else "Garage queue waiting", "detail": "%d cars to leave · clear the frontage" % count, "direction": -1, "tint": AMBER}
 	if game.feedback_time > 0:
 		return {"title": game.feedback_text, "detail": "", "direction": game.feedback_direction, "tint": AMBER if game.feedback_warning else MINT, "crossing": game.feedback_crossing if game.feedback_warning else -1}
 	if game.batch_pulse > 0 and game.last_batch > 1:
@@ -469,6 +532,15 @@ func direction_hint() -> Dictionary:
 		for direction in range(Traffic.DIRECTIONS.size()):
 			if not model.candidates(model.roundabout, direction).is_empty():
 				return {"title": "Swipe %s through the circle" % Traffic.NAMES[direction], "detail": "", "direction": direction, "tint": MINT}
+	if model.level == Traffic.EXPRESS and model.tick < 720:
+		for car: Traffic.Vehicle in model.lanes[0]:
+			if car.destination == Traffic.FORK_EXIT and car.segment >= 0 and not car.granted:
+				return {"title": "Exit-bound traffic", "detail": "Keep the right-hand exit clear", "direction": Traffic.EAST, "tint": MINT}
+	if model.level == Traffic.RETURN_ROAD and model.nonstop == 0:
+		for car: Traffic.Vehicle in model.lanes[0]:
+			if car.segment > 0 and car.segment < model.segment_count(0) and not car.granted and model.owners[model.roads[0].crossings[car.segment]] == null:
+				var heading := model.direction_at(0, car.segment)
+				return {"title": "Next green · %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Catch the returning cars", "direction": heading, "tint": MINT}
 	if game.shows_mastery() and game.starting_nonstop < 0 and model.nonstop == 0:
 		for crossing in range(model.crossing_count()):
 			for direction in range(Traffic.DIRECTIONS.size()):
@@ -484,6 +556,20 @@ func direction_hint() -> Dictionary:
 			if (int(game.learned_directions) & (1 << direction)) == 0 and model.available(direction):
 				return {"title": "Swipe %s to move traffic" % (Traffic.phase_name(direction) if model.continuous_flow else Traffic.NAMES[direction]), "detail": "", "direction": direction, "tint": MINT}
 	return {}
+
+func _local_gate_hint(model: Traffic, closure: Traffic.LocalGate) -> Dictionary:
+	var tram := model.level == Traffic.TRAM
+	var title := "Tram approaching" if tram else "Lane closure ahead"
+	var detail := "Clear the approach before closure"
+	if closure.state == Traffic.DRAINING:
+		title = "Tram crossing closing" if tram else "Incident · lane closing"
+		detail = "Hold traffic upstream"
+	elif closure.state == Traffic.CLOSED:
+		title = ("Tram passing · %ds" if tram else "Incident · opens in %ds") % ceili(model.closure_remaining(closure.crossing) / 60.0)
+		detail = "Keep other streets moving" if tram else "Clear a route for the tow truck"
+	else:
+		title += " · %ds" % ceili(maxi(0, closure.due - model.tick) / 60.0)
+	return {"title": title, "detail": detail, "direction": -1, "tint": AMBER}
 
 func _gate_hint(model: Traffic) -> Dictionary:
 	var bridge := model.gate_kind == Traffic.DRAWBRIDGE
@@ -546,7 +632,9 @@ func _draw_result(width: float) -> void:
 	elif model.goal() == 0:
 		detail = "%d more cars to beat %d" % [maxi(1, (game.starting_best - model.score) / 10 + 1), game.starting_best]
 	if model.completed:
-		if game.shows_mastery():
+		if model.level == Traffic.INCIDENT and (model.tow_rescues > 0 or model.escort_cleared):
+			detail = "%d earlier reopenings" % model.tow_rescues if model.tow_rescues > 0 else "Police escort nonstop"
+		elif game.shows_mastery():
 			var prior: int = game.starting_nonstop
 			detail = "%d cars nonstop" % model.nonstop
 			if prior >= 0:
@@ -570,10 +658,14 @@ func _draw_result(width: float) -> void:
 				_draw_blocked_crossing(crossing, RED)
 		if model.overloaded:
 			_draw_pressure(model.failed_lane, model.failed_segment, 1.0)
-			var heading: String = Traffic.NAMES[model.roads[model.failed_lane].direction]
+			var heading: String = Traffic.NAMES[model.direction_at(model.failed_lane, model.failed_segment)]
 			var advice := ("Switch to %s sooner" if model.continuous_flow else "Swipe %s before the bar fills") % heading
 			if model.gate_blocked(model.roads[model.failed_lane].crossings[model.failed_segment]):
 				advice = "Bridge queue filled · hold traffic upstream" if model.gate_kind == Traffic.DRAWBRIDGE else "Rail queue filled · hold traffic upstream"
+				if model.level == Traffic.TRAM or model.level == Traffic.INCIDENT:
+					advice = "Closed queue filled · hold traffic upstream"
+			elif model.automatic_crossing(model.roads[model.failed_lane].crossings[model.failed_segment]):
+				advice = "Exit queue filled · clear the road ahead"
 			fit_label(Vector2(width / 2, safe_top + 123), advice, 15, width - 50, AMBER, true)
 		else:
 			fit_label(Vector2(width / 2, safe_top + 123), "%d of %d blocked · No direction can move" % [model.blocked_count(), model.crossing_count()], 15, width - 50, AMBER, true)
@@ -590,9 +682,9 @@ func _draw_result(width: float) -> void:
 		action = "Swipe up to replay"
 		sub = "Today's traffic"
 	elif model.completed:
-		if model.level == Traffic.LEVEL_COUNT - 1:
+		if model.level >= Traffic.CLASSIC_LEVEL_COUNT - 1:
 			action = "Swipe up to replay"
-			sub = "Side streets complete"
+			sub = "Side streets complete" if model.level == Traffic.CLASSIC_LEVEL_COUNT - 1 else "Try the route again"
 		else:
 			action = "Swipe up · " + Traffic.LEVEL_NAMES[model.level + 1]
 			sub = ["Two streets, one swipe", "Your first roundabout", "A connected city grid", "A lifting bridge", "Railway crossings", "Climb to the circle", "Endless traffic", "", "A sweeping road", "A final rotary"][model.level]
@@ -602,7 +694,7 @@ func _draw_result(width: float) -> void:
 func landmark(at: Vector2, index: int, earned: bool) -> void:
 	# Small original landmark silhouettes derived from each town's theme.
 	var colors := [Color("#d98167"), Color("#70aaa8"), Color("#8bbabb"), Color("#91b2ca"), Color("#e6aa69"), Color("#b3a498"), Color("#87aa85"), Color("#69c7ca"), Color("#dcb88b"), Color("#94bc78"), Color("#9acac0")]
-	var tint: Color = colors[index]
+	var tint: Color = colors[index % colors.size()]
 	panel(Rect2(at - Vector2(25, 25), Vector2(50, 50)), Color("#294a4c"), 12)
 	if index == 2 or index == 6 or index == 10:
 		draw_circle(at, 17, tint)
@@ -668,10 +760,10 @@ func _draw_pause(width: float, height: float) -> void:
 		button(resume_rect(), "Cancel / back")
 	elif game.menu == "neighborhoods":
 		label(Vector2(center, top + 44), "Neighborhoods", 29, CREAM, true, true)
-		label(Vector2(center, top + 64), "City route   ·   Side streets", 13, MINT, true)
-		for page in range(3):
-			button(page_rect(page), ["City 1–4", "City 5–8", "Old Town +"][page], page == game.menu_page)
-		for index in range(game.menu_page * 4, mini(game.menu_page * 4 + 4, Traffic.LEVEL_COUNT)):
+		label(Vector2(center, top + 64), "City route · Side streets · New routes", 13, MINT, true)
+		for page in range(PAGE_NAMES.size()):
+			button(page_rect(page), PAGE_NAMES[page], page == game.menu_page)
+		for index in page_levels(game.menu_page):
 			var row := level_rect(index)
 			var available: bool = game.level_available(index)
 			var earned: bool = game.records.has_clear(index)

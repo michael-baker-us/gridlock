@@ -314,6 +314,18 @@ func _run() -> void:
 	touch(old_town_button, 0, true)
 	touch(old_town_button, 0, false)
 	check(game.level == Traffic.ORIGINAL_LEVEL_COUNT and game.unlocked_level == 4 and game.level_available(8) and not game.level_available(9), "New neighborhoods are accessible without modifying existing unlocks")
+	for page in [3, 4]:
+		for index in game.hud.page_levels(page):
+			game._suspend()
+			neighborhoods(page)
+			var at: Vector2 = game.hud.level_rect(index).get_center()
+			touch(at, 0, true)
+			touch(at, 0, false)
+			check(game.level == index and not game.suspended and game.model.level == index, "New prototype is selectable with ordinary touch input")
+			check(game.unlocked_level == 4 and game.unlocked_new_level == Traffic.ORIGINAL_LEVEL_COUNT, "Prototype selection preserves both classic progression tracks")
+	game._save()
+	game._load()
+	check(game.level == Traffic.INCIDENT, "Selected experimental route survives relaunch")
 	print("Interaction: %d checks, %d failures" % [checks, failures])
 	game.queue_free()
 	game = null

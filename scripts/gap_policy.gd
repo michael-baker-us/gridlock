@@ -11,12 +11,12 @@ static func choose(model: Traffic) -> int:
 		for lane in range(model.lane_count()):
 			for segment in range(model.segment_count(lane)):
 				var crossing := model.roads[lane].crossings[segment]
-				var pressure := model.queue_pressure(lane, segment)
-				if pressure < highest or model.gate_blocked(crossing) or model.blocked_crossings[crossing]:
+				var pressure := _service_pressure(model, lane, segment)
+				if pressure < highest or model.gate_blocked(crossing) or model.blocked_crossings[crossing] or model.automatic_crossing(crossing):
 					continue
 				if pressure < Traffic.CRITICAL_FRACTION and _feeds_dangerous_gate(model, lane, segment):
 					continue
-				priority = model.roads[lane].direction
+				priority = model.direction_at(lane, segment)
 				highest = pressure
 		if priority >= 0:
 			return priority
@@ -30,7 +30,7 @@ static func choose(model: Traffic) -> int:
 			if group.is_empty():
 				continue
 			var lead: Traffic.Vehicle = group.front()
-			var pressure := model.queue_pressure(lead.lane, lead.segment)
+			var pressure := _service_pressure(model, lead.lane, lead.segment)
 			value += pressure * pressure * 80.0
 			value += 3.0 + group.size() + model.warning[lead.lane][lead.segment] * 0.18
 			value -= 12.0 * model.spill_risk(group)
@@ -45,21 +45,32 @@ static func choose(model: Traffic) -> int:
 			best_value = value
 	# With a persistent light, stop feeding a closed approach even when
 	# there is currently no cross traffic waiting for the other phase.
-	if best < 0 and model.continuous_flow and model.gate_state != Traffic.OPEN:
+	if best < 0 and model.continuous_flow and (model.gate_state != Traffic.OPEN or not model.local_gates.is_empty()):
 		for lane in range(model.lane_count()):
 			if model.is_green(model.roads[lane].direction) and _feeds_dangerous_gate(model, lane, 0):
 				return Traffic.EAST if Traffic.same_phase(model.roads[lane].direction, Traffic.NORTH) else Traffic.NORTH
 	return best
 
+static func _service_pressure(model: Traffic, lane: int, segment: int) -> float:
+	var amount := model.queue_pressure(lane, segment)
+	if not model.is_receiver(lane):
+		return amount
+	# Serve a receiver before the automatic transfer fills upstream.
+	if model.level == Traffic.HIGHWAY:
+		return maxf(amount, maxf(model.queue_pressure(0, 0), model.queue_pressure(1, 1)) * 0.95)
+	if model.level == Traffic.EXPRESS:
+		for car: Traffic.Vehicle in model.lanes[0]:
+			if car.segment == 1 and not car.granted:
+				if car.destination == lane:
+					return maxf(amount, model.queue_pressure(0, 1) * 0.95)
+				break
+	return amount
+
 static func _feeds_dangerous_gate(model: Traffic, lane: int, segment: int) -> bool:
 	var next := segment + 1
 	if next >= model.segment_count(lane) or not model.gate_blocked(model.roads[lane].crossings[next]):
 		return false
-	var remaining := model.gate_duration
-	if model.gate_state == Traffic.DRAINING:
-		remaining += maxi(0, Traffic.GATE_WARNING_TICKS - model.tick + model.gate_started)
-	else:
-		remaining -= model.tick - model.gate_started
+	var remaining := model.closure_remaining(model.roads[lane].crossings[next])
 	var load := model.occupancy(lane, next)
 	var incoming := model.occupancy(lane, segment)
 	# Conservative forecast for a potentially long queue. Allow about two

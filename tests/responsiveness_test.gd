@@ -101,7 +101,7 @@ func _run() -> void:
 		"viewport": str(root.get_visible_rect().size),
 		"note": "Synthetic events to renderer callback on macOS, excluding hardware touch and screen scanout."
 	}
-	var path := ProjectSettings.globalize_path("res://build/release-1.14.0/verification/responsiveness.json")
+	var path := ProjectSettings.globalize_path("res://build/release-1.15.0/verification/responsiveness.json")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify(report, "\t"))

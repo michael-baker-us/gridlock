@@ -49,6 +49,8 @@ class CarVisual:
 	var lane := 0
 	var exit_offset := 0.0
 	var length := 0.72
+	var police_marker: Node3D
+	var tow_marker: Node3D
 
 var materials: Dictionary = {}
 var meshes: Dictionary = {}
@@ -82,6 +84,8 @@ var lights_on := false
 var vehicle_shadows: MultiMeshInstance3D
 var bridge_leaves: Array[Node3D] = []
 var gate_arms: Array[Node3D] = []
+var local_barriers: Dictionary = {}
+var tram_visual: Node3D
 var passing_vehicle: Node3D
 static var vehicle_templates: Dictionary = {}
 static var vehicle_variants: Dictionary = {}
@@ -240,14 +244,19 @@ func _ready() -> void:
 	if not baked_scenery:
 		_build_landscape()
 		_build_streets()
+		if board.level == Traffic.SKYWAY:
+			_build_overpass()
 		if board.level == 1:
 			_river_bridge()
 		if board.roundabout >= 0:
 			_roundabout()
 		_build_gate_scenery()
+		if board.level == Traffic.TRAM:
+			_build_tram_tracks()
 		_decorate()
 		_batch_static()
 	_build_gate_visuals()
+	_build_local_gate_visuals()
 	_build_exit_paths()
 	_make_vehicle_shadows()
 	_make_atmosphere()
@@ -330,6 +339,12 @@ func fit_board(viewport: Vector2, top: float, bottom: float) -> void:
 			var projected := Vector2(point.dot(right), point.dot(up))
 			minimum = minimum.min(projected)
 			maximum = maximum.max(projected)
+	if board.level == Traffic.GARAGE:
+		var mouth := board.world(Traffic.GARAGE_LANE, -7.3)
+		for point in [mouth + Vector3(-2.0, 2.8, -2.4), mouth + Vector3(-2.0, 2.8, 2.4)]:
+			var projected := Vector2(point.dot(right), point.dot(up))
+			minimum = minimum.min(projected)
+			maximum = maximum.max(projected)
 	var span := maximum - minimum
 	camera.size = maxf(span.x * viewport.y / maxf(1.0, viewport.x - 16.0), span.y * viewport.y / maxf(1.0, viewport.y - top - bottom))
 	var center := (minimum + maximum) / 2.0
@@ -398,6 +413,15 @@ func _set_neighborhood_palette() -> void:
 			ground_color = Color("#83b98c")
 			pavement_color = Color("#ddd5ad")
 			tree_colors = [Color("#4c8662"), Color("#76ac70"), Color("#9ac582")]
+		Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS:
+			ground_color = Color("#9eb1b4")
+			pavement_color = Color("#d2d2c5")
+		Traffic.GARAGE, Traffic.INCIDENT:
+			ground_color = Color("#b7b6a3")
+			pavement_color = Color("#d6c9b6")
+		Traffic.RETURN_ROAD, Traffic.TRAM:
+			ground_color = Color("#98ba91")
+			pavement_color = Color("#d9d6ba")
 		10:
 			ground_color = Color("#b9cabc")
 			pavement_color = Color("#dbd5bb")
@@ -463,9 +487,19 @@ func _road_limits(lane: int) -> Vector2:
 		var end_progress := road.turn_end if road.turn != null else road.route_end
 		var head := road.route_head
 		var tail := road.turn_heading if road.turn != null else road.route_tail
-		return Vector2(road.route_start - WORLD_EXTENT - first.dot(head), end_progress + WORLD_EXTENT - finish.dot(tail))
+		var limits := Vector2(road.route_start - WORLD_EXTENT - first.dot(head), end_progress + WORLD_EXTENT - finish.dot(tail))
+		if board.is_feeder(lane):
+			limits.y = road.clearances.back()
+		if board.is_receiver(lane):
+			limits.x = board.receiver_start(lane)
+		return limits
 	var projected_origin := road.origin.dot(direction)
-	return Vector2(-WORLD_EXTENT - projected_origin, WORLD_EXTENT - projected_origin)
+	var limits := Vector2(-WORLD_EXTENT - projected_origin, WORLD_EXTENT - projected_origin)
+	if board.is_feeder(lane):
+		limits.y = road.clearances.back()
+	if board.is_receiver(lane):
+		limits.x = board.receiver_start(lane)
+	return limits
 
 func _uses_roundabout(lane: int) -> bool:
 	return board.roads[lane].turn != null
@@ -550,7 +584,12 @@ func _mark_stops(lane: int) -> void:
 				var dash := box(self, mark + Vector3(0, 0.09, 0), Vector3(0.20, 0.014, 0.045), PAINT)
 				dash.rotation.y = atan2(-tangent.x, -tangent.z)
 				dash.rotation.x = asin(tangent.y)
-		_road_arrow(lane, stop - board.capacity_for(lane, segment) * Traffic.UNIT * 0.77)
+		if board.level == Traffic.RETURN_ROAD and lane == 0:
+			# The direction at the stop is the control, even when the road
+			# turns just upstream. Paint one matching arrow on its tangent.
+			_paint_arrow(board.world(lane, stop - 0.65) + Vector3(0, 0.091, 0), Traffic.DIRECTIONS[board.direction_at(lane, segment)])
+		else:
+			_road_arrow(lane, stop - board.capacity_for(lane, segment) * Traffic.UNIT * 0.77)
 		if board.level >= 2 and road.crossings[segment] != board.roundabout and road.crossings[segment] not in board.gate_crossings:
 			var progress := board.clearance_for(lane, segment) + (0.28 if road.route != null else 0.26)
 			var tangent := board.heading_at(lane, progress)
@@ -573,6 +612,8 @@ func _build_shaped_street(lane: int) -> void:
 		_road_ribbon(lane, span.x, span.y, 0.78, 0.0, 0.08, ROAD)
 	for side in [-1, 1]:
 		var cursor := limits.x
+		if board.level == Traffic.EXPRESS and lane == Traffic.FORK_EXIT:
+			cursor += 4.2
 		for segment in range(board.segment_count(lane)):
 			var stop := board.stop_for(lane, segment)
 			var clearance := board.clearance_for(lane, segment)
@@ -582,12 +623,69 @@ func _build_shaped_street(lane: int) -> void:
 			if cursor < stop - margin:
 				_road_ribbon(lane, cursor, stop - margin, 0.065, side * 0.96, 0.09, CURB)
 			cursor = clearance + margin
-		_road_ribbon(lane, cursor, limits.y, 0.065, side * 0.96, 0.09, CURB)
+		if cursor < limits.y:
+			_road_ribbon(lane, cursor, limits.y, 0.065, side * 0.96, 0.09, CURB)
 	_mark_stops(lane)
 	for progress in range(-24, -7, 5):
-		_road_arrow(lane, road.stops.front() + progress)
+		if road.stops.front() + progress >= limits.x:
+			_road_arrow(lane, road.stops.front() + progress)
 	for progress in range(3, 24, 5):
-		_road_arrow(lane, road.clearances.back() + progress)
+		if road.clearances.back() + progress < limits.y:
+			_road_arrow(lane, road.clearances.back() + progress)
+
+func _build_overpass() -> void:
+	var road := board.roads[0]
+	# An elevated deck follows the sampled road, including its descent.
+	var start := _road_limits(0).x
+	var end := road.clearances[1]
+	_road_ribbon(0, start, end, 1.02, 0.0, -0.23, Color("#8e9b9f"))
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1, 1]:
+		var previous := Vector3.ZERO
+		var count := ceili((end - start) / 0.4)
+		for i in range(count + 1):
+			var progress := lerpf(start, end, float(i) / count)
+			var point: Vector3 = board.world(0, progress) + board.heading_at(0, progress).cross(Vector3.UP).normalized() * side * 1.02
+			if i > 0:
+				var below := Vector3.UP * 0.28
+				if side == 1:
+					_triangle(surface, previous, point, point - below)
+					_triangle(surface, previous, point - below, previous - below)
+				else:
+					_triangle(surface, previous, point - below, point)
+					_triangle(surface, previous, previous - below, point - below)
+			previous = point
+	_mesh(self, Vector3.ZERO, surface.commit(), _material(Color("#99a5a8")))
+	for side in [-1, 1]:
+		_road_ribbon(0, start, end, 0.07, side * 0.98, 0.21, Color("#d4caa9"))
+	for progress in range(-26, ceili(end), 4):
+		var at := board.world(0, float(progress))
+		# Leave the entire lower roadway and its shoulders open.
+		if at.y > 0.7 and absf(at.z) > 2.0 and absf(at.z + 8.5) > 2.0:
+			box(self, Vector3(at.x, (at.y - 0.23) / 2.0, at.z), Vector3(0.58, at.y - 0.23, 0.65), Color("#a3acaa"))
+			_shadow(self, Vector3(at.x, 0.015, at.z), Vector2(2.4, 1.6))
+
+func _build_garage() -> void:
+	var mouth := board.world(Traffic.GARAGE_LANE, -7.3)
+	var center := mouth - Vector3(1.9, 0, 0)
+	landmark_bounds["garage"] = Rect2(Vector2(center.x - 2.0, center.z - 2.4), Vector2(4.0, 4.8))
+	var concrete := Color("#b6c4c6")
+	box(self, center + Vector3(0, 1.65, 0), Vector3(4.0, 0.28, 4.8), concrete)
+	box(self, center + Vector3(0, 2.53, 0), Vector3(4.0, 0.22, 4.8), concrete)
+	for x in [-1.78, 0.0, 1.78]:
+		for side in [-1, 1]:
+			box(self, center + Vector3(x, 2.08, side * 2.20), Vector3(0.22, 0.83, 0.24), concrete)
+	for side in [-1, 1]:
+		box(self, center + Vector3(0, 0.95, side * 2.39), Vector3(3.6, 0.36, 0.025), Color("#77909a"))
+
+	for side in [-1, 1]:
+		box(self, center + Vector3(0, 0.82, side * 1.79), Vector3(4.0, 1.64, 1.15), concrete)
+		box(self, center + Vector3(0, 2.02, side * 2.31), Vector3(4.0, 0.47, 0.16), Color("#6e8a96"))
+	for index in range(4):
+		box(self, center + Vector3(-1.5 + index, 2.65, 1.0), Vector3(0.055, 0.02, 1.05), PAINT)
+	_roof_sign(self, center + Vector3(0, 2.76, 0), "P", Color("#468da3"), 0.022)
+	box(self, mouth + Vector3(0, 1.47, 0), Vector3(0.18, 0.20, 1.65), Color("#e5b55f"))
 
 func _build_streets() -> void:
 	var shaped := false
@@ -627,20 +725,25 @@ func _build_streets() -> void:
 		# approach segments participate in the gameplay simulation.
 		for side in [-1, 1]:
 			var cursor := limits.x
+			if board.level == Traffic.EXPRESS and lane == Traffic.FORK_THROUGH and side == 1:
+				cursor += 4.2
 			for hole in holes:
-				_road_curb(lane, cursor, hole.x, normal * side * 0.96, horizontal)
-				cursor = hole.y
-			_road_curb(lane, cursor, limits.y, normal * side * 0.96, horizontal)
+				if cursor < hole.x:
+					_road_curb(lane, cursor, hole.x, normal * side * 0.96, horizontal)
+				cursor = maxf(cursor, hole.y)
+			if cursor < limits.y:
+				_road_curb(lane, cursor, limits.y, normal * side * 0.96, horizontal)
 		_mark_stops(lane)
 		# Sparse paint continues into the approaches beyond the marked queues.
 		for progress in range(-24, -7, 5):
-			_road_arrow(lane, road.stops.front() + progress)
+			if road.stops.front() + progress >= limits.x:
+				_road_arrow(lane, road.stops.front() + progress)
 		var last: float = road.stops.back()
 		for progress in range(5, 26, 5):
-			if not _uses_roundabout(lane) or absf(last + progress - _roundabout_progress(lane)) > ROUNDABOUT_RADIUS + 0.6:
+			if last + progress < limits.y and (not _uses_roundabout(lane) or absf(last + progress - _roundabout_progress(lane)) > ROUNDABOUT_RADIUS + 0.6):
 				_road_arrow(lane, last + progress)
 	for crossing in range(board.crossing_count()):
-		if crossing == board.roundabout or crossing in board.gate_crossings:
+		if crossing == board.roundabout or crossing in board.gate_crossings or board.automatic_crossing(crossing):
 			continue
 		var center := board.centers[crossing]
 		# Swept streets already overlap on their real angled footprint.
@@ -784,7 +887,58 @@ func _build_gate_visuals() -> void:
 	_batch_moving_part(passing_vehicle)
 	passing_vehicle.visible = false
 
+func _build_tram_tracks() -> void:
+	var z := board.centers[1].z
+	for side in [-1, 1]:
+		box(self, Vector3(0, 0.115, z + side * 0.40), Vector3(68.0, 0.045, 0.045), Color("#8b9ca0"))
+	for x in range(-33, 34):
+		box(self, Vector3(x, 0.09, z), Vector3(0.11, 0.036, 1.12), Color("#8d7d6b"))
+
+func _build_local_gate_visuals() -> void:
+	for closure in board.local_gates:
+		var root := Node3D.new()
+		add_child(root)
+		root.position = board.centers[closure.crossing] + Vector3(0.0, 0.0, 0.62)
+		box(root, Vector3(0, 0.46, 0), Vector3(1.6, 0.17, 0.15), Color("#f2d8ae"))
+		for i in range(5):
+			box(root, Vector3(-0.64 + i * 0.32, 0.46, 0.08), Vector3(0.16, 0.18, 0.03), Color("#d76a55"))
+		for side in [-1, 1]:
+			box(root, Vector3(side * 0.68, 0.25, 0), Vector3(0.11, 0.5, 0.12), Color("#e4a64f"))
+		_batch_moving_part(root)
+		root.visible = false
+		local_barriers[closure.crossing] = root
+	if board.level == Traffic.TRAM:
+		tram_visual = Node3D.new()
+		add_child(tram_visual)
+		rounded(tram_visual, Vector3(0, 0.52, 0), Vector3(2.25, 0.84, 0.85), Color("#db9854"), 0.10)
+		for side in [-1, 1]:
+			for window in range(4):
+				box(tram_visual, Vector3(-0.72 + window * 0.48, 0.68, side * 0.432), Vector3(0.35, 0.30, 0.025), GLASS)
+		box(tram_visual, Vector3(0, 1.02, 0), Vector3(1.75, 0.13, 0.73), Color("#f1d8a8"))
+		_batch_moving_part(tram_visual)
+		tram_visual.visible = false
+
+func _sync_local_gates(model: Traffic) -> void:
+	for closure in model.local_gates:
+		local_barriers[closure.crossing].visible = closure.state == Traffic.CLOSED
+	if model.level != Traffic.TRAM:
+		return
+	var first := model.local_gates[0]
+	var second := model.local_gates[1]
+	tram_visual.visible = first.state != Traffic.OPEN or second.state != Traffic.OPEN or second.due < 999999
+	if not tram_visual.visible:
+		return
+	var x := -7.0
+	if second.state == Traffic.CLOSED:
+		x = lerpf(0.0, 7.0, float(model.tick - second.started) / second.duration)
+	elif first.state == Traffic.CLOSED:
+		x = lerpf(-7.0, 0.0, float(model.tick - first.started) / first.duration)
+	elif first.state == Traffic.OPEN:
+		x = 0.0
+	tram_visual.position = Vector3(x, 0.13, model.centers[1].z)
+
 func _sync_gate(model: Traffic) -> void:
+	_sync_local_gates(model)
 	if model.gate_kind == 0:
 		return
 	var phase := model.gate_progress()
@@ -848,6 +1002,8 @@ func _build_exit_paths() -> void:
 		var height := Vector3(0, 0.10, 0)
 		var start := board.exit_for(lane) - 1.25
 		var finish := _road_limits(lane).y - 0.75
+		if board.is_feeder(lane):
+			finish = start + 1.0
 		if board.roads[lane].route != null:
 			var count := maxi(1, ceili((finish - start) / 0.45))
 			for i in range(count + 1):
@@ -881,6 +1037,8 @@ func _advance_departures(delta: float) -> void:
 
 func _clear_of_roads(at: Vector3, margin: float) -> bool:
 	if _has_river() and absf(at.z - _river_center()) < RIVER_HALF + margin * 0.55:
+		return false
+	if board.level == Traffic.TRAM and absf(at.z - board.centers[1].z) < 0.9 + margin * 0.65:
 		return false
 	if board.gate_kind == Traffic.RAILWAY and absf(at.z - board.centers[board.gate_crossings[0]].z) < 0.85 + margin * 0.65:
 		return false
@@ -984,6 +1142,31 @@ func _build_landmarks() -> void:
 
 func _decorate() -> void:
 	_build_landmarks()
+	if board.level == Traffic.GARAGE:
+		_build_garage()
+	elif board.level == Traffic.RETURN_ROAD:
+		var at := Vector3(-2.45, 0, 2.5)
+		_reserve_landmark("terminal", at, Vector2(1.35, 3.2))
+		rounded(self, at + Vector3(0, 0.44, 0), Vector3(1.2, 0.86, 3.0), Color("#d6d7cf"))
+		box(self, at + Vector3(0, 0.90, 0), Vector3(1.36, 0.13, 3.16), Color("#688d9e"))
+		_roof_sign(self, at + Vector3(0, 1.0, 0), "TERMINAL", Color("#33464a"), 0.011)
+		for z in [-0.9, 0.0, 0.9]:
+			box(self, at + Vector3(-0.61, 0.47, z), Vector3(0.025, 0.37, 0.65), GLASS)
+	elif board.level == Traffic.EXPRESS:
+		var at := Vector3(3.8, 0, -0.6)
+		if _clear_of_roads(at, 2.0):
+			_reserve_landmark("service-station", at, Vector2(2.8, 2.2))
+			_shop(at, Color("#d9d6bd"), Color("#5c8d9f"), "SERVICES", 1.0)
+	if board.level == Traffic.INCIDENT:
+		var at := board.centers[1] + Vector3(2.5, 0, 0)
+		landmark_bounds["incident-lot"] = Rect2(Vector2(at.x - 0.85, at.z - 1.2), Vector2(1.7, 2.4))
+		box(self, at + Vector3(0, 0.04, 0), Vector3(1.7, 0.08, 2.4), pavement_color)
+		var wreck := rounded(self, at + Vector3(-0.27, 0.25, -0.4), Vector3(0.60, 0.42, 0.83), Color("#db875e"))
+		wreck.rotation.y = 0.6
+		var other := rounded(self, at + Vector3(0.26, 0.25, 0.35), Vector3(0.60, 0.42, 0.83), Color("#789ba7"))
+		other.rotation.y = -0.3
+		for i in range(3):
+			box(self, at + Vector3(-0.68, 0.17, -0.8 + i * 0.8), Vector3(0.17, 0.28, 0.17), Color("#e3a052"))
 	var random := RandomNumberGenerator.new()
 	random.seed = 519 + board.level * 317
 	var walls := [Color("#e4b77e"), Color("#cbd9aa"), Color("#b9d7c4"), Color("#e9bf8b"), Color("#d9ccd9")]
@@ -1115,6 +1298,16 @@ func _decorate() -> void:
 					elif choice < 6:
 						_shop(position, wall, roof, ["CAFÉ", "FLORIST", "BOOKS"][choice - 3], 1.0, true)
 					elif choice < 8:
+						_grove(position, random)
+					else:
+						_park(position, true)
+				_:
+					if choice < 4:
+						if board.level in [Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS] and position.x > 2.0 and position.z < -3.0:
+							_urban_building(position, Color("#a8b9be"), Color("#6d8490"), 1.8 + 0.35 * choice, choice % 2 == 0)
+						else:
+							_shop(position, wall, roof, ["CAFÉ", "TAXI", "OFFICE", "MARKET"][choice], 1.1)
+					elif choice < 7:
 						_grove(position, random)
 					else:
 						_park(position, true)
@@ -1635,7 +1828,7 @@ func _street_verge(position: Vector3) -> void:
 func _add_lamps() -> void:
 	# Lamps are outside the actual curb and use compact voxel fixtures.
 	for crossing in range(board.crossing_count()):
-		if crossing == board.roundabout or crossing in board.gate_crossings:
+		if crossing == board.roundabout or crossing in board.gate_crossings or board.automatic_crossing(crossing):
 			continue
 		if board.roads[0].route != null:
 			var corners := board.crossing_corners(crossing, 1.38)
@@ -2128,6 +2321,23 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		node.add_child(node.rig)
 		node.solid = _mesh(node.rig, Vector3.ZERO, _vehicle_mesh(car.units, car.tint, car.speed < 0.2), active_vehicle_material)
 	node.solid.material_override = active_vehicle_material
+	if car.service == 1 and node.police_marker == null:
+		node.police_marker = Node3D.new()
+		node.rig.add_child(node.police_marker)
+		box(node.police_marker, Vector3(0, 0.66, 0), Vector3(0.42, 0.10, 0.18), Color("#f4efda"))
+		box(node.police_marker, Vector3(-0.12, 0.72, 0), Vector3(0.16, 0.09, 0.18), Color("#3982ee"))
+		box(node.police_marker, Vector3(0.12, 0.72, 0), Vector3(0.16, 0.09, 0.18), Color("#ef8364"))
+	if car.service == 2 and node.tow_marker == null:
+		node.tow_marker = Node3D.new()
+		node.rig.add_child(node.tow_marker)
+		box(node.tow_marker, Vector3(0, 0.68, -0.40), Vector3(0.37, 0.12, 0.17), Color("#efb94e"))
+		var boom := box(node.tow_marker, Vector3(0, 0.84, 0.16), Vector3(0.14, 0.13, 0.80), Color("#596971"))
+		boom.rotation.x = -0.25
+		box(node.tow_marker, Vector3(0, 0.66, 0.54), Vector3(0.08, 0.30, 0.08), Color("#d8dde0"))
+	if node.police_marker != null:
+		node.police_marker.visible = car.service == 1
+	if node.tow_marker != null:
+		node.tow_marker.visible = car.service == 2
 	node.lane = car.lane
 	node.length = car.length
 	node.tint = car.tint
@@ -2152,6 +2362,9 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 			if not vehicles.has(car.id):
 				vehicles[car.id] = _vehicle(car)
 			var node: CarVisual = vehicles[car.id]
+			if node.lane != lane:
+				node.lane = lane
+				node.rotation = Vector3(0, [0.0, -PI / 2.0, PI / 2.0, PI][model.roads[lane].direction], 0)
 			var progress := lerpf(car.previous, car.front, alpha) - car.length / 2.0
 			node.position = model.world(lane, progress)
 			node.position.y += 0.10

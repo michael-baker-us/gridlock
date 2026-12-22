@@ -29,7 +29,7 @@ func nonstop_best(level: int, difficulty: int, flow: bool) -> int:
 
 func record_clear(model: Traffic) -> void:
 	clears[str(model.level)] = true
-	if model.level in [1, 2]:
+	if model.level in [1, 2] or model.level >= Traffic.CLASSIC_LEVEL_COUNT:
 		var record := key(model.level, model.difficulty, model.continuous_flow)
 		nonstop_bests[record] = maxi(nonstop_best(model.level, model.difficulty, model.continuous_flow), model.nonstop)
 

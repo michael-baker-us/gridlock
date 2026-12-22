@@ -48,7 +48,10 @@ func _run() -> void:
 						for z in [0.0, 0.5, 1.0]:
 							var at := bounds.position + bounds.size * Vector2(x, z)
 							clear = clear and town._clear_of_roads(Vector3(at.x, 0, at.y), 1.05)
-					check(clear, "Landmark %s stays clear of roads" % name)
+					if name == "garage":
+						check(bounds.has_point(Vector2(model.world(Traffic.GARAGE_LANE, model.entry_for(Traffic.GARAGE_LANE)).x, model.world(Traffic.GARAGE_LANE, model.entry_for(Traffic.GARAGE_LANE)).z)), "Garage entrance begins inside its structure")
+					else:
+						check(clear, "Landmark %s stays clear of roads" % name)
 			# Keep the closer camera while fitting the entire playable board.
 			var scale_per_width := view.size.y / town.camera.size * 390.0 / view.size.x
 			if level < 4:
@@ -72,13 +75,19 @@ func _run() -> void:
 			check(town.vehicle_shadows.multimesh.visible_instance_count == town.vehicles.size(), "One instanced shadow per live vehicle")
 			for lane in range(model.lane_count()):
 				var entry := model.entry_for(lane)
-				check(not view.grow(12).has_point(hud.screen(lane, entry)), "Incoming vehicle begins beyond the visible road edge")
+				var garage_source := model.level == Traffic.GARAGE and lane == Traffic.GARAGE_LANE
+				var receiver := model.is_receiver(lane)
+				var feeder := model.is_feeder(lane)
+				if not garage_source and not receiver:
+					check(not view.grow(12).has_point(hud.screen(lane, entry)), "Incoming vehicle begins beyond the visible road edge")
 				var limits := town._road_limits(lane)
-				check(entry - (2 * Traffic.UNIT - Traffic.GAP) >= limits.x, "An entire incoming van fits on the extended street")
+				if not receiver:
+					check(entry - (2 * Traffic.UNIT - Traffic.GAP) >= limits.x, "An entire incoming van fits on the extended street")
 				var start := town.camera.unproject_position(model.linear_world(lane, limits.x))
 				var finish := town.camera.unproject_position(model.linear_world(lane, limits.y))
-				check(not view.has_point(start) and not view.has_point(finish), "Road continues beyond both edges on level %d lane %d" % [level + 1, lane])
-				check(town.exit_paths[lane].get_baked_length() > 12.0, "Departure path continues beyond gameplay")
+				check((receiver or not view.has_point(start)) and (feeder or not view.has_point(finish)), "Road reaches its connected street or continues offscreen on level %d lane %d" % [level + 1, lane])
+				if not feeder:
+					check(town.exit_paths[lane].get_baked_length() > 12.0, "Departure path continues beyond gameplay")
 				check(not town._clear_of_roads(model.world(lane, limits.x / 2), 1.6), "Extended roadway remains free of scenery")
 			if model.roundabout >= 0:
 				for i in range(16):
@@ -99,12 +108,15 @@ func _run() -> void:
 			var entering: Array[Traffic.Vehicle] = []
 			var seen: Dictionary = {}
 			for lane in range(model.lane_count()):
+				if model.is_receiver(lane):
+					continue
 				check(model._spawn_incoming(lane, 2), "An approaching van spawns on the extended street")
 				var car: Traffic.Vehicle = model.lanes[lane].back()
 				entering.append(car)
 			town.sync(model, 1.0, true)
 			for car in entering:
-				check(not view.has_point(town.camera.unproject_position(town.vehicles[car.id].position)), "The complete incoming mesh starts offscreen")
+				if model.level != Traffic.GARAGE or car.lane != Traffic.GARAGE_LANE:
+					check(not view.has_point(town.camera.unproject_position(town.vehicles[car.id].position)), "The complete incoming mesh starts offscreen")
 			var saw_departure := false
 			for tick in range(1500):
 				if tick % 30 == 0:

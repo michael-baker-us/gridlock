@@ -11,6 +11,15 @@ func curved_overlap(run: Traffic, a: Traffic.Vehicle, b: Traffic.Vehicle) -> boo
 	var na := ha.cross(Vector3.UP)
 	var nb := hb.cross(Vector3.UP)
 	var difference := run.world(a.lane, pa) - run.world(b.lane, pb)
+	if run.level == Traffic.SKYWAY:
+		# The taller van body and vehicle pitch must fit below the deck.
+		if absf(difference.y) >= 0.82 + absf(ha.y) * a.length / 2.0 + absf(hb.y) * b.length / 2.0:
+			return false
+		difference.y = 0.0
+		ha = Vector3(ha.x, 0, ha.z).normalized()
+		hb = Vector3(hb.x, 0, hb.z).normalized()
+		na = ha.cross(Vector3.UP)
+		nb = hb.cross(Vector3.UP)
 	for axis in [ha, hb, na, nb]:
 		var extent_a := absf(axis.dot(ha)) * a.length / 2.0 + absf(axis.dot(na)) * 0.335
 		var extent_b := absf(axis.dot(hb)) * b.length / 2.0 + absf(axis.dot(nb)) * 0.335
@@ -54,7 +63,8 @@ func validate(run: Traffic) -> String:
 			preceding = car
 	for crossing in range(run.crossing_count()):
 		var owner := run.owners[crossing]
-		if run.gate_state == Traffic.CLOSED and crossing in run.gate_crossings and owner != null:
+		var closure := run.local_gate(crossing)
+		if (run.gate_state == Traffic.CLOSED and crossing in run.gate_crossings or (closure != null and closure.state == Traffic.CLOSED)) and owner != null:
 			return "A timed crossing closed on traffic"
 		for lane in range(run.lane_count()):
 			var segment := run.roads[lane].crossings.find(crossing)
@@ -67,7 +77,7 @@ func validate(run: Traffic) -> String:
 						return "Unreserved intersection occupancy"
 	# A skewed junction can overlap another vehicle outside an axis-aligned
 	# square. Check actual oriented bodies on separate routes whenever close.
-	if run.roads[0].route != null:
+	if run.roads[0].route != null or run.level in [Traffic.HIGHWAY, Traffic.EXPRESS]:
 		var positions: Array[PackedVector3Array] = []
 		for lane in range(run.lane_count()):
 			var points := PackedVector3Array()
@@ -97,8 +107,10 @@ func run_mode(flow: bool) -> bool:
 		var multi := 0
 		var completions := 0
 		var runs := 0
-		for seed_value in range(110):
+		for seed_value in range(10 * Traffic.LEVEL_COUNT):
 			var level := seed_value % Traffic.LEVEL_COUNT
+			if "--new-routes" in OS.get_cmdline_user_args() and level < Traffic.CLASSIC_LEVEL_COUNT:
+				continue
 			if "--gates-only" in OS.get_cmdline_user_args() and level not in [4, 5]:
 				continue
 			runs += 1

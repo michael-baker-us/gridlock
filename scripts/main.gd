@@ -290,7 +290,7 @@ func _load() -> void:
 	while unlocked_level < Traffic.ORIGINAL_LEVEL_COUNT - 1 and level_bests[unlocked_level] >= Traffic.GOALS[unlocked_level] * 10:
 		unlocked_level += 1
 	var new_unlock: Variant = config.get_value("player", "unlocked_new_level", Traffic.ORIGINAL_LEVEL_COUNT)
-	unlocked_new_level = clampi(new_unlock, Traffic.ORIGINAL_LEVEL_COUNT, Traffic.LEVEL_COUNT - 1) if new_unlock is int else Traffic.ORIGINAL_LEVEL_COUNT
+	unlocked_new_level = clampi(new_unlock, Traffic.ORIGINAL_LEVEL_COUNT, Traffic.CLASSIC_LEVEL_COUNT - 1) if new_unlock is int else Traffic.ORIGINAL_LEVEL_COUNT
 	var selected: Variant = config.get_value("player", "selected_level", 0)
 	if selected is int:
 		level = selected if selected >= Traffic.ORIGINAL_LEVEL_COUNT and level_available(selected) else clampi(selected, 0, unlocked_level)
@@ -398,8 +398,15 @@ func _physics_process(_delta: float) -> void:
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "release"
 		elif kind == "gate_open":
-			for crossing in model.gate_crossings:
-				_feedback("release", crossing)
+			if model.local_gate(event.crossing) != null:
+				_feedback("release", event.crossing)
+			else:
+				for crossing in model.gate_crossings:
+					_feedback("release", crossing)
+		elif kind == "escort" and event.nonstop:
+			_show_feedback("Police escort complete", -1)
+		elif kind == "tow":
+			_show_feedback("Tow arrived · reopening sooner", -1)
 		elif kind == "loss":
 			if model.overloaded:
 				ring_pulses[event.crossing] = 1.0
@@ -573,16 +580,16 @@ func _resume() -> void:
 func level_available(index: int) -> bool:
 	if index < 0 or index >= Traffic.LEVEL_COUNT:
 		return false
-	return index <= unlocked_level if index < Traffic.ORIGINAL_LEVEL_COUNT else index <= unlocked_new_level
+	return index >= Traffic.CLASSIC_LEVEL_COUNT or (index <= unlocked_level if index < Traffic.ORIGINAL_LEVEL_COUNT else index <= unlocked_new_level)
 
 func _unlock_level(index: int) -> void:
 	if index < Traffic.ORIGINAL_LEVEL_COUNT:
 		unlocked_level = maxi(unlocked_level, index)
-	else:
+	elif index < Traffic.CLASSIC_LEVEL_COUNT:
 		unlocked_new_level = maxi(unlocked_new_level, index)
 
 func shows_mastery() -> bool:
-	return mastery_enabled and level in [1, 2]
+	return mastery_enabled and (level in [1, 2] or level >= Traffic.CLASSIC_LEVEL_COUNT)
 
 func today() -> String:
 	return Time.get_date_string_from_system()
@@ -674,7 +681,7 @@ func _swipe_status(direction: int) -> String:
 	if busy:
 		return "Crossing busy"
 	if gate:
-		return "Bridge closed" if model.gate_kind == Traffic.DRAWBRIDGE else "Train crossing closed"
+		return "Gate closed" if model.gate_kind == 0 else ("Bridge closed" if model.gate_kind == Traffic.DRAWBRIDGE else "Train crossing closed")
 	return "Road clear"
 
 func _menu_action(action: String) -> void:
@@ -793,7 +800,7 @@ func _attempt(direction: int, source: String) -> void:
 		var reason := "retry_loss"
 		if model.completed:
 			reason = "replay_clear"
-			if daily_date.is_empty() and level != Traffic.LEVEL_COUNT - 1:
+			if daily_date.is_empty() and level < Traffic.CLASSIC_LEVEL_COUNT - 1:
 				level += 1
 				reason = "advance"
 				save_dirty = true

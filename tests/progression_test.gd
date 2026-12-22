@@ -198,7 +198,7 @@ func _run() -> void:
 	touch(new_button, true)
 	touch(new_button, false)
 	check(game.level == Traffic.ORIGINAL_LEVEL_COUNT and game.unlocked_level == Traffic.ORIGINAL_LEVEL_COUNT - 1, "The new series is selectable without altering the original levels")
-	for level in range(Traffic.ORIGINAL_LEVEL_COUNT, Traffic.LEVEL_COUNT):
+	for level in range(Traffic.ORIGINAL_LEVEL_COUNT, Traffic.CLASSIC_LEVEL_COUNT):
 		check(game.level == level, "Reached new neighborhood %d" % (level + 1))
 		for frame in range(10800):
 			if frame % CADENCE == 0:
@@ -211,14 +211,14 @@ func _run() -> void:
 		check(game.model.completed and game.level_bests[level] >= game.model.goal() * 10, "New neighborhood genuinely completes")
 		print("Completed new level %d: %d cars, %.2f simulated seconds" % [level + 1, game.model.cleared, game.model.tick * Traffic.DT])
 		swipe(Traffic.NORTH)
-		check(game.level == mini(level + 1, Traffic.LEVEL_COUNT - 1) and game.model.started, "One swipe continues or replays the new series")
+		check(game.level == mini(level + 1, Traffic.CLASSIC_LEVEL_COUNT - 1) and game.model.started, "One swipe continues or replays the new series")
 	var expected_bests: Array[int] = game.level_bests.duplicate()
 	game._suspend()
 	game.queue_free()
 	await process_frame
 	launch()
 	await process_frame
-	check(game.level == Traffic.LEVEL_COUNT - 1 and game.unlocked_level == Traffic.ORIGINAL_LEVEL_COUNT - 1 and game.unlocked_new_level == Traffic.LEVEL_COUNT - 1 and game.level_bests == expected_bests, "Relaunch preserves all unlocks and per-level records")
+	check(game.level == Traffic.CLASSIC_LEVEL_COUNT - 1 and game.unlocked_level == Traffic.ORIGINAL_LEVEL_COUNT - 1 and game.unlocked_new_level == Traffic.CLASSIC_LEVEL_COUNT - 1 and game.level_bests == expected_bests, "Relaunch preserves all unlocks and per-level records")
 	check(not game.sound_enabled and not game.haptics_enabled and game.reduced_motion, "Offline settings persist across relaunch")
 	check(not game.model.started and game.model.score == 0, "Relaunch starts a fresh still board")
 	check(game.learned_roundabout and game.learned_multi, "Learned swipe cues persist across relaunch")

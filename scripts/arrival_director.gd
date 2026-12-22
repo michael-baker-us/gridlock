@@ -2,7 +2,7 @@ class_name ArrivalDirector
 extends RefCounted
 ## Reproducible independent streams, with more demanding later boards.
 
-const BASE_INTERVALS := [3.5, 3.4, 3.8, 3.4, 3.5, 3.7, 3.4, 3.4, 3.6, 3.5, 3.7]
+const BASE_INTERVALS := [3.5, 3.4, 3.8, 3.4, 3.5, 3.7, 3.4, 3.4, 3.6, 3.5, 3.7, 4.4, 4.2, 4.0, 4.2, 4.2, 4.1, 4.5]
 enum Difficulty { NORMAL, BUSY, RUSH_HOUR }
 const DIFFICULTY_NAMES := ["Normal", "Busy", "Rush Hour"]
 const TRAFFIC_RATES := [1.0, 1.5, 2.0]
@@ -28,6 +28,12 @@ func _init(run_seed: int, count: int = 4, board: int = 0, traffic_difficulty: in
 func next(lane: int, tick: int) -> Vector2i:
 	var elapsed := tick / 60.0
 	var interval := maxf(1.25, BASE_INTERVALS[level] - maxf(0.0, elapsed - 12.0) * 0.030)
+	if level == Traffic.EXPRESS and lane == 0:
+		interval = maxf(5.0, 6.8 - elapsed * 0.015)
+	if level == Traffic.HIGHWAY and lane in [0, 1]:
+		# Two feeders share one automatic merge. Keep their combined
+		# long-run demand below its measured service rate.
+		interval = maxf(8.5, 10.5 - elapsed * 0.012)
 	var generator := randomizers[lane]
 	var pattern: Array = PATTERNS[patterns[lane]]
 	var factor: float = pattern[positions[lane]]
@@ -39,7 +45,10 @@ func next(lane: int, tick: int) -> Vector2i:
 	# only by simulation time, so the same commands replay identically.
 	if level >= 2 and elapsed > SURGE_START:
 		var active := int((elapsed - SURGE_START) / SURGE_DURATION) % randomizers.size()
-		interval *= 0.76 if lane == active else 1.07
+		if level >= Traffic.CLASSIC_LEVEL_COUNT and difficulty == Difficulty.RUSH_HOUR and level not in [Traffic.HIGHWAY, Traffic.EXPRESS]:
+			interval *= 0.57 if lane == active else 1.14
+		else:
+			interval *= 0.76 if lane == active else 1.07
 	var delay := maxi(1, roundi(interval * factor * generator.randf_range(0.90, 1.10) * 60 / TRAFFIC_RATES[difficulty]))
 	var units := 2 if (level >= 2 or elapsed >= 35.0) and generator.randf() < 0.20 else 1
 	return Vector2i(delay, units)

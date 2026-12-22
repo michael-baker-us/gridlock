@@ -22,6 +22,8 @@ func compare_policies(difficulty: int, flow: bool) -> int:
 	var control := "Continuous flow" if flow else "Single release"
 	var levels := [4, 5] if "--gates-only" in OS.get_cmdline_user_args() else range(Traffic.LEVEL_COUNT)
 	for level in levels:
+		if "--new-routes" in OS.get_cmdline_user_args() and level < Traffic.CLASSIC_LEVEL_COUNT:
+			continue
 		var cars := [[], [], []]
 		var durations := [[], [], []]
 		var completions := [0, 0, 0]
@@ -32,8 +34,9 @@ func compare_policies(difficulty: int, flow: bool) -> int:
 				var run := Traffic.new(seed_value, level, difficulty, flow)
 				var headings: Array[int] = []
 				for road in run.roads:
-					if road.direction not in headings:
-						headings.append(road.direction)
+					for heading in road.stop_directions:
+						if heading not in headings:
+							headings.append(heading)
 				for t in range(9000):
 					if t % CADENCE == 0:
 						var direction := -1

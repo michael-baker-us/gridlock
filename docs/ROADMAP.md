@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.15.0 implements the seven playable prototypes in [Sol’s level variation plan](SOL_LEVEL_VARIATION_PLAN.md). Roads and Events are immediately selectable for evaluation. Per-stop directions, an elevated roadway, shared-lane transfers, garage waves, independent tram closures and police and tow trips have automated fixtures. The pressure-aware policy cleared 833 of 840 simulations across every prototype, difficulty and control mode. Every group met the 18/20 threshold. Terminal Loop and Skyway met the proposed informed-play advantage against both fixed rhythms on Rush Hour. Several other prototypes remain forgiving under fixed rotation. The later full lap, school crossing, sweeper and stadium wave experiments await evaluation.
+
 Version 1.14.0 charges stopped vehicles throughout the draining and closed phases of Harbor Drawbridge and Rail Yard. Gate approaches have a fixed larger pressure budget to accommodate the timed interruption. Closing and reopening countdowns remain visible, critical warnings highlight the blocked queue, and the loss screen advises managing incoming traffic. The scheduled closure durations are preserved. All 943 rule checks passed, including 96 new gate-pressure checks. The pressure-aware policy cleared 235 of 240 gate runs at a 0.75-second command cadence, and 120 gate endurance runs validated 354,745 ticks. Mac, unsigned iPhone and Web exports succeeded.
 
 Version 1.13.0 makes Continuous Flow the default control for new profiles and introduces two green phases shared by all neighborhoods. Either vertical swipe serves both up and down, and either horizontal swipe serves both left and right. New arrivals follow the selected phase until the player changes it. Existing reservations clear before cross traffic, and saved control preferences and scores persist.
@@ -52,7 +54,7 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.14.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.15.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones
