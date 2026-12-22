@@ -74,6 +74,8 @@ The local static server was tested at a project-style subdirectory (`/web/`) in 
 - Tuning 20, build 29. Spiral Terrace cleared all 120 pressure-aware simulations across the two control modes and three difficulty settings. Sixty endurance runs checked 152,368 ticks of spacing, crossing reservations and score accounting.
 - All 108 legacy traces on seed 1725 matched the packaged 1.15.0 model over 1,800 ticks or until termination. The 62 focused-route, 1,287 traffic, 2,241 scenery, 933 interaction and 1,569 atmosphere checks passed. Individual fixtures verify continuous climbing, the four-stop trip, independent cross traffic on the two decks and replay determinism.
 
+- Mac, unsigned iPhone and Web exports succeeded. The downloaded [Pages deployment](https://github.com/michael-baker-us/gridlock/actions/runs/51074991110) for commit `5eb2939` passed 1,287 traffic and 62 focused-route checks. Live Chrome and WebKit selected Spiral Terrace and exercised both phases in a 390×844 phone viewport. Captures are in `build/web-verification/1.16.0-live/`. Physical iPhone and human playtests remain pending.
+
 ## Version 1.15.0 verification
 
 - Tuning 19, build 28. Twenty seeds across seven experimental routes, two controls and three difficulties yielded 833 of 840 clears for the pressure-aware policy. Every group met the 18-of-20 benchmark. On Rush Hour, Terminal Loop cleared 20/20 with the informed Flow policy and 9/20 with either fixed cadence. Skyway cleared 20/20 informed and 15/20 or 14/20 fixed. Garage, Highway Merge and Express Exit still clear readily under fixed rotation. These are playable prototypes for evaluating new interactions, with further decision-depth tuning and human feedback pending.
