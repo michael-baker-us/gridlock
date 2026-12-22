@@ -46,7 +46,9 @@ func apply_settings() -> void:
 
 func neighborhoods(page: int) -> void:
 	tap(game.hud.menu_row(256).get_center())
-	tap(game.hud.page_rect(page).get_center())
+	while game.menu_page != page:
+		var next: int = game.menu_page + (1 if page > game.menu_page else -1)
+		tap(game.hud.page_rect(next).get_center())
 
 func fresh(level: int) -> void:
 	game.level = level
@@ -326,7 +328,7 @@ func _run() -> void:
 		check(game.available_levels == previous_access, "Open route selection preserves existing unlocks")
 	game._save()
 	game._load()
-	check(game.level == Traffic.SPIRAL, "Selected experimental route survives relaunch")
+	check(game.level == Traffic.STATION, "Selected experimental route survives relaunch")
 	print("Interaction: %d checks, %d failures" % [checks, failures])
 	game.queue_free()
 	game = null

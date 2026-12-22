@@ -13,7 +13,7 @@ const COMPOSITIONS := [
 	"working-quay", "freight-works", "mountain-lodge", "seaside-promenade",
 	"clock-boulevard", "stadium-park", "botanical-gardens", "arrivals-court",
 	"distribution-viaduct", "parking-quarter", "motorway-verge", "tram-quarter",
-	"repair-depot", "service-area", "terraced-viaduct"
+	"repair-depot", "service-area", "terraced-viaduct", "maple-homes", "station-forecourt"
 ]
 
 func build() -> void:
@@ -37,6 +37,8 @@ func build() -> void:
 		Traffic.INCIDENT: incident()
 		Traffic.EXPRESS: express()
 		Traffic.SPIRAL: spiral()
+		Traffic.MAPLE: maple()
+		Traffic.STATION: station()
 		_: push_error("Missing streetscape for neighborhood %d" % board.level)
 
 func terminal() -> void:
@@ -598,3 +600,51 @@ func botanical() -> void:
 	building("GardenTeaHouse", point(8.3, 6.4), Vector2(3.1, 1.6), 0.94, PI, WALL, SAGE,"hall", 1.6)
 	trees(point(-7.5, 14.0), point(-4.4, 14.0), 3, 0.90)
 	trees(point(4.2, 13.6), point(11.0, 13.6), 4, 0.90)
+
+func maple() -> void:
+	for side in [-1, 1]:
+		for end in [-1, 1]:
+			var x := float(side)
+			var z := float(end)
+			zone(x * 2.2 if side > 0 else -24, z * 2.2 if end > 0 else -24, 24 if side > 0 else -2.2, 24 if end > 0 else -2.2, Color("#98bd80"))
+			path(point(x * 2.2, z * 2.2), point(x * 2.2, z * 16), 0.55)
+			path(point(x * 2.2, z * 2.2), point(x * 16, z * 2.2), 0.55)
+	building("MapleGrocer", point(4.1, -4.4), Vector2(2.6, 2.2), 1.05, 0, WALL, TEAL, "shop", 0.9)
+	building("MapleCottage", point(-4.4, -4.4), Vector2(2.3, 2.1), 0.88, 0, WALL, TERRA, "house", 0.9)
+	building("RowCottage", point(4.5, -8.0), Vector2(2.3, 2.55), 0.92, PI / 2, WALL, OCHRE, "house")
+	building("CornerCottage", point(-8.0, -4.4), Vector2(2.6, 2.1), 1.0, 0, WALL, SAGE, "house")
+	for side in [-1, 1]:
+		bed("CornerGarden", point(side * 3.3, 3.3), Vector2(1.6, 1.3), Color("#d2a06c"))
+		trees(point(side * 6.1, 4.2), point(side * 6.1, 15.8), 5, 0.8)
+		trees(point(side * 3.0, -9.8), point(side * 3.0, -18), 4, 0.85)
+		path(point(side * 3.2, 4.4), point(side * 3.2, 15.3), 0.52)
+		for z in [5.2, 8.0, 10.8]:
+			bed("MapleFlowerbed", point(side * 4.6, z), Vector2(1.35, 0.84), Color("#c98775"), 0.17)
+		wall("GardenBoundary", point(side * 5.55, 4.5), point(side * 5.55, 13.0), 0.24)
+		zone(side * 3.5 if side > 0 else -5.3, 4.4, 5.3 if side > 0 else -3.5, 13.0, Color("#b3c595"), 1)
+	trees(point(6.6, -3.0), point(15.7, -3.0), 5, 0.80)
+
+func station() -> void:
+	zone(-24, -24, 3.0, -1.8, Color("#c7c1b0"))
+	zone(6.3, -24, 24, -1.8, LAWN)
+	zone(-24, 1.8, -6.4, 24, LAWN)
+	zone(-2.8, 1.8, 3.2, 24, Color("#b4c99f"))
+	zone(6.3, 1.8, 24, 24, LAWN)
+	path(point(-21, -2.3), point(3.0, -2.3), 0.95, WALK)
+	path(point(-21, 2.4), point(-6.4, 2.4), 0.65, WALK)
+	building("StationHall", point(-4.6, -5.1), Vector2(5.3, 2.3), 1.4, 0, WALL, TEAL, "hall", 1.4)
+	building("TicketOffice", point(-10.4, -4.9), Vector2(3.0, 2.3), 0.85, 0, BRICK, TERRA, "shop", 1.25)
+	bed("StationGarden", point(0.0, -3.1), Vector2(3.0, 1.25), SAGE)
+	parking("StationParking", point(-13.4, -9.8), Vector2(6, 3.5), 0)
+	building("StationCafe", point(9.1, -4.6), Vector2(3.1, 2.0), 0.95, 0, WALL, OCHRE, "shop")
+	for x in [-8.1, -1.0, 9.0]:
+		trees(point(x, 4.2), point(x, 15.4), 5, 0.90)
+	basin("ForecourtPool", point(0.0, 4.6), Vector2(2.5, 2.0))
+	path(point(-2.5, 2.6), point(2.8, 2.6), 0.68, WALK)
+	path(point(2.5, 2.6), point(2.5, 13.5), 0.55, WALK)
+	zone(-2.65, 3.3, 2.5, 8.1, Color("#c7c4ac"), 1)
+	for x in [-1.9, 1.9]:
+		bed("ForecourtPlanter", point(x, 6.5), Vector2(0.8, 1.2), SAGE)
+	building("StationHotel", point(9.4, -8.7), Vector2(3.9, 2.5), 1.45, 0, WALL, TERRA, "hall", 1.6)
+	trees(point(7.3, -11.5), point(7.3, -20), 4, 0.9)
+	trees(point(-8.1, -8.5), point(2.4, -8.5), 5, 0.82)

@@ -2,13 +2,23 @@ class_name LevelRoute
 extends RefCounted
 ## Campaign order uses stable board IDs. Traffic, scenery and scores use those IDs.
 
-const ORDER := [0, 1, 8, 9, Traffic.GARAGE, Traffic.HIGHWAY, Traffic.EXPRESS, Traffic.SKYWAY,
-	Traffic.SPIRAL, 2, Traffic.TRAM, Traffic.RETURN_ROAD, Traffic.INCIDENT, 5, 10, 4, 6, 3, 7]
-const CHAPTERS := ["Basics", "Roads", "Timing", "Pressure", "Finals"]
-const PAGE_SIZE := 4
+const PAGES := [
+	[0, 1, 8, 9],
+	[Traffic.MAPLE, Traffic.STATION, Traffic.GARAGE],
+	[Traffic.HIGHWAY, Traffic.EXPRESS, Traffic.SKYWAY, Traffic.SPIRAL],
+	[2, Traffic.TRAM, Traffic.RETURN_ROAD],
+	[Traffic.INCIDENT, 5, 10, 4],
+	[6, 3, 7],
+]
+const ORDER := [0, 1, 8, 9, Traffic.MAPLE, Traffic.STATION, Traffic.GARAGE,
+	Traffic.HIGHWAY, Traffic.EXPRESS, Traffic.SKYWAY, Traffic.SPIRAL,
+	2, Traffic.TRAM, Traffic.RETURN_ROAD, Traffic.INCIDENT, 5, 10, 4, 6, 3, 7]
+const CHAPTERS := ["Basics", "Lanes", "Roads", "Timing", "Pressure", "Finals"]
 const SAVE_VERSION := 1
 const LESSONS := {
 	0: "Learn the green phases",
+	Traffic.MAPLE: "Opposing traffic shares a green",
+	Traffic.STATION: "Make room for both turns",
 	1: "Two crossings, one swipe",
 	8: "Three linked crossings",
 	9: "A sweeping road",
@@ -30,10 +40,13 @@ const LESSONS := {
 }
 
 static func page_of(board: int) -> int:
-	return ORDER.find(board) / PAGE_SIZE
+	for page in range(PAGES.size()):
+		if board in PAGES[page]:
+			return page
+	return 0
 
 static func page_levels(page: int) -> Array:
-	return ORDER.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+	return PAGES[clampi(page, 0, PAGES.size() - 1)]
 
 static func next_board(board: int) -> int:
 	var position := ORDER.find(board)

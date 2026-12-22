@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="Gridlock"
-config/version="1.18.0"
+config/version="1.19.0"
 config/icon="res://assets/icon.png"
 boot_splash/bg_color=Color(0.14, 0.24, 0.24, 1)
 boot_splash/image="res://assets/icon.png"

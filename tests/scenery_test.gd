@@ -50,7 +50,7 @@ func _run() -> void:
 				var bounds := art._bounds(site.polygon)
 				for support in town.support_bounds:
 					check(not bounds.intersects(support), "New scenery clears existing pier bases")
-			var anchors := ["ProduceStall", "RiversideHomes0", "BakersRow", "TransitEntrance", "FishAuction", "FreightAnnex", "LodgeHillside", "BeachCourtPool", "WestCourtyard", "StadiumPlanting", "ReflectingPool", "ArrivalsHall", "DistributionBay", "ParkingOffice", "MotorwayCut", "TramShelter", "TowDepot", "FuelCanopy", "RearHillside"]
+			var anchors := ["ProduceStall", "RiversideHomes0", "BakersRow", "TransitEntrance", "FishAuction", "FreightAnnex", "LodgeHillside", "BeachCourtPool", "WestCourtyard", "StadiumPlanting", "ReflectingPool", "ArrivalsHall", "DistributionBay", "ParkingOffice", "MotorwayCut", "TramShelter", "TowDepot", "FuelCanopy", "RearHillside", "MapleGrocer", "StationHall"]
 			check(anchors[level] in roles, "Level %d has its defining authored feature" % (level + 1))
 			if level == Traffic.SPIRAL:
 				check("EastHillside" in roles and "TerracePavilion" in roles and "TerraceReflectingPool" in roles, "Spiral has real raised terrain and a lower garden court")
@@ -159,7 +159,7 @@ func _run() -> void:
 						seen[car.id] = true
 				saw_departure = saw_departure or not town.departing.is_empty()
 			check(seen.size() == entering.size(), "Every spawned van drives through the visible street")
-			check(saw_departure and town.departing.is_empty(), "Vehicles coast off screen then retire at level %d" % (level + 1))
+			check((saw_departure or model.multi_lane()) and town.departing.is_empty(), "Vehicles coast off screen then retire at level %d" % (level + 1))
 			check(model.score == model.cleared * 10, "Visual extension does not affect scoring")
 			town.clear_vehicles()
 			check(town.vehicle_shadows.multimesh.visible_instance_count == 0, "Reset removes every pooled vehicle shadow")

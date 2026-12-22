@@ -73,11 +73,11 @@ func validate(run: Traffic) -> String:
 			var stop := run.stop_for(lane, segment)
 			for car: Traffic.Vehicle in run.lanes[lane]:
 				if car.front > stop + 0.001 and car.rear < run.clearance_for(lane, segment) - 0.001:
-					if owner == null or owner.lane != lane or car not in owner.cars:
+					if not run.reservations_at(crossing).any(func(reservation: Traffic.Reservation) -> bool: return reservation.lane == lane and car in reservation.cars):
 						return "Unreserved intersection occupancy"
 	# A skewed junction can overlap another vehicle outside an axis-aligned
 	# square. Check actual oriented bodies on separate routes whenever close.
-	if run.roads[0].route != null or run.level in [Traffic.HIGHWAY, Traffic.EXPRESS]:
+	if run.multi_lane() or run.roads[0].route != null or run.level in [Traffic.HIGHWAY, Traffic.EXPRESS]:
 		var positions: Array[PackedVector3Array] = []
 		for lane in range(run.lane_count()):
 			var points := PackedVector3Array()
@@ -109,6 +109,8 @@ func run_mode(flow: bool) -> bool:
 		var runs := 0
 		for seed_value in range(10 * Traffic.LEVEL_COUNT):
 			var level := seed_value % Traffic.LEVEL_COUNT
+			if "--two-lanes" in OS.get_cmdline_user_args() and level < Traffic.MAPLE:
+				continue
 			if "--spiral-only" in OS.get_cmdline_user_args() and level != Traffic.SPIRAL:
 				continue
 			if "--new-routes" in OS.get_cmdline_user_args() and level < Traffic.CLASSIC_LEVEL_COUNT:

@@ -14,6 +14,8 @@ var accepted := 0
 var rejected := 0
 var releases := 0
 var multi_swipes := 0
+var last_release_tick := -1
+var released_crossings: Array[int] = []
 var previous_outcome := ""
 var ended_active_ms := -1
 var daily_date := ""
@@ -58,6 +60,8 @@ func begin_run(model: Traffic, reason: String = "launch", date: String = "") -> 
 	accepted = 0
 	rejected = 0
 	releases = 0
+	last_release_tick = -1
+	released_crossings.clear()
 	multi_swipes = 0
 	green_choices = 0
 	previous_outcome = ""
@@ -100,7 +104,16 @@ func event(model: Traffic, value: Dictionary) -> void:
 	var record := value.duplicate()
 	record["type"] = "traffic"
 	if value.kind == "release":
-		releases += 1
+		if not model.multi_lane():
+			releases += 1
+		else:
+			if last_release_tick != model.tick:
+				last_release_tick = model.tick
+				released_crossings.clear()
+			var crossing: int = value.crossing
+			if crossing not in released_crossings:
+				releases += 1
+				released_crossings.append(crossing)
 	_record(model, record)
 
 func mark(model: Traffic, kind: String) -> void:

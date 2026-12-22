@@ -619,7 +619,7 @@ func next_destination() -> int:
 	return candidate
 
 func shows_mastery() -> bool:
-	return mastery_enabled and (level in [1, 2] or level >= Traffic.CLASSIC_LEVEL_COUNT)
+	return mastery_enabled and model.has_nonstop()
 
 func today() -> String:
 	return Time.get_date_string_from_system()
@@ -837,9 +837,12 @@ func _attempt(direction: int, source: String) -> void:
 				save_dirty = true
 		_reset(reason)
 	var ready: Array[int] = []
+	var lane_grants := 0
 	for crossing in range(model.crossing_count()):
-		if not model.swipe_candidates(crossing, direction).is_empty():
+		var groups := model.swipe_groups(crossing, direction)
+		if not groups.is_empty():
 			ready.append(crossing)
+			lane_grants += groups.size()
 	var before := model.commands.size()
 	var accepted := model.swipe(direction)
 	var selected := model.commands.size() > before
@@ -859,6 +862,8 @@ func _attempt(direction: int, source: String) -> void:
 		batch_pulse = 1.0
 		if accepted > 1:
 			_show_feedback("%d crossings" % accepted, direction)
+		elif lane_grants > 1:
+			_show_feedback("%d lanes" % lane_grants, direction)
 		elif accepted == 0:
 			var status := _swipe_status(direction)
 			_show_feedback("Green %s · %s" % [Traffic.phase_name(direction), "road clear" if status == "Road clear" else "waiting"], direction)

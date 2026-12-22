@@ -756,6 +756,9 @@ func _build_garage() -> void:
 		box(self, mouth + Vector3(-0.05, 0.84, side * 1.06), Vector3(0.12, 1.64, 0.15), Color("#e0b77e"))
 
 func _build_streets() -> void:
+	if board.multi_lane():
+		_build_divided_streets()
+		return
 	var shaped := false
 	for lane in range(board.lane_count()):
 		var road := board.roads[lane]
@@ -824,6 +827,64 @@ func _build_streets() -> void:
 			var corner := corner_position + Vector3(0, 0.18, 0)
 			rounded(self, corner, Vector3(0.14, 0.32, 0.14), Color("#536f6d"), 0.035)
 			box(self, corner + Vector3(0, 0.09, 0), Vector3(0.15, 0.08, 0.15), PAINT)
+
+# One surface per physical street, with paint and curbs outside its lanes.
+func _build_divided_streets() -> void:
+	var extent := WORLD_EXTENT
+	var main_half := Traffic.LANE_OFFSET + Traffic.LANE_HALF
+	var full := extent * 2.0
+	box(self, Vector3(0, 0.0, 0), Vector3(full, 0.10, 2 * (main_half + 0.32)), pavement_color)
+	var stem_x := board.centers[0].x
+	var stem_length := full if board.level == Traffic.MAPLE else extent
+	var stem_z := 0.0 if board.level == Traffic.MAPLE else extent / 2.0
+	box(self, Vector3(stem_x, 0.0, stem_z), Vector3(2 * (main_half + 0.32), 0.10, stem_length), pavement_color)
+	box(self, Vector3(0, 0.05, 0), Vector3(full, 0.06, main_half * 2), ROAD)
+	box(self, Vector3(stem_x, 0.05, stem_z), Vector3(main_half * 2, 0.06, stem_length), ROAD)
+	if board.level == Traffic.STATION:
+		var east := board.centers[1].x
+		box(self, Vector3(east, 0.0, 0), Vector3(2.13, 0.10, full), pavement_color)
+		box(self, Vector3(east, 0.05, 0), Vector3(1.56, 0.06, full), ROAD)
+		# Recover the main road's continuous asphalt where the side road meets it.
+	box(self, Vector3(0, 0.051, 0), Vector3(full, 0.06, main_half * 2), ROAD)
+	var yellow := Color("#e7be65")
+	var cursor := -extent
+	for center in board.centers:
+		_street_stripe(Vector3(cursor, 0, 0), Vector3(center.x - main_half, 0, 0), yellow, 0.055)
+		cursor = center.x + main_half
+	_street_stripe(Vector3(cursor, 0, 0), Vector3(extent, 0, 0), yellow, 0.055)
+	_street_stripe(Vector3(stem_x, 0, main_half), Vector3(stem_x, 0, extent), yellow if board.level == Traffic.MAPLE else PAINT, 0.055)
+	if board.level == Traffic.MAPLE:
+		_street_stripe(Vector3(0, 0, -extent), Vector3(0, 0, -main_half), yellow, 0.055)
+	for lane in range(board.lane_count()):
+		var road := board.roads[lane]
+		for segment in range(board.segment_count(lane)):
+			var stop := board.stop_for(lane, segment)
+			var heading := board.heading_at(lane, stop - 0.08)
+			var at := board.world(lane, stop)
+			var normal := heading.cross(Vector3.UP)
+			_street_stripe(at - normal * 0.55, at + normal * 0.55, PAINT, 0.09)
+			var mark := board.world(lane, stop - 0.85)
+			if road.receiver >= 0:
+				var turn: Vector3 = road.route_tail
+				_street_stripe(mark - heading * 0.34, mark + heading * 0.15, PAINT, 0.10)
+				_paint_arrow(mark + heading * 0.15 + turn * 0.15 + Vector3(0, 0.092, 0), turn, 0.72)
+				# Small repeat arrow remains visible behind the opening queue.
+				var repeat := board.world(lane, stop - 3.3)
+				_street_stripe(repeat - heading * 0.34, repeat + heading * 0.15, PAINT, 0.10)
+				_paint_arrow(repeat + heading * 0.15 + turn * 0.15 + Vector3(0, 0.092, 0), turn, 0.72)
+				var sign_at := board.world(lane, stop - 1.45) + turn * 1.22
+				box(self, sign_at + Vector3(0, 0.16, 0), Vector3(0.63, 0.24, 0.63), Color("#47696b"))
+				_paint_arrow(sign_at + Vector3(0, 0.287, 0), turn, 0.72)
+			else:
+				_paint_arrow(mark + Vector3(0, 0.092, 0), heading, 0.80)
+
+func _street_stripe(from: Vector3, to: Vector3, color: Color, width: float) -> void:
+	if from.distance_to(to) < 0.01:
+		return
+	var strip := box(self, (from + to) / 2 + Vector3(0, 0.093, 0), Vector3(width, 0.012, from.distance_to(to)), color)
+	var heading := (to - from).normalized()
+	strip.rotation.y = atan2(-heading.x, -heading.z)
+
 
 func _paint_arrow(at: Vector3, direction: Vector3, scale_value: float = 1.0) -> void:
 	var normal := direction.cross(Vector3.UP).normalized()
@@ -1068,7 +1129,7 @@ func _build_exit_paths() -> void:
 		var curve := Curve3D.new()
 		curve.bake_interval = 0.075
 		var height := Vector3(0, 0.10, 0)
-		var start := board.exit_for(lane) - 1.25
+		var start := board.clearance_for(lane, board.segment_count(lane) - 1) + 1.95 if board.multi_lane() else board.exit_for(lane) - 1.25
 		var finish := _road_limits(lane).y - 0.75
 		if board.is_feeder(lane):
 			finish = start + 1.0
@@ -1640,7 +1701,13 @@ func _add_lamps() -> void:
 	for crossing in range(board.crossing_count()):
 		if crossing == board.roundabout or crossing in board.gate_crossings or board.automatic_crossing(crossing):
 			continue
-		if board.roads[0].route != null:
+		if board.multi_lane():
+			var center := board.centers[crossing]
+			for side in [-1, 1]:
+				var position := center + Vector3(side * 2.05, 0, -side * 2.05)
+				if _clear_of_roads(position, 1.03):
+					_street_lamp(position)
+		elif board.roads[0].route != null:
 			var corners := board.crossing_corners(crossing, 1.38)
 			for index in [0, 2]:
 				var position := corners[index]

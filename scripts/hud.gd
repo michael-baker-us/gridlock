@@ -36,6 +36,12 @@ func road_direction(lane: int, progress: float = INF) -> Vector2:
 	return travel_direction(game.model.roads[lane].direction)
 
 func road_normal(lane: int, progress: float = INF) -> Vector2:
+	if game.model.multi_lane():
+		var at: float = game.model.stop_for(lane) if is_inf(progress) else progress
+		var point: Vector3 = game.model.world(lane, at)
+		var heading: Vector3 = game.model.heading_at(lane, at - 0.01)
+		var side := -1.0 if game.model.level == Traffic.STATION and lane == 0 else 1.0
+		return (game.town.camera.unproject_position(point + heading.cross(Vector3.UP) * side) - game.town.camera.unproject_position(point)).normalized()
 	return road_direction(lane, progress).orthogonal()
 
 func road_offset(lane: int, progress: float = INF) -> float:
@@ -107,7 +113,7 @@ func difficulty_rect(index: int) -> Rect2:
 	return Rect2(box.position + Vector2(index * (width + 6), 0), Vector2(width, box.size.y))
 
 func level_rect(index: int) -> Rect2:
-	var slot := LevelRoute.ORDER.find(index) % LevelRoute.PAGE_SIZE
+	var slot := LevelRoute.page_levels(LevelRoute.page_of(index)).find(index)
 	return menu_row(145 + slot * 80, 72)
 
 func retry_rect() -> Rect2:
@@ -151,9 +157,9 @@ func page_levels(page: int) -> Array:
 	return LevelRoute.page_levels(page)
 
 func page_rect(page: int) -> Rect2:
-	var box := menu_row(76)
-	var width := (box.size.x - 6 * (LevelRoute.CHAPTERS.size() - 1)) / LevelRoute.CHAPTERS.size()
-	return Rect2(box.position + Vector2(page * (width + 6), 0), Vector2(width, box.size.y))
+	var row := menu_row(76)
+	return Rect2(Vector2(row.position.x if page < game.menu_page else row.end.x - 54, row.position.y), Vector2(54, row.size.y))
+
 
 func menu_action_at(at: Vector2) -> String:
 	if game.menu == "pause":
@@ -191,8 +197,8 @@ func menu_action_at(at: Vector2) -> String:
 		if resume_rect().has_point(at):
 			return "back"
 	elif game.menu == "neighborhoods":
-		for page in range(LevelRoute.CHAPTERS.size()):
-			if page_rect(page).has_point(at):
+		for page in [game.menu_page - 1, game.menu_page + 1]:
+			if page >= 0 and page < LevelRoute.CHAPTERS.size() and page_rect(page).has_point(at):
 				return "page_%d" % page
 		for index in page_levels(game.menu_page):
 			if game.level_available(index) and level_rect(index).has_point(at):
@@ -294,7 +300,7 @@ func _draw_queue(lane: int, segment: int) -> void:
 		var marker := screen(lane, stop) + straight_normal * straight_shoulder
 		var along := road_direction(lane, stop - 0.05)
 		draw_line(marker - along * 7, marker + along * 7, INK, 8, true)
-		draw_line(marker - along * 6, marker + along * 6, MINT, 4, true)
+		draw_line(marker - along * 6, marker + along * 6, AMBER if model.held_exit_direction(lane, segment) >= 0 else MINT, 4, true)
 	for i in range(capacity):
 		var progress := stop - (i + 0.5) * Traffic.UNIT
 		var heading := road_direction(lane, progress) if bent else -outward
@@ -315,7 +321,8 @@ func _draw_pressure(lane: int, segment: int, pressure: float) -> void:
 	var path := PackedVector2Array()
 	for i in range(steps + 1):
 		var progress := lerpf(stop, end, float(i) / steps)
-		path.append(screen(lane, progress) - road_normal(lane, progress) * road_offset(lane, progress))
+		var offset := road_offset(lane, progress)
+		path.append(screen(lane, progress) + road_normal(lane, progress) * (offset + 8 if model.multi_lane() else -offset))
 	var last := ceili(pressure * steps)
 	var fill := path.slice(0, last + 1)
 	fill[last] = path[last - 1].lerp(path[last], pressure * steps - last + 1)
@@ -349,12 +356,33 @@ func _draw_blocked_crossing(crossing: int, tint: Color) -> void:
 
 func _draw_available_groups(crossing: int) -> void:
 	var model: Traffic = game.model
-	if model.owners[crossing] != null:
+	if model.owners[crossing] != null and not model.multi_lane():
 		return
 	var selected: int = game.preview_direction if not game.committed and game.preview_direction >= 0 else model.green_direction
 	if selected < 0 and not model.started:
 		var lesson := _multi_hint()
 		selected = lesson.x if lesson.x >= 0 else Traffic.NORTH
+	if model.multi_lane():
+		for lane in range(model.lane_count()):
+			var segment := model.roads[lane].crossings.find(crossing)
+			if segment < 0:
+				continue
+			var direction := model.direction_at(lane, segment)
+			var previewed := Traffic.same_phase(selected, direction) if model.continuous_flow else selected == direction
+			var held := model.held_exit_direction(lane, segment) >= 0
+			var group := model._lane_candidates(crossing, lane, model.continuous_flow and previewed)
+			if group.is_empty() and not held:
+				continue
+			var stop := model.stop_for(lane, segment)
+			var at := screen(lane, stop)
+			var across := road_normal(lane, stop - 0.04) * 8
+			var tint := AMBER if held else (MINT if previewed else Color(CREAM, 0.84))
+			draw_line(at - across, at + across, INK, 5, true)
+			if held:
+				draw_dashed_line(at - across, at + across, tint, 3, 5, true, true)
+			else:
+				draw_line(at - across, at + across, tint, 3, true)
+		return
 	for direction in range(Traffic.DIRECTIONS.size()):
 		var group := model.candidates(crossing, direction)
 		if group.is_empty():
@@ -481,7 +509,13 @@ func direction_hint() -> Dictionary:
 			title = "Swipe %s to turn both ways green" % Traffic.phase_name(heading)
 		elif multi.x >= 0:
 			title = "Swipe %s • move both streets" % Traffic.NAMES[heading]
+		if model.level == Traffic.STATION:
+			title = "Swipe up/down for both turns" if model.continuous_flow else "Swipe up for both turns"
+			heading = Traffic.NORTH
 		return {"title": title, "detail": "Traffic starts in %ds" % ceili(model.start_delay * Traffic.DT), "direction": heading, "tint": MINT}
+	var lane_relief := model.relief_direction() if model.multi_lane() else -1
+	if lane_relief >= 0:
+		return {"title": "Swipe %s to clear the exit" % (Traffic.phase_name(lane_relief) if model.continuous_flow else Traffic.NAMES[lane_relief]), "detail": "A lane is waiting for space", "direction": lane_relief, "tint": AMBER}
 	var urgent := model.urgent_queue()
 	if urgent.x >= 0:
 		var heading := model.direction_at(urgent.x, urgent.y)
@@ -756,8 +790,12 @@ func _draw_pause(width: float, height: float) -> void:
 	elif game.menu == "neighborhoods":
 		label(Vector2(center, top + 44), "Neighborhoods", 29, CREAM, true, true)
 		label(Vector2(center, top + 64), "%d / %d neighborhoods cleared" % [LevelRoute.ORDER.filter(func(board): return game.records.has_clear(board) and Traffic.GOALS[board] > 0).size(), Traffic.LEVEL_COUNT - 1], 13, MINT, true)
-		for page in range(LevelRoute.CHAPTERS.size()):
-			button(page_rect(page), LevelRoute.CHAPTERS[page], page == game.menu_page)
+		if game.menu_page > 0:
+			button(page_rect(game.menu_page - 1), "‹")
+		if game.menu_page < LevelRoute.CHAPTERS.size() - 1:
+			button(page_rect(game.menu_page + 1), "›")
+		label(Vector2(center, top + 100), LevelRoute.CHAPTERS[game.menu_page], 21, CREAM, true, true)
+		label(Vector2(center, top + 124), "%d / %d" % [game.menu_page + 1, LevelRoute.CHAPTERS.size()], 13, MINT, true)
 		for index in page_levels(game.menu_page):
 			var row := level_rect(index)
 			var available: bool = game.level_available(index)

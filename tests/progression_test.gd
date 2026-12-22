@@ -3,7 +3,7 @@ extends SceneTree
 ## Can run against the exported PCK with macOS network access denied.
 
 const CADENCE := 45
-const EXPECTED_ORDER := [0, 1, 8, 9, 13, 14, 17, 12, 18, 2, 15, 11, 16, 5, 10, 4, 6, 3, 7]
+const EXPECTED_ORDER := [0, 1, 8, 9, 19, 20, 13, 14, 17, 12, 18, 2, 15, 11, 16, 5, 10, 4, 6, 3, 7]
 const CARDINALS := [Vector2.UP, Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]
 var game: Node3D
 var checks := 0

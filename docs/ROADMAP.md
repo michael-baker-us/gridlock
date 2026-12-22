@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.19.0 implements the [two-lane road plan](SOL_TWO_LANE_ROADS_PLAN.md) with two new neighborhoods. Same-axis opposing flows and parallel turn lanes use compatible reservations and shared receiving queues. The new lanes are tested in both controls. The focused rules passed 29 checks, the 120 endurance runs validated 309,848 ticks without invariant failures, and informed play cleared 477/480 runs on two separate seed sets. All 480 idle and 480 vertical-only trials ended in overload. Both full campaigns reached Coastal Loop through all twenty finite boards with no retries. Mac, unsigned iPhone and Web builds succeeded, and local WebKit and Chromium exercised both boards. Human comprehension and physical iPhone checks remain pending.
+
 Version 1.18.0 implements the five-chapter [level progression plan](SOL_LEVEL_ORDER_PLAN.md). The picker and result action share stable board identities and the new route. A versioned set of available levels preserves legacy unlocks. Both controls cleared all 18 finite boards in sequence into Coastal Loop with no retries in the automated campaign. All 262 progression, 292 access/migration, 933 interaction, 31 rewards, 1,324 replay, 1,287 traffic and 62 route checks passed. Human evaluation of the difficulty curve remains pending.
 
 Version 1.17.0 completes the nineteen-board [streetscape redesign](SOL_STREETSCAPE_PLAN.md). Each board uses an authored composition. The scenery fixture verifies composition coverage, mesh extents, road clearance, pier clearance, access links and projected queue visibility. All 19,995 scenery checks passed. All 114 matched traffic traces agree with 1.16, and the Web package decreased by 33.8%. Human visual recognition, preference and iPhone validation remain open.
@@ -45,14 +47,14 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 
 | Gate | Current evidence | Status |
 | --- | --- | --- |
-| Game design and content | Eleven original neighborhoods, global one-thumb directional traffic, two timed obstacles, three rotaries, skewed straight streets and selective long curved links | Implemented |
+| Game design and content | Twenty-one original neighborhoods, global one-thumb directional traffic, compatible two-lane movements, timed obstacles, rotaries, raised decks and selective long curved links | Implemented |
 | Layout preservation | Version 1.7.0 matched all eleven 1.6.0 model layouts and runs. Version 1.7.1 changes the shared rotary circulation direction while preserving the layouts and controls. | Verified |
 | Traffic safety and scoring | 1,287 traffic, 62 focused route and 2,241 scenery checks on 1.16.0. The new-route endurance tests on 1.15.0 and the spiral endurance tests on 1.16.0 validated 1,445,681 ticks. The 120 gate endurance runs checked 354,745 ticks. The 330 Continuous Flow endurance runs on 1.13.0 checked 1,013,282 ticks. | Automated pass |
-| Progression | 262 packaged campaign checks across both controls, 292 route and save migration checks, all 18 finite boards cleared in chapter order, true Coastal Loop gridlock and retry, daily and persisted progress | Automated pass |
+| Progression | 286 campaign checks across both controls, 296 route and save migration checks, all 20 finite boards cleared in chapter order, true Coastal Loop gridlock and retry, daily and persisted progress | Automated pass |
 | Persistence and input | 933 interaction checks and 31 reward checks covering staged settings, same-traffic replay, daily score isolation, stamps, saves and one-thumb directions | Automated pass |
 | Skill and decision depth | Single-release idle play and repeated north swipes lost in all 330 cases each. Holding either green phase lost in all 66 tested board, difficulty and phase combinations. In 1.13.0, all 33 updated Continuous Flow policy groups passed, with 600/600 finite completions and 59/60 endless survivals for pressure-aware play. | Automated comparison, human difficulty pending |
 | Atmosphere and feedback | 1,569 condition checks pass across all 380 concrete board/condition combinations, with compact and large rendered controls. Night, rain, snow and fog are visible below the HUD. | Verified |
-| Release packaging | Nineteen baked neighborhoods, signed local Mac app and ZIP, unsigned iPhone device build and Web package for 1.18.0 | Local build complete |
+| Release packaging | Twenty-one baked neighborhoods, signed local Mac app and ZIP, unsigned iPhone device build and Web package for 1.19.0 | Local build complete |
 | GitHub Pages deployment | Version 1.18.0 confirmed live at [Gridlock](https://michael-baker-us.github.io/gridlock/) on 22 December 2026 from commit `f48a1af`, workflow 51157819371 | Verified |
 | Browser play | Live WebKit and Chromium selected all eight open routes through the new chapters and advanced Market Corner → Park Avenue → Old Town on 1.18.0. Chromium audio output was disabled for this check. The 1.17 streetscape and earlier gate, weather and green-phase checks remain recorded in Release. | Automated pass, physical iPhone Safari pending |
 | Sustained renderer | 900.003 seconds in single-release mode at 97.22% below 18 ms, and 900.006 seconds on version 1.10.0 Continuous Flow at 95.90% below 18 ms. Both exercised progression into Coastal Loop. The 1.13.0 Night/Rain Downtown regression measured 60 seconds with 99.28% below 18 ms and p95 of 17.14 ms. | Desktop passes, current 15-minute run pending |
@@ -60,7 +62,7 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.18.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.19.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones

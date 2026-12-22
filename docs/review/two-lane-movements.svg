@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1140" height="480" viewBox="0 0 1140 480" role="img" aria-labelledby="title desc">
+  <title id="title">Two streets, one thumb</title>
+  <desc id="desc">In Continuous Flow a vertical swipe serves opposite through lanes together. At a T it sends both northbound lanes to separate exits. If the east exit fills, the left lane keeps turning. A horizontal swipe drains the east exit at the next stop.</desc>
+  <defs>
+    <style>
+      text {font-family:Helvetica,Arial,sans-serif;fill:#19384a}
+      .head {font-size:22px;font-weight:bold}
+      .copy {font-size:16px}
+      .label {font-size:13px;font-weight:bold;letter-spacing:1.2px}
+      .road {fill:#394b5b}
+      .go {fill:none;stroke:#84f6bf;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+      .line {fill:none;stroke:#ffcd65;stroke-width:3}
+      .stop {stroke:#ff9182;stroke-width:6;stroke-linecap:round}
+    </style>
+    <g id="base">
+      <rect width="348" height="246" rx="14" fill="#bcddc1"/>
+      <path d="M0 81H348M0 169H348" stroke="#f8f3e3" stroke-width="10"/>
+      <path class="road" d="M0 86H348V164H0Z"/>
+    </g>
+    <g id="tip"><path d="M-9 7L0 -5L9 7" class="go"/></g>
+    <g id="car">
+      <rect x="-11" y="-17" width="22" height="34" rx="5" fill="#182d41"/>
+      <rect x="-10" y="-17" width="20" height="32" rx="4" fill="currentColor"/>
+      <rect x="-8" y="-10" width="16" height="20" rx="3" fill="#26415a"/>
+      <rect x="-8" y="-4" width="16" height="10" rx="2" fill="currentColor"/>
+      <path d="M-8 -15h4M4 -15h4" stroke="white" stroke-width="2"/>
+    </g>
+  </defs>
+  <rect width="1140" height="480" rx="18" fill="#f9f6ed"/>
+  <text x="26" y="37" class="label">GRIDLOCK   /   CONTINUOUS FLOW   /   VERTICAL GREEN</text>
+  <g class="copy">
+    <path class="go" style="stroke:#129263" d="M671 31H698"/><text x="710" y="37">Moving</text>
+    <path class="stop" d="M793 31H820"/><text x="833" y="37">Held</text>
+    <text x="1114" y="37" text-anchor="end">North ↑   ·   Plan view</text>
+  </g>
+  <g transform="translate(26 0)">
+    <text class="head" y="83">1   Two-way street</text>
+    <g transform="translate(0 103)">
+      <use xlink:href="#base"/>
+      <path d="M130 0V246M218 0V246" stroke="#f8f3e3" stroke-width="10"/>
+      <rect class="road" x="135" width="78" height="246"/>
+      <path class="line" d="M174 0V86M174 164V246M0 125H135M213 125H348"/>
+      <path class="go" d="M154 6V231M194 239V14"/>
+      <use xlink:href="#tip" transform="translate(154 231) rotate(180)"/>
+      <use xlink:href="#tip" x="194" y="14"/>
+      <use xlink:href="#car" transform="translate(154 63) rotate(180)" color="#99cfff"/>
+      <use xlink:href="#car" x="194" y="186" color="#fa947f"/>
+      <path class="stop" d="M125 133v23M223 94v24"/>
+      <use xlink:href="#car" transform="translate(99 145) rotate(90)" color="#ffcd65"/>
+      <use xlink:href="#car" transform="translate(250 105) rotate(-90)" color="#faf2da"/>
+    </g>
+    <text class="copy" y="383">Swipe up or down. Both directions go.</text>
+    <text class="copy" y="406">The yellow line separates oncoming</text>
+    <text class="copy" y="429">traffic. Cross traffic waits.</text>
+  </g>
+  <g transform="translate(396 0)">
+    <text class="head" y="83">2   Two turn lanes</text>
+    <g transform="translate(0 103)">
+      <use xlink:href="#base"/>
+      <path d="M56 164V246M144 164V246M269 0V246M317 0V246" stroke="#f8f3e3" stroke-width="10"/>
+      <path class="road" d="M61 160H139V246H61ZM274 0H312V246H274Z"/>
+      <path class="line" d="M0 125H61M139 125H274M312 125H348"/>
+      <path d="M100 164V246" stroke="white" stroke-width="3"/>
+      <path d="M149 94v24M51 132v24M68 173h25M107 173h25M281 173h24" stroke="#fdf9e9" stroke-width="3"/>
+      <path class="stop" d="M149 94v24M51 132v24M315 94v24"/>
+      <use xlink:href="#car" transform="translate(176 105) rotate(-90)" color="#faf2da"/>
+      <use xlink:href="#car" transform="translate(333 105) rotate(-90)" color="#99cfff"/>
+      <use xlink:href="#car" transform="translate(25 145) rotate(90)" color="#ffcd65"/>
+      <path class="go" d="M81 240V144Q81 105 40 105H15"/>
+      <use xlink:href="#tip" transform="translate(15 105) rotate(-90)"/>
+      <use xlink:href="#car" x="81" y="203" color="#99cfff"/>
+      <path class="go" d="M293 239V14"/>
+      <use xlink:href="#tip" x="293" y="14"/>
+      <use xlink:href="#car" x="293" y="73" color="#ffcd65"/>
+      <path class="go" d="M120 240V175Q120 145 153 145H247"/>
+      <use xlink:href="#tip" transform="translate(247 145) rotate(90)"/>
+      <use xlink:href="#car" x="120" y="195" color="#fa947f"/>
+      <path class="stop" d="M263 133v23"/>
+    </g>
+    <text class="copy" y="383">Both lanes approach from the south.</text>
+    <text class="copy" y="406">One green sends them left and right.</text>
+    <text class="copy" y="429">The right turn leads to another light.</text>
+  </g>
+  <g transform="translate(766 0)">
+    <text class="head" y="83">3   Right exit full</text>
+    <g transform="translate(0 103)">
+      <use xlink:href="#base"/>
+      <path d="M56 164V246M144 164V246M269 0V246M317 0V246" stroke="#f8f3e3" stroke-width="10"/>
+      <path class="road" d="M61 160H139V246H61ZM274 0H312V246H274Z"/>
+      <path class="line" d="M0 125H61M139 125H274M312 125H348"/>
+      <path d="M100 164V246" stroke="white" stroke-width="3"/>
+      <path d="M149 94v24M51 132v24M68 173h25M107 173h25M281 173h24" stroke="#fdf9e9" stroke-width="3"/>
+      <path class="stop" d="M149 94v24M51 132v24M315 94v24"/>
+      <use xlink:href="#car" transform="translate(176 105) rotate(-90)" color="#faf2da"/>
+      <use xlink:href="#car" transform="translate(333 105) rotate(-90)" color="#99cfff"/>
+      <use xlink:href="#car" transform="translate(25 145) rotate(90)" color="#ffcd65"/>
+      <path class="go" d="M81 240V144Q81 105 40 105H15"/>
+      <use xlink:href="#tip" transform="translate(15 105) rotate(-90)"/>
+      <use xlink:href="#car" x="81" y="203" color="#99cfff"/>
+      <path class="go" d="M293 239V14"/>
+      <use xlink:href="#tip" x="293" y="14"/>
+      <use xlink:href="#car" x="293" y="73" color="#ffcd65"/>
+      <use xlink:href="#car" x="120" y="198" color="#fa947f"/>
+      <path class="stop" d="M107 173h25M263 133v23"/>
+      <use xlink:href="#car" transform="translate(239 145) rotate(90)" color="#fa947f"/>
+      <use xlink:href="#car" transform="translate(200 145) rotate(90)" color="#ffcd65"/>
+      <use xlink:href="#car" transform="translate(161 145) rotate(90)" color="#faf2da"/>
+    </g>
+    <text class="copy" y="383">The left lane keeps moving. Swipe</text>
+    <text class="copy" y="406">horizontally to drain the next light,</text>
+    <text class="copy" y="429">then vertically to resume both turns.</text>
+  </g>
+</svg>

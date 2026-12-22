@@ -1,4 +1,10 @@
-# Gridlock 1.18.0
+# Gridlock 1.19.0
+
+Version 1.19.0 (build 32, tuning 21) adds Maple Street and Station Square in a new Lanes chapter. Opposing through lanes share a green and the two dedicated turns at Station Square use separate reservations. Turning traffic enters a shared physical through queue. The player can drain a blocked exit while the other turn continues.
+
+The two-lane fixture passed 29 checks. The tuned endurance sweep checked 309,848 ticks in 120 runs with zero invariant failures, and all 24 informed-policy groups reached at least 18/20 clears across both controls, three difficulties and two sets of seeds. Informed play cleared 477/480 attempts, and every idle and vertical-only attempt overloaded. [Tuning data](review/two-lane-tuning-1.19.csv). The 1,385 traffic, 66 route, 20,901 scenery, 1,733 conditions, 937 interaction, 286 progression, 296 access/migration, 31 rewards and 1,324 playtest checks passed. The automated campaign reached Coastal Loop in both controls through all 20 finite neighborhoods without retries. The compact left-thumb and large projected right-thumb renderer smokes passed. All 114 matched traffic traces for the original 19 boards agree exactly with 1.18.0.
+
+The Mac app, Mac ZIP, unsigned iPhone target and Web export built locally. At 390×844, both WebKit and Chromium opened both new boards through the Lanes chapter and exercised their swipes without script errors. [Maple Street](review/maple-street-1.19.png) and [Station Square](review/station-square-1.19.png) show the original renderer. Physical iPhone and human comprehension checks remain pending.
 
 Version 1.18.0 (build 31) ships the five chapters from the [level progression review](SOL_LEVEL_ORDER_PLAN.md). The order introduces linked streets, routes and elevation, timed traffic and rotary pressure, then Downtown before Coastal Loop's endless run. Local records, prior access and seeded daily challenges migrate using stable board IDs. Traffic tuning remains 20.
 
@@ -70,11 +76,11 @@ Version 1.1.2 accelerates later traffic and adds rotating surges, a contextual f
 
 Version 1.1.1 removes the circular intersection direction indicators and ongoing reservation arcs. Road arrows, car brackets, brief release pulses and jam warnings remain.
 
-The current build implements global directional traffic control in nineteen original angled voxel-style street layouts. One swipe releases all eligible groups heading in that direction. Cars obey exclusive intersection reservations and safe bumper spacing, including when a downstream queue backs up into the intersection. Eighteen boards have clearance goals and Coastal Loop has endless escalating arrivals. Progress, per-level scores and preferences persist locally.
+The current build implements global directional traffic control in twenty-one original angled voxel-style street layouts. One swipe releases all eligible groups heading in that direction. Cars obey exclusive intersection reservations and safe bumper spacing, including when a downstream queue backs up into the intersection. Twenty boards have clearance goals and Coastal Loop has endless escalating arrivals. Progress, per-level scores and preferences persist locally.
 
 ## Artifacts
 
-The generated release directory is `build/release-1.16.0/`.
+The generated release directory is `build/release-1.19.0/`.
 
 | File | Purpose |
 | --- | --- |

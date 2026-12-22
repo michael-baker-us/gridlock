@@ -16,7 +16,8 @@ static func choose(model: Traffic) -> int:
 					continue
 				if pressure < Traffic.CRITICAL_FRACTION and _feeds_dangerous_gate(model, lane, segment):
 					continue
-				priority = model.direction_at(lane, segment)
+				var relief := model.held_exit_direction(lane, segment)
+				priority = relief if relief >= 0 else model.direction_at(lane, segment)
 				highest = pressure
 		if priority >= 0:
 			return priority
@@ -26,20 +27,19 @@ static func choose(model: Traffic) -> int:
 	for direction in directions:
 		var value := 0.0
 		for crossing in range(model.crossing_count()):
-			var group := model.swipe_candidates(crossing, direction)
-			if group.is_empty():
-				continue
-			var lead: Traffic.Vehicle = group.front()
-			var pressure := _service_pressure(model, lead.lane, lead.segment)
-			value += pressure * pressure * 80.0
-			value += 3.0 + group.size() + model.warning[lead.lane][lead.segment] * 0.18
-			value -= 12.0 * model.spill_risk(group)
-			if pressure < Traffic.CRITICAL_FRACTION and _feeds_dangerous_gate(model, lead.lane, lead.segment):
-				value -= 65.0
-			if lead.segment > 0 and model.blocked_crossings[model.roads[lead.lane].crossings[lead.segment - 1]]:
-				value += 12.0
-			if lead.segment + 1 == model.segment_count(lead.lane):
-				value += 1.5
+			for plan in model.swipe_groups(crossing, direction):
+				var group := plan.cars
+				var lead: Traffic.Vehicle = group.front()
+				var pressure := _service_pressure(model, lead.lane, lead.segment)
+				value += pressure * pressure * 80.0
+				value += 3.0 + group.size() + model.warning[lead.lane][lead.segment] * 0.18
+				value -= 12.0 * model.spill_risk(group)
+				if pressure < Traffic.CRITICAL_FRACTION and _feeds_dangerous_gate(model, lead.lane, lead.segment):
+					value -= 65.0
+				if lead.segment > 0 and model.blocked_crossings[model.roads[lead.lane].crossings[lead.segment - 1]]:
+					value += 12.0
+				if lead.segment + 1 == model.segment_count(lead.lane):
+					value += 1.5
 		if value > best_value and value > 0.0:
 			best = direction
 			best_value = value

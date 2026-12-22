@@ -64,7 +64,8 @@ func _run() -> void:
 	game._reset("test", 1725)
 	game._suspend()
 	tap(game.hud.menu_row(256).get_center())
-	tap(game.hud.page_rect(3).get_center())
+	while game.menu_page < LevelRoute.page_of(Traffic.INCIDENT):
+		tap(game.hud.page_rect(game.menu_page + 1).get_center())
 	tap(game.hud.level_rect(Traffic.INCIDENT).get_center())
 	check(game.level == Traffic.INCIDENT and not game.suspended, "Jump to the last open route through the picker")
 	finish_current()
@@ -82,7 +83,7 @@ func _run() -> void:
 	check(game.level_available(9) and not game.level_available(10), "Old Town opens Garden Bend within its own track")
 	up_swipe()
 	finish_current()
-	check(game.level_available(10) and game.next_destination() == Traffic.GARAGE, "Garden Bend opens Crescent Circle and continues to Garage Rush")
+	check(game.level_available(10) and game.next_destination() == Traffic.MAPLE, "Garden Bend opens Crescent Circle and continues to Maple Street")
 	# Old counters were numeric ranges. Test every pair, including profiles
 	# with no clear-stamp history and a selected board in each original track.
 	for city in range(Traffic.ORIGINAL_LEVEL_COUNT):
