@@ -1,0 +1,20 @@
+level,name,solid_vertices,baked_labels,distinct_text,scene_bytes,titles
+1,Market Corner,24354,2,2,156578,CAFÉ x1 | BOOKS x1
+2,Park Avenue,42678,0,0,274728,
+3,Bakery District,34260,10,6,218886,BAKERY x2 | MARKET x2 | POST x2 | FLORIST x2 | CAFÉ x1 | BOOKS x1
+4,Downtown,39240,3,2,229038,METRO x2 | CAFÉ x1
+5,Harbor Drawbridge,38016,11,4,243315,FERRY x2 | FISH x3 | MARKET x5 | CAFÉ x1
+6,Rail Yard,33632,2,2,194922,FREIGHT DEPOT x1 | REPAIR x1
+7,Hilltop Circle,38526,0,0,270128,
+8,Coastal Loop,57008,6,3,398867,CAFÉ x1 | SURF x4 | ICE CREAM x1
+9,Old Town,34066,3,2,273576,BAKERY x2 | BOOKS x1
+10,Garden Bend,43172,1,1,292588,ARENA x1
+11,Crescent Circle,51554,9,3,348342,CAFÉ x3 | FLORIST x5 | BOOKS x1
+12,Terminal Loop,51210,14,5,337371,TERMINAL x1 | MARKET x4 | TAXI x5 | OFFICE x3 | CAFÉ x1
+13,Skyway Exit,56940,10,4,378802,MARKET x4 | TAXI x1 | CAFÉ x1 | OFFICE x4
+14,Garage Rush,40770,11,5,262141,P x1 | TAXI x4 | CAFÉ x3 | OFFICE x2 | MARKET x1
+15,Highway Merge,50434,7,3,329187,OFFICE x2 | TAXI x4 | MARKET x1
+16,Tram Avenue,44736,10,4,284206,CAFÉ x4 | TAXI x3 | MARKET x1 | OFFICE x2
+17,Incident Response,43008,13,4,272219,MARKET x6 | CAFÉ x2 | OFFICE x2 | TAXI x3
+18,Express Exit,46652,13,4,298865,SERVICES x1 | OFFICE x3 | MARKET x3 | TAXI x6
+19,Spiral Terrace,69694,18,4,444874,CAFÉ x6 | TAXI x6 | MARKET x5 | OFFICE x1

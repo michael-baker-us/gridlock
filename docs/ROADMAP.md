@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.17.0 completes the nineteen-board [streetscape redesign](SOL_STREETSCAPE_PLAN.md). Each board uses an authored composition. The scenery fixture verifies composition coverage, mesh extents, road clearance, pier clearance, access links and projected queue visibility. All 19,995 scenery checks passed. All 114 matched traffic traces agree with 1.16, and the Web package decreased by 33.8%. Human visual recognition, preference and iPhone validation remain open.
+
 Version 1.16.0 adds Spiral Terrace, with a climbing half-turn joining two ground-level and two upper-level intersections. Both floors remain active and use the same global swipes. The route is available from Neighborhoods → More. All 120 informed-policy trials cleared, and 60 endurance runs validated 152,368 ticks. All 108 pre-existing model traces matched 1.15.0.
 
 Version 1.15.0 implements the seven playable prototypes in [Sol’s level variation plan](SOL_LEVEL_VARIATION_PLAN.md). Roads and Events are immediately selectable for evaluation. Per-stop directions, an elevated roadway, shared-lane transfers, garage waves, independent tram closures and police and tow trips have automated fixtures. The pressure-aware policy cleared 833 of 840 simulations across every prototype, difficulty and control mode. Every group met the 18/20 threshold. Terminal Loop and Skyway met the proposed informed-play advantage against both fixed rhythms on Rush Hour. Several other prototypes remain forgiving under fixed rotation. The later full lap, school crossing, sweeper and stadium wave experiments await evaluation.

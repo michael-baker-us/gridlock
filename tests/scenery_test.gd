@@ -35,6 +35,36 @@ func _run() -> void:
 			var view := root.get_visible_rect()
 			var hud: StreetHUD = game.hud
 			var play_area := Rect2(Vector2(0, hud.safe_top + 105), hud.size - Vector2(0, hud.safe_top + 105 + hud.safe_bottom + 76))
+			# Each scene carries the actual authored groups through the bake.
+			check(town.scenery_composition == NeighborhoodArt.COMPOSITIONS[level], "Level %d has its own streetscape composition" % (level + 1))
+			check(town.scenery_sites.size() >= 10 and town.scenery_bounds_errors.is_empty(), "Authored solid geometry fits its registered footprints")
+			var art := Streetscape.new(town)
+			var ids: Dictionary = {}
+			var roles: Array[String] = []
+			for site in town.scenery_sites:
+				check(not ids.has(site.id), "Every scenic group has a stable unique ID")
+				ids[site.id] = true
+				roles.append(site.role)
+				check(art._road_clear(site.position, site.size, site.yaw, site.height), "Scenic footprint %s clears the swept road" % site.id)
+				check(not art._occludes_queue(site.position, site.size, site.yaw, site.height), "Scenic footprint %s preserves waiting car sightlines" % site.id)
+				var bounds := art._bounds(site.polygon)
+				for support in town.support_bounds:
+					check(not bounds.intersects(support), "New scenery clears existing pier bases")
+			var anchors := ["ProduceStall", "RiversideHomes0", "BakersRow", "TransitEntrance", "FishAuction", "FreightAnnex", "LodgeHillside", "BeachCourtPool", "WestCourtyard", "StadiumPlanting", "ReflectingPool", "ArrivalsHall", "DistributionBay", "ParkingOffice", "MotorwayCut", "TramShelter", "TowDepot", "FuelCanopy", "RearHillside"]
+			check(anchors[level] in roles, "Level %d has its defining authored feature" % (level + 1))
+			if level == Traffic.SPIRAL:
+				check("EastHillside" in roles and "TerracePavilion" in roles and "TerraceReflectingPool" in roles, "Spiral has real raised terrain and a lower garden court")
+			if level == Traffic.RETURN_ROAD:
+				check("RainGarden" in roles and "StaffParking" in roles and "ArrivalsAnnex" in roles, "Terminal has connected arrivals and service areas")
+			for link in town.scenery_access:
+				check(ids.has(link.id) and link.door.distance_to(link.end) > 0.25 and is_equal_approx(link.door.y, link.end.y), "Door link belongs to a real building and has a walk")
+			var labels: Dictionary = {}
+			for sign_node: Label3D in town.find_children("*", "Label3D", true, false):
+				if sign_node.is_queued_for_deletion():
+					continue
+				check(not labels.has(sign_node.text), "Decorative roof words have a single intentional location")
+				labels[sign_node.text] = true
+			check(labels.size() <= 2, "Landmarks rely on shape with at most two dedicated signs")
 			# Authored scenery has reserved lots independent of traffic. Every
 			# landmark stays off the driving surfaces and extended approaches.
 			if not town.baked_scenery:

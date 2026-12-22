@@ -20,9 +20,19 @@ func _run() -> void:
 		town.board = Traffic.new(1701, level)
 		town.force_procedural = true
 		root.add_child(town)
+		if not town.scenery_bounds_errors.is_empty():
+			push_error("Level %d scenery footprint errors: %s" % [level + 1, town.scenery_bounds_errors])
+			town.queue_free()
+			quit(1)
+			return
 		var scenery := Node3D.new()
 		scenery.name = "Neighborhood"
 		scenery.set_meta("lamp_positions", town.lamp_positions)
+		scenery.set_meta("composition", town.scenery_composition)
+		scenery.set_meta("sites", town.scenery_sites)
+		scenery.set_meta("access", town.scenery_access)
+		scenery.set_meta("supports", town.support_bounds)
+		scenery.set_meta("landmarks", town.landmark_bounds)
 		for name in ["TownScenery", "TownShadows"]:
 			var original := town.get_node(name) as MeshInstance3D
 			var copy := MeshInstance3D.new()
@@ -61,7 +71,7 @@ func _run() -> void:
 		game._reset()
 		var scenery := game.town.get_node_or_null("Neighborhood/TownScenery") as MeshInstance3D
 		var shadows := game.town.get_node_or_null("Neighborhood/TownShadows") as MeshInstance3D
-		if not game.town.baked_scenery or scenery == null or shadows == null or scenery.mesh.surface_get_array_len(0) < 500 or shadows.mesh.surface_get_array_len(0) < 10 or game.ring_pulses.size() != Traffic.CROSSING_COUNTS[level]:
+		if not game.town.baked_scenery or game.town.scenery_composition != NeighborhoodArt.COMPOSITIONS[level] or game.town.scenery_sites.is_empty() or scenery == null or shadows == null or scenery.mesh.surface_get_array_len(0) < 500 or shadows.mesh.surface_get_array_len(0) < 10 or game.ring_pulses.size() != Traffic.CROSSING_COUNTS[level]:
 			push_error("Baked scenery verification failed for level %d" % (level + 1))
 			game.queue_free()
 			await process_frame

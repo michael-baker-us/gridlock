@@ -65,6 +65,12 @@ var pavement_color := PAVING
 var tree_colors: Array[Color] = [Color("#4d995d"), Color("#6bb66a"), Color("#75b970")]
 var scenery_bounds := Rect2()
 var landmark_bounds: Dictionary[String, Rect2] = {}
+var support_bounds: Array[Rect2] = []
+var scenery_composition := ""
+var scenery_sites: Array[Dictionary] = []
+var scenery_access: Array[Dictionary] = []
+var scenery_rejected := PackedStringArray()
+var scenery_bounds_errors := PackedStringArray()
 var force_procedural := false
 var baked_scenery := false
 var shadow_material: StandardMaterial3D
@@ -302,6 +308,11 @@ func _load_baked_scenery() -> bool:
 	var shadows := scenery.get_node("TownShadows") as MeshInstance3D
 	shadows.material_override = shadow_material
 	lamp_positions = scenery.get_meta("lamp_positions", PackedVector3Array())
+	scenery_composition = scenery.get_meta("composition", "")
+	scenery_sites.assign(scenery.get_meta("sites", []))
+	scenery_access.assign(scenery.get_meta("access", []))
+	support_bounds.assign(scenery.get_meta("supports", []))
+	landmark_bounds.assign(scenery.get_meta("landmarks", {}))
 	return true
 
 func fit_board(viewport: Vector2, top: float, bottom: float) -> void:
@@ -647,8 +658,10 @@ func _build_overpass() -> void:
 		var at := board.world(0, float(progress))
 		# Leave the entire lower roadway and its shoulders open.
 		if at.y > 0.7 and absf(at.z) > 2.0 and absf(at.z + 8.5) > 2.0:
+			support_bounds.append(Rect2(Vector2(at.x - 0.38, at.z - 0.4), Vector2(0.76, 0.8)))
 			box(self, Vector3(at.x, (at.y - 0.23) / 2.0, at.z), Vector3(0.58, at.y - 0.23, 0.65), Color("#a3acaa"))
-			_shadow(self, Vector3(at.x, 0.015, at.z), Vector2(2.4, 1.6))
+			box(self, Vector3(at.x, 0.055, at.z), Vector3(0.76, 0.11, 0.80), Color("#b8b5a5"))
+			_shadow(self, Vector3(at.x, 0.041, at.z), Vector2(2.4, 1.6))
 
 func _deck_fascia(lane: int, start: float, end: float) -> void:
 	_road_ribbon(lane, start, end, 1.02, 0.0, -0.23, Color("#8e9b9f"))
@@ -669,7 +682,7 @@ func _deck_fascia(lane: int, start: float, end: float) -> void:
 					_triangle(surface, previous, point - below, point)
 					_triangle(surface, previous, previous - below, point - below)
 			previous = point
-	_mesh(self, Vector3.ZERO, surface.commit(), _material(Color("#99a5a8")))
+	_mesh(self, Vector3.ZERO, surface.commit(), _material(Color("#91b2b8") if board.level == Traffic.SPIRAL else Color("#99a5a8")))
 
 func _build_spiral_decks() -> void:
 	# The ascending road remains one continuous ribbon from the lower
@@ -705,11 +718,13 @@ func _build_spiral_decks() -> void:
 				# beside ground-level stop lines and through the rising curve.
 				for side in [-1, 1]:
 					var foot: Vector3 = at + normal * side * 1.5
-					if absf(foot.z - board.centers[0].z) > 1.18 and absf(foot.z - board.centers[1].z) > 1.18 and absf(foot.x - board.centers[0].x) > 1.18:
+					if absf(foot.z - board.centers[0].z) > 1.40 and absf(foot.z - board.centers[1].z) > 1.40 and absf(foot.x - board.centers[0].x) > 1.40:
+						support_bounds.append(Rect2(Vector2(foot.x - 0.30, foot.z - 0.30), Vector2(0.60, 0.60)))
 						box(self, Vector3(foot.x, (at.y - 0.28) / 2.0, foot.z), Vector3(0.34, at.y - 0.28, 0.34), Color("#9ba8ab"))
+						box(self, Vector3(foot.x, 0.057, foot.z), Vector3(0.60, 0.114, 0.60), Color("#b9b6a5"))
 						var beam := box(self, at + normal * side * 0.8 - Vector3.UP * 0.32, Vector3(1.6, 0.17, 0.42), Color("#9ba8ab"))
 						beam.rotation.y = atan2(-normal.z, normal.x)
-				_shadow(self, Vector3(at.x, 0.017, at.z), Vector2(2.6, 1.5))
+				_shadow(self, Vector3(at.x, 0.042, at.z), Vector2(2.6, 1.5))
 			progress += 4.0
 
 
@@ -733,6 +748,12 @@ func _build_garage() -> void:
 		box(self, center + Vector3(-1.5 + index, 2.65, 1.0), Vector3(0.055, 0.02, 1.05), PAINT)
 	_roof_sign(self, center + Vector3(0, 2.76, 0), "P", Color("#468da3"), 0.022)
 	box(self, mouth + Vector3(0, 1.47, 0), Vector3(0.18, 0.20, 1.65), Color("#e5b55f"))
+	for side in [-1, 1]:
+		box(self, center + Vector3(0, 2.64, side * 2.32), Vector3(3.96, 0.12, 0.13), Color("#7d9b9c"))
+		for x in [-1.64, -0.82, 0.0, 0.82, 1.64]:
+			box(self, center + Vector3(x, 2.09, side * 2.40), Vector3(0.10, 0.63, 0.08), Color("#a2b5b3"))
+	for side in [-1, 1]:
+		box(self, mouth + Vector3(-0.05, 0.84, side * 1.06), Vector3(0.12, 1.64, 0.15), Color("#e0b77e"))
 
 func _build_streets() -> void:
 	var shaped := false
@@ -1127,13 +1148,6 @@ func _reserve_landmark(name: String, position: Vector3, extent: Vector2) -> void
 	var center := Vector2(position.x, position.z)
 	landmark_bounds[name] = Rect2(center - extent / 2.0, extent)
 
-func _reserved_landmark(at: Vector3) -> bool:
-	var point := Vector2(at.x, at.z)
-	for bounds in landmark_bounds.values():
-		if bounds.grow(1.30).has_point(point):
-			return true
-	return false
-
 func _build_landmarks() -> void:
 	match board.level:
 		0:
@@ -1191,19 +1205,6 @@ func _decorate() -> void:
 	_build_landmarks()
 	if board.level == Traffic.GARAGE:
 		_build_garage()
-	elif board.level == Traffic.RETURN_ROAD:
-		var at := Vector3(-2.45, 0, 2.5)
-		_reserve_landmark("terminal", at, Vector2(1.35, 3.2))
-		rounded(self, at + Vector3(0, 0.44, 0), Vector3(1.2, 0.86, 3.0), Color("#d6d7cf"))
-		box(self, at + Vector3(0, 0.90, 0), Vector3(1.36, 0.13, 3.16), Color("#688d9e"))
-		_roof_sign(self, at + Vector3(0, 1.0, 0), "TERMINAL", Color("#33464a"), 0.011)
-		for z in [-0.9, 0.0, 0.9]:
-			box(self, at + Vector3(-0.61, 0.47, z), Vector3(0.025, 0.37, 0.65), GLASS)
-	elif board.level == Traffic.EXPRESS:
-		var at := Vector3(3.8, 0, -0.6)
-		if _clear_of_roads(at, 2.0):
-			_reserve_landmark("service-station", at, Vector2(2.8, 2.2))
-			_shop(at, Color("#d9d6bd"), Color("#5c8d9f"), "SERVICES", 1.0)
 	if board.level == Traffic.INCIDENT:
 		var at := board.centers[1] + Vector3(2.5, 0, 0)
 		landmark_bounds["incident-lot"] = Rect2(Vector2(at.x - 0.85, at.z - 1.2), Vector2(1.7, 2.4))
@@ -1214,160 +1215,13 @@ func _decorate() -> void:
 		other.rotation.y = -0.3
 		for i in range(3):
 			box(self, at + Vector3(-0.68, 0.17, -0.8 + i * 0.8), Vector3(0.17, 0.28, 0.17), Color("#e3a052"))
-	var random := RandomNumberGenerator.new()
-	random.seed = 519 + board.level * 317
-	var walls := [Color("#e4b77e"), Color("#cbd9aa"), Color("#b9d7c4"), Color("#e9bf8b"), Color("#d9ccd9")]
-	var roofs := [Color("#c86f62"), Color("#699ca0"), Color("#a77b6f"), Color("#70958c"), Color("#ad8a9d")]
-	var shops := ["CAFÉ", "BOOKS", "BAKERY", "MARKET", "POST", "FLORIST"]
-	var shop_index := board.level
-	# Place modest scenery in curated lots. Foreground buildings stay low so
-	# every playable lane remains readable from the fixed camera.
-	for x in range(-14, 15, 3):
-		for z in range(-14, 15, 3):
-			var position := Vector3(x + random.randf_range(-0.20, 0.20), 0, z + random.randf_range(-0.20, 0.20))
-			position.y = _terrain_height(position)
-			if not _visible_scenery(position):
-				continue
-			if board.level >= 2 and position.length() < 2.0:
-				continue
-			if _reserved_landmark(position):
-				continue
-			if not _clear_of_roads(position, 2.45):
-				if _clear_of_roads(position, 1.70):
-					if board.level == 3 or board.level == 7:
-						_street_verge(position)
-					elif random.randf() < 0.44:
-						_tree(position)
-				continue
-			var choice := random.randi_range(0, 9)
-			var wall: Color = walls[random.randi_range(0, walls.size() - 1)]
-			var roof: Color = roofs[random.randi_range(0, roofs.size() - 1)]
-			match board.level:
-				0:
-					if choice <= 3:
-						_cottage(position, wall, roof)
-					elif choice <= 5:
-						_garden(position, choice == 5)
-					elif choice == 6:
-						_shop(position, wall, roof, shops[shop_index % shops.size()], 1.05, true)
-						shop_index += 1
-					elif choice == 7:
-						_market_stall(position, roof)
-					else:
-						_grove(position, random)
-				1:
-					if choice <= 5:
-						_suburban_home(position, wall, roof, choice % 3, choice % 4)
-					elif choice <= 7:
-						_park(position, true)
-					elif choice == 8:
-						_playground(position)
-					else:
-						_suburban_pool(position)
-				2:
-					if choice <= 3:
-						_shop(position, wall, roof, shops[shop_index % shops.size()], 1.15, choice % 2 == 0)
-						shop_index += 1
-					elif choice <= 5:
-						_rowhouse(position, wall, roof)
-					elif choice == 6:
-						_market_stall(position, roof)
-					elif choice == 7:
-						_fountain_plaza(position)
-					else:
-						_grove(position, random)
-				3:
-					if choice <= 5:
-						_urban_building(position, Color("#a7b8c5") if choice % 2 == 0 else Color("#d7c8b5"), Color("#617b8a"), 2.1 if position.x > 3 or position.z < -4 else 1.45, choice % 2 == 0)
-					elif choice <= 7:
-						_shop(position, Color("#c6d0d0"), Color("#658998"), ["METRO", "CAFÉ", "OFFICE"][choice % 3], 1.10)
-					elif choice == 8:
-						_parking_court(position)
-					else:
-						_urban_square(position)
-				4:
-					if choice < 4:
-						_shop(position, wall, roof, ["FISH", "CAFÉ", "FERRY", "MARKET"][choice], 1.0, true)
-					elif choice < 7:
-						_rowhouse(position, wall, roof)
-					else:
-						_park(position, true)
-				5:
-					if choice < 4:
-						_weathered_building(position, choice)
-					elif choice < 7:
-						_container_lot(position, choice)
-					elif choice == 7:
-						_salvage_yard(position)
-					else:
-						_vacant_lot(position)
-				6:
-					if choice < 4:
-						_cottage(position, wall, roof)
-					elif choice < 7:
-						_grove(position, random)
-					else:
-						_park(position, true)
-				7:
-					if choice < 4:
-						_suburban_home(position, [Color("#f1d5a7"), Color("#c4e0d1"), Color("#f1b99f"), Color("#eae1c8")][choice], Color("#6d9ca1"), choice % 3, choice % 4)
-					elif choice < 7:
-						_shop(position, Color("#f0e4c8"), [Color("#e68c63"), Color("#70a9b5"), Color("#e3b367")][choice - 4], ["SURF", "ICE CREAM", "CAFÉ"][choice - 4], 1.0, true)
-					elif choice == 7:
-						_market_stall(position, Color("#e3a362"))
-					elif choice == 8:
-						_palm(position, 1.55)
-					else:
-						_suburban_pool(position)
-				8:
-					if choice < 4:
-						_rowhouse(position, wall, roof)
-					elif choice < 7:
-						_shop(position, wall, roof, ["BAKERY", "POST", "BOOKS"][choice - 4], 1.0, true)
-					elif choice == 7:
-						_market_stall(position, roof)
-					elif choice == 8:
-						_fountain_plaza(position)
-					else:
-						_grove(position, random)
-				9:
-					if choice < 4:
-						_grove(position, random)
-					elif choice < 6:
-						_garden(position, choice == 4)
-					elif choice < 8:
-						_cottage(position, wall, roof)
-					else:
-						_park(position, true)
-				10:
-					if choice < 3:
-						_cottage(position, wall, roof)
-					elif choice < 6:
-						_shop(position, wall, roof, ["CAFÉ", "FLORIST", "BOOKS"][choice - 3], 1.0, true)
-					elif choice < 8:
-						_grove(position, random)
-					else:
-						_park(position, true)
-				_:
-					if choice < 4:
-						if board.level in [Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS] and position.x > 2.0 and position.z < -3.0:
-							_urban_building(position, Color("#a8b9be"), Color("#6d8490"), 1.8 + 0.35 * choice, choice % 2 == 0)
-						else:
-							_shop(position, wall, roof, ["CAFÉ", "TAXI", "OFFICE", "MARKET"][choice], 1.1)
-					elif choice < 7:
-						_grove(position, random)
-					else:
-						_park(position, true)
-	if board.level == 2:
-		# The warm district has an open market square between its streets.
-		_garden(Vector3(-0.42, 0, 0.25), false)
-		_bench(Vector3(0.65, 0, -1.38))
-		_tree(Vector3(-1.55, 0, -1.4))
-	# The grid's central block is a park, a distinct break in the urban roofs.
-	if board.level == 3 or board.level == 7:
-		_fountain_plaza(Vector3.ZERO)
-		for corner in [Vector3(-1.58,0,-1.58), Vector3(1.58,0,-1.58), Vector3(-1.58,0,1.58), Vector3(1.58,0,1.58)]:
-			_tree(corner)
+	var art := NeighborhoodArt.new(self)
+	art.build()
+	scenery_composition = NeighborhoodArt.COMPOSITIONS[board.level]
+	scenery_sites = art.footprints
+	scenery_access = art.access_links
+	scenery_rejected = art.rejected
+	scenery_bounds_errors = art.mesh_bounds_errors()
 	_add_lamps()
 
 func _farmstead(position: Vector3) -> void:
@@ -1552,41 +1406,6 @@ func _skyline_tower(position: Vector3, height: float, design: int) -> void:
 			box(tower, Vector3(x, height + 0.19, 0), Vector3(0.09, 0.015, 0.82), PAINT)
 		box(tower, Vector3(0, height + 0.19, 0), Vector3(0.64, 0.015, 0.09), PAINT)
 
-func _suburban_home(position: Vector3, wall: Color, roof: Color, design: int, rotation_index: int) -> void:
-	var home := Node3D.new()
-	home.position = position
-	home.rotation.y = rotation_index * PI / 2.0
-	add_child(home)
-	_shadow(home, Vector3(0.15, 0.05, 0.11), Vector2(3.10, 2.85))
-	rounded(home, Vector3(0, 0.03, 0), Vector3(2.76, 0.08, 2.64), Color("#a2c98b"), 0.07)
-	var height := 1.48 if design == 1 else 1.05
-	rounded(home, Vector3(-0.40, height / 2.0 + 0.10, -0.26), Vector3(1.58, height, 1.52), wall, 0.045)
-	for step in range(3):
-		box(home, Vector3(-0.40, height + 0.17 + step * 0.13, -0.26), Vector3(1.78, 0.15, 1.76 - step * 0.45), roof.lightened(step * 0.035))
-	# A separate attached garage and driveway give the plot its suburban form.
-	rounded(home, Vector3(0.83, 0.51, -0.32), Vector3(0.92, 0.87, 1.39), wall.darkened(0.035), 0.03)
-	box(home, Vector3(0.83, 1.02, -0.32), Vector3(1.08, 0.17, 1.57), roof)
-	box(home, Vector3(0.83, 0.43, 0.39), Vector3(0.74, 0.64, 0.042), Color("#e7e3d6"))
-	for i in range(3):
-		box(home, Vector3(0.83, 0.22 + i * 0.18, 0.42), Vector3(0.73, 0.025, 0.025), Color("#b7bbb2"))
-	rounded(home, Vector3(0.83, 0.077, 0.86), Vector3(0.95, 0.045, 0.90), Color("#c4c6bf"), 0.035)
-	box(home, Vector3(-0.39, 0.075, 0.88), Vector3(0.34, 0.04, 0.82), Color("#d9d5bc"))
-	box(home, Vector3(-0.36, 0.40, 0.51), Vector3(0.34, 0.61, 0.06), roof.darkened(0.15))
-	for x in [-0.91, 0.10]:
-		box(home, Vector3(x, 0.65, 0.52), Vector3(0.35, 0.39, 0.05), Color("#fff2da"))
-		box(home, Vector3(x, 0.65, 0.555), Vector3(0.27, 0.31, 0.02), GLASS)
-		if design == 1:
-			box(home, Vector3(x, 1.20, 0.54), Vector3(0.32, 0.32, 0.035), GLASS.lightened(0.15))
-	for z in [-0.66, -0.12]:
-		box(home, Vector3(-1.21, 0.70, z), Vector3(0.045, 0.35, 0.36), GLASS)
-	for i in range(4):
-		box(home, Vector3(-1.29, 0.20, -0.95 + i * 0.56), Vector3(0.08, 0.33, 0.09), Color("#f3e8cf"))
-	box(home, Vector3(-1.29, 0.23, -0.11), Vector3(0.055, 0.11, 1.73), Color("#f3e8cf"))
-	for x in [-0.88, 0.02]:
-		_ellipsoid(home, Vector3(x, 0.19, 1.01), Vector3(0.33, 0.30, 0.33), Color("#6b9b5a"))
-	box(home, Vector3(0.28, 0.24, 1.11), Vector3(0.06, 0.38, 0.06), Color("#8c7662"))
-	rounded(home, Vector3(0.28, 0.44, 1.11), Vector3(0.24, 0.19, 0.20), Color("#e8ba69"), 0.035)
-
 func _parasol(parent: Node3D, at: Vector3, color: Color) -> void:
 	box(parent, at + Vector3(0, 0.47, 0), Vector3(0.045, 0.90, 0.045), Color("#d8bb97"))
 	for alternate in range(2):
@@ -1598,17 +1417,6 @@ func _parasol(parent: Node3D, at: Vector3, color: Color) -> void:
 			_triangle(surface, at + Vector3(0, 1.00, 0), at + Vector3(cos(a) * 0.51, 0.80, sin(a) * 0.51), at + Vector3(cos(b) * 0.51, 0.80, sin(b) * 0.51))
 		_mesh(parent, Vector3.ZERO, surface.commit(), _material(color if alternate == 0 else Color("#fff0d0")))
 	_ellipsoid(parent, at + Vector3(0, 1.01, 0), Vector3(0.09, 0.09, 0.09), Color("#e7cfab"))
-
-func _suburban_pool(position: Vector3) -> void:
-	rounded(self, position + Vector3(0, 0.04, 0), Vector3(2.50, 0.08, 2.64), Color("#d9d0b6"), 0.08)
-	rounded(self, position + Vector3(-0.32, 0.085, 0), Vector3(1.63, 0.09, 2.18), Color("#b6dfdf"), 0.15)
-	rounded(self, position + Vector3(-0.32, 0.14, 0), Vector3(1.38, 0.035, 1.92), Color("#65bbce"), 0.12)
-	for z in [-0.66, 0.06, 0.68]:
-		box(self, position + Vector3(-0.43, 0.165, z), Vector3(0.47, 0.014, 0.035), Color("#b2e2e7"))
-	_parasol(self, position + Vector3(0.94, 0.06, -0.78), Color("#e58d72"))
-	for z in [0.14, 0.76]:
-		box(self, position + Vector3(0.89, 0.17, z), Vector3(0.54, 0.12, 0.47), Color("#ebe7d7"))
-		box(self, position + Vector3(0.89, 0.26, z - 0.15), Vector3(0.54, 0.18, 0.16), Color("#71a8ac"))
 
 func _playground(position: Vector3) -> void:
 	rounded(self, position + Vector3(0, 0.04, 0), Vector3(2.78, 0.10, 2.75), Color("#e1c995"), 0.10)
@@ -1763,45 +1571,6 @@ func _cargo_container(parent: Node3D, at: Vector3, color: Color) -> void:
 		box(parent, at + Vector3(x, 0.35, 0.885), Vector3(0.03, 0.56, 0.035), Color("#b1aa97"))
 	box(parent, at + Vector3(0, 0.68, 0), Vector3(0.90, 0.045, 1.77), color.lightened(0.08))
 
-func _container_lot(position: Vector3, variant: int) -> void:
-	rounded(self, position + Vector3(0, 0.04, 0), Vector3(2.68, 0.09, 2.55), Color("#a39c8c"), 0.045)
-	var rust := Color("#b57964")
-	_cargo_container(self, position + Vector3(-0.61, 0.09, -0.15), rust)
-	_cargo_container(self, position + Vector3(0.57, 0.09, 0.07), Color("#7a9995"))
-	if variant % 2 == 0:
-		_cargo_container(self, position + Vector3(-0.61, 0.80, -0.15), Color("#bdb08a"))
-	for x in [-0.95, -0.44, 0.0]:
-		box(self, position + Vector3(x, 0.20, 1.04), Vector3(0.41, 0.24, 0.28), Color("#a58b6d"))
-
-func _weathered_building(position: Vector3, variant: int) -> void:
-	var building := Node3D.new()
-	building.position = position
-	building.rotation.y = (variant % 2) * PI / 2.0
-	add_child(building)
-	_shadow(building, Vector3(0.20, 0.05, 0.18), Vector2(3.12, 2.8))
-	box(building, Vector3(0, 0.05, 0), Vector3(2.66, 0.10, 2.35), Color("#b1a696"))
-	var wall: Color = [Color("#bd8c75"), Color("#b9aa8e"), Color("#9e9e98"), Color("#c4a18c")][variant]
-	rounded(building, Vector3(0, 0.67, -0.16), Vector3(2.19, 1.18, 1.75), wall, 0.04)
-	for i in range(8):
-		var color := Color("#737d77").lightened(0.10 * (i % 3))
-		if (i + variant) % 4 == 0:
-			color = Color("#a57962")
-		box(building, Vector3(-1.0 + i * 0.285, 1.33, -0.16), Vector3(0.285, 0.12, 2.00), color)
-	box(building, Vector3(0, 1.45, -0.16), Vector3(2.26, 0.13, 1.70), Color("#81827b"))
-	box(building, Vector3(0.64, 0.46, 0.74), Vector3(0.60, 0.78, 0.06), Color("#6b746f"))
-	for y in [0.28, 0.43, 0.58, 0.73]:
-		box(building, Vector3(0.64, y, 0.78), Vector3(0.56, 0.032, 0.035), Color("#9b9d91"))
-	for x in [-0.66, 0.03]:
-		box(building, Vector3(x, 0.82, 0.74), Vector3(0.46, 0.43, 0.045), Color("#585f5b"))
-		for tilt in [-24, 19]:
-			var board_plank := box(building, Vector3(x, 0.82, 0.785), Vector3(0.50, 0.10, 0.04), Color("#9d8268"))
-			board_plank.rotation_degrees.z = tilt
-	for i in range(5):
-		box(building, Vector3(-0.75 + (i % 3) * 0.31, 0.27 + (i / 3) * 0.16, 0.74), Vector3(0.20, 0.10, 0.035), wall.darkened(0.17))
-	box(building, Vector3(-0.86, 1.57, -0.68), Vector3(0.22, 0.35, 0.22), Color("#8f7565"))
-	_weed(building, Vector3(-0.98, 0.08, 0.95))
-	_weed(building, Vector3(1.03, 0.08, 0.92))
-
 func _weed(parent: Node3D, at: Vector3) -> void:
 	for i in range(3):
 		var stem := box(parent, at + Vector3((i - 1) * 0.11, 0.17, 0), Vector3(0.065, 0.30, 0.075), Color("#89925f"))
@@ -1866,12 +1635,6 @@ func _harbor_crane(position: Vector3) -> void:
 	box(crane, Vector3(0.42, 1.50, -0.73), Vector3(0.035, 0.88, 0.035), Color("#6f766c"))
 	box(crane, Vector3(0.42, 1.05, -0.73), Vector3(0.22, 0.10, 0.17), Color("#806f57"))
 
-func _street_verge(position: Vector3) -> void:
-	# Small individual landscaped sidewalk plots break up the city blocks.
-	rounded(self, position + Vector3(0, 0.042, 0), Vector3(0.92, 0.08, 0.92), pavement_color, 0.06)
-	box(self, position + Vector3(0, 0.13, 0), Vector3(0.60, 0.15, 0.60), Color("#92a88a"))
-	_tree(position + Vector3(0, 0.20, 0))
-
 func _add_lamps() -> void:
 	# Lamps are outside the actual curb and use compact voxel fixtures.
 	for crossing in range(board.crossing_count()):
@@ -1888,66 +1651,21 @@ func _add_lamps() -> void:
 			for side in [-1, 1]:
 				_street_lamp(center + Vector3(side * 1.38, 0, -side * 1.38))
 
-func _street_lamp(position: Vector3) -> void:
+func _street_lamp(position: Vector3, parent: Node3D = null) -> void:
 	lamp_positions.append(position)
+	var root := self if parent == null else parent
+	var local := position if parent == null else Vector3.ZERO
 	var pole := Color("#506c6b")
-	box(self, position + Vector3(0, 0.11, 0), Vector3(0.22, 0.20, 0.22), pole)
-	box(self, position + Vector3(0, 0.62, 0), Vector3(0.09, 1.05, 0.09), pole)
-	rounded(self, position + Vector3(0, 1.19, 0), Vector3(0.25, 0.25, 0.25), Color("#fff0c3"), 0.035).set_meta("weather_surface", TownConditions.Surface.LAMP)
-	box(self, position + Vector3(0, 1.34, 0), Vector3(0.30, 0.07, 0.30), pole)
-
-func _grove(position: Vector3, random: RandomNumberGenerator) -> void:
-	for offset in [Vector3(-0.72,0,-0.45), Vector3(0.62,0,0.43), Vector3(-0.72,0,0.84)]:
-		var spot: Vector3 = position + offset
-		if _clear_of_roads(spot, 1.52):
-			if random.randf() < 0.22 and board.level != 2:
-				_pine(spot)
-			else:
-				_tree(spot)
-
-func _pine(position: Vector3) -> void:
-	_shadow(self, position + Vector3(0.16, 0.06, 0.15), Vector2(1.8, 1.8))
-	box(self, position + Vector3(0, 0.38, 0), Vector3(0.18, 0.70, 0.18), Color("#816a4c"))
-	for i in range(4):
-		var width := 1.18 - i * 0.23
-		box(self, position + Vector3(0, 0.68 + i * 0.28, 0), Vector3(width, 0.34, width), tree_colors[0].lightened(i * 0.055))
+	box(root, local + Vector3(0, 0.11, 0), Vector3(0.22, 0.20, 0.22), pole)
+	box(root, local + Vector3(0, 0.62, 0), Vector3(0.09, 1.05, 0.09), pole)
+	rounded(root, local + Vector3(0, 1.19, 0), Vector3(0.25, 0.25, 0.25), Color("#fff0c3"), 0.035).set_meta("weather_surface", TownConditions.Surface.LAMP)
+	box(root, local + Vector3(0, 1.34, 0), Vector3(0.30, 0.07, 0.30), pole)
 
 func _reeds(position: Vector3) -> void:
 	for i in range(3):
 		var at := position + Vector3(i * 0.14 - 0.14, 0, 0)
 		box(self, at + Vector3(0, 0.17, 0), Vector3(0.07, 0.36, 0.07), Color("#73985c"))
 		box(self, at + Vector3(0, 0.38, 0), Vector3(0.12, 0.12, 0.12), Color("#b49b6b"))
-
-func _garden(position: Vector3, crop: bool) -> void:
-	var soil := Color("#aa875c") if crop else Color("#9dbb79")
-	rounded(self, position + Vector3(0, 0.045, 0), Vector3(2.55, 0.10, 2.35), soil, 0.08)
-	for row in range(3):
-		for i in range(4):
-			var at := position + Vector3(-0.78 + i * 0.52, 0.12, -0.68 + row * 0.68)
-			if crop:
-				box(self, at + Vector3(0, 0.07, 0), Vector3(0.34, 0.25, 0.32), Color("#76a45a"))
-				box(self, at + Vector3(0, 0.24, 0), Vector3(0.19, 0.10, 0.19), Color("#e8b65b"))
-			else:
-				_ellipsoid(self, at, Vector3(0.30, 0.24, 0.30), Color("#6c9c66"))
-				box(self, at + Vector3(0, 0.16, 0), Vector3(0.18, 0.12, 0.18), Color("#e7a17e") if (row + i) % 2 else Color("#f3d58c"))
-	for side in [-1, 1]:
-		box(self, position + Vector3(side * 1.28, 0.20, 0), Vector3(0.10, 0.33, 2.45), Color("#e8d7b3"))
-		for z in [-1.0, 0.0, 1.0]:
-			box(self, position + Vector3(side * 1.28, 0.27, z), Vector3(0.14, 0.46, 0.14), CURB)
-
-func _market_stall(position: Vector3, roof: Color) -> void:
-	_shadow(self, position + Vector3(0.1, 0.06, 0.15), Vector2(2.8, 2.4))
-	box(self, position + Vector3(0, 0.062, 0), Vector3(2.45, 0.10, 1.96), pavement_color)
-	box(self, position + Vector3(0, 0.36, 0), Vector3(1.90, 0.60, 0.90), Color("#b98c62"))
-	for x in [-0.87, 0.87]:
-		for z in [-0.52, 0.52]:
-			box(self, position + Vector3(x, 0.79, z), Vector3(0.10, 1.44, 0.10), Color("#e8d2ac"))
-	for i in range(6):
-		box(self, position + Vector3(-0.86 + i * 0.34, 1.47, 0), Vector3(0.34, 0.16, 1.45), roof if i % 2 == 0 else PAINT)
-	for i in range(3):
-		box(self, position + Vector3(-0.63 + i * 0.63, 0.76, 0), Vector3(0.49, 0.25, 0.53), Color("#d3ad78"))
-		for j in range(3):
-			_ellipsoid(self, position + Vector3(-0.78 + i * 0.63 + j * 0.15, 0.94, 0), Vector3(0.17, 0.17, 0.21), Color("#e6af5e") if i % 2 else Color("#8daf68"))
 
 func _fountain(position: Vector3, scale_factor: float = 1.0) -> void:
 	_cylinder(self, position + Vector3(0, 0.12 * scale_factor, 0), 0.83 * scale_factor, 0.23 * scale_factor, Color("#e2d4bd"), 20)
@@ -1964,126 +1682,6 @@ func _fountain_plaza(position: Vector3) -> void:
 			_ellipsoid(self, position + Vector3(x, 0.34, z), Vector3(0.45, 0.48, 0.45), tree_colors[1])
 	_fountain(position, 1.0)
 
-func _parking_court(position: Vector3) -> void:
-	rounded(self, position + Vector3(0, 0.04, 0), Vector3(2.70, 0.09, 2.55), pavement_color, 0.07)
-	box(self, position + Vector3(0, 0.092, 0), Vector3(2.35, 0.035, 2.18), Color("#9da8a5"))
-	for side in [-1, 0, 1]:
-		box(self, position + Vector3(side * 0.76, 0.121, 0), Vector3(0.052, 0.014, 1.67), PAINT)
-	# Two clearly marked parking bays make the stationary props distinct
-	# from the controlled traffic on the asphalt streets.
-	for side in [-1, 1]:
-		var at := position + Vector3(side * 0.38, 0.15, 0.05)
-		var color := Color("#9aaeba") if side < 0 else Color("#d3b49e")
-		rounded(self, at + Vector3(0, 0.18, 0), Vector3(0.56, 0.28, 0.91), color, 0.04)
-		rounded(self, at + Vector3(0, 0.34, 0.02), Vector3(0.44, 0.21, 0.54), color.lightened(0.15), 0.035)
-		for z in [-0.25, 0.25]:
-			box(self, at + Vector3(0, 0.34, z), Vector3(0.39, 0.11, 0.04), GLASS)
-
-func _urban_square(position: Vector3) -> void:
-	rounded(self, position + Vector3(0, 0.045, 0), Vector3(2.65, 0.08, 2.65), pavement_color, 0.06)
-	for stripe in [-0.65, 0.0, 0.65]:
-		box(self, position + Vector3(stripe, 0.095, 0), Vector3(0.035, 0.013, 2.45), Color("#aebdb3"))
-		box(self, position + Vector3(0, 0.095, stripe), Vector3(2.45, 0.013, 0.035), Color("#aebdb3"))
-	_tree(position + Vector3(-0.72, 0, -0.72))
-	_bench(position + Vector3(0.45, 0, 0.60))
-
-func _rowhouse(position: Vector3, wall: Color, roof: Color) -> void:
-	_shadow(self, position + Vector3(0.18, 0.06, 0.22), Vector2(3.2, 2.8))
-	box(self, position + Vector3(0, 0.08, 0), Vector3(2.62, 0.13, 1.96), pavement_color)
-	for side in [-1, 1]:
-		var at := position + Vector3(side * 0.60, 0, 0)
-		box(self, at + Vector3(0, 0.78, 0), Vector3(1.16, 1.38, 1.65), wall.lightened(0.07 if side > 0 else 0.0))
-		for i in range(3):
-			box(self, at + Vector3(0, 1.52 + i * 0.16, 0), Vector3(1.26, 0.18, 1.85 - i * 0.40), roof)
-		box(self, at + Vector3(0, 0.45, 0.84), Vector3(0.37, 0.65, 0.08), roof.darkened(0.30))
-		box(self, at + Vector3(0, 1.12, 0.85), Vector3(0.55, 0.43, 0.05), CURB)
-		box(self, at + Vector3(0, 1.12, 0.89), Vector3(0.43, 0.32, 0.035), GLASS)
-
-func _urban_building(position: Vector3, wall: Color, trim: Color, height: float, offices: bool) -> void:
-	_shadow(self, position + Vector3(0.25, 0.06, 0.28), Vector2(3.4, 3.0))
-	box(self, position + Vector3(0, 0.08, 0), Vector3(2.62, 0.13, 2.25), pavement_color)
-	var facade := Color("#c4cbd1") if offices else wall
-	rounded(self, position + Vector3(0, height / 2 + 0.13, 0), Vector3(2.24, height, 1.84), facade, 0.05)
-	box(self, position + Vector3(0, height + 0.15, 0), Vector3(2.50, 0.16, 2.04), trim)
-	box(self, position + Vector3(-0.50, height + 0.29, -0.32), Vector3(0.56, 0.23, 0.48), Color("#9dada9"))
-	var floors := floori(height / 0.53)
-	for floor in range(floors):
-		var y := 0.47 + floor * 0.53
-		if offices:
-			box(self, position + Vector3(0, y, 0.94), Vector3(1.87, 0.30, 0.045), GLASS.lightened(0.14))
-			box(self, position + Vector3(-1.14, y, 0), Vector3(0.04, 0.30, 1.46), GLASS)
-			for x in [-0.62, 0.0, 0.62]:
-				box(self, position + Vector3(x, y, 0.97), Vector3(0.06, 0.33, 0.045), Color("#b8c4c0"))
-		else:
-			for x in [-0.66, 0.0, 0.66]:
-				box(self, position + Vector3(x, y, 0.94), Vector3(0.42, 0.33, 0.045), GLASS.lightened(0.1))
-				if floor > 0:
-					box(self, position + Vector3(x, y - 0.19, 1.03), Vector3(0.49, 0.08, 0.23), trim)
-	box(self, position + Vector3(0, 0.42, 0.97), Vector3(0.52, 0.67, 0.07), Color("#596c71"))
-
-func _cottage(pos: Vector3, walls: Color, roof: Color) -> void:
-	var node := Node3D.new()
-	node.position = pos
-	add_child(node)
-	_shadow(node, Vector3(0.2, 0.06, 0.25), Vector2(3.4, 2.8))
-	box(node, Vector3(0, 0.11, 0), Vector3(2.5, 0.16, 2.0), PAVING)
-	rounded(node, Vector3(0, 0.75, 0), Vector3(2.12, 1.25, 1.65), walls, 0.035)
-	for step in range(3):
-		box(node, Vector3(0, 1.47 + step * 0.16, 0), Vector3(2.42, 0.19, 1.95 - step * 0.50), roof.lightened(step * 0.045))
-	box(node, Vector3(-0.55, 1.83, -0.4), Vector3(0.24, 0.55, 0.24), roof.darkened(0.22))
-	box(node, Vector3(0, 0.55, 0.84), Vector3(0.42, 0.82, 0.045), roof.darkened(0.28))
-	for x in [-0.65, 0.65]:
-		box(node, Vector3(x, 0.83, 0.84), Vector3(0.48, 0.50, 0.05), CURB)
-		box(node, Vector3(x, 0.83, 0.875), Vector3(0.35, 0.36, 0.025), GLASS)
-	box(node, Vector3(-1.07, 0.84, 0.05), Vector3(0.035, 0.46, 0.48), GLASS)
-func _shop(pos: Vector3, walls: Color, roof: Color, title: String, height: float, gable: bool = false) -> void:
-	var node := Node3D.new()
-	node.position = pos
-	add_child(node)
-	_shadow(node, Vector3(0.28, 0.058, 0.30), Vector2(3.85, 3.25))
-	rounded(node, Vector3(0, 0.07, 0), Vector3(2.8, 0.15, 2.15), PAVING, 0.08)
-	rounded(node, Vector3(0, height / 2 + 0.12, 0), Vector3(2.36, height, 1.76), walls, 0.07)
-	var roof_y := height + 0.15
-	rounded(node, Vector3(0, roof_y, 0), Vector3(2.58, 0.25, 2.0), roof, 0.10)
-	if gable:
-		# A raised center roof adds a distinctive terracotta profile.
-		rounded(node, Vector3(0, roof_y + 0.20, 0), Vector3(1.85, 0.27, 1.46), roof.lightened(0.09), 0.09)
-	else:
-		rounded(node, Vector3(0, roof_y + 0.15, 0), Vector3(2.18, 0.10, 1.60), roof.lightened(0.16), 0.03)
-	box(node, Vector3(-0.80, roof_y + 0.18, -0.45), Vector3(0.26, 0.22, 0.31), Color("#dde1ce"))
-	box(node, Vector3(0, 0.55, 0.896), Vector3(0.52, 0.86, 0.07), roof.darkened(0.25))
-	box(node, Vector3(0, 0.69, 0.94), Vector3(0.38, 0.47, 0.02), GLASS)
-	box(node, Vector3(0.16, 0.45, 0.965), Vector3(0.055, 0.045, 0.04), PAINT)
-	for x in [-0.77, 0.77]:
-		box(node, Vector3(x, 0.77, 0.90), Vector3(0.63, 0.58, 0.08), CURB)
-		box(node, Vector3(x, 0.77, 0.95), Vector3(0.48, 0.43, 0.03), GLASS)
-		box(node, Vector3(x, 0.77, 0.978), Vector3(0.045, 0.43, 0.025), CURB)
-		box(node, Vector3(x, 0.45, 0.98), Vector3(0.65, 0.075, 0.20), CURB)
-	for side in [-1, 1]:
-		for z in [-0.46, 0.45]:
-			box(node, Vector3(side * 1.184, 0.83, z), Vector3(0.035, 0.54, 0.49), GLASS)
-			box(node, Vector3(side * 1.205, 0.83, z), Vector3(0.025, 0.54, 0.04), CURB)
-	for i in range(8):
-		var canopy := box(node, Vector3(-1.0 + i * 0.285, 1.15, 1.04), Vector3(0.285, 0.10, 0.50), roof if i % 2 == 0 else PAINT)
-		canopy.rotation_degrees.x = -12
-	var sign := Label3D.new()
-	sign.text = title
-	sign.font = TOWN_FONT
-	sign.font_size = 44
-	sign.pixel_size = 0.011
-	sign.modulate = Color("#293f40")
-	sign.outline_size = 0
-	sign.rotation_degrees.x = -90
-	sign.position = Vector3(0, roof_y + (0.39 if gable else 0.255), 0.10)
-	node.add_child(sign)
-
-func _tree(pos: Vector3) -> void:
-	_shadow(self, pos + Vector3(0.22, 0.06, 0.23), Vector2(1.65, 1.55))
-	box(self, pos + Vector3(0, 0.34, 0), Vector3(0.19, 0.60, 0.19), Color("#876849"))
-	rounded(self, pos + Vector3(0, 0.90, 0), Vector3(0.91, 0.76, 0.87), tree_colors[0], 0.035)
-	rounded(self, pos + Vector3(-0.20, 1.20, -0.18), Vector3(0.63, 0.49, 0.64), tree_colors[1], 0.035)
-	rounded(self, pos + Vector3(0.26, 0.73, 0.12), Vector3(0.55, 0.50, 0.55), tree_colors[2], 0.025)
-
 func _bench(pos: Vector3) -> void:
 	_shadow(self, pos + Vector3(0.12, 0.058, 0.16), Vector2(1.4, 0.9))
 	for x in [-0.38, 0.38]:
@@ -2091,28 +1689,6 @@ func _bench(pos: Vector3) -> void:
 	for z in [-0.14, 0.0, 0.14]:
 		rounded(self, pos + Vector3(0, 0.35, z), Vector3(1.02, 0.10, 0.12), Color("#bc885e"), 0.025)
 	rounded(self, pos + Vector3(0, 0.56, 0.18), Vector3(1.02, 0.20, 0.09), Color("#bc885e"), 0.025)
-
-func _plaza(pos: Vector3) -> void:
-	rounded(self, pos + Vector3(0, 0.065, 0), Vector3(3.25, 0.075, 1.55), PAVING, 0.035)
-	for i in range(3):
-		var at := pos + Vector3(-1.0 + i, 0.13, -0.42)
-		rounded(self, at, Vector3(0.66, 0.27, 0.38), Color("#c6a580"), 0.04)
-		for x in [-0.18, 0.18]:
-			_ellipsoid(self, at + Vector3(x, 0.23, 0), Vector3(0.39, 0.38, 0.38), Color("#73976d"))
-	_bench(pos + Vector3(0, 0, 0.42))
-
-func _park(pos: Vector3, small: bool = false) -> void:
-	var breadth := 2.9 if small else 3.25
-	var length := 2.8 if small else 4.25
-	rounded(self, pos + Vector3(0, 0.065, 0), Vector3(breadth, 0.07, length), Color("#a3c09a"), 0.04)
-	box(self, pos + Vector3(0, 0.11, 0), Vector3(0.57, 0.03, length - 0.22), PAVING)
-	_tree(pos + Vector3(-0.94, 0, -length * 0.23))
-	_tree(pos + Vector3(0.97, 0, length * 0.24))
-	_bench(pos + Vector3(-0.92, 0, length * 0.28))
-	for i in range(3):
-		var flower := pos + Vector3(0.88 + 0.16 * (i % 2), 0.12, -0.62 + i * 0.26)
-		_ellipsoid(self, flower, Vector3(0.18, 0.20, 0.18), Color("#71936b"))
-		_ellipsoid(self, flower + Vector3(0.02, 0.10, 0), Vector3(0.14, 0.08, 0.13), Color("#efc879") if i % 2 == 0 else Color("#e99a88"))
 
 func _weather_surface(part: MeshInstance3D, color: Color) -> int:
 	if part.has_meta("weather_surface"):

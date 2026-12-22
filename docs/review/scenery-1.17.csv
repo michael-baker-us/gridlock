@@ -1,0 +1,20 @@
+level,name,solid_vertices,baked_labels,distinct_text,scene_bytes,titles
+1,Market Corner,18632,0,0,116001,
+2,Park Avenue,32338,0,0,189922,
+3,Bakery District,24458,0,0,150533,
+4,Downtown,32432,0,0,192029,
+5,Harbor Drawbridge,18520,0,0,107676,
+6,Rail Yard,25944,2,2,145693,FREIGHT DEPOT x1 | REPAIR x1
+7,Hilltop Circle,30506,0,0,199159,
+8,Coastal Loop,35224,0,0,241968,
+9,Old Town,30860,0,0,268141,
+10,Garden Bend,29302,1,1,188710,ARENA x1
+11,Crescent Circle,32970,0,0,222004,
+12,Terminal Loop,23164,0,0,147765,
+13,Skyway Exit,27578,0,0,172584,
+14,Garage Rush,18792,1,1,112012,P x1
+15,Highway Merge,25533,0,0,158739,
+16,Tram Avenue,32648,0,0,195896,
+17,Incident Response,21228,0,0,126619,
+18,Express Exit,28734,0,0,175413,
+19,Spiral Terrace,42862,0,0,272857,

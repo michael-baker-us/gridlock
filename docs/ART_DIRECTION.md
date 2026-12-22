@@ -20,7 +20,22 @@ Each neighborhood has its own landscape palette and mix of original block-built 
 | Garden Bend | Football stadium with striped pitch, seating tiers, goals and floodlights, beside the long curved parkway |
 | Crescent Circle | Botanical conservatory, garden terraces, two long sweeping links and a rotary fountain |
 
-The authored landmarks reserve world-space lots before smaller scenery is distributed. Skyscrapers occupy the rear quadrant of Downtown, keeping active traffic legible. The stadium, coastal scenery and other landmarks fit the actual road geometry. The roundabouts have landscaped islands and fountains. The drawbridge leaves and striped crossing arms animate from the deterministic gate state, with a ferry or train passing while the roads are closed. The hilltop terrace and swept roadway mesh match actual vehicle elevation. Queue spaces and a stop line identify each approach; cars visibly join the same counterclockwise rotary lane after a matching directional swipe. A small one-way arrow is painted on the carriageway. The circle shares the same reservations, queue alerts and release pulses as the regular intersections. Low railings on the Park Avenue bridge sit outside the roadway. A seeded decoration pass keeps building footprints away from the extended street geometry and places compact street furniture along the verges. Decoration geometry is limited to the union of supported portrait views with a margin for roofs and shadows; the asphalt, terrain and water continue across the world. Soft contact shadows, sunlight and bright vehicle colors provide depth. Static scenery is baked into the release package, with combined vertex-colored geometry and a shadow batch. Cars and vans share combined solid mesh variants and one instanced shadow batch, and their nodes are pooled. Nunito Bold and Black provide rounded readable typography under the bundled SIL Open Font License.
+Version 1.17 introduces an authored composition for each of the nineteen neighborhoods. Ground regions and footpaths continue through the camera edges. Homes face connected driveways, workshops share loading courts, and parks contain related planting groups. The scene builders use explicit neighborhood coordinates and rotate each facade towards its walk. The visual hierarchy reserves near intersections for low scenery. Tall buildings occupy rear sites that preserve projected views of stopped cars.
+
+| Experimental neighborhood | Visual identity |
+| --- | --- |
+| Terminal Loop | Glass arrivals hall and annex, rain garden, staff parking and stepped banks |
+| Skyway Exit | Distribution buildings, container yards, maintenance paths and raised viaduct |
+| Garage Rush | Parking structure, office halls, marked parking courts and planted forecourts |
+| Highway Merge | Engineered drainage swale, sound walls, terraced roadside banks and maintenance depot |
+| Tram Avenue | Ballast, platform shelter, brick track boundaries, house rows and allotments |
+| Incident Response | Tow depot, service bays, repair workshops and parts storage |
+| Express Exit | Open fuel canopy with pumps, service court and delivery yard |
+| Spiral Terrace | Stone-faced planting bands following the climb, stepped hillside gardens and a lower court beneath the viaduct |
+
+The roundabouts retain landscaped islands and fountains. Bridge leaves, ferry, train and crossing arms animate from the deterministic gate state. The raised roads use the same geometry as the driving paths, with visible pier footings. A site registry checks the complete oriented footprint against sampled pavement, gate corridors, landmark lots, supports and sightlines to waiting cars. Outdoor pads and footpaths sit below the driving surface. Static scenery is baked into a combined vertex-colored mesh and a shadow batch, with metadata for footprints, access walks and lamps. Cars and vans retain their pooled nodes, shared geometry and instanced shadows. Nunito Bold and Black provide rounded typography under the bundled SIL Open Font License.
+
+See [Streetscape redesign](SOL_STREETSCAPE_PLAN.md) for the design studies and engineering review.
 
 | Event | Feedback |
 | --- | --- |

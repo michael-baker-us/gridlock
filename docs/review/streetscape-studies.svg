@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1192" height="740" viewBox="0 0 1192 740" role="img" aria-labelledby="title desc">
+<title id="title">Gridlock street design studies</title>
+<desc id="desc">Overhead planning sketches for three existing boards. Terminal Loop pairs a long canopy with an open rain garden across the center street. Spiral Terrace has a hillside following the rising bend, with low planted courts under the deck. Market Corner connects the barn to the road and two stalls to a shared yard. Numbers refer to the captions underneath each plan.</desc>
+<defs>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#183d3f}
+    .tag{font-size:13px;font-weight:bold;letter-spacing:1.8px;fill:#487366}
+    .head{font-size:23px;font-weight:bold}
+    .copy{font-size:16px}
+    .pin{font-size:14px;font-weight:bold;fill:#fff9ea;text-anchor:middle}
+    .walk{fill:none;stroke:#f5deb0;stroke-width:12;stroke-linejoin:round}
+    .road{fill:none;stroke:#435a62;stroke-width:31}
+    .edge{fill:none;stroke:#fff0c8;stroke-width:41}
+  </style>
+  <clipPath id="crop"><rect width="360" height="414" rx="15"/></clipPath>
+  <g id="one"><circle r="13" fill="#184747" stroke="#fff9ea" stroke-width="2"/><text y="5" class="pin">1</text></g>
+  <g id="two"><circle r="13" fill="#184747" stroke="#fff9ea" stroke-width="2"/><text y="5" class="pin">2</text></g>
+  <g id="tree">
+    <rect x="-6" y="-4" width="22" height="22" rx="6" fill="#244f48" opacity=".20"/>
+    <rect x="-11" y="-10" width="22" height="22" rx="5" fill="#488064"/>
+    <rect x="-11" y="-12" width="19" height="18" rx="4" fill="#6ba464"/>
+    <path d="M-8-6V-9H0" fill="none" stroke="#94bc72" stroke-width="3"/>
+  </g>
+  <g id="row"><use xlink:href="#tree"/><use xlink:href="#tree" x="33"/><use xlink:href="#tree" x="66"/><use xlink:href="#tree" x="99"/></g>
+  <g id="van">
+    <rect x="-6" y="-10" width="16" height="26" rx="4" fill="#182b36" opacity=".5"/>
+    <rect x="-8" y="-12" width="16" height="25" rx="4" fill="currentColor"/>
+    <rect x="-7" y="-8" width="14" height="16" rx="3" fill="#234859"/>
+    <rect x="-6" y="-4" width="12" height="10" rx="2" fill="currentColor"/>
+    <path d="M-6-10H-2M2-10H6" stroke="#fff8d4" stroke-width="2"/>
+  </g>
+  <g id="stall">
+    <rect x="5" y="6" width="56" height="33" rx="3" fill="#635945" opacity=".24"/>
+    <rect width="56" height="33" fill="#fff0c9"/>
+    <path d="M4 0V33M20 0V33M36 0V33M52 0V33" stroke="#c86946" stroke-width="8"/>
+    <rect y="16" width="56" height="17" fill="#79402b" opacity=".18"/>
+  </g>
+  <path id="loop" d="M84 430V191C84 146 109 64 153.4 64H206.6C251 64 276 146 276 191V430M180 -5V430"/>
+  <path id="turn" d="M100 430V139C100 35 260 35 260 139V430"/>
+  <path id="market" d="M180 -5V426M-5 202H370"/>
+</defs>
+<rect width="1192" height="740" fill="#f8f5e9"/>
+<text x="32" y="35" class="tag">GRIDLOCK   /   ENVIRONMENT ART     +     01</text>
+<text x="32" y="80" font-size="37" font-weight="bold">Let the street shape the neighborhood</text>
+<text x="1160" y="78" class="tag" text-anchor="end">PROPOSED PLANS  ·  TOP VIEW</text>
+<g transform="translate(32 0)">
+  <text y="135" class="head">12   Terminal Loop</text>
+  <g transform="translate(0 155)" clip-path="url(#crop)">
+    <rect width="360" height="414" fill="#abc596"/>
+    <rect width="360" height="84" fill="#bdd0c8"/>
+    <path d="M0 16H360M0 37H360M30 0V50M322 0V50" stroke="#a6bbb8" stroke-width="2"/>
+    <path d="M0 65Q54 68 54 171V430H0M360 65Q307 68 307 171V430H360" fill="#8fb282"/>
+    <path d="M-10 84Q47 88 44 168V430M372 84Q314 88 317 168V430" fill="none" stroke="#d5d8bd" stroke-width="12"/>
+    <path d="M97 80H175V423H91V162ZM188 80H252L263 149V423H188Z" fill="#e3d7b9"/>
+    <rect x="202" y="120" width="51" height="308" rx="24" fill="#8bae79"/>
+    <rect x="209" y="142" width="31" height="212" rx="15" fill="#76a8a1"/>
+    <path d="M204 122Q252 122 246 225T220 414" fill="none" stroke="#ecdda9" stroke-width="6"/>
+    <use xlink:href="#loop" class="edge"/><use xlink:href="#loop" class="road"/>
+    <path d="M106 130H158V359H106" fill="#c8c6b8"/>
+    <path d="M109 156H149V348H109Z" fill="#6b888c"/>
+    <path d="M109 156H145V348H109Z" fill="#e9f1df"/>
+    <path d="M112 163H139M112 193H139M112 223H139M112 253H139M112 283H139M112 313H139" stroke="#77a5a8" stroke-width="10"/>
+    <path d="M108 156V348" stroke="#dc9254" stroke-width="6"/>
+    <use xlink:href="#row" transform="translate(18 144) rotate(90)"/>
+    <use xlink:href="#row" transform="translate(345 283) rotate(90)"/>
+    <use xlink:href="#tree" x="220" y="141"/><use xlink:href="#tree" x="235" y="337"/>
+    <use xlink:href="#van" x="84" y="294" color="#ffb752"/><use xlink:href="#van" x="84" y="326" color="#ec8060"/>
+    <use xlink:href="#van" transform="translate(276 147) rotate(180)" color="#94cbe1"/>
+    <use xlink:href="#van" x="180" y="101" color="#ec8060"/>
+    <use xlink:href="#one" x="128" y="246"/><use xlink:href="#two" x="224" y="278"/>
+  </g>
+  <use xlink:href="#one" x="14" y="607"/><text x="37" y="612" class="copy">Unify the curb under one long canopy.</text>
+  <use xlink:href="#two" x="14" y="648"/><text x="37" y="653" class="copy">Keep the return leg open to the sky.</text>
+</g>
+<g transform="translate(416 0)">
+  <text y="135" class="head">19   Spiral Terrace</text>
+  <g transform="translate(0 155)" clip-path="url(#crop)">
+    <rect width="360" height="414" fill="#c6c6ac"/>
+    <path d="M-10 139Q-8-18 175-18Q368-18 370 141L303 134Q292 23 180 24Q63 23 53 143Z" fill="#739782"/>
+    <path d="M-4 128Q23-6 180-4T364 132M19 143Q39 9 180 10T340 141" fill="none" stroke="#aac291" stroke-width="8"/>
+    <path d="M120 135Q124 85 180 85Q236 85 239 135Z" fill="#88ac85"/>
+    <path d="M144 133Q155 105 180 105Q213 105 220 133" fill="#adca8f"/>
+    <path d="M0 207H360V315H0Z" fill="#d4caaf"/>
+    <path d="M-5 229H61V289H-5M125 226H228V300H126M294 225H370V298H294" fill="#90b084"/>
+    <path d="M129 267H224M168 209V312" class="walk"/>
+    <path d="M293 255H360M-5 274H61" class="walk"/>
+    <path d="M-10 392H380" stroke="#96b88b" stroke-width="62"/>
+    <use xlink:href="#row" transform="translate(11 398) scale(.7)"/>
+    <use xlink:href="#row" transform="translate(16 26) rotate(-14) scale(.83)"/>
+    <use xlink:href="#row" transform="translate(258 3) rotate(16) scale(.9)"/>
+    <g fill="#a6a596"><rect x="237" y="206" width="47" height="113"/><rect x="237" y="373" width="47" height="44"/></g>
+    <path d="M-8 166H367M-8 332H367" class="edge"/>
+    <use xlink:href="#turn" class="edge"/>
+    <path d="M-8 166H367M-8 332H367" class="road"/>
+    <use xlink:href="#turn" class="road"/>
+    <path d="M103 120C121 14 278 51 269 147V430M-4 177H366M-4 343H366" fill="none" stroke="#203e4b" stroke-opacity=".22" stroke-width="41"/>
+    <path d="M180 61C220 61 260 87 260 139V430M-6 166H370M-6 332H370" fill="none" stroke="#b9dfde" stroke-width="41"/>
+    <path d="M180 61C220 61 260 87 260 139V430M-6 166H370M-6 332H370" class="road"/>
+    <path d="M202 46Q278 64 278 139M278 205V299M243 211V300" stroke="#85a7ae" stroke-width="3" fill="none"/>
+    <use xlink:href="#van" x="100" y="250" color="#ec8060"/>
+    <use xlink:href="#van" transform="translate(182 61) rotate(90)" color="#ffca66"/>
+    <use xlink:href="#van" transform="translate(260 290) rotate(180)" color="#98d7e3"/>
+    <use xlink:href="#one" x="187" y="21"/><use xlink:href="#two" x="186" y="267"/>
+  </g>
+  <use xlink:href="#one" x="14" y="607"/><text x="37" y="612" class="copy">Step the hillside around the climb.</text>
+  <use xlink:href="#two" x="14" y="648"/><text x="37" y="653" class="copy">Keep the lower court low and warm.</text>
+</g>
+<g transform="translate(800 0)">
+  <text y="135" class="head">01   Market Corner</text>
+  <g transform="translate(0 155)" clip-path="url(#crop)">
+    <rect width="360" height="414" fill="#a6c87c"/>
+    <path d="M0 0H132V152H0M216 0H360V86H216Z" fill="#91b66b"/>
+    <g transform="translate(11 20)"><use xlink:href="#row"/><use xlink:href="#row" y="36"/><use xlink:href="#row" y="72"/><use xlink:href="#row" y="108"/></g>
+    <path d="M0 152H132V0M214 159H232M280 159H366" stroke="#fbe2b2" stroke-width="5" fill="none"/>
+    <path d="M145 0V166H0M213 239H360" class="walk"/>
+    <g transform="translate(14 0)"><rect x="218" y="61" width="128" height="95" fill="#d5b979"/>
+    <path d="M257 126V192M226 140H327" stroke="#f1d19c" stroke-width="28" fill="none"/>
+    <rect x="233" y="68" width="78" height="65" fill="#926647" opacity=".5"/>
+    <rect x="225" y="59" width="78" height="65" fill="#a4523d"/>
+    <rect x="225" y="59" width="78" height="32" fill="#d16e4f"/>
+    <path d="M223 91H305" stroke="#f5b375" stroke-width="4"/>
+    <circle cx="327" cy="78" r="17" fill="#6c8a88"/><circle cx="325" cy="75" r="14" fill="#c7d4bb"/>
+    <path d="M318 112H339M318 128H339" stroke="#f5cf6f" stroke-width="12"/>
+    </g>
+    <path d="M0 270H133V373H0" fill="#d0ad75"/>
+    <path d="M-12 310H173M98 300V218" fill="none" stroke="#f4d79e" stroke-width="23"/>
+    <use xlink:href="#stall" x="14" y="258"/><use xlink:href="#stall" x="14" y="328"/>
+    <g stroke="#639852" stroke-width="9"><path d="M226 281H374M226 301H374M226 321H374M226 341H374M226 361H374M226 381H374M226 401H374"/></g>
+    <path d="M215 262H369M215 262V430" fill="none" stroke="#fff0bf" stroke-width="5"/>
+    <use xlink:href="#market" class="edge" style="stroke-width:66"/><use xlink:href="#market" class="road" style="stroke-width:48"/>
+    <use xlink:href="#van" transform="translate(180 275) scale(1.45)" color="#ffca66"/><use xlink:href="#van" transform="translate(180 323) scale(1.45)" color="#ec8060"/>
+    <use xlink:href="#van" transform="translate(72 202) rotate(90) scale(1.45)" color="#8ad5e7"/>
+    <use xlink:href="#one" x="271" y="143"/><use xlink:href="#two" x="97" y="311"/>
+  </g>
+  <use xlink:href="#one" x="14" y="607"/><text x="37" y="612" class="copy">Connect the barn doors to the street.</text>
+  <use xlink:href="#two" x="14" y="648"/><text x="37" y="653" class="copy">Face both stalls into a single yard.</text>
+</g>
+<path d="M32 685H1160" stroke="#bbcaba"/>
+<text x="32" y="717" font-size="15">Planning diagrams only. Keep the existing angled camera, roads and cues. The blue edge marks the upper deck above both cross streets.</text>
+</svg>
