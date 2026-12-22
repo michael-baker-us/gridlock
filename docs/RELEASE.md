@@ -1,8 +1,21 @@
 # Gridlock 1.17.0
- 
+
 Version 1.17.0 redesigns the nineteen neighborhood streetscapes with deterministic authored land uses, continuous footpaths, building frontages, physical terraces and local landmarks. The eight experimental routes have individual compositions. Baked solids decreased from 839,950 to 531,725 vertices across the nineteen scenes, and static roof labels decreased from 143 to four. The Web game pack decreased from 6,177,900 to 4,090,536 bytes. The user-facing version advances to 1.17.0 (build 30) and the simulation remains tuning 20.
 
 The source scenery suite passed 19,995 checks across 375×667, 390×844 and 430×932. The 1,287 traffic, 62 route, 1,569 conditions, 933 interaction, 1,324 logging/replay, 31 rewards and 60 progression checks passed. All 114 matched baseline traces across nineteen levels, both controls and all three difficulties agreed, including vehicle positions, reservations, pressure and events. Mac, unsigned iPhone and Web exports built successfully. See the [redesign plan](SOL_STREETSCAPE_PLAN.md) for the individual art briefs and the [scenery audit](review/scenery-1.17.csv) for the packaged figures. Human preference and physical-device checks remain pending.
+
+The 1.17.0 Pages build at `9acd75e` deployed successfully in workflow 51087629408. The downloaded live PCK passed 19,911 scenery checks and 62 route checks. Both Chromium and WebKit selected and swiped through all eight experimental routes. WebKit reported no errors. Chromium reported the same five audio device/renderer warnings on repeated 1.17 tests and the isolated 1.16 control, with no game script errors. This comparison establishes that the warning predates the art change. Actual audio playback on a physical device remains unverified.
+
+The following 10-second packaged desktop stress samples used day/clear, the same seed, 390×844 and continuous flow on the same Apple M3.
+
+| Board | Version | Frame p95 (ms) | Peak draw calls | Setup (ms) | Frames below 18 ms |
+|---|---:|---:|---:|---:|---:|
+| Terminal Loop | 1.16 | 16.89 | 59 | 39 | 99.17% |
+| Terminal Loop | 1.17 | 18.22 | 47 | 25 | 93.67% |
+| Spiral Terrace | 1.16 | 18.36 | 68 | 29 | 91.17% |
+| Spiral Terrace | 1.17 | 18.28 | 52 | 22 | 92.33% |
+
+Both boards showed fewer draw calls and shorter setup. The short Terminal sample had a higher p95. These samples establish local rendering cost and are insufficient to certify sustained phone performance. Before/after captures and the footprint views are in `build/streetscapes/`. The terminal tour and all-board sheets are in `build/release-1.17.0/screenshots/` and the [all-neighborhood gallery](review/streetscapes-1.17.png) is included in the repository.
 
 
 Version 1.16.0 adds Spiral Terrace. Traffic enters two ground-level intersections, follows a broad climbing half-turn ramp and passes two further intersections on an upper deck. Independent reservations and 3D road geometry support simultaneous upper and lower traffic. The new route is directly available under Neighborhoods → More.

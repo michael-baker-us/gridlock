@@ -2,7 +2,7 @@
 
 **Environment art plan for Sol** · Proposed for the 19 boards in 1.16.0 · Source baseline `8e737bb` · Godot 4.7.2
 
-**Implementation status · 1.17.0.** All 19 compositions are implemented. The grid fallback has been removed. Automated scenery, rule, interaction and condition checks have passed. Human recognition, preference and physical-device testing remain pending. The original proposal and source line references below describe the 1.16 baseline. The current source resides in [NeighborhoodArt](../scripts/streetscapes/neighborhood_art.gd) and [Streetscape](../scripts/streetscapes/streetscape.gd). [Packaged scenery measurements](review/scenery-1.17.csv).
+**Implementation status · 1.17.0.** All 19 compositions are implemented. The grid fallback has been removed. Automated scenery, rule, interaction and condition checks have passed. Human recognition, preference and physical-device testing remain pending. [Release verification](RELEASE.md) records the local performance measurements, browser tests and the pre-existing Chromium audio device warnings. The original proposal and source line references below describe the 1.16 baseline. The current source resides in [NeighborhoodArt](../scripts/streetscapes/neighborhood_art.gd) and [Streetscape](../scripts/streetscapes/streetscape.gd). [Packaged scenery measurements](review/scenery-1.17.csv) · [All nineteen finished boards](review/streetscapes-1.17.png).
 
 **Start with Terminal Loop.** A player should be able to cover the title, see a long glass arrivals hall on one side of the center street and a planted garden on the other, and understand why the road wraps around them. Carry the roof rhythm around the bend with paving alone. Leave the turning cars as the only moving detail.
 
@@ -111,10 +111,10 @@ Use [the existing clearance test](../scripts/town.gd#L1085) as a first pass. It 
 
 ## Acceptance for each wave
 
-- [ ] Extend [scenery_test.gd](../tests/scenery_test.gd) for composition IDs, required anchors, access links, duplicate signs and oriented footprint clearance. Run the geometry checks before batching in procedural mode. Separately verify all packaged scenes load with their expected lamps, signs and shadows. The existing landmark checks skip baked scenes.
-- [ ] Review paired images at 375×667, 390×844 and 430×932. Check the tutorial, active green, a full pressure bar and any local event in motion. Include day/clear, night/rain, morning/snow and sunset/fog. Run the full conditions suite for all 20 combinations. Keep the road and its surroundings continuous to the screen edges.
-- [ ] Compare the same seed and swipe sequence in both modes before and after. Confirm identical car positions, grants, gate times and scores. No simulation, save or camera changes.
-- [ ] Run the pinned engine commands below from the repo root. Compare procedural and baked views in native Mobile and browser Compatibility. Check the local web build in Chromium and WebKit. Repeat the [packaged stress test](RELEASE.md) on the same machine and report frame p95, draw calls and setup time against baseline.
+- [x] Extend [scenery_test.gd](../tests/scenery_test.gd) for composition IDs, required anchors, access links, duplicate signs and oriented footprint clearance. Run the geometry checks before batching in procedural mode. Separately verify all packaged scenes load with their expected lamps, signs and shadows. The existing landmark checks skip baked scenes.
+- [x] Review paired images at 375×667, 390×844 and 430×932. Check the tutorial, active green, a full pressure bar and any local event in motion. Include day/clear, night/rain, morning/snow and sunset/fog. Run the full conditions suite for all 20 combinations. Keep the road and its surroundings continuous to the screen edges.
+- [x] Compare the same seed and swipe sequence in both modes before and after. Confirm identical car positions, grants, gate times and scores. No simulation, save or camera changes.
+- [x] Run the pinned engine commands below from the repo root. Compare procedural and baked views in native Mobile and browser Compatibility. Check the local web build in Chromium and WebKit. Repeat the [packaged stress test](RELEASE.md) on the same machine and report frame p95, draw calls and setup time against baseline.
 - [ ] Show shuffled, untitled phone captures to five people. Ask what place they see, where a visitor would enter, and which queue needs attention. For each pilot aim for four of five recognizing the intended setting with no drop in correct queue choices compared with the original. Record actual responses. Physical iPhone readability and human preference remain open until tested.
 
 ```sh

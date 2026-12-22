@@ -598,4 +598,3 @@ func botanical() -> void:
 	building("GardenTeaHouse", point(8.3, 6.4), Vector2(3.1, 1.6), 0.94, PI, WALL, SAGE,"hall", 1.6)
 	trees(point(-7.5, 14.0), point(-4.4, 14.0), 3, 0.90)
 	trees(point(4.2, 13.6), point(11.0, 13.6), 4, 0.90)
-
