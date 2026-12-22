@@ -130,6 +130,34 @@ func independent_closures() -> void:
 	advance(incident, 120)
 	check(closure.state == Traffic.OPEN, "The assisted incident reopens by its shortened deadline")
 
+func spiral() -> void:
+	var run := empty_run(Traffic.SPIRAL, false)
+	var car := run._add_vehicle(0, 1, run.stop_for(0))
+	for segment in range(4):
+		check(car.segment == segment and not car.scored, "The spiral trip retains its identity at each stop")
+		check(run.swipe(run.direction_at(0, segment)) == 1, "Each floor accepts the appropriate directional swipe")
+		advance(run, 360)
+	check(car.scored and run.score == 10, "A complete lower-to-upper trip scores once after its fourth stop")
+	var flow := empty_run(Traffic.SPIRAL)
+	var rolling := flow._add_vehicle(0, 2, flow.stop_for(0))
+	flow.swipe(Traffic.NORTH)
+	advance(flow, 1000)
+	check(rolling.scored and flow.nonstop == 1 and flow.commands.size() == 1, "One vertical green carries a van up the spiral and through both upper intersections")
+	var two_decks := empty_run(Traffic.SPIRAL)
+	two_decks._add_vehicle(2, 1, two_decks.stop_for(2))
+	two_decks._add_vehicle(3, 1, two_decks.stop_for(3))
+	check(two_decks.swipe(Traffic.EAST) == 2 and two_decks.owners[1] != null and two_decks.owners[2] != null, "Both decks accept simultaneous independent cross traffic")
+	advance(two_decks, 180)
+	check(two_decks.score == 20, "Two overlapping streets clear independently")
+	var last_height := run.world(0, run.clearance_for(0, 1)).y
+	var ascending := true
+	for offset in range(1, 121):
+		var distance := lerpf(run.clearance_for(0, 1), run.stop_for(0, 2), offset / 120.0)
+		var height := run.world(0, distance).y
+		ascending = ascending and height >= last_height - 0.005
+		last_height = height
+	check(ascending and last_height > 3.1, "Ramp climbs continuously from the ground to the upper deck")
+
 func replay_routes() -> void:
 	for level in range(Traffic.CLASSIC_LEVEL_COUNT, Traffic.LEVEL_COUNT):
 		for flow in [false, true]:
@@ -156,6 +184,7 @@ func _initialize() -> void:
 	garage()
 	transfers()
 	independent_closures()
+	spiral()
 	replay_routes()
 	print("New routes: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

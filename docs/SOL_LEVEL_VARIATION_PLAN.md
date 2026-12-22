@@ -4,7 +4,7 @@
 
 Gridlock 1.14.0 · tuning 18 · Godot 4.7.2 · reviewed at `e624aff`
 
-**Status** · Seven playable prototypes implemented in 1.15.0. Open Roads or Events from the neighborhood picker. Existing progression tracks retain IDs 0–10. Human evaluation of the new layouts remains pending.
+**Status** · Seven playable prototypes implemented in 1.15.0. Open Roads or More from the neighborhood picker. Version 1.16 adds Spiral Terrace as an eighth prototype, with intersecting traffic networks at both elevations connected by a rising half-turn. Existing progression tracks retain IDs 0–10. Human evaluation of the new layouts remains pending.
 
 | Implemented | Playable prototype |
 |---|---|

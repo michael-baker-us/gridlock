@@ -11,7 +11,7 @@ func curved_overlap(run: Traffic, a: Traffic.Vehicle, b: Traffic.Vehicle) -> boo
 	var na := ha.cross(Vector3.UP)
 	var nb := hb.cross(Vector3.UP)
 	var difference := run.world(a.lane, pa) - run.world(b.lane, pb)
-	if run.level == Traffic.SKYWAY:
+	if run.level in [Traffic.SKYWAY, Traffic.SPIRAL]:
 		# The taller van body and vehicle pitch must fit below the deck.
 		if absf(difference.y) >= 0.82 + absf(ha.y) * a.length / 2.0 + absf(hb.y) * b.length / 2.0:
 			return false
@@ -109,6 +109,8 @@ func run_mode(flow: bool) -> bool:
 		var runs := 0
 		for seed_value in range(10 * Traffic.LEVEL_COUNT):
 			var level := seed_value % Traffic.LEVEL_COUNT
+			if "--spiral-only" in OS.get_cmdline_user_args() and level != Traffic.SPIRAL:
+				continue
 			if "--new-routes" in OS.get_cmdline_user_args() and level < Traffic.CLASSIC_LEVEL_COUNT:
 				continue
 			if "--gates-only" in OS.get_cmdline_user_args() and level not in [4, 5]:

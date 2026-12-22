@@ -325,7 +325,7 @@ func _run() -> void:
 			check(game.unlocked_level == 4 and game.unlocked_new_level == Traffic.ORIGINAL_LEVEL_COUNT, "Prototype selection preserves both classic progression tracks")
 	game._save()
 	game._load()
-	check(game.level == Traffic.INCIDENT, "Selected experimental route survives relaunch")
+	check(game.level == Traffic.SPIRAL, "Selected experimental route survives relaunch")
 	print("Interaction: %d checks, %d failures" % [checks, failures])
 	game.queue_free()
 	game = null

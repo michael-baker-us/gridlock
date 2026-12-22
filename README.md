@@ -1,12 +1,12 @@
-# Gridlock 1.15.0
+# Gridlock 1.16.0
 
 A portrait arcade traffic game set in an original, colorful isometric-style town. One swipe turns both directions of a road axis green throughout the entire board. Keep the roads flowing before traffic backs up into every intersection.
 
 ## Play
 
-Seven experimental routes are available immediately from Pause → Neighborhoods → Roads or Events. Try Terminal Loop, Skyway Exit, Highway Merge, Express Exit, Garage Rush, Tram Avenue and Incident Response. Each has its own score and replay. See the [level variation plan and implementation status](docs/SOL_LEVEL_VARIATION_PLAN.md).
+Eight experimental routes are available immediately from Pause → Neighborhoods → Roads or More. Try Terminal Loop, Skyway Exit, Highway Merge, Express Exit, Garage Rush, Tram Avenue, Incident Response and Spiral Terrace. Each has its own score and replay. See the [level variation plan and implementation status](docs/SOL_LEVEL_VARIATION_PLAN.md).
 
-Open `build/release-1.15.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.15.0/Gridlock-macOS.zip`.
+Open `build/release-1.16.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.16.0/Gridlock-macOS.zip`.
 
 - Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work. Traffic starts after three seconds or on your first successful swipe.
 - Watch the bars along the curbs. The more cars waiting, the faster a bar fills. At halfway, a prompt highlights the urgent queue. Release that queue before the bar fills or the run ends in **Queue Overload**. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the closing countdown and hold traffic upstream when the gate queue is filling.
@@ -32,8 +32,16 @@ Open `build/release-1.15.0/macos/Gridlock.app` on this Mac or use the archive `b
 | Old Town | 3 | Historic clock square, market houses and skewed straight crossroads | 36 cars |
 | Garden Bend | 2 | Football stadium beside one long sweeping parkway | 42 cars |
 | Crescent Circle | 3 | Botanical conservatory and two long swept links leading to a rotary | 55 cars |
+| Terminal Loop | 3 | Curving terminal road with changing directions | 36 cars |
+| Skyway Exit | 3 | Raised expressway and descending exit | 36 cars |
+| Garage Rush | 2 | Scheduled garage departure waves | 36 cars |
+| Highway Merge | 3 | Metered ramp and shared receiving lane | 36 cars |
+| Tram Avenue | 4 | Independent tram crossing closures | 42 cars |
+| Incident Response | 3 | Timed closure with police and tow trips | 36 cars |
+| Express Exit | 4 | Shared feeder with two destinations | 36 cars |
+| Spiral Terrace | 4 | Two ground-level and two elevated crossings joined by a climbing curve | 50 cars |
 
-- In Park Avenue and Bakery District, keep cars moving through linked crossings to earn **nonstop trips** and beat your best completed run. Initial waiting is allowed. Clearing cars still earns 10 points each.
+- In Park Avenue, Bakery District and the experimental routes, keep cars moving through linked crossings to earn **nonstop trips** and beat your best completed run. Initial waiting is allowed. Clearing cars still earns 10 points each.
 - After a loss or clear, tap **Replay same traffic** to practice the same arrival schedule. Swipe up to retry with fresh traffic or advance.
 - Clear Market Corner to unlock **Today's drive**, a date-seeded Normal challenge with its own scores, nonstop records and stamps. Daily retries use the same seed, and returning to your city restores your ordinary board and difficulty.
 
@@ -85,18 +93,18 @@ godot --path . --script tests/responsiveness_test.gd
 godot --path . --resolution 390x844 --script tests/capture_previews.gd
 ```
 
-The screenshots in `build/release-1.15.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+The screenshots in `build/release-1.16.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.15.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.16.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.15.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.16.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default; add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.15.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.15.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.16.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.16.0/verification/stress-repeat.json"
 ```
 
 ## Design

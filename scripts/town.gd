@@ -246,6 +246,8 @@ func _ready() -> void:
 		_build_streets()
 		if board.level == Traffic.SKYWAY:
 			_build_overpass()
+		elif board.level == Traffic.SPIRAL:
+			_build_spiral_decks()
 		if board.level == 1:
 			_river_bridge()
 		if board.roundabout >= 0:
@@ -413,7 +415,7 @@ func _set_neighborhood_palette() -> void:
 			ground_color = Color("#83b98c")
 			pavement_color = Color("#ddd5ad")
 			tree_colors = [Color("#4c8662"), Color("#76ac70"), Color("#9ac582")]
-		Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS:
+		Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS, Traffic.SPIRAL:
 			ground_color = Color("#9eb1b4")
 			pavement_color = Color("#d2d2c5")
 		Traffic.GARAGE, Traffic.INCIDENT:
@@ -584,7 +586,7 @@ func _mark_stops(lane: int) -> void:
 				var dash := box(self, mark + Vector3(0, 0.09, 0), Vector3(0.20, 0.014, 0.045), PAINT)
 				dash.rotation.y = atan2(-tangent.x, -tangent.z)
 				dash.rotation.x = asin(tangent.y)
-		if board.level == Traffic.RETURN_ROAD and lane == 0:
+		if board.level in [Traffic.RETURN_ROAD, Traffic.SPIRAL] and lane == 0:
 			# The direction at the stop is the control, even when the road
 			# turns just upstream. Paint one matching arrow on its tangent.
 			_paint_arrow(board.world(lane, stop - 0.65) + Vector3(0, 0.091, 0), Traffic.DIRECTIONS[board.direction_at(lane, segment)])
@@ -638,7 +640,18 @@ func _build_overpass() -> void:
 	# An elevated deck follows the sampled road, including its descent.
 	var start := _road_limits(0).x
 	var end := road.clearances[1]
-	_road_ribbon(0, start, end, 1.02, 0.0, -0.23, Color("#8e9b9f"))
+	_deck_fascia(0, start, end)
+	for side in [-1, 1]:
+		_road_ribbon(0, start, end, 0.07, side * 0.98, 0.21, Color("#d4caa9"))
+	for progress in range(-26, ceili(end), 4):
+		var at := board.world(0, float(progress))
+		# Leave the entire lower roadway and its shoulders open.
+		if at.y > 0.7 and absf(at.z) > 2.0 and absf(at.z + 8.5) > 2.0:
+			box(self, Vector3(at.x, (at.y - 0.23) / 2.0, at.z), Vector3(0.58, at.y - 0.23, 0.65), Color("#a3acaa"))
+			_shadow(self, Vector3(at.x, 0.015, at.z), Vector2(2.4, 1.6))
+
+func _deck_fascia(lane: int, start: float, end: float) -> void:
+	_road_ribbon(lane, start, end, 1.02, 0.0, -0.23, Color("#8e9b9f"))
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for side in [-1, 1]:
@@ -646,7 +659,7 @@ func _build_overpass() -> void:
 		var count := ceili((end - start) / 0.4)
 		for i in range(count + 1):
 			var progress := lerpf(start, end, float(i) / count)
-			var point: Vector3 = board.world(0, progress) + board.heading_at(0, progress).cross(Vector3.UP).normalized() * side * 1.02
+			var point: Vector3 = board.world(lane, progress) + board.heading_at(lane, progress).cross(Vector3.UP).normalized() * side * 1.02
 			if i > 0:
 				var below := Vector3.UP * 0.28
 				if side == 1:
@@ -657,14 +670,48 @@ func _build_overpass() -> void:
 					_triangle(surface, previous, previous - below, point - below)
 			previous = point
 	_mesh(self, Vector3.ZERO, surface.commit(), _material(Color("#99a5a8")))
-	for side in [-1, 1]:
-		_road_ribbon(0, start, end, 0.07, side * 0.98, 0.21, Color("#d4caa9"))
-	for progress in range(-26, ceili(end), 4):
-		var at := board.world(0, float(progress))
-		# Leave the entire lower roadway and its shoulders open.
-		if at.y > 0.7 and absf(at.z) > 2.0 and absf(at.z + 8.5) > 2.0:
-			box(self, Vector3(at.x, (at.y - 0.23) / 2.0, at.z), Vector3(0.58, at.y - 0.23, 0.65), Color("#a3acaa"))
-			_shadow(self, Vector3(at.x, 0.015, at.z), Vector2(2.4, 1.6))
+
+func _build_spiral_decks() -> void:
+	# The ascending road remains one continuous ribbon from the lower
+	# intersections to the upper pair. Separate elevated cross streets
+	# extend past the viewport just as the streets at ground level do.
+	for lane in [0, 3, 4]:
+		var road := board.roads[lane]
+		var limits := _road_limits(lane)
+		var start := limits.x
+		if lane == 0:
+			start = road.clearances[1]
+			while board.world(lane, start).y < 0.35:
+				start += 0.15
+		_deck_fascia(lane, start, limits.y)
+		for side in [-1, 1]:
+			var cursor := start
+			for segment in range(board.segment_count(lane)):
+				var crossing := road.crossings[segment]
+				if board.centers[crossing].y < 1.0:
+					continue
+				var stop := board.stop_for(lane, segment)
+				if cursor < stop - 0.2:
+					_road_ribbon(lane, cursor, stop - 0.2, 0.07, side * 0.98, 0.25, Color("#d7cbc1"))
+				cursor = board.clearance_for(lane, segment) + 0.2
+			if cursor < limits.y:
+				_road_ribbon(lane, cursor, limits.y, 0.07, side * 0.98, 0.25, Color("#d7cbc1"))
+		var progress := start + 0.9
+		while progress < limits.y:
+			var at := board.world(lane, progress)
+			if at.y > 0.65 and _visible_scenery(at):
+				var normal := board.heading_at(lane, progress).cross(Vector3.UP).normalized()
+				# Paired piers straddle the lower road. Avoid support columns
+				# beside ground-level stop lines and through the rising curve.
+				for side in [-1, 1]:
+					var foot: Vector3 = at + normal * side * 1.5
+					if absf(foot.z - board.centers[0].z) > 1.18 and absf(foot.z - board.centers[1].z) > 1.18 and absf(foot.x - board.centers[0].x) > 1.18:
+						box(self, Vector3(foot.x, (at.y - 0.28) / 2.0, foot.z), Vector3(0.34, at.y - 0.28, 0.34), Color("#9ba8ab"))
+						var beam := box(self, at + normal * side * 0.8 - Vector3.UP * 0.32, Vector3(1.6, 0.17, 0.42), Color("#9ba8ab"))
+						beam.rotation.y = atan2(-normal.z, normal.x)
+				_shadow(self, Vector3(at.x, 0.017, at.z), Vector2(2.6, 1.5))
+			progress += 4.0
+
 
 func _build_garage() -> void:
 	var mouth := board.world(Traffic.GARAGE_LANE, -7.3)

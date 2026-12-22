@@ -22,6 +22,8 @@ func compare_policies(difficulty: int, flow: bool) -> int:
 	var control := "Continuous flow" if flow else "Single release"
 	var levels := [4, 5] if "--gates-only" in OS.get_cmdline_user_args() else range(Traffic.LEVEL_COUNT)
 	for level in levels:
+		if "--spiral-only" in OS.get_cmdline_user_args() and level != Traffic.SPIRAL:
+			continue
 		if "--new-routes" in OS.get_cmdline_user_args() and level < Traffic.CLASSIC_LEVEL_COUNT:
 			continue
 		var cars := [[], [], []]

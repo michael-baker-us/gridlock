@@ -4,11 +4,11 @@ Test whether first-time players understand that a swipe releases all eligible tr
 
 ## Launch
 
-The current local app is `build/release-1.15.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
+The current local app is `build/release-1.16.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
 
 ```sh
-open -n -a "$PWD/build/release-1.15.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
-open -n -a "$PWD/build/release-1.15.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
+open -n -a "$PWD/build/release-1.16.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
+open -n -a "$PWD/build/release-1.16.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
 ```
 
 Use a different starting seed for each participant. The old `single` and `linked` playtest arguments select starting levels one and two. The current game uses global swipes in either layout.

@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 19
+const TUNING_VERSION := 20
 const START_DELAY := 180
 # One point per stopped space per playable tick. Five spaces fill the
 # meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
@@ -32,7 +32,8 @@ const ENTRY_LENGTHS := [
 	[4.5, 8.5, 8.5], [19.0, 5.5, 19.0, 5.5], [8.5, 15.5, 9.5, 6.5],
 	[6.0, 11.0, 5.0], [8.5, 17.5, 11.0, 7.5],
 	[14.0, 15.0], [16.0, 14.0, 10.0], [12.0, 12.0, 10.0],
-	[14.0, 14.0, 14.0, 14.0], [14.0, 14.0, 12.0], [14.0, 14.0, 12.0], [15.0, 0.0, 0.0, 14.0, 14.0]
+	[14.0, 14.0, 14.0, 14.0], [14.0, 14.0, 12.0], [14.0, 14.0, 12.0], [15.0, 0.0, 0.0, 14.0, 14.0],
+	[16.0, 14.0, 22.0, 14.0, 14.0]
 ]
 const CROSS_HALF := 0.78
 const SKEW_HALF := 1.25
@@ -47,11 +48,11 @@ const WARNING_TICKS := 180 # Saturation for queue urgency; never a loss timer.
 const BLOCKED_CONFIRM_TICKS := 6
 const DEADLOCK_CONFIRM_TICKS := 12
 const STALL_EPSILON := 0.001
-const LEVEL_NAMES := ["Market Corner", "Park Avenue", "Bakery District", "Downtown", "Harbor Drawbridge", "Rail Yard", "Hilltop Circle", "Coastal Loop", "Old Town", "Garden Bend", "Crescent Circle", "Terminal Loop", "Skyway Exit", "Garage Rush", "Highway Merge", "Tram Avenue", "Incident Response", "Express Exit"]
-const GOALS := [12, 22, 35, 100, 35, 45, 50, 0, 36, 42, 55, 36, 36, 36, 36, 42, 36, 36]
+const LEVEL_NAMES := ["Market Corner", "Park Avenue", "Bakery District", "Downtown", "Harbor Drawbridge", "Rail Yard", "Hilltop Circle", "Coastal Loop", "Old Town", "Garden Bend", "Crescent Circle", "Terminal Loop", "Skyway Exit", "Garage Rush", "Highway Merge", "Tram Avenue", "Incident Response", "Express Exit", "Spiral Terrace"]
+const GOALS := [12, 22, 35, 100, 35, 45, 50, 0, 36, 42, 55, 36, 36, 36, 36, 42, 36, 36, 50]
 const ORIGINAL_LEVEL_COUNT := 8
 const CLASSIC_LEVEL_COUNT := 11
-const LEVEL_COUNT := 18
+const LEVEL_COUNT := 19
 const RETURN_ROAD := 11
 const SKYWAY := 12
 const GARAGE := 13
@@ -59,7 +60,8 @@ const HIGHWAY := 14
 const TRAM := 15
 const INCIDENT := 16
 const EXPRESS := 17
-const CROSSING_COUNTS := [1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3, 3, 3, 2, 3, 4, 3, 4]
+const SPIRAL := 18
+const CROSSING_COUNTS := [1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3, 3, 3, 2, 3, 4, 3, 4, 4]
 const DRAWBRIDGE := 1
 const RAILWAY := 2
 const OPEN := 0
@@ -129,7 +131,7 @@ class Road:
 	## Build a continuous path through staggered junctions. Straight local
 	## crossing stubs keep clearance predictable, while the links can bend
 	## immediately after the reserved area. A rotary remains a curved exit.
-	func shape(centers: Array[Vector3], circle: int, gates: Array[int], gate_half: float, angles: Array[float]) -> void:
+	func shape(centers: Array[Vector3], circle: int, gates: Array[int], gate_half: float, angles: Array[float], link_handles: Dictionary = {}) -> void:
 		var headings: Array[Vector3] = []
 		var before: Array[Vector3] = []
 		var after: Array[Vector3] = []
@@ -153,13 +155,13 @@ class Road:
 		for i in range(crossings.size()):
 			var crossing := crossings[i]
 			var heading := headings[i]
-			var incoming := 1.7 if i == 0 else after[i - 1].distance_to(before[i]) / 3.0
+			var incoming := 1.7 if i == 0 else float(link_handles.get(i - 1, after[i - 1].distance_to(before[i]) / 3.0))
 			if crossing == circle:
 				route.add_point(before[i], -heading * incoming)
 				break
 			var stub_handle := heading * ((halves[i] + 0.08) / 3.0)
 			var next_point := before[i + 1] if i + 1 < crossings.size() else centers[crossing] + route_tail * 6.7
-			var outgoing := after[i].distance_to(next_point) / 3.0
+			var outgoing := float(link_handles.get(i, after[i].distance_to(next_point) / 3.0))
 			route.add_point(before[i], -heading * incoming, stub_handle)
 			route.add_point(centers[crossing], -stub_handle, stub_handle)
 			route.add_point(after[i], -stub_handle, heading * outgoing)
@@ -533,6 +535,16 @@ func _build_layout() -> void:
 			_build_exit_ramp(roads[2])
 			_add_road(EAST, [0])
 			_add_road(SOUTH, [3])
+		SPIRAL:
+			# Two working intersections on each deck, connected by a rising
+			# half-turn ramp. The horizontal streets share X/Z coordinates
+			# at different heights and therefore have separate reservations.
+			centers = [Vector3(-4.0, 0, 5.8), Vector3(-4.0, 0, -2.5), Vector3(4.0, 3.2, -2.5), Vector3(4.0, 3.2, 5.8)]
+			_add_turning_road([NORTH, NORTH, SOUTH, SOUTH], [0, 1, 2, 3], {1: 5.2})
+			_add_road(EAST, [0])
+			_add_road(WEST, [1])
+			_add_road(EAST, [2])
+			_add_road(WEST, [3])
 
 func direction_at(lane: int, segment: int) -> int:
 	return roads[lane].stop_directions[segment]
@@ -587,14 +599,14 @@ func _build_merge_ramp(road: Road) -> void:
 	road.capacities = [CAPACITY, mini(CAPACITY, floori((road.stops[1] - CROSS_HALF) / (UNIT + 0.16)))]
 	road.curved_sections = [Vector2(CROSS_HALF, road.route_end)]
 
-func _add_turning_road(directions: Array[int], crossings: Array[int]) -> void:
+func _add_turning_road(directions: Array[int], crossings: Array[int], link_handles: Dictionary = {}) -> void:
 	_add_road(directions[0], crossings)
 	var road: Road = roads.back()
 	road.stop_directions = directions
 	var angles: Array[float] = []
 	angles.resize(crossings.size())
 	angles.fill(0.0)
-	road.shape(centers, roundabout, gate_crossings, RAIL_STOP_HALF, angles)
+	road.shape(centers, roundabout, gate_crossings, RAIL_STOP_HALF, angles, link_handles)
 
 func lane_count() -> int:
 	return roads.size()

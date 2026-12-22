@@ -43,7 +43,7 @@ Curved approaches use baked arc-length paths blended into the normal straight st
 
 ## Determinism
 
-Record each accepted gesture once with its direction and tick. Individual release events record the crossings and group sizes. The model suite covers simultaneous independent and linked releases, capacity, recoverable spillback, a real network deadlock from ordinary swipes, final clearance and completion. The endurance suite validates ownership, lane gaps, closed stop lines, curved body and island clearance, and scoring at every tick across all eighteen layouts. The playtest suite replays seeded commands from JSONL.
+Record each accepted gesture once with its direction and tick. Individual release events record the crossings and group sizes. The model suite covers simultaneous independent and linked releases, capacity, recoverable spillback, a real network deadlock from ordinary swipes, final clearance and completion. The endurance suite validates ownership, lane gaps, closed stop lines, curved body and island clearance, and scoring at every tick across all nineteen layouts. The playtest suite replays seeded commands from JSONL.
 
 
 ## Per-stop directions and highway handoffs · tuning 19
@@ -53,3 +53,7 @@ Each Road has an authored stop direction array that defaults to its original log
 Highway Merge and Express Exit have an automatic reservation at crossing 1. Ordinary swipes control feeding and receiving streets. A transfer grants exactly one vehicle when the receiver has sufficient capacity and bumper clearance. After its rear clears the reservation, the same Vehicle object moves to the receiving lane with its progress interpolated in the new coordinate system. Transfers emit a merge or fork event and preserve trip history. The two merge feeds alternate with a maximum of two consecutive mainline admissions while a ramp car waits. The fork picks a destination using its own seeded RNG. Both branches must clear their shared divergence before a further transfer. Receiving lanes never schedule independent arrivals. Transfer waits accumulate pressure with a fixed additional 1,200 space-tick budget.
 
 The tram and incident use independent LocalGate records with fixed budgets. Both drain before closing. The second tram gate starts draining 180 ticks after the first closes, and closes only after its existing reservation has cleared. The first reopens after four seconds. Tow trips carry the incident cycle they serve so a delayed truck cannot shorten a later closure. Service clearances retire normally and do not add ordinary points. Garage departures use a deterministic wave schedule with a retry when the entrance is occupied.
+
+## Two-level spiral · tuning 20
+
+Spiral Terrace uses a continuous shaped route with four authored stops and a widened climbing link between ground and upper stops. The deck rises 3.2 units. Horizontal cross streets at each elevation have separate crossing IDs and reservations. Arc length drives movement and vehicle pitch. Vehicle overlap checks account for vertical clearance before comparing planar oriented bounds. The scenery samples the same centerline for elevated asphalt, rail gaps, deck fascia and supporting piers.

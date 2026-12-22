@@ -6,7 +6,7 @@ var game: Node3D
 var checks := 0
 var failures := 0
 var save_path := "user://gridlock-conditions-test-%d.cfg" % OS.get_process_id()
-const OUTPUT := "res://build/release-1.15.0/screenshots"
+const OUTPUT := "res://build/release-1.16.0/screenshots"
 
 func _initialize() -> void:
 	call_deferred("_run")

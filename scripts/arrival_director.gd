@@ -2,7 +2,7 @@ class_name ArrivalDirector
 extends RefCounted
 ## Reproducible independent streams, with more demanding later boards.
 
-const BASE_INTERVALS := [3.5, 3.4, 3.8, 3.4, 3.5, 3.7, 3.4, 3.4, 3.6, 3.5, 3.7, 4.4, 4.2, 4.0, 4.2, 4.2, 4.1, 4.5]
+const BASE_INTERVALS := [3.5, 3.4, 3.8, 3.4, 3.5, 3.7, 3.4, 3.4, 3.6, 3.5, 3.7, 4.4, 4.2, 4.0, 4.2, 4.2, 4.1, 4.5, 4.8]
 enum Difficulty { NORMAL, BUSY, RUSH_HOUR }
 const DIFFICULTY_NAMES := ["Normal", "Busy", "Rush Hour"]
 const TRAFFIC_RATES := [1.0, 1.5, 2.0]

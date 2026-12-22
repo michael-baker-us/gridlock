@@ -152,8 +152,8 @@ func result_action_at(at: Vector2) -> String:
 		return "daily" if game.daily_date.is_empty() else "leave_daily"
 	return ""
 
-const PAGE_LEVELS := [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10], [Traffic.RETURN_ROAD, Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS], [Traffic.GARAGE, Traffic.TRAM, Traffic.INCIDENT]]
-const PAGE_NAMES := ["City I", "City II", "Side", "Roads", "Events"]
+const PAGE_LEVELS := [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10], [Traffic.RETURN_ROAD, Traffic.SKYWAY, Traffic.HIGHWAY, Traffic.EXPRESS], [Traffic.GARAGE, Traffic.TRAM, Traffic.INCIDENT, Traffic.SPIRAL]]
+const PAGE_NAMES := ["City I", "City II", "Side", "Roads", "More"]
 
 func page_levels(page: int) -> Array:
 	return PAGE_LEVELS[page]
@@ -547,6 +547,8 @@ func direction_hint() -> Dictionary:
 				var group := model.candidates(crossing, direction)
 				if not group.is_empty() and group.front().segment > 0 and not group.front().stopped_between:
 					return {"title": "Keep this car rolling", "detail": "Swipe %s for a nonstop trip" % Traffic.NAMES[direction], "direction": direction, "tint": MINT}
+	if model.level == Traffic.SPIRAL and model.tick < 600:
+		return {"title": "Up the spiral", "detail": "Manage both floors with the same swipes", "direction": -1, "tint": MINT}
 	if model.continuous_flow and model.green_direction < 0:
 		return {"title": "Swipe to choose green", "detail": "", "direction": Traffic.NORTH, "tint": MINT}
 	if multi.x >= 0:
