@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step simulation of one-way roads with shared, directional input.
 
-const TUNING_VERSION := 16
+const TUNING_VERSION := 17
 const START_DELAY := 180
 # One point per stopped space per playable tick. Five spaces fill the
 # meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
@@ -16,6 +16,8 @@ const WEST := 2
 const SOUTH := 3
 const DIRECTIONS := [Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT, Vector3.BACK]
 const NAMES := ["up", "right", "left", "down"]
+const OPPOSITE := [SOUTH, WEST, EAST, NORTH]
+
 const UNIT := 0.92
 const GAP := 0.20
 const CAPACITY := 5
@@ -588,6 +590,23 @@ func _advance_gate() -> void:
 		gate_due = tick + 660
 		events.append({"kind": "gate_open", "crossing": gate_crossings[0]})
 
+static func same_phase(first: int, second: int) -> bool:
+	return first >= 0 and first < DIRECTIONS.size() and second >= 0 and second < DIRECTIONS.size() and (first == second or OPPOSITE[first] == second)
+
+static func phase_name(direction: int) -> String:
+	return "up/down" if direction in [NORTH, SOUTH] else "left/right"
+
+func is_green(direction: int) -> bool:
+	return continuous_flow and same_phase(green_direction, direction)
+
+## A Continuous Flow command serves both directions along one axis. Each
+## intersection can reserve only one of its actual lanes at a time.
+func swipe_candidates(crossing: int, direction: int, follow_green: bool = false) -> Array[Vehicle]:
+	var group := candidates(crossing, direction, follow_green)
+	if group.is_empty() and continuous_flow and direction >= 0 and direction < DIRECTIONS.size():
+		group = candidates(crossing, OPPOSITE[direction], follow_green)
+	return group
+
 func candidates(crossing: int, direction: int, follow_green: bool = false) -> Array[Vehicle]:
 	var result: Array[Vehicle] = []
 	if crossing < 0 or crossing >= crossing_count() or gate_blocked(crossing):
@@ -653,7 +672,7 @@ func available(direction: int) -> bool:
 	if completed or failed_lane >= 0:
 		return false
 	for crossing in range(crossing_count()):
-		if not candidates(crossing, direction).is_empty():
+		if not swipe_candidates(crossing, direction).is_empty():
 			return true
 	return false
 
@@ -661,7 +680,7 @@ func swipe(direction: int) -> int:
 	if direction < 0 or direction >= DIRECTIONS.size() or completed or failed_lane >= 0:
 		return 0
 	if continuous_flow:
-		if not roads.any(func(road: Road) -> bool: return road.direction == direction):
+		if not roads.any(func(road: Road) -> bool: return same_phase(road.direction, direction)):
 			return 0
 		green_direction = direction
 	var count := _grant_groups(direction, false)
@@ -676,7 +695,7 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 	var plans: Array[Reservation] = []
 	var crossings: Array[int] = []
 	for crossing in range(crossing_count()):
-		var members := candidates(crossing, direction, automatic)
+		var members := swipe_candidates(crossing, direction, automatic)
 		if not members.is_empty():
 			var lane: int = members.front().lane
 			var segment := roads[lane].crossings.find(crossing)
@@ -699,7 +718,7 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 			owners[crossings[i]] = plan
 		else:
 			owner.cars.append_array(plan.cars)
-		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction, "cars": plan.cars.size(), "automatic": automatic, "following": owner != null, "saved_queue": saved_queue, "segment": plan.segment})
+		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": roads[plan.lane].direction, "cars": plan.cars.size(), "automatic": automatic, "following": owner != null, "saved_queue": saved_queue, "segment": plan.segment})
 	return plans.size()
 
 func _limit(car: Vehicle) -> float:
@@ -793,7 +812,7 @@ func pressure_active(lane: int, segment: int) -> bool:
 	# In continuous mode a red queue can build pressure during a green
 	# reservation. Changing the light in advance stops that charge while
 	# the previously released traffic safely clears.
-	return continuous_flow and not blocked_crossings[crossing] and roads[owner.lane].direction == green_direction and roads[lane].direction != green_direction
+	return continuous_flow and not blocked_crossings[crossing] and is_green(roads[owner.lane].direction) and not is_green(roads[lane].direction)
 
 func _pressure() -> void:
 	for lane in range(lane_count()):

@@ -177,6 +177,19 @@ func _run() -> void:
 				var movement := direction.rotated(deg_to_rad(-8.0 + index % 17)) * (28 + index % 10)
 				swipe(at, movement)
 				check(game.model.commands.size() == 1 and game.model.commands.back().y == heading, "Anywhere direction %d at %s stroke %d" % [heading, resolution, index])
+	# Real swipes in default Flow mode should highlight both opposing
+	# approaches while a single gesture reserves both disjoint crossings.
+	game.continuous_flow = true
+	for heading in range(Traffic.DIRECTIONS.size()):
+		fresh(3)
+		var at := Vector2(65, game.hud.size.y * 0.6)
+		swipe(at, game.CARDINALS[heading] * 40)
+		check(game.model.continuous_flow and game.model.is_green(heading) and game.model.is_green(Traffic.OPPOSITE[heading]), "Either swipe selects its entire phase")
+		check(game.last_batch == 2 and game.model.commands.size() == 1 and game.ring_pulses.count(1.0) == 2, "Two parallel approaches move with one swipe and both pulse")
+		for lane in range(game.model.lane_count()):
+			var should_move := Traffic.same_phase(heading, game.model.roads[lane].direction)
+			check(game.model.lanes[lane].front().granted == should_move, "Only the two green directions are released")
+	game.continuous_flow = false
 	# Staggered geometry keeps the familiar four swipe directions, even
 	# when a player follows the painted axis of an angled approach.
 	for level in [8, 9, 10]:
@@ -267,7 +280,7 @@ func _run() -> void:
 	config.save(game.save_path)
 	game.level_bests.fill(0)
 	game._load()
-	check(not game.sound_enabled and game.haptics_enabled and game.level == 0 and game.difficulty == ArrivalDirector.Difficulty.NORMAL and not game.continuous_flow, "Old and invalid settings load safely")
+	check(not game.sound_enabled and game.haptics_enabled and game.level == 0 and game.difficulty == ArrivalDirector.Difficulty.NORMAL and game.continuous_flow, "Old saves without a control setting default to Continuous Flow")
 	game.level_bests[0] = 120
 	game.unlocked_level = 2
 	game.level = 2

@@ -83,6 +83,8 @@ func _run() -> void:
 	root.size = Vector2i(390, 844)
 	launch()
 	await process_frame
+	check(game.continuous_flow and game.model.continuous_flow, "Fresh profile defaults to Continuous Flow")
+	game.continuous_flow = false
 	game.run_seed = opening_seed
 	game._reset()
 	game.set_process(false)

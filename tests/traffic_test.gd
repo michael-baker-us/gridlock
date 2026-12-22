@@ -113,6 +113,47 @@ func green_convoys() -> void:
 	advance(gate, 600)
 	check(next.scored and gate.commands.size() == 1, "Waiting followers resume on the same green after reopening")
 
+func green_phases() -> void:
+	# Downtown's opposite-travel roads are separate streets. Both directions
+	# share a phase, and the other pair must wait at red independently.
+	for heading in [Traffic.NORTH, Traffic.SOUTH, Traffic.EAST, Traffic.WEST]:
+		var run := Traffic.new(1725, 3, 0, true)
+		quiet(run)
+		var opening := 0
+		var green_lanes: Array[int] = []
+		for lane in range(run.lane_count()):
+			var direction := run.roads[lane].direction
+			if Traffic.same_phase(heading, direction):
+				opening += run.lanes[lane].size()
+				green_lanes.append(lane)
+			else:
+				run.lanes[lane].clear()
+		check(run.swipe(heading) == 2, "Either swipe grants both opposite streets")
+		var correct_phase := true
+		for lane in range(run.lane_count()):
+			correct_phase = correct_phase and run.is_green(run.roads[lane].direction) == (lane in green_lanes)
+		check(correct_phase, "Only the two parallel directions are green")
+		var seen: Dictionary = {}
+		for t in range(720):
+			if t == 90:
+				for lane in green_lanes:
+					check(run._spawn_incoming(lane, 2), "Later van enters the open phase from offscreen")
+			run.step()
+			for event in run.take_events():
+				if event.kind == "release":
+					check(Traffic.same_phase(event.direction, heading), "Every grant names an actual green travel direction")
+					seen[event.direction] = true
+		check(run.commands.size() == 1 and run.cleared == opening + 2 and seen.size() == 2, "One held phase clears both directions through every crossing including new arrivals")
+	var switched := Traffic.new(1725, 3, 0, true)
+	quiet(switched)
+	switched.swipe(Traffic.NORTH)
+	check(switched.is_green(Traffic.SOUTH) and not switched.is_green(Traffic.EAST), "Up selects both vertical directions")
+	switched.swipe(Traffic.WEST)
+	check(switched.is_green(Traffic.EAST) and switched.is_green(Traffic.WEST) and not switched.is_green(Traffic.NORTH) and not switched.is_green(Traffic.SOUTH), "Left switches both horizontal directions green")
+	check(switched.owners[0] != null and switched.owners[2] != null, "Committed vertical traffic stays reserved during phase change")
+	advance(switched, 240)
+	check(not switched.overloaded, "Orthogonal phase change drains safely")
+
 func continuous_flow_rules() -> void:
 	var flow := Traffic.new(42, 0, ArrivalDirector.Difficulty.NORMAL, true)
 	quiet(flow)
@@ -139,8 +180,8 @@ func continuous_flow_rules() -> void:
 	flow._admit(0, 1, true)
 	advance(flow, 60)
 	check(not flow.lanes[0].front().granted and flow.pressure[0][0] > 0, "Red traffic waits and builds pressure")
-	check(flow.swipe(Traffic.SOUTH) == 0 and flow.green_direction == Traffic.EAST and flow.commands.size() == 2, "A direction absent from the board does not change the green light")
-	flow.swipe(Traffic.NORTH)
+	check(flow.swipe(-1) == 0 and flow.green_direction == Traffic.EAST and flow.commands.size() == 2, "Invalid input does not change the green light")
+	check(flow.swipe(Traffic.SOUTH) == 1 and flow.is_green(Traffic.NORTH) and flow.is_green(Traffic.SOUTH), "Down activates up even on an up-only street")
 	advance(flow, 180)
 	check(flow.cleared == 7 and flow.pressure[0][0] == 0, "Selecting the red road releases it and resets its pressure")
 	for difficulty in range(ArrivalDirector.DIFFICULTY_NAMES.size()):
@@ -223,6 +264,7 @@ func nonstop_rules() -> void:
 	check(simultaneous.completed and simultaneous.cleared == simultaneous.goal() + 1 and simultaneous.nonstop == 1, "Winning tick counts simultaneous finishes exactly once")
 
 func _initialize() -> void:
+	green_phases()
 	nonstop_rules()
 	green_arrivals()
 	green_convoys()

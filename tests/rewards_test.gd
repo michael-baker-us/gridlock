@@ -54,6 +54,8 @@ func _run() -> void:
 	game.sound_enabled = false
 	game.haptics_enabled = false
 	game.reduced_motion = true
+	check(game.continuous_flow and game.model.continuous_flow, "Fresh profile defaults to Continuous Flow")
+	game.continuous_flow = false
 	game.unlocked_level = 2
 	game.level = 1
 	game._reset("launch", 1725)

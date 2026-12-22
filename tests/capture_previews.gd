@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.12.0/screenshots"
+const OUTPUT := "res://build/release-1.13.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")
@@ -195,6 +195,21 @@ func _run() -> void:
 	game._leave_daily()
 	game._suspend()
 	await _capture("24-pause", true)
+	game.continuous_flow = true
+	game.level = 3
+	game.time_choice = TownConditions.TimeOfDay.DAY
+	game.weather_choice = TownConditions.Weather.CLEAR
+	game.run_seed = 1725
+	game._reset()
+	game.suspended = false
+	game._attempt(Traffic.NORTH, "preview")
+	for i in range(18):
+		game.model.step()
+	await _capture("25-up-down-green")
+	game._attempt(Traffic.EAST, "preview")
+	for i in range(18):
+		game.model.step()
+	await _capture("26-left-right-green")
 	game.queue_free()
 	game = null
 	await process_frame

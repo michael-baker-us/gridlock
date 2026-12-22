@@ -1,6 +1,6 @@
 # iPhone device acceptance
 
-Open `build/release-1.12.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.13.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
@@ -8,7 +8,8 @@ Open `build/release-1.12.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Cold launch in airplane mode | Opening traffic and swipe hint appear. |
 | Swipe in each direction from either comfortable thumb position | All eligible groups in the corresponding direction release, with a ring at every affected crossing. |
 | Swipe right on Park Avenue, or send a linked group at both stops in Downtown | Multiple crossing releases with one gesture. |
-| Turn on Continuous Flow in pause and swipe right | The board restarts with a green-direction status. Later arriving eastbound cars pass automatically. A single swipe up while the crossing is occupied selects the next green without interrupting traffic already crossing. |
+| On Downtown with default Continuous Flow, swipe up or down once | Both northbound and southbound streets show green markers and release their traffic. Later cars in both directions continue through available downstream crossings. |
+| Swipe left or right during the previous phase | Both horizontal directions turn green. Previously committed traffic clears before conflicting traffic enters. |
 | Swipe up once on Old Town in Continuous Flow | Watch the same cars pass all three open crossings. Later arrivals follow without stopping for the car in front to finish crossing. |
 | Swipe once on Park Avenue when both rightbound queues are ready | Both crossings pulse and the lower card says “2 crossings”. |
 | Complete Park Avenue, then tap Replay same traffic | The same layout and opening traffic appear with a new countdown and previous nonstop record. |

@@ -248,7 +248,7 @@ func _draw_queue(lane: int, segment: int) -> void:
 	var bent := model.roads[lane].curves_between(end, stop)
 	var straight_normal := road_normal(lane, stop - 0.05)
 	var straight_shoulder := road_offset(lane, stop - 0.05)
-	if model.continuous_flow and model.green_direction == model.roads[lane].direction and not model.gate_blocked(model.roads[lane].crossings[segment]) and model.failed_lane < 0 and not model.completed:
+	if model.is_green(model.roads[lane].direction) and not model.gate_blocked(model.roads[lane].crossings[segment]) and model.failed_lane < 0 and not model.completed:
 		var marker := screen(lane, stop) + straight_normal * straight_shoulder
 		var along := road_direction(lane, stop - 0.05)
 		draw_line(marker - along * 7, marker + along * 7, INK, 8, true)
@@ -322,7 +322,8 @@ func _draw_available_groups(crossing: int) -> void:
 		var p1 := screen(first.lane, first.front)
 		var p2 := screen(last.lane, last.rear)
 		var orth := (p2 - p1).normalized().orthogonal()
-		var bracket := MINT if selected == direction else Color(CREAM, 0.84)
+		var previewed := Traffic.same_phase(selected, direction) if model.continuous_flow else selected == direction
+		var bracket := MINT if previewed else Color(CREAM, 0.84)
 		if model.spill_risk(group) > 0:
 			bracket = AMBER
 		for side in [-1, 1]:
@@ -386,8 +387,8 @@ func _draw_scoreboard(width: float) -> void:
 		label(Vector2(27, safe_top + 63), str(model.score), 34, CREAM, false, true)
 		fit_label(Vector2(27, safe_top + 93), "BEST %d  ·  %s" % [game.best, game.condition_summary()], 13, width - 50, MINT)
 	if model.continuous_flow:
-		var light_status: String = "Choose green" if model.green_direction < 0 else "Green " + Traffic.NAMES[model.green_direction]
-		label(Vector2(width - 80, safe_top + 83), light_status, 12, MINT, true, true)
+		var light_status: String = "Choose green" if model.green_direction < 0 else "Green " + Traffic.phase_name(model.green_direction)
+		fit_label(Vector2(width - 80, safe_top + 83), light_status, 12, 132, MINT, true)
 
 func _draw_controls() -> void:
 	panel(pause_rect(), Color("#446463"), 14)
@@ -418,7 +419,7 @@ func _multi_hint() -> Vector2i:
 	for direction in range(Traffic.DIRECTIONS.size()):
 		var count := 0
 		for crossing in range(model.crossing_count()):
-			if not model.candidates(crossing, direction).is_empty():
+			if not model.swipe_candidates(crossing, direction).is_empty():
 				count += 1
 		if count > best.y:
 			best = Vector2i(direction, count)
@@ -434,16 +435,16 @@ func direction_hint() -> Dictionary:
 			return {"title": game.feedback_text, "detail": "Traffic starts in %ds" % ceili(model.start_delay * Traffic.DT), "direction": game.feedback_direction, "tint": AMBER}
 		var heading := multi.x if multi.x >= 0 else Traffic.NORTH
 		var title := "Swipe %s to send these cars" % Traffic.NAMES[heading]
-		if multi.x >= 0:
+		if model.continuous_flow:
+			title = "Swipe %s to turn both ways green" % Traffic.phase_name(heading)
+		elif multi.x >= 0:
 			title = "Swipe %s • move both streets" % Traffic.NAMES[heading]
-		elif model.continuous_flow:
-			title = "Swipe %s to set green" % Traffic.NAMES[heading]
 		return {"title": title, "detail": "Traffic starts in %ds" % ceili(model.start_delay * Traffic.DT), "direction": heading, "tint": MINT}
 	var urgent := model.urgent_queue()
 	if urgent.x >= 0:
 		var heading := model.roads[urgent.x].direction
 		var pressure := model.queue_pressure(urgent.x, urgent.y)
-		return {"title": "Swipe %s" % Traffic.NAMES[heading], "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER, "queue": urgent}
+		return {"title": "Swipe %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER, "queue": urgent}
 	if model.blocked_count() > 0:
 		var relief := model.relief_direction()
 		return {"title": "%d of %d intersections blocked" % [model.blocked_count(), model.crossing_count()], "detail": "Swipe %s to free the exit" % Traffic.NAMES[relief] if relief >= 0 else "Waiting for traffic to clear", "direction": relief, "tint": AMBER}
@@ -476,11 +477,11 @@ func direction_hint() -> Dictionary:
 	if model.continuous_flow and model.green_direction < 0:
 		return {"title": "Swipe to choose green", "detail": "", "direction": Traffic.NORTH, "tint": MINT}
 	if multi.x >= 0:
-		return {"title": "Swipe %s for %d crossings" % [Traffic.NAMES[multi.x], multi.y], "detail": "", "direction": multi.x, "tint": MINT}
+		return {"title": "Swipe %s for %d crossings" % [Traffic.phase_name(multi.x) if model.continuous_flow else Traffic.NAMES[multi.x], multi.y], "detail": "", "direction": multi.x, "tint": MINT}
 	if model.tick < 900:
 		for direction in range(Traffic.DIRECTIONS.size()):
 			if (int(game.learned_directions) & (1 << direction)) == 0 and model.available(direction):
-				return {"title": "Swipe %s to move traffic" % Traffic.NAMES[direction], "detail": "", "direction": direction, "tint": MINT}
+				return {"title": "Swipe %s to move traffic" % (Traffic.phase_name(direction) if model.continuous_flow else Traffic.NAMES[direction]), "detail": "", "direction": direction, "tint": MINT}
 	return {}
 
 func _draw_direction_hint(width: float, height: float) -> void:
@@ -632,7 +633,7 @@ func _draw_pause(width: float, height: float) -> void:
 		var flow: bool = game.pending_flow
 		button(flow_rect(0), "Single release", not flow)
 		button(flow_rect(1), "Continuous Flow", flow)
-		fit_label(Vector2(center, top + 214), "Keep the last direction green" if flow else "Send one group with each swipe", 14, box.size.x - 38, CREAM, true)
+		fit_label(Vector2(center, top + 214), "Up/down or left/right stay green" if flow else "Send one group with each swipe", 14, box.size.x - 38, CREAM, true)
 		for i in range(3):
 			button(difficulty_rect(i), ArrivalDirector.DIFFICULTY_NAMES[i], game.pending_difficulty == i)
 		var target := roundi(Traffic.GOALS[game.level] * ArrivalDirector.TRAFFIC_RATES[game.pending_difficulty])

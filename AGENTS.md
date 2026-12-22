@@ -4,7 +4,7 @@ Gridlock is an iPhone-first portrait game in Godot 4.7.2 stable with typed GDScr
 
 ## Work conventions
 
-- Keep one primary gesture. A short swipe anywhere sends all eligible marked groups in one travel direction across the board. In Continuous Flow mode, the last selected direction continues to release eligible groups with the usual reservations until the player changes it.
+- Keep one primary gesture. A short swipe anywhere sends all eligible marked groups in one travel direction across the board. Continuous Flow is the default. Up and down share the vertical green phase, and left and right share the horizontal green phase. Eligible cars on both directions of the selected axis advance with the usual reservations until the player switches phases.
 - Make simulation rules deterministic at 60 Hz. Preserve separation between rules, presentation and phone services.
 - Use exclusive crossing reservations and bumper-based clearance, including the curved roundabout and its shorter approaches. Allow safe traffic spillback into a reserved crossing. Score exactly once per vehicle on final crossing clearance.
 - Keep full queues recoverable before their pressure bars fill. Queue Overload ends a run when an available queue reaches its pressure limit. Declare Gridlock when all intersections contain stalled traffic and no swipe or automatic motion can free them. Preserve visual blockage cues, offline persistence and a one-swipe retry.

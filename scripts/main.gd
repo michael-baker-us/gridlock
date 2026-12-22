@@ -33,8 +33,8 @@ var sound_enabled := true
 var haptics_enabled := true
 var reduced_motion := false
 var difficulty: int = ArrivalDirector.Difficulty.NORMAL
-var continuous_flow := false
-var requested_flow := false
+var continuous_flow := true
+var requested_flow := -1
 var time_choice := TownConditions.TimeOfDay.AUTO
 var weather_choice := TownConditions.Weather.AUTO
 var requested_time := -1
@@ -91,8 +91,8 @@ func _ready() -> void:
 	_configure_run()
 	get_tree().auto_accept_quit = false
 	_load()
-	if requested_flow:
-		continuous_flow = true
+	if requested_flow >= 0:
+		continuous_flow = requested_flow == 1
 	if requested_time >= 0:
 		time_choice = requested_time
 	if requested_weather >= 0:
@@ -160,7 +160,9 @@ func _configure_run() -> void:
 			if value.is_valid_int():
 				stress_seconds = clampi(value.to_int(), 1, 3600)
 		elif argument == "--continuous-flow":
-			requested_flow = true
+			requested_flow = 1
+		elif argument == "--single-release":
+			requested_flow = 0
 		elif argument.begins_with("--time-of-day="):
 			requested_time = TownConditions.TIME_NAMES.find(argument.trim_prefix("--time-of-day=").capitalize())
 		elif argument.begins_with("--weather="):
@@ -298,7 +300,7 @@ func _load() -> void:
 	var stored_haptics: Variant = config.get_value("settings", "haptics", true)
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", false)
 	var stored_difficulty: Variant = config.get_value("settings", "difficulty", ArrivalDirector.Difficulty.NORMAL)
-	var stored_flow: Variant = config.get_value("settings", "continuous_flow", false)
+	var stored_flow: Variant = config.get_value("settings", "continuous_flow", true)
 	var stored_time: Variant = config.get_value("settings", "time_of_day", TownConditions.TimeOfDay.AUTO)
 	var stored_weather: Variant = config.get_value("settings", "weather", TownConditions.Weather.AUTO)
 	var stored_directions: Variant = config.get_value("player", "global_directions", 0)
@@ -308,7 +310,7 @@ func _load() -> void:
 	haptics_enabled = stored_haptics if stored_haptics is bool else true
 	reduced_motion = stored_motion if stored_motion is bool else false
 	difficulty = clampi(stored_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR) if stored_difficulty is int else ArrivalDirector.Difficulty.NORMAL
-	continuous_flow = stored_flow if stored_flow is bool else false
+	continuous_flow = stored_flow if stored_flow is bool else true
 	time_choice = stored_time if stored_time is int and stored_time >= 0 and stored_time < TownConditions.TIME_NAMES.size() else TownConditions.TimeOfDay.AUTO
 	weather_choice = stored_weather if stored_weather is int and stored_weather >= 0 and stored_weather < TownConditions.WEATHER_NAMES.size() else TownConditions.Weather.AUTO
 	learned_directions = clampi(stored_directions, 0, 15) if stored_directions is int else 0
@@ -659,7 +661,10 @@ func _swipe_status(direction: int) -> String:
 	var busy := false
 	var gate := false
 	for crossing in range(model.crossing_count()):
-		if model.road_at(crossing, direction) < 0:
+		var lane := model.road_at(crossing, direction)
+		if lane < 0 and model.continuous_flow and direction >= 0 and direction < Traffic.DIRECTIONS.size():
+			lane = model.road_at(crossing, Traffic.OPPOSITE[direction])
+		if lane < 0:
 			continue
 		present = true
 		gate = gate or model.gate_blocked(crossing)
@@ -795,7 +800,7 @@ func _attempt(direction: int, source: String) -> void:
 		_reset(reason)
 	var ready: Array[int] = []
 	for crossing in range(model.crossing_count()):
-		if not model.candidates(crossing, direction).is_empty():
+		if not model.swipe_candidates(crossing, direction).is_empty():
 			ready.append(crossing)
 	var before := model.commands.size()
 	var accepted := model.swipe(direction)
@@ -803,6 +808,8 @@ func _attempt(direction: int, source: String) -> void:
 	if selected:
 		if accepted > 0:
 			learned_directions |= 1 << direction
+			if model.continuous_flow:
+				learned_directions |= 1 << Traffic.OPPOSITE[direction]
 		learned_multi = learned_multi or accepted > 1
 		learned_roundabout = learned_roundabout or model.roundabout in ready
 		save_dirty = true
@@ -816,7 +823,7 @@ func _attempt(direction: int, source: String) -> void:
 			_show_feedback("%d crossings" % accepted, direction)
 		elif accepted == 0:
 			var status := _swipe_status(direction)
-			_show_feedback("Green %s · %s" % [Traffic.NAMES[direction], "road clear" if status == "Road clear" else "waiting"], direction)
+			_show_feedback("Green %s · %s" % [Traffic.phase_name(direction), "road clear" if status == "Road clear" else "waiting"], direction)
 		else:
 			_show_feedback("Traffic moving", direction)
 		_cue("ready" if accepted == 0 else ("release" if accepted == 1 else "catch"))

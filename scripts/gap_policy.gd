@@ -20,10 +20,11 @@ static func choose(model: Traffic) -> int:
 			return priority
 	var best := -1
 	var best_value := -1.0
-	for direction in range(Traffic.DIRECTIONS.size()):
+	var directions := [Traffic.NORTH, Traffic.EAST] if model.continuous_flow else range(Traffic.DIRECTIONS.size())
+	for direction in directions:
 		var value := 0.0
 		for crossing in range(model.crossing_count()):
-			var group := model.candidates(crossing, direction)
+			var group := model.swipe_candidates(crossing, direction)
 			if group.is_empty():
 				continue
 			var lead: Traffic.Vehicle = group.front()
