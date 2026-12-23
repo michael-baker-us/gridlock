@@ -905,7 +905,7 @@ func _menu_action(action: String) -> void:
 				elif action.begins_with("difficulty_") and daily_date.is_empty():
 					pending_difficulty = clampi(int(action.trim_prefix("difficulty_")), 0, 2)
 				elif action.begins_with("page_"):
-					menu_page = clampi(int(action.trim_prefix("page_")), 0, LevelRoute.CHAPTERS.size() - 1)
+					menu_page = clampi(int(action.trim_prefix("page_")), 0, LevelRoute.page_count() - 1)
 				elif action.begins_with("level_"):
 					var index := int(action.trim_prefix("level_"))
 					if index >= 0 and index < Traffic.LEVEL_COUNT and level_available(index):

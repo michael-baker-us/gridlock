@@ -25,7 +25,7 @@ func _run() -> void:
 	for resolution in [Vector2i(320, 568), Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932)]:
 		root.size = resolution
 		await process_frame
-		for level in range(Traffic.LEVEL_COUNT):
+		for level in (range(WorldTour.FIRST, Traffic.LEVEL_COUNT) if "--world-only" in OS.get_cmdline_user_args() else range(Traffic.LEVEL_COUNT)):
 			game.level = level
 			game._reset()
 			game.set_process(false)
@@ -62,7 +62,10 @@ func _run() -> void:
 			else:
 				reference_sites[level] = site_signature
 			var anchors := ["ProduceStall", "RiversideHomes0", "BakersRow", "TransitEntrance", "FishAuction", "FreightAnnex", "LodgeHillside", "BeachCourtPool", "WestCourtyard", "StadiumPlanting", "ReflectingPool", "ArrivalsHall", "DistributionBay", "ParkingOffice", "MotorwayCut", "TramShelter", "TowDepot", "FuelCanopy", "RearHillside", "MapleGrocer", "StationHall"]
-			check(anchors[level] in roles, "Level %d has its defining authored feature" % (level + 1))
+			if WorldTour.contains(level):
+				check(roles.any(func(role: String) -> bool: return not role.begins_with("Outer") and not role.begins_with("Tree")), "Tour level %d has an authored feature" % (level + 1))
+			else:
+				check(anchors[level] in roles, "Level %d has its defining authored feature" % (level + 1))
 			if level == Traffic.SPIRAL:
 				check("EastHillside" in roles and "TerracePavilion" in roles and "TerraceReflectingPool" in roles, "Spiral has real raised terrain and a lower garden court")
 			if level == Traffic.RETURN_ROAD:
@@ -159,7 +162,7 @@ func _run() -> void:
 			var entering: Array[Traffic.Vehicle] = []
 			var seen: Dictionary = {}
 			for lane in range(model.lane_count()):
-				if model.is_receiver(lane):
+				if model.is_receiver(lane) or not model.lane_enabled(lane):
 					continue
 				check(model._spawn_incoming(lane, 2), "An approaching van spawns on the extended street")
 				var car: Traffic.Vehicle = model.lanes[lane].back()

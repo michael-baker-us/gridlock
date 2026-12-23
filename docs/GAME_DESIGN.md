@@ -1,5 +1,9 @@
 # Game design
 
+## World Tour · 1.24
+
+The separate World Tour offers 48 finite boards in eight groups of six, beginning at stable board ID 21. All are immediately selectable. The existing City campaign retains its twenty finite clears and Coastal Loop. Road sides, authored routes, timed interruptions, pickup waves, staged turns, direction changes, and adjacent decks vary by destination. All road forms share the existing global swipes, score formula and independent conditions settings. Each place is a stylized adaptation of the researched feature and district. The [World Tour plan and implementation record](SOL_WORLD_TOUR_PLAN.md) identifies the specific adaptations and remaining prototype ideas.
+
 Gridlock is a one-thumb directional traffic game. Every swipe is a single global command. Continuous Flow chooses the vertical or horizontal green phase and advances eligible groups in both of its travel directions across the board. Single release sends eligible groups in the individual swiped direction. Painted road arrows show travel direction and brackets surround the eligible cars. Every crossing holds a reservation until its last rear bumper clears. On multi-lane streets compatible movements can share the lock, while conflicting traffic waits. When the downstream block fills, released cars stop behind the queue and can physically obstruct the crossing. Amber corner markers identify these blockages.
 
 ## Levels

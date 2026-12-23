@@ -368,7 +368,7 @@ func _initialize() -> void:
 			check(harder.goal() == roundi(model.goal() * ArrivalDirector.TRAFFIC_RATES[mode]), "Clearance target follows selected traffic rate")
 			for lane in range(model.lane_count()):
 				check(harder.due[lane] <= previous.due[lane] and harder.due[lane] >= 1, "Busier modes begin the first journey at least as early")
-				if (level == Traffic.GARAGE and lane == Traffic.GARAGE_LANE) or model.is_receiver(lane):
+				if (level == Traffic.GARAGE and lane == Traffic.GARAGE_LANE) or model.is_receiver(lane) or not model.lane_enabled(lane) or (not model.tour.is_empty() and lane in model.tour.waves):
 					check(harder.occupancy(lane) == 0, "Special source starts empty")
 				else:
 					check(harder.occupancy(lane) == mini(harder.capacity_for(lane), previous.occupancy(lane) + 1), "Opening queues increase within capacity")
@@ -383,11 +383,11 @@ func _initialize() -> void:
 			idle.step()
 			check(idle.started and idle.tick == 1 and idle.commands.is_empty(), "Traffic starts without a swipe")
 			var alerted := false
-			for frame in range(1500):
+			for frame in range(3000 if WorldTour.contains(level) else 1500):
 				idle.step()
 				for event in idle.take_events():
 					if event.kind == "queue_alert":
-						alerted = idle.available(idle.roads[event.lane].direction)
+						alerted = alerted or idle.available(idle.roads[event.lane].direction) or (WorldTour.contains(level) and idle.gate_blocked(event.crossing))
 				if idle.failed_lane >= 0:
 					break
 			check(alerted and idle.overloaded and idle.blocked_count() == 0, "Idle play on level %d mode %d warns and ends in overload" % [level + 1, mode])

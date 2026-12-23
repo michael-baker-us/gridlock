@@ -12,7 +12,7 @@ static func choose(model: Traffic) -> int:
 			for segment in range(model.segment_count(lane)):
 				var crossing := model.roads[lane].crossings[segment]
 				var pressure := _service_pressure(model, lane, segment)
-				if pressure < highest or model.gate_blocked(crossing) or model.blocked_crossings[crossing] or model.automatic_crossing(crossing):
+				if pressure < highest or model.gate_blocked(crossing,lane) or model.blocked_crossings[crossing] or model.automatic_crossing(crossing):
 					continue
 				if pressure < Traffic.CRITICAL_FRACTION and _feeds_dangerous_gate(model, lane, segment):
 					continue
@@ -68,7 +68,7 @@ static func _service_pressure(model: Traffic, lane: int, segment: int) -> float:
 
 static func _feeds_dangerous_gate(model: Traffic, lane: int, segment: int) -> bool:
 	var next := segment + 1
-	if next >= model.segment_count(lane) or not model.gate_blocked(model.roads[lane].crossings[next]):
+	if next >= model.segment_count(lane) or not model.gate_blocked(model.roads[lane].crossings[next],lane):
 		return false
 	var remaining := model.closure_remaining(model.roads[lane].crossings[next])
 	var load := model.occupancy(lane, next)

@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World Tour · Gridlock planning atlas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f5ed;color:#173746;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,header>div{max-width:1240px;margin:auto;padding:24px clamp(16px,4vw,46px)}
+header{background:#143541;color:#fcfaf3;border-bottom:5px solid #e7b343}
+header>div{padding-block:32px}h1,h2,p{margin:0}h1{font-size:clamp(40px,6vw,68px);line-height:1.1;letter-spacing:-.04em;margin-block:7px}
+header p{color:#d8e2e2;max-width:70ch}
+small,label,.tag,h3{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.075em}
+header small{color:#ffd477}
+form{display:grid;grid-template-columns:1.65fr 1.05fr 1fr .85fr auto;gap:12px;align-items:end}
+label{display:grid;gap:5px;min-width:0}
+input,button,select{width:100%;min-width:0;border:1px solid #a9b7b5;border-radius:7px;background:#fffefa;color:inherit;font:400 16px/1.2 system-ui;height:46px;padding:8px}
+button{cursor:pointer;background:#1b5260;color:white;border-color:transparent;font-weight:600;padding-inline:16px}
+:focus-visible{outline:3px solid #c26a18;outline-offset:2px}
+#count{margin:24px 0 14px;font-weight:600}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(338px,100%),1fr));gap:16px;align-items:start}
+article{background:#fffefa;border:1px solid #c8d1cb;border-radius:10px;overflow:hidden;border-top:5px solid var(--ink)}
+.top{padding:18px 19px 14px}
+.tag{color:var(--ink);display:flex;align-items:center;gap:8px}
+.number{display:inline-grid;place-items:center;background:var(--ink);color:white;min-width:30px;height:30px;border-radius:50%;font-variant-numeric:tabular-nums}
+h2{font-size:25px;line-height:1.18;margin:13px 0 4px;letter-spacing:-.025em}
+.sub{color:#48616d;font-size:15px}.move{margin-top:14px}
+.meta{font-size:13px;font-weight:600;margin-top:16px;color:var(--ink)}
+summary{min-height:46px;cursor:pointer;font-weight:600;padding:12px 19px;border-top:1px solid #dde0da;color:#1b5260;font-size:15px}
+details>div{padding:0 19px 20px;font-size:15px}
+h3{margin:16px 0 4px;color:var(--ink)}
+a{color:#006574;text-underline-offset:3px}
+footer{margin-top:28px;border-top:1px solid #c8d1cb;padding-block:16px;color:#466270;font-size:14px}
+@media(max-width:950px){form{grid-template-columns:1fr 1fr}form label:first-child{grid-column:span 2}}
+@media(max-width:430px){form{gap:10px}select{padding-inline:4px}header>div{padding-block:23px}label:nth-child(2){grid-column:span 2}button{grid-column:span 2}}
+@media print{form{display:none}#list{display:block}article{break-inside:avoid;margin:0 0 12px}summary{display:none}}
+</style>
+<header><div><small>Gridlock　 /　 Planning atlas</small><h1>World Tour</h1>
+<p>48 destinations in eight sets. Explore what to watch before the next swipe. Each brief separates the real place from the proposed game rules.</p></div></header>
+<main>
+<form id="filters" role="search">
+<label>Find a place or feature<input type="search" id="q" placeholder="Try bridge, Kruger or tram" autocomplete="off"></label>
+<label>Set<select id="set"><option value="">All eight sets</option></select></label>
+<label>Challenge<select id="kind"><option value="">All challenges</option></select></label>
+<label>Traffic side<select id="side"><option value="">Either</option><option value="L">Left</option><option value="R">Right</option></select></label>
+<button type="reset">Reset</button>
+</form>
+<p id="count" aria-live="polite"></p>
+<div id="list"></div>
+<footer>Design proposals for Gridlock 1.23.0 · Car targets use Normal difficulty. IDs are stable board keys. The game has no playable World Tour levels yet.</footer>
+</main>
+<script>
+const records=[
+ {
+  "num": 1,
+  "id": 21,
+  "set": "First stops",
+  "place": "Barcelona",
+  "country": "Spain",
+  "area": "Eixample",
+  "side": "R",
+  "goal": 32,
+  "kind": "Waves",
+  "src": "Barcelona Tourism",
+  "url": "https://bid.barcelonaturisme.com/wv3/en/page/19/eixample.html",
+  "fact": "Clipped corners define the district’s street grid.",
+  "layout": "Two parallel eastbound roads frame a courtyard. One avenue runs up and one down.",
+  "decision": "Catch two successive greens on both eastbound streets.",
+  "scene": "Chamfered apartment blocks, courtyard garden and corner café.",
+  "proof": "Verify both eastbound waves clear on a held green and that no circular dependency exists."
+ },
+ {
+  "num": 2,
+  "id": 22,
+  "set": "First stops",
+  "place": "Rio de Janeiro",
+  "country": "Brazil",
+  "area": "Copacabana",
+  "side": "R",
+  "goal": 36,
+  "kind": "Turns",
+  "src": "Riotur",
+  "url": "https://www.riotur.rio/o-que-fazer/copacabana-e-leme",
+  "fact": "Avenida Atlântica has distinctive wave paving along the beach.",
+  "layout": "Two inland T-junctions feed opposite lanes of one boulevard.",
+  "decision": "Empty both receiving lanes before feeding another group.",
+  "scene": "Wave paving, closed seaside carriageway and deep hotel balconies.",
+  "proof": "Block either receiver and confirm the other can still accept a turn."
+ },
+ {
+  "num": 3,
+  "id": 23,
+  "set": "First stops",
+  "place": "Tokyo",
+  "country": "Japan",
+  "area": "Shibuya",
+  "side": "L",
+  "goal": 36,
+  "kind": "Gates",
+  "src": "GO TOKYO",
+  "url": "https://www.gotokyo.org/en/spot/78/",
+  "fact": "Crowds converge on the scramble from multiple corners.",
+  "layout": "A station street feeds a two-way spine ending at a pedestrian scramble.",
+  "decision": "Watch people gather and empty the far crossing early.",
+  "scene": "Station canopy, diagonal stripes and luminous shopfronts.",
+  "proof": "Hold the second reservation late and keep the walkers on the curb until it clears."
+ },
+ {
+  "num": 4,
+  "id": 24,
+  "set": "First stops",
+  "place": "Cape Town",
+  "country": "South Africa",
+  "area": "Green Point",
+  "side": "L",
+  "goal": 40,
+  "kind": "Circles",
+  "src": "Green Point engineering account",
+  "url": "https://www.idc-online.com/technical_references/pdfs/civil_engineering/Granger_Bay_Boulevard_and_Green.pdf",
+  "fact": "A pedestrian concourse passes beneath an elevated rotary.",
+  "layout": "A short climb and a stadium exit feed one clockwise ring.",
+  "decision": "Leave space for the stadium departure wave.",
+  "scene": "Oval roof, open concourse and transit canopy.",
+  "proof": "Check both entries circle clockwise and the pedestrians below never close the road."
+ },
+ {
+  "num": 5,
+  "id": 25,
+  "set": "First stops",
+  "place": "Chicago",
+  "country": "United States",
+  "area": "Main Branch",
+  "side": "R",
+  "goal": 44,
+  "kind": "Gates",
+  "src": "Chicago Architecture Center",
+  "url": "https://www.architecture.org/online-resources/stories-of-chicago/chicagos-movable-bridges",
+  "fact": "High-masted boats need seasonal bridge lifts.",
+  "layout": "The river road connects two opposite approaches to separate lifting spans.",
+  "decision": "Clear the far landing before the fleet reaches lift two.",
+  "scene": "Steel leaves, bridge houses and stepped riverwalk.",
+  "proof": "Delay the first passage and verify the second lift follows the actual fleet."
+ },
+ {
+  "num": 6,
+  "id": 26,
+  "set": "First stops",
+  "place": "Melbourne",
+  "country": "Australia",
+  "area": "Central city",
+  "side": "L",
+  "goal": 36,
+  "kind": "Turns",
+  "src": "Transport Victoria",
+  "url": "https://transport.vic.gov.au/road-and-active-transport/road-rules-and-safety/hook-turns",
+  "fact": "Hook turns wait on the left for the receiving street’s green.",
+  "layout": "A two-stage right turn shares the eastbound lane with through traffic before B.",
+  "decision": "Stage on vertical and finish on horizontal.",
+  "scene": "Waiting pocket, twin rails and a covered arcade.",
+  "proof": "Park one car clear of all through paths. Hold a second behind the line."
+ },
+ {
+  "num": 7,
+  "id": 27,
+  "set": "Street patterns",
+  "place": "Dunedin",
+  "country": "New Zealand",
+  "area": "The Octagon",
+  "side": "L",
+  "goal": 26,
+  "kind": "Waves",
+  "src": "Dunedin City Council",
+  "url": "https://www.dunedin.govt.nz/__data/assets/pdf_file/0011/716438/2GP-Appendix-A2-Heritage-Precinct-Values.pdf#page=45",
+  "fact": "The Octagon mixes civic buildings, entertainment venues and pavement cafés.",
+  "layout": "Cut an eight-sided plaza with a straight two-way road A ↔ B. A one-way rim segment curves from A around the west lawn to B, with its own westbound entry and eastbound return.",
+  "decision": "Send the short chord first. Catch the longer rim group where both arrive at B.",
+  "scene": "Two lawns, a stone civic frontage and café tables stepping around the perimeter. Leave the east rim for walking.",
+  "proof": "Release both routes a phase apart. Show that their arrival order at B can flip without either crossing the lawn."
+ },
+ {
+  "num": 8,
+  "id": 28,
+  "set": "Street patterns",
+  "place": "Buenos Aires",
+  "country": "Argentina",
+  "area": "9 de Julio",
+  "side": "R",
+  "goal": 34,
+  "kind": "Transfers",
+  "src": "Buenos Aires city government",
+  "url": "https://buenosaires.gob.ar/gcaba_historico/metrobus-9-de-julio",
+  "fact": "Metrobus runs along Avenida 9 de Julio through the central district.",
+  "layout": "Split a broad avenue into opposing one-way carriageways at A and B. An eastbound cross street spans both. Give the median room for two units between its bus platforms.",
+  "decision": "Time a horizontal run through both halves. A van takes the entire refuge while vertical greens serve both avenues.",
+  "scene": "Deep platform canopies, tree rows and a cropped obelisk plaza on the skyline side. Keep the transit strip visually distinct.",
+  "proof": "Send a van into the refuge while B is occupied. The next car stays at A. A bus behind a platform never creates a phantom road stop."
+ },
+ {
+  "num": 9,
+  "id": 29,
+  "set": "Street patterns",
+  "place": "Lisbon",
+  "country": "Portugal",
+  "area": "Bica",
+  "side": "R",
+  "goal": 34,
+  "kind": "Grades",
+  "src": "Visit Lisboa",
+  "url": "https://www.visitlisboa.com/en/places/elevador-da-bica",
+  "fact": "The Bica funicular climbs a steep slope with the Tagus behind it.",
+  "layout": "Keep the rail incline between blocks. A parallel road climbs from A to B. At B it turns into a terrace road reaching C on horizontal. Cross streets oppose the climb at A and the terrace at C.",
+  "decision": "Hold vertical for the climb, then switch as the group clears the summit. The yellow car on the incline gives a sense of distance only.",
+  "scene": "Tile bands, worn stairs and narrow balconies stepping down toward a strip of river. Depict the historic setting without promising service.",
+  "proof": "Pause halfway up. Cars resume at the same pitch. Removing the funicular animation must leave every grant identical."
+ },
+ {
+  "num": 10,
+  "id": 30,
+  "set": "Street patterns",
+  "place": "Marrakesh",
+  "country": "Morocco",
+  "area": "Jemaa el-Fna",
+  "side": "R",
+  "goal": 36,
+  "kind": "Turns",
+  "src": "UNESCO",
+  "url": "https://ich.unesco.org/en/RL/square-of-jamaa-el-fna-in-marrakech-00014",
+  "fact": "A triangular gathering space sits at the entrance to the medina.",
+  "layout": "Put all roads outside the triangle. A single arrival lane forks into two signed drop-off routes. One continues up to B. The other peels right to C. A delivery street crosses B and a taxi street crosses C.",
+  "decision": "Read the front car’s assigned destination before releasing the feeder. A full bay can hold the common line.",
+  "scene": "Awning rows tighten toward the souk. Leave a broad social space, clusters of spectators and handcarts inside the triangle.",
+  "proof": "Place a car for a full bay in front of a car for an empty one. Prevent overtaking, rerouting and any vehicle entering the square."
+ },
+ {
+  "num": 11,
+  "id": 31,
+  "set": "Street patterns",
+  "place": "San Francisco",
+  "country": "United States",
+  "area": "Lombard Street",
+  "side": "R",
+  "goal": 34,
+  "kind": "Grades",
+  "src": "San Francisco Travel",
+  "url": "https://www.sftravel.com/things-to-do/attractions/iconic-sf/lombard-street",
+  "fact": "The crooked block is one-way from west to east.",
+  "layout": "Run downhill from A to B with two broad opposing sweeps standing in for the tight switchbacks. Keep east as the command at both ends. Offset the two northbound cross streets’ arrival peaks.",
+  "decision": "Release early enough to use the long descent as a buffer, then catch the group at the lower light.",
+  "scene": "Retaining walls, clipped flower beds and stairways on both sides. Crop hilltop row houses before they hide the lower stop.",
+  "proof": "Sample the longest van on both bends. It must keep its lane, remain visible and need no steering input mid-descent."
+ },
+ {
+  "num": 12,
+  "id": 32,
+  "set": "Street patterns",
+  "place": "Paris",
+  "country": "France",
+  "area": "Place Charles-de-Gaulle",
+  "side": "R",
+  "goal": 42,
+  "kind": "Circles",
+  "src": "Paris tourism office",
+  "url": "https://parisjetaime.com/eng/transport/place-charles-de-gaulle-p1968",
+  "fact": "Twelve avenues radiate from the square around the arch.",
+  "layout": "Use four playable approaches, one counterclockwise ring and two authored exit distances. Keep the other rays as tree avenues beyond the curb. A far-side exit feeds a short signal block B.",
+  "decision": "Read the exit mark. A long arc ties up the ring while the short exit can fill B. Drain B before admitting another long group.",
+  "scene": "An open stone arch on the island, radial tree lines and clipped mansard corners. Keep the near side of the circle unobstructed.",
+  "proof": "Verify both arc lengths use the same circulation. Reserve the exit before entry and never let an ornamental ray accept a swipe."
+ },
+ {
+  "num": 13,
+  "id": 33,
+  "set": "Waterfronts",
+  "place": "Seattle",
+  "country": "United States",
+  "area": "Colman Dock",
+  "side": "R",
+  "goal": 30,
+  "kind": "Waves",
+  "src": "Washington State Ferries",
+  "url": "https://wsdot.wa.gov/construction-planning/search-projects/ferries-seattle-multimodal-terminal-colman-dock-project",
+  "fact": "Colman Dock connects downtown Seattle to ferries serving Bainbridge Island and Bremerton.",
+  "layout": "Give the ferry exit a northbound stop at A and an uphill continuation to B. Run a waterfront arterial across A and a shorter hotel access across B. Replace steady dock arrivals with groups of three to five.",
+  "decision": "Use the visible unloading ramp as advance notice. Save room on the hill instead of clearing the arterial twice.",
+  "scene": "A cutaway pier edge, enclosed passenger walkway and vehicle lanes continuing behind the upper deck. Cars enter from beyond the frame.",
+  "proof": "Delay one unloading group with a full queue. Its last car still arrives before the next group. No missed arrivals or dockside pop-in."
+ },
+ {
+  "num": 14,
+  "id": 34,
+  "set": "Waterfronts",
+  "place": "Rotterdam",
+  "country": "Netherlands",
+  "area": "Erasmusbrug",
+  "side": "R",
+  "goal": 34,
+  "kind": "Turns",
+  "src": "Rotterdam city guide",
+  "url": "https://www.rotterdam.info/en/visit/finder-locations/erasmusbrug",
+  "fact": "A tall steel pylon and radiating cables span the Maas.",
+  "layout": "A two-lane one-way deck reaches A. The left lane turns toward a riverside stop B. The right continues toward C on the original axis. Each exit has a competing side road.",
+  "decision": "Keep the straight lane flowing while a turn waits for quay space. Switch early when the turning lane backs up to the pylon.",
+  "scene": "An asymmetric white cable fan, low warehouses and glass slabs on the far bank. Use a fixed deck for this scenario.",
+  "proof": "Fill the quay. Through cars must still reach C. No cable or pylon may cover an exit bar at any phone size."
+ },
+ {
+  "num": 15,
+  "id": 35,
+  "set": "Waterfronts",
+  "place": "Dubai",
+  "country": "United Arab Emirates",
+  "area": "Palm Jumeirah",
+  "side": "R",
+  "goal": 38,
+  "kind": "Transfers",
+  "src": "Visit Dubai",
+  "url": "https://www.visitdubai.com/en/explore-dubai/dubai-neighbourhoods/palm-jumeirah",
+  "fact": "The palm-shaped island has a trunk served by a monorail.",
+  "layout": "Show two frond mouths A and B along a northbound trunk leading to C. One eastbound and one westbound feeder turn into successive blocks. Keep the monorail overhead.",
+  "decision": "A horizontal green feeds two different blocks of the same trunk. Empty the top block first or the second feeder loses its slot.",
+  "scene": "Repeat villa plots along curved fingers of sand, continuous private walls and a slim rail viaduct over the trunk. Crop the outer crescent.",
+  "proof": "Hold the upper receiver full. A may still feed the lower block while B waits. Count each transferred vehicle once at C."
+ },
+ {
+  "num": 16,
+  "id": 36,
+  "set": "Waterfronts",
+  "place": "Mumbai",
+  "country": "India",
+  "area": "Bandra–Worli Sea Link",
+  "side": "L",
+  "goal": 40,
+  "kind": "Transfers",
+  "src": "Maharashtra State Road Development Corporation",
+  "url": "https://msrdc.in/Site/Upload/GR/3_RGSL%20RFP%20Vol%20III%20-%20Schedule%20-18-10-2013%20R8.pdf#page=4",
+  "fact": "A divided sea crossing combines cable-stayed spans and long approaches.",
+  "layout": "Feed a compact plaza from two northbound lanes at A. Give one a staggered service delay. Merge their departures automatically at M before the landward signal B. Run eastbound traffic across B.",
+  "decision": "Hold green to empty the landing, then let the faster stream fill gaps without starving the slower lane.",
+  "scene": "Fan-shaped cables over open water, a small bank of booths and a distant shore of apartment towers. The service delay is invented.",
+  "proof": "Make both lanes ready in the same tick with one receiver space. Admit one, retain the other’s priority and prove it wins the next available slot."
+ },
+ {
+  "num": 17,
+  "id": 37,
+  "set": "Waterfronts",
+  "place": "Atlantic Road",
+  "country": "Norway",
+  "area": "Storseisundet",
+  "side": "R",
+  "goal": 38,
+  "kind": "Grades",
+  "src": "Norwegian Scenic Routes",
+  "url": "https://www.nasjonaleturistveger.no/en/routes/atlanterhavsvegen/",
+  "fact": "Arched bridges link islets across the exposed coast.",
+  "layout": "Use a long two-way crest between A and B. Small island roads feed the landings from opposite sides. Place an extra outbound turn into the nearer viewing area after A.",
+  "decision": "Use the distant approach to judge which end will fill first. A group leaving for the overlook reduces demand at the far end.",
+  "scene": "Bare skerries, a footpath hugging rock and one asymmetric elevated arc. Leave the water open, even in snow.",
+  "proof": "Replay the same entry group with different fixed exit assignments. The overlook branch changes B’s load without a car disappearing on the crest."
+ },
+ {
+  "num": 18,
+  "id": 38,
+  "set": "Waterfronts",
+  "place": "Auckland",
+  "country": "New Zealand",
+  "area": "Harbour Bridge",
+  "side": "L",
+  "goal": 44,
+  "kind": "Lane changes",
+  "src": "NZ Transport Agency",
+  "url": "https://www.nzta.govt.nz/projects/auckland-harbour-bridge/real-time-operations",
+  "fact": "A movable barrier gives more lanes to the peak direction.",
+  "layout": "Keep one permanent lane each way between A and B. Add one center lane whose direction changes once after the first seeded rush. Meter each landing against cross traffic.",
+  "decision": "Watch the barrier machine approach. Empty the extra lane and prepare the opposite landing for the returning peak.",
+  "scene": "Steel trusses, sailboats and a barrier machine traveling on an empty central strip. Show its destination with end chevrons.",
+  "proof": "Close entry first. A late van delays the change. Keep both permanent lanes legal. Reverse only when the extra lane and its reservations are empty."
+ },
+ {
+  "num": 19,
+  "id": 39,
+  "set": "High ground",
+  "place": "La Paz",
+  "country": "Bolivia",
+  "area": "Línea Verde",
+  "side": "R",
+  "goal": 28,
+  "kind": "Waves",
+  "src": "La Paz municipal tourism",
+  "url": "https://lapaz.bo/turismo/sur-teleferico-verde/",
+  "fact": "The Green Line cable car connects the city with the southern zone.",
+  "layout": "A hillside street climbs A → B. A station forecourt joins at B with an eastbound queue. Give the lower side street a smaller rush just before each station pickup wave.",
+  "decision": "Use the next cabin approaching the platform as a cue to serve the lower street, then leave a gap for pickups.",
+  "scene": "Cable towers stepping down the hill above terraced brick roofs, market stairs and a glazed station platform.",
+  "proof": "The same pickup schedule must work with motion reduced. Use a static boarding indicator. Cars and gondolas never share a reservation."
+ },
+ {
+  "num": 20,
+  "id": 40,
+  "set": "High ground",
+  "place": "Chongqing",
+  "country": "China",
+  "area": "Liziba",
+  "side": "R",
+  "goal": 34,
+  "kind": "Grades",
+  "src": "Chongqing municipal government",
+  "url": "https://english.cq.gov.cn/specials/explore/PhotoPerfectSpots/202608/t20260810_15912642.html",
+  "fact": "An elevated monorail station is integrated into a residential and commercial building.",
+  "layout": "Stack two eastbound roads at different heights. Give each its own crossing. A northbound connector meets the lower road at A, climbs around the building and meets the upper one at B.",
+  "decision": "One horizontal swipe serves both decks. Judge when to climb before the longer lower queue reaches A.",
+  "scene": "Cut the rail slot through a deep residential slab. Leave the river side open for a viewing terrace and the exposed ramp.",
+  "proof": "Trace the connector across its projected overlap. A train passing through the building can never block A or B. All queues remain separately readable."
+ },
+ {
+  "num": 21,
+  "id": 41,
+  "set": "High ground",
+  "place": "Brusio",
+  "country": "Switzerland",
+  "area": "Bernina spiral",
+  "side": "R",
+  "goal": 36,
+  "kind": "Gates",
+  "src": "Switzerland Tourism",
+  "url": "https://www.myswitzerland.com/en-us/experiences/brusio-circular-viaduct/",
+  "fact": "The Bernina Railway completes a full loop at the spiral viaduct.",
+  "layout": "A village lane passes under a high stone arch at A and meets a proposed rail crossing B on the low continuation. Keep a cross street at A. The train circles once before reaching B.",
+  "decision": "The train overhead is advance notice. Empty B before the train comes back at road height.",
+  "scene": "A single arcaded spiral, orchard rows and a red train visible twice at different heights. Keep the railway separate from the road.",
+  "proof": "The upper pass never closes the street. The lower pass closes exactly once after draining. Track a single train ID for the loop."
+ },
+ {
+  "num": 22,
+  "id": 42,
+  "set": "High ground",
+  "place": "Sani Pass",
+  "country": "South Africa / Lesotho",
+  "area": "Drakensberg ascent",
+  "side": "L",
+  "goal": 36,
+  "kind": "Alternation",
+  "src": "South African Tourism",
+  "url": "https://www.southafrica.net/gl/en/travel/article/sani-pass-kwazulu-natal-gateway-to-the-mountain-kingdom-of-lesotho",
+  "fact": "A steep dirt road zigzags up the escarpment toward Lesotho.",
+  "layout": "Between the lower junction A and upper checkpoint B, use two narrow legs separated by a visible passing bay P. Automate direction on each leg. A service road crosses A.",
+  "decision": "Feed the bay only when the outgoing leg has room. A full downhill pair can otherwise leave the uphill group at the lower line.",
+  "scene": "Rock shelves, a broad climbing bend and gravel shoulders widen at P. Mark the invented waiting bay with curb stones.",
+  "proof": "Never admit opposing groups to one leg. Reserve a complete berth before departure. Two vans arriving together must have a finite release order."
+ },
+ {
+  "num": 23,
+  "id": 43,
+  "set": "High ground",
+  "place": "Nikkō",
+  "country": "Japan",
+  "area": "Irohazaka",
+  "side": "L",
+  "goal": 40,
+  "kind": "Grades",
+  "src": "Japan National Tourism Organization",
+  "url": "https://www.japan.travel/en/japans-local-treasures/nikkos-irohazaka-sightseeing-road/",
+  "fact": "Separate one-way roads climb and descend between Nikkō and Lake Chūzenji.",
+  "layout": "Use two mountainside paths with distinct lengths. The uphill street runs A → B. The downhill street runs C → D. A lower lateral road joins A and D, an upper one joins B and C.",
+  "decision": "A vertical green starts both trips. The descent finishes first. Decide whether to catch it alone or wait for the uphill vans.",
+  "scene": "Cedar stands below, one long wooded bend per path, a lookout at the divide and a glimpse of the lake beyond the crest.",
+  "proof": "Confirm no two-way segment is shared. Compare arrival ticks with both paths straightened to show the travel-time choice is real."
+ },
+ {
+  "num": 24,
+  "id": 44,
+  "set": "High ground",
+  "place": "Monte Carlo",
+  "country": "Monaco",
+  "area": "Fairmont hairpin",
+  "side": "R",
+  "goal": 42,
+  "kind": "Turns",
+  "src": "Fairmont Monte Carlo",
+  "url": "https://www.fairmont.com/en/destinations/europe/monaco/monte-carlo.html",
+  "fact": "The hotel overlooks a tight hairpin on the street circuit.",
+  "layout": "Compress the bend into one broad descending half-turn between an up approach at A and a down approach at B. Add an eastbound hotel exit at B that joins the lower stream before C.",
+  "decision": "Flow can carry the whole bend on one vertical green. A horizontal hotel release uses the same landing just as the returning group arrives.",
+  "scene": "A curved hotel wall, terraced planters and a marina glimpse below. Use ordinary cars and a working hotel entrance.",
+  "proof": "In Single release the same car needs up at A and down at B. Confirm a hotel arrival cannot steal a space already reserved by a returning van."
+ },
+ {
+  "num": 25,
+  "id": 45,
+  "set": "Transit streets",
+  "place": "Toronto",
+  "country": "Canada",
+  "area": "Queen Street",
+  "side": "R",
+  "goal": 30,
+  "kind": "Gates",
+  "src": "Toronto Transit Commission",
+  "url": "https://www.ttc.ca/news/2025/June/TTC-launches-streetcar-safety-campaign-to-remind-motorists-that-Stopping-Saves-Lives",
+  "fact": "Drivers must stop for open streetcar doors.",
+  "layout": "Between A and B on a two-way avenue, place a streetcar stop on the outward curb lane only. Both ends have a crossing street. Stop new grants into the boarding area before the doors open.",
+  "decision": "Keep the opposite direction and cross streets moving during boarding. Empty the held lane as the doors shut.",
+  "scene": "A narrow refuge at the curb, brick shops, overhead contact wire and a long streetcar. Keep boarding figures behind the stop line until clear.",
+  "proof": "Hold the last car in the boarding area. Doors wait. The opposite direction still takes green. Wait points continue to decay for stopped drivers.",
+  "more": "https://www.ttc.ca/routes-and-schedules/501/0"
+ },
+ {
+  "num": 26,
+  "id": 46,
+  "set": "Transit streets",
+  "place": "Dakar",
+  "country": "Senegal",
+  "area": "Petersen corridor",
+  "side": "R",
+  "goal": 34,
+  "kind": "Waves",
+  "src": "CETUD",
+  "url": "https://cetud.sn/reseaux-de-transport/bus-regional-transit-brt/",
+  "fact": "The rapid bus service uses dedicated lanes and high-capacity vehicles.",
+  "layout": "Run a protected bus corridor between two carriageways. A bus calls at a central platform. Feeder vehicles approach from the west at A and from the east at B one block later.",
+  "decision": "Use a bus pulling in to anticipate two successive feeder waves. Hold horizontal through both or interrupt it to rescue the trunk.",
+  "scene": "Broad station canopy, fenced paths, shade trees and a row of small businesses facing the interchange.",
+  "proof": "Bus dwell changes the gap between feeder releases on a fixed trace. No general traffic enters the reserved lanes. The bus earns no car points.",
+  "more": "https://cetud.sn/wp-content/uploads/2025/09/brt_brochure_a4__2_compressed_3_.pdf#page=7"
+ },
+ {
+  "num": 27,
+  "id": 47,
+  "set": "Transit streets",
+  "place": "Bogotá",
+  "country": "Colombia",
+  "area": "Ciclovía · Avenida Boyacá",
+  "side": "R",
+  "goal": 36,
+  "kind": "Turns",
+  "src": "Bogotá city government",
+  "url": "https://bogota.gov.co/que-hacer/recreacion-y-deporte/planes-en-bogota-asiste-gratis-ciclovia-domingo-15-de-febrero-2026",
+  "fact": "Ciclovía dedicates a network of streets to recreation on Sundays.",
+  "layout": "Give the center of the board to a cycling avenue. A northbound street at A must turn east along its edge to B. A second stream crosses the diversion at B before reaching C.",
+  "decision": "Serve the detour in two phases. A vertical green feeds A but also drains the competing line at B. Leave enough room for the next turn.",
+  "scene": "Cones at the closed mouth, families cycling in both directions, brick apartments and a tree-lined verge extending offscreen.",
+  "proof": "No motor route crosses the recreation strip. The detour stays in force for the whole seed, including at night and on a different calendar day.",
+  "more": "https://bogota.gov.co/mi-ciudad/cultura-recreacion-y-deporte/2026-12/participa-en-la-ciclovia-de-bogota-este-domingo-20-de-diciembre-2026"
+ },
+ {
+  "num": 28,
+  "id": 48,
+  "set": "Transit streets",
+  "place": "Hong Kong",
+  "country": "China",
+  "area": "Des Voeux Road Central",
+  "side": "L",
+  "goal": 40,
+  "kind": "Gates",
+  "src": "Hong Kong Tourism Board",
+  "url": "https://www.discoverhongkong.com/eng/attractions/everything-to-know-about-the-city-beloved-ding-ding.html",
+  "fact": "Double-decker trams run along the island.",
+  "layout": "Two tram paths use a median past A and B. Northbound streets cross the tracks at both stops. Eastbound cars on a parallel frontage road link the two approaches.",
+  "decision": "Read two trams arriving from opposite edges. Their order can leave one long opening or two short openings. Drain the frontage before the second gap.",
+  "scene": "Tall narrow towers behind projecting awnings, a slim boarding island and two distinct tram silhouettes. Keep roofs off the pressure bars.",
+  "proof": "Overlap two requests at A. Use a union of occupancy windows. Never flash green between overlapping passes or cancel the second tram on reopening.",
+  "more": "https://www.hktramways.com/en/fares-faq"
+ },
+ {
+  "num": 29,
+  "id": 49,
+  "set": "Transit streets",
+  "place": "Addis Ababa",
+  "country": "Ethiopia",
+  "area": "Ayat–Tor Hayloch line",
+  "side": "R",
+  "goal": 40,
+  "kind": "Transfers",
+  "src": "Addis Ababa light rail study",
+  "url": "https://iopscience.iop.org/article/10.1088/2634-4505/ae70d5",
+  "fact": "The light rail network includes elevated structures and separated platforms.",
+  "layout": "A rail viaduct divides two surface streets. An eastbound road crosses the first at A, goes under the tracks and splits at B into a northbound taxi ramp and eastbound through road. Each branch reaches its own light.",
+  "decision": "Drain the taxi branch before a train unloads, or keep through traffic rolling if that branch is already near capacity.",
+  "scene": "Repeated piers framing open sightlines, stairs to a platform and a recessed minibus court. Keep the rail deck behind active queues.",
+  "proof": "Force a full taxi ramp. An independent through lane must remain usable. A train stopping above the split cannot block it.",
+  "more": "https://erc.gov.et/project/addis-ababa-light-rail-transport/"
+ },
+ {
+  "num": 30,
+  "id": 50,
+  "set": "Transit streets",
+  "place": "Mae Klong",
+  "country": "Thailand",
+  "area": "Railway Market",
+  "side": "L",
+  "goal": 42,
+  "kind": "Gates",
+  "src": "Tourism Authority of Thailand",
+  "url": "https://www.tourismthailand.org/Attraction/mae-klong-railway-market-hoop-rom-market",
+  "fact": "Vendors fold their awnings back for trains passing the market.",
+  "layout": "A delivery approach at A reaches crossing B at the market edge. A separate turn lane at A reaches C on the bypass, clear of the tracks. Fix destinations before arrival. Retracting awnings signal the upcoming train.",
+  "decision": "Spot the awnings and clear the market line before it closes. While it drains, send the bypass traffic onward at C.",
+  "scene": "A narrow track, tightly packed produce tables and coordinated folding fabric. Keep market tents beside the rails and all cars outside the stalls.",
+  "proof": "Delay the last van and one canopy. The train waits for both. Reopen only after the last carriage. Hide motion without hiding the warning."
+ },
+ {
+  "num": 31,
+  "id": 51,
+  "set": "Open roads",
+  "place": "Port Campbell",
+  "country": "Australia",
+  "area": "Twelve Apostles coast",
+  "side": "L",
+  "goal": 26,
+  "kind": "Turns",
+  "src": "Parks Victoria",
+  "url": "https://www.parks.vic.gov.au/places-to-see/sites/the-arch-day-visitor-area",
+  "fact": "Viewing platforms look over limestone formations along this coast.",
+  "layout": "Run a two-way shore road from A to B. Split off a short inland visitor loop at A with a separate exit joining B. Give B a competing inland road.",
+  "decision": "A burst leaving the viewing area puts pressure on B. Choose between keeping through traffic rolling and returning the parked group.",
+  "scene": "Limestone stacks, scrub, timber boardwalks and a visitor lot inland. Leave an uninterrupted cliff edge.",
+  "proof": "A car entering the scenic loop keeps its ID through a fixed brief dwell. Score only on final exit. Show the return queue before it reaches B."
+ },
+ {
+  "num": 32,
+  "id": 52,
+  "set": "Open roads",
+  "place": "Nazca",
+  "country": "Peru",
+  "area": "Pan-American Highway",
+  "side": "R",
+  "goal": 30,
+  "kind": "Waves",
+  "src": "Andina",
+  "url": "https://andina.pe/agencia/noticia-no-need-to-overfly-perus-nazca-lines-says-tourism-official-432136.aspx",
+  "fact": "Lookout towers beside the highway give views of the Nazca Lines.",
+  "layout": "Use a dead-straight highway crossing A and B with one controlled access on each side. Offset the two observation pullouts. Stagger their departures so one arrives just as the other clears.",
+  "decision": "A horizontal green empties both side roads. Decide whether to wait for the second group or let the long highway queue go first.",
+  "scene": "A small steel lookout, marked footpaths and a distant pale line in undisturbed desert. Keep the foreground austere and all roads on the corridor.",
+  "proof": "No scenery generator may place lots or traffic on the protected plain. Flip the order of the two bursts and verify a different first move can pay off."
+ },
+ {
+  "num": 33,
+  "id": 53,
+  "set": "Open roads",
+  "place": "Banff",
+  "country": "Canada",
+  "area": "Trans-Canada Highway",
+  "side": "R",
+  "goal": 34,
+  "kind": "Transfers",
+  "src": "Parks Canada",
+  "url": "https://parks.canada.ca/pn-np/ab/banff/nature/conservation/transport/tch-rtc/passages-crossings",
+  "fact": "Fencing guides animals to dedicated crossing structures in Banff National Park.",
+  "layout": "A through lane and a park entrance merge before a green wildlife overpass. Give the landing B a conflicting road and a dedicated turn to a lodge at C.",
+  "decision": "Read the park ramp, then drain the far side of the merge. Animals on the bridge signal a clear separation between wildlife and traffic.",
+  "scene": "A wide planted bridge, continuous guide fences, layered pine stands and a rock cutting. Open a sightline across the deck edge.",
+  "proof": "Run identical traffic with and without animals. Grants and scores match. Check no car or wait marker is hidden while queued near the bridge."
+ },
+ {
+  "num": 34,
+  "id": 54,
+  "set": "Open roads",
+  "place": "Kruger",
+  "country": "South Africa",
+  "area": "Skukuza–Lower Sabie",
+  "side": "L",
+  "goal": 34,
+  "kind": "Gates",
+  "src": "SANParks",
+  "url": "https://www.sanparks.org/wp-content/uploads/2024/09/3d.-Annexure-D-KNP-OSV-Code-of-Conduct-1.pdf#page=5",
+  "fact": "Park vehicle guidance covers wildlife crossings and roadside sightings.",
+  "layout": "A lodge junction A feeds a low crossing B. A camp lane at A remains open while a small herd crosses B in two groups. Trigger the warning at the verge.",
+  "decision": "Wait for the trailing group. Use the gap to serve the lodge instead of sending a fresh queue toward the crossing.",
+  "scene": "A worn animal trail continuing into grass on both sides, low trees and a distant waterhole. Show the last animal waiting on the verge.",
+  "proof": "Keep vehicles clear for the whole event including the gap. A late car delays the herd. No swipe moves animals, awards wildlife points or forces contact.",
+  "more": "https://www.sanparks.org/news/minister-maynier-marks-major-flood-recovery-progress-in-kruger-and-announces-kickoff-of-sa-national-parks-week"
+ },
+ {
+  "num": 35,
+  "id": 55,
+  "set": "Open roads",
+  "place": "Milford Road",
+  "country": "New Zealand",
+  "area": "Homer Tunnel",
+  "side": "L",
+  "goal": 38,
+  "kind": "Alternation",
+  "src": "NZ Transport Agency",
+  "url": "https://www.nzta.govt.nz/assets/resources/road-tunnel-air-quality/docs/air-quality-in-and-around-tunnels.pdf#page=17",
+  "fact": "The Homer Tunnel has used signals to manage a narrow single-lane passage.",
+  "layout": "Put A and B at the two portals of a short cutaway. Give each a lateral approach. The controller alternates finite directional batches when both ends request entry. Reserve the far landing first.",
+  "decision": "Select vertical to use the currently offered direction in Flow. Use the opposing portal’s countdown to decide when to clear cross traffic. Single release still needs the offered heading.",
+  "scene": "Rock portals, a short exposed tunnel section and a holding bay on each side. Show which end is accepting vehicles.",
+  "proof": "Saturate both ends. The first batch must finish, including its last bumper, before direction changes. Neither end can monopolize the tube."
+ },
+ {
+  "num": 36,
+  "id": 56,
+  "set": "Open roads",
+  "place": "Guanajuato",
+  "country": "Mexico",
+  "area": "Subterranean streets",
+  "side": "R",
+  "goal": 42,
+  "kind": "Grades",
+  "src": "UNESCO World Heritage Centre",
+  "url": "https://whc.unesco.org/en/list/482",
+  "fact": "The historic city has subterranean streets and a winding valley layout.",
+  "layout": "A low road after A passes under the plaza, then reappears at C. A longer surface branch turns at B and rejoins at C. Reserve one shared landing from both approaches.",
+  "decision": "Recognize which convoy will emerge first. Give the other route a green while the underground group travels, then leave it an exit slot.",
+  "scene": "Masonry portals, stepped houses, tight alleys and a sunlit square with the lower route visible through a cutaway.",
+  "proof": "Forbid stationary traffic in the covered stretch. Stall the surface branch and verify the underground group can still exit. Keep the same car colors through both portals."
+ },
+ {
+  "num": 37,
+  "id": 57,
+  "set": "City rush",
+  "place": "New York",
+  "country": "United States",
+  "area": "Times Square",
+  "side": "R",
+  "goal": 32,
+  "kind": "Waves",
+  "src": "New York City",
+  "url": "https://www.nyc.gov/site/cecm/permitting/times-square.page",
+  "fact": "Broadway’s pedestrian plazas occupy several blocks in Times Square.",
+  "layout": "Keep the diagonal as a plaza. Run one southbound avenue through A, B and C. Alternate eastbound, westbound and eastbound cross streets. Stagger their bursts from the two ends toward the center.",
+  "decision": "One horizontal green can catch all three streets in Flow. In Single release pick the outside pair or the middle before the avenue surges.",
+  "scene": "A sharp wedge of paving, tiered seats, newsstands and stacked abstract light panels. Keep the signs still.",
+  "proof": "Verify no vehicle path enters the plaza. Show the outer pair clearing together on a single east swipe while the middle still waits in Single release."
+ },
+ {
+  "num": 38,
+  "id": 58,
+  "set": "City rush",
+  "place": "Adelaide",
+  "country": "Australia",
+  "area": "Adelaide Oval",
+  "side": "L",
+  "goal": 34,
+  "kind": "Waves",
+  "src": "Adelaide Oval",
+  "url": "https://matchday.adelaideoval.com.au/",
+  "fact": "The Riverbank footbridge links the stadium precinct with the city side.",
+  "layout": "Use two parking exits A and B along a two-way city street, with separate turn lanes at a common pickup junction C. The first group leaves near the stadium. The second reaches the opposite bank after a walk.",
+  "decision": "Watch the fans crossing the footbridge. Clear the first pickup line before their arrival starts the second wave on the city side.",
+  "scene": "An oval roof, riverside lawns, a broad walking bridge and nearby multistory parking. Keep all cars on the banks or a separate road bridge.",
+  "proof": "Delay the walking group and verify only the second wave shifts. No pedestrian ever uses a road reservation on the footbridge."
+ },
+ {
+  "num": 39,
+  "id": 59,
+  "set": "City rush",
+  "place": "Cairo",
+  "country": "Egypt",
+  "area": "6th October Bridge",
+  "side": "R",
+  "goal": 38,
+  "kind": "Grades",
+  "src": "Cairo Governorate",
+  "url": "https://www.cairo.gov.eg/en/news/news-eng/2021/d015cec478244d929a834611155f185c",
+  "fact": "The elevated route runs above a second network of roads.",
+  "layout": "An upper eastbound road at A peels down to a lower northbound road before B. A separate eastbound street below A reaches B at grade. Continue the upper through lane to C.",
+  "decision": "A horizontal swipe can fill the ramp from above while occupying its outlet below. Switch vertical before the ramp tail reaches the fork.",
+  "scene": "Multiple levels of concrete deck, tight riverfront blocks and a sliver of Nile between piers. Open a gap over the lower signal.",
+  "proof": "Keep separate locks at the projected overlap. Fill the ramp, then prove an independent upper through lane and the lower relief movement still work."
+ },
+ {
+  "num": 40,
+  "id": 60,
+  "set": "City rush",
+  "place": "Lagos",
+  "country": "Nigeria",
+  "area": "Oshodi",
+  "side": "R",
+  "goal": 40,
+  "kind": "Transfers",
+  "src": "JDB Construction",
+  "url": "https://www.jdbconstruction.com.ng/portfolios/oshodi-transport-interchange/",
+  "fact": "Three transport terminals are joined by a pedestrian sky link.",
+  "layout": "Put two terminal exits along one side of an express road and one across it. Merge the near pair into a service lane before A. The third feeds B from the other side. A and B share one outbound block.",
+  "decision": "Watch which canopy fills with departing passengers. A pair of small vehicle waves competes with a van-heavy group for the last spaces beyond B.",
+  "scene": "Three distinct canopies, a raised walkway over the expressway and tightly marked loading bays. Keep pedestrian access independent.",
+  "proof": "Give two feeder groups the same departure tick. Show that the shared exit cannot be overbooked and that all three sources progress when given space."
+ },
+ {
+  "num": 41,
+  "id": 61,
+  "set": "City rush",
+  "place": "Singapore",
+  "country": "Singapore",
+  "area": "Changi Terminal 1",
+  "side": "L",
+  "goal": 40,
+  "kind": "Turns",
+  "src": "Changi Airport",
+  "url": "https://www.changiairport.com/en/at-changi/facilities-and-services-directory/designated-pick-up-points.html",
+  "fact": "Terminal 1 has a designated arrival pickup area at Basement 1.",
+  "layout": "Split incoming cars into upper departures and lower pickup lanes. An upper turn at A leads directly to C. The lower road at B serves two parallel off-street holding bays before returning to C on a different axis.",
+  "decision": "Release a short upper group while the lower bays fill. Change green to catch the returning taxis before they block the next arrivals.",
+  "scene": "A glazed terminal edge, planted drop-off canopy and open-sided lower bays. Keep the underground level exposed toward the camera.",
+  "proof": "Delay one pickup. The other bay can depart, IDs persist across dwell and transfer, and one vehicle can never earn two clearance awards."
+ },
+ {
+  "num": 42,
+  "id": 62,
+  "set": "City rush",
+  "place": "São Paulo",
+  "country": "Brazil",
+  "area": "Minhocão",
+  "side": "R",
+  "goal": 44,
+  "kind": "Lane changes",
+  "src": "São Paulo municipal tourism",
+  "url": "https://prefeitura.sp.gov.br/web/turismo/w/opera%C3%A7%C3%A3o-minhoc%C3%A3o",
+  "fact": "The elevated roadway closes to motor traffic for recreational use.",
+  "layout": "Start with a surface street and an elevated bypass. Announce a single conversion after the first rush. Stop new deck entries at A, route future arrivals to B and drain the last vehicle to C before opening the walkway.",
+  "decision": "Use the final bypass window to relieve the surface road. Then save space for the combined stream at B. The deck stays closed for the rest of the run.",
+  "scene": "Apartment windows close to the viaduct, low planters at the ramps and neighbors gathering on access stairs.",
+  "proof": "Keep a van on the deck beyond the proposed opening. Walkers must wait. No vehicle already committed changes route and no queue remains assigned to the closed deck."
+ },
+ {
+  "num": 43,
+  "id": 63,
+  "set": "Engineering feats",
+  "place": "Harderwijk",
+  "country": "Netherlands",
+  "area": "Veluwemeer aqueduct",
+  "side": "R",
+  "goal": 30,
+  "kind": "Grades",
+  "src": "Atlas Obscura",
+  "url": "https://www.atlasobscura.com/places/aqueduct-veluwemeer",
+  "fact": "Boats travel above the N302 in a water bridge.",
+  "layout": "Dip a two-way road between A and B below a very short water channel. A waterfront access crosses at A and an opposing marina exit at B. The channel has no traffic stop.",
+  "decision": "Hold the green under a passing boat. The landing queues are the constraint. Release the marina group before a descending pair runs out of space.",
+  "scene": "An orange-edged trough, bright water visible across the full cut, sailboat and lower cycle path. Show both portals simultaneously.",
+  "proof": "Compare a seed with and without boat motion. Grants match. Keep stopped cars outside the covered section and prevent a false lift countdown."
+ },
+ {
+  "num": 44,
+  "id": 64,
+  "set": "Engineering feats",
+  "place": "London",
+  "country": "United Kingdom",
+  "area": "Tower Bridge",
+  "side": "L",
+  "goal": 38,
+  "kind": "Gates",
+  "src": "Tower Bridge",
+  "url": "https://www.towerbridge.org.uk/stories/why-does-tower-bridge-open",
+  "fact": "The bascules lift for river traffic.",
+  "layout": "One lift spans both directions between near-bank junction A and far-bank junction B. Put a separate crossing street on each bank. Admit traffic to the span only with downstream space.",
+  "decision": "Clear both landing queues before a lift, then prepare for two opposing releases on reopening. In Single release weigh which bank has less room.",
+  "scene": "Twin towers, high walkways, paired leaves and low warehouse roofs. Move the foreground tower off the approach sightline.",
+  "proof": "A late vehicle in either direction holds both leaves down. Reopen both lanes on one tick. Compare with Chicago’s independent decks."
+ },
+ {
+  "num": 45,
+  "id": 65,
+  "set": "Engineering feats",
+  "place": "Gibraltar",
+  "country": "British Overseas Territory",
+  "area": "Runway road · 2022",
+  "side": "R",
+  "goal": 38,
+  "kind": "Gates",
+  "src": "Government of Gibraltar",
+  "url": "https://www.gibraltar.gov.gi/press-releases/airport-tunnel-to-open-on-31st-march-2023-1772023-8730",
+  "fact": "The airport tunnel became the regular motor route on 31 March 2023. This board deliberately depicts the earlier road crossing.",
+  "layout": "Use an explicitly dated layout. A border approach crosses the runway between two street junctions. Alternate a short departure window with a longer arrival closure, signaled by an aircraft’s position.",
+  "decision": "Decide whether to empty the departure lane before the next aircraft or clear the town side for reopening. Pressure runs throughout.",
+  "scene": "A rock face, open runway, perimeter fences and a sea edge. Show the year on the level row and result, never as permanent HUD text.",
+  "proof": "Wait for the entire crossing envelope to clear before aircraft entry. Do not schedule a second pass over an occupied road or describe this as the current motor route."
+ },
+ {
+  "num": 46,
+  "id": 66,
+  "set": "Engineering feats",
+  "place": "Springfield",
+  "country": "United States",
+  "area": "I-44 at Route 13",
+  "side": "R",
+  "goal": 42,
+  "kind": "Lane changes",
+  "src": "US Federal Highway Administration",
+  "url": "https://www.fhwa.dot.gov/publications/research/safety/09054/09054.pdf#page=2",
+  "fact": "The Missouri interchange crosses traffic onto the opposite side between two signalized ramp junctions.",
+  "layout": "Send opposing north–south approaches across each other at A, through a short left-running center, then back at B. Add one ramp each way. The crossovers are exclusive even when both directions have vertical green.",
+  "decision": "Keep vertical to advance a bounded alternating pair of opposing groups. Switch horizontal to drain ramps before the center reaches capacity. Drivers follow their original travel heading.",
+  "scene": "A visible freeway below, narrow split islands, a single crossover pair and clear lane continuity. Keep arrows before the crossings.",
+  "proof": "Try both vertical requests at the same tick. Never admit conflicting groups together. Reserve the far exit before entry and prove every path returns to its original side."
+ },
+ {
+  "num": 47,
+  "id": 67,
+  "set": "Engineering feats",
+  "place": "Kuala Lumpur",
+  "country": "Malaysia",
+  "area": "SMART Tunnel",
+  "side": "L",
+  "goal": 44,
+  "kind": "Lane changes",
+  "src": "SMART Motorway operator",
+  "url": "https://smarttunnel.com.my/operational-modes/",
+  "fact": "The system can divert floodwater through the traffic tunnel after evacuation.",
+  "layout": "At A split into a surface road via B and a short tunnel feeding C. A rising upstream gauge announces one evacuation. Divert new arrivals to B, empty C and show water only after the last tunnel vehicle exits.",
+  "decision": "Read the gauge and drain the shared outlet at C before diverted traffic reaches B. Leave the last tunnel group a way out.",
+  "scene": "A stepped cutaway, retention pond and low portal lights. The upstream event belongs to the seed and can occur under clear skies.",
+  "proof": "Across weather presets require identical gate ticks and scores for the same inputs. A late van holds off water. Leave the tunnel closed for the remainder of the run."
+ },
+ {
+  "num": 48,
+  "id": 68,
+  "set": "Engineering feats",
+  "place": "Swindon",
+  "country": "United Kingdom",
+  "area": "Magic Roundabout",
+  "side": "L",
+  "goal": 46,
+  "kind": "Circles",
+  "src": "Atlas Obscura",
+  "url": "https://www.atlasobscura.com/places/swindon-magic-roundabout",
+  "fact": "Five clockwise mini-roundabouts surround a counterclockwise central circulation lane.",
+  "layout": "Model all five islands. Limit manual entries to four headings. Make the fifth a signed automatic exit connection. Pilot two preassigned paths, one around adjacent outer islands and one using the inner lane. Limit trips to a single traverse.",
+  "decision": "Empty the next island before feeding a group across the center. This is the final challenge because adjacent circles can work at once but cannot promise the same exit space.",
+  "scene": "Low painted islands, a clear central ring and a stadium edge. Let the circulatory geometry dominate the frame. Keep all five junctions legible at phone scale.",
+  "proof": "Check signed travel separately on the inner and outer arcs. Force competing groups at one receiver. If the smallest phone loses legibility, prototype a clearly labeled three-island study and withhold the five-island version."
+ }
+]
+const colors=['#136357','#884423','#105f86','#6b4d86','#973f54','#35633b','#864d17','#204e72']
+const el=id=>document.getElementById(id)
+const sets=Array.from(new Set(records.map(x=>x.set)))
+sets.forEach((s,i)=>el('set').add(new Option((i+1)+' · '+s,s)))
+Array.from(new Set(records.map(x=>x.kind))).sort().forEach(k=>el('kind').add(new Option(k,k)))
+const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const opened=new Set()
+function node(parent,tag,content,cls){
+ const e=document.createElement(tag)
+ if(content)e.textContent=content
+ if(cls)e.className=cls
+ parent.append(e)
+ return e
+}
+function link(parent,url,name){const a=node(parent,'a',name);a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+function render(){
+ const query=normalize(el('q').value).trim().split(/\s+/)
+ const rows=records.filter(r=>['set','side','kind'].every(k=>!el(k).value||el(k).value===r[k])&&query.every(t=>normalize([r.place,r.country,r.area,r.layout,r.scene,r.fact,r.decision,r.kind,r.id].join(' ')).includes(t)))
+ el('count').textContent=rows.length?rows.length+' of 48 destinations':'No matches. Try a different word or reset the filters.'
+ const list=el('list')
+ list.replaceChildren()
+ for(const r of rows){
+  const card=node(list,'article')
+  card.style.setProperty('--ink',colors[sets.indexOf(r.set)])
+  const top=node(card,'div','','top'), tag=node(top,'div','','tag')
+  node(tag,'span',String(r.num).padStart(2,'0'),'number')
+  node(tag,'span',r.set+' · '+r.kind)
+  node(top,'h2',r.place)
+  node(top,'p',r.area+' · '+r.country,'sub')
+  node(top,'p',r.decision,'move')
+  node(top,'p',r.goal+' cars　/　'+(r.side==='L'?'Left':'Right')+'-hand traffic　/　ID '+r.id,'meta')
+  const details=node(card,'details')
+  node(details,'summary','Route, scenery and test').setAttribute('aria-label','Route, scenery and test for '+r.place)
+  details.open=opened.has(r.id)
+  details.ontoggle=()=>{if(details.isConnected){if(details.open)opened.add(r.id);else opened.delete(r.id)}}
+  const body=node(details,'div')
+  for(const [key,name] of [['layout','Proposed roads'],['scene','Street scene'],['proof','Acceptance test'],['fact','Real place']]){
+   node(body,'h3',name)
+   node(body,'p',r[key])
+  }
+  link(body,r.url,r.src)
+  if(r.more){body.append(' · ');link(body,r.more,'Local route')}
+ }
+}
+el('filters').oninput=render
+el('filters').onsubmit=e=>e.preventDefault()
+el('filters').onreset=()=>{opened.clear();setTimeout(render,0)}
+window.onbeforeprint=()=>document.querySelectorAll('details').forEach(e=>{e.ontoggle=null;e.open=true})
+window.onafterprint=render
+render()
+</script></html>

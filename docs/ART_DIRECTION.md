@@ -1,5 +1,9 @@
 # Art direction
 
+## World Tour locations
+
+Place the recognizable district feature on the actual street composition first. Barcelona uses several neighboring chamfered courtyard blocks, Rio has a continuous beachfront public promenade and hotel frontage inland, Tokyo has a large scramble and signed station, and Melbourne has a domed station frontage and tram rails. Urban tower sizes and window spacing use the existing exaggerated car scale. Mountain scenes use faceted rock silhouettes and connected forest lots. Infrastructure scenes use actual road decks and separated pathways where relevant. The remaining city-specific reference briefs and renderer captures are in the [World Tour plan](SOL_WORLD_TOUR_PLAN.md).
+
 Gridlock uses a colorful miniature town with a fixed orthographic camera looking diagonally across the roads at a 40-degree yaw and 50-degree elevation. The broad visual influence of Crossy Road informs the angled, block-built streetscape. Gridlock has original neighborhood geometry, vehicles, icons, roads and traffic interaction. The tighter camera fits the playable approaches and intersections, leaving room for portrait safe areas, score and gesture prompts. Scored traffic continues along streets beyond the camera edges. At the 390×844 design size, the closer framing makes the original four layouts approximately 16%, 13%, 29% and 11% larger than version 1.4.0.
 
 Road asphalt and sidewalks extend to the world boundary, beyond both sides of the portrait camera. Painted stop lines and space marks identify the controlled portions. Cleared cars continue along scenic exit paths and retire outside the visible area. The fixed camera fits the playable approaches and the controlled Bakery District roundabout.

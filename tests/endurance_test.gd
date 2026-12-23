@@ -11,7 +11,7 @@ func curved_overlap(run: Traffic, a: Traffic.Vehicle, b: Traffic.Vehicle) -> boo
 	var na := ha.cross(Vector3.UP)
 	var nb := hb.cross(Vector3.UP)
 	var difference := run.world(a.lane, pa) - run.world(b.lane, pb)
-	if run.level in [Traffic.SKYWAY, Traffic.SPIRAL]:
+	if run.level in [Traffic.SKYWAY, Traffic.SPIRAL] or WorldTour.contains(run.level):
 		# The taller van body and vehicle pitch must fit below the deck.
 		if absf(difference.y) >= 0.82 + absf(ha.y) * a.length / 2.0 + absf(hb.y) * b.length / 2.0:
 			return false
@@ -64,8 +64,9 @@ func validate(run: Traffic) -> String:
 	for crossing in range(run.crossing_count()):
 		var owner := run.owners[crossing]
 		var closure := run.local_gate(crossing)
-		if (run.gate_state == Traffic.CLOSED and crossing in run.gate_crossings or (closure != null and closure.state == Traffic.CLOSED)) and owner != null:
-			return "A timed crossing closed on traffic"
+		for reservation in run.reservations_at(crossing):
+			if (run.gate_state == Traffic.CLOSED and crossing in run.gate_crossings) or (closure != null and closure.kind != "convert" and closure.state == Traffic.CLOSED and (closure.lane_filter.is_empty() or reservation.lane in closure.lane_filter)):
+				return "A timed crossing closed on traffic"
 		for lane in range(run.lane_count()):
 			var segment := run.roads[lane].crossings.find(crossing)
 			if segment < 0:

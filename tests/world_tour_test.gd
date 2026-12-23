@@ -1,0 +1,104 @@
+extends SceneTree
+## Focused proofs for the World Tour catalog and shared traffic controllers.
+var checks := 0
+var failures := 0
+
+func check(ok: bool, message: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		push_error(message)
+
+func quiet(model: Traffic) -> void:
+	model.due.fill(999999)
+	for lane in model.lanes:
+		lane.clear()
+
+func _initialize() -> void:
+	check(WorldTour.BOARDS.size() == WorldTour.COUNT and Traffic.LEVEL_COUNT == 69,"Catalog includes all 48 tour destinations")
+	for level in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
+		var data := WorldTour.data(level)
+		var model := Traffic.new(1725,level)
+		check(Traffic.LEVEL_NAMES[level]==data.name and Traffic.GOALS[level]==data.goal and model.crossing_count()==Traffic.CROSSING_COUNTS[level],"Consistent catalog ID %d" % level)
+		check(level in LevelRoute.page_levels(LevelRoute.page_of(level)) and level in LevelRoute.initial_access(),"Destination is selectable %d" % level)
+		check(LevelRoute.next_board(level)==(level+1 if level<Traffic.LEVEL_COUNT-1 else -1),"Tour order %d" % level)
+		for road in model.roads:
+			check(road.capacities.all(func(capacity): return capacity>0),"Every approach stores a vehicle")
+	check(LevelRoute.next_board(7)==-1,"City finishes at its own last board")
+	hook_turn()
+	shared_tunnel()
+	reversal()
+	whole_board_gate()
+	print("World Tour: %d checks, %d failures" % [checks,failures])
+	quit(int(failures>0))
+
+func hook_turn() -> void:
+	var model := Traffic.new(1725,26,0,true)
+	quiet(model)
+	model._admit(model.hook_lane,1,true)
+	var car: Traffic.Vehicle = model.lanes[model.hook_lane].front()
+	var id := car.id
+	model.swipe(Traffic.NORTH)
+	for i in range(300):
+		model.step()
+	check(car.segment==1 and not car.granted and model.owners[0]==null,"Hook car stages outside the main crossing")
+	check(model.cleared==0,"Staging earns no points")
+	model.swipe(Traffic.EAST)
+	for i in range(700):
+		model.step()
+		if model.cleared==1:
+			break
+	check(car.id==id and car.lane==0 and model.cleared==1 and car.scored,"The receiving green completes the same car's trip once")
+
+func shared_tunnel() -> void:
+	var model := Traffic.new(1725,55,0,true)
+	quiet(model)
+	for lane in [0,1]:
+		var car := model._add_vehicle(lane,1,model.stop_for(lane,1))
+		car.segment=1
+	model.swipe(Traffic.NORTH)
+	check(model.reservations_at(model.shared_crossing).size()==1,"Only one direction reserves the single-lane passage")
+	var granted: Array[int] = []
+	for i in range(1000):
+		model.step()
+		for event in model.take_events():
+			if event.kind=="release" and event.crossing==model.shared_crossing and event.lane not in granted:
+				granted.append(event.lane)
+		check(model.reservations_at(model.shared_crossing).size()<=1,"Shared corridor alternation remains exclusive")
+		if model.cleared>=2:
+			break
+	check(granted.size()==2 and model.cleared==2,"Both ends are served without a new swipe")
+
+func reversal() -> void:
+	var model := Traffic.new(1725,38,0,true)
+	quiet(model)
+	model._admit(2,1,true)
+	model.local_gates[0].due=1
+	model.started=true
+	model.step()
+	check(model.conversion_state==Traffic.DRAINING and not model.lane_enabled(3),"Reversal starts with the receiving direction disabled")
+	model.swipe(Traffic.NORTH)
+	for i in range(1800):
+		model.step()
+		if model.conversion_state==Traffic.CLOSED:
+			break
+	check(model.conversion_state==Traffic.CLOSED and not model.lane_enabled(2) and model.lane_enabled(3) and model.lanes[2].is_empty(),"Reversal waits for the last car to leave the lane")
+	check(model.lane_enabled(0) and model.lane_enabled(1),"Permanent carriageways remain usable")
+
+func whole_board_gate() -> void:
+	var model := Traffic.new(1725,23,0,true)
+	quiet(model)
+	model._admit(3,1,true)
+	model.swipe(Traffic.EAST)
+	model.local_gates[0].due=1
+	for i in range(700):
+		model.step()
+		if model.local_gates[0].state==Traffic.CLOSED:
+			check(model.reservations_at(1).is_empty(),"Pedestrians wait until all road reservations clear")
+			model._admit(3,1,true)
+			var before: int = model.pressure[3][0]
+			for j in range(20):
+				model.step()
+			check(model.pressure[3][0]>before,"Waiting cars build pressure during the scramble")
+			return
+	check(false,"Scramble closes within its cycle")

@@ -48,7 +48,21 @@ func point(x: float, z: float) -> Vector3:
 	return at
 
 func _land(at: Vector3, margin: float = 0.0) -> bool:
-	if town._has_river() and absf(at.z - town._river_center()) < Town.RIVER_HALF + margin:
+	if not board.tour.is_empty() and board.tour.feature=="palm" and absf(at.x)+margin>3.95:
+		var on_frond := false
+		for center in board.centers:
+			if absf(at.z-center.z)+margin<2.59:
+				on_frond=true
+				break
+		if not on_frond:
+			return false
+	# Keep Copacabana's beach and seaward promenade completely free of
+	# apartment plots. The promenade itself is built as continuous scenery.
+	if not board.tour.is_empty() and board.tour.feature == "rio" and at.z - margin < -1.75:
+		return false
+	if not board.tour.is_empty() and board.tour.water != null and not town._has_river() and at.z - margin < float(board.tour.water) + 1.8:
+		return false
+	if town._has_river() and absf(at.z - town._river_center()) < town._river_half() + margin:
 		return false
 	if board.level == 6 and absf(at.z - Town.TERRACE_EDGE) < margin:
 		return false
@@ -85,8 +99,16 @@ func _road_clear(at: Vector3, size: Vector2, yaw: float, height: float) -> bool:
 			return false
 	if board.roundabout >= 0:
 		var offset := (board.centers[board.roundabout] - at).rotated(Vector3.UP, -yaw)
-		if Vector2(maxf(0, absf(offset.x) - half.x), maxf(0, absf(offset.z) - half.y)).length() < Town.ROUNDABOUT_RADIUS + 0.10:
+		if Vector2(maxf(0, absf(offset.x) - half.x), maxf(0, absf(offset.z) - half.y)).length() < Town.ROUNDABOUT_RADIUS * board.circle_scale + 0.10:
 			return false
+	if not board.tour.is_empty():
+		for gate in board.local_gates:
+			if gate.kind in ["train", "tram", "plane", "herd"]:
+				var z := board.centers[gate.crossing].z
+				var bounds := _bounds(_corners(at, size, yaw))
+				var corridor_half := 1.6 if gate.kind == "plane" else 1.0
+				if bounds.position.y < z + corridor_half and bounds.end.y > z - corridor_half:
+					return false
 	if board.gate_kind == Traffic.RAILWAY or board.level == Traffic.TRAM:
 		var z := board.centers[1].z
 		var bounds := _bounds(_corners(at, size, yaw))
@@ -115,7 +137,7 @@ func conflicts(at: Vector3, size: Vector2, yaw: float, height: float) -> PackedS
 		reasons.append("road")
 	if _occludes_queue(at, size, yaw, height):
 		reasons.append("queue")
-	if town._has_river() and bounds.position.y < town._river_center() + Town.RIVER_HALF and bounds.end.y > town._river_center() - Town.RIVER_HALF:
+	if town._has_river() and bounds.position.y < town._river_center() + town._river_half() and bounds.end.y > town._river_center() - town._river_half():
 		reasons.append("river")
 	for p in poly:
 		var corner := Vector3(p.x, at.y, p.y)
@@ -163,7 +185,7 @@ func zone(x0: float, z0: float, x1: float, z1: float, color: Color, layer: int =
 	z1 = Town.WORLD_EXTENT if z1 >= 24 else z1
 	var slices: Array[Vector2] = [Vector2(z0, z1)]
 	if town._has_river():
-		slices = [Vector2(z0, minf(z1, town._river_center() - Town.RIVER_HALF)), Vector2(maxf(z0, town._river_center() + Town.RIVER_HALF), z1)]
+		slices = [Vector2(z0, minf(z1, town._river_center() - town._river_half())), Vector2(maxf(z0, town._river_center() + town._river_half()), z1)]
 	elif board.level == 6:
 		slices = [Vector2(z0, minf(z1, Town.TERRACE_EDGE)), Vector2(maxf(z0, Town.TERRACE_EDGE), z1)]
 	for span in slices:
@@ -304,12 +326,13 @@ func extend_frontage(kind: String, maximum: int) -> void:
 					break
 			if not connected:
 				continue
-		var height := 1.75 if residential else (2.35 if commercial else 1.55)
+		var height := frontage_height(kind, at, int(candidate.row), added)
 		if planted:
 			height = 1.65 if kind == "forest" or (kind == "park" and added % 3 == 2) else 0.62
 		var width := 4.35 if commercial or industrial or residential else 3.85
 		var size := Vector2(width, depth)
 		if not conflicts(at, size, yaw, height).is_empty() or _hides_approach(at, size, yaw, height):
+			height = frontage_fallback_height(kind, height)
 			width = 2.6
 			size.x = width
 			if not conflicts(at, size, yaw, height).is_empty() or _hides_approach(at, size, yaw, height):
@@ -343,6 +366,12 @@ func extend_frontage(kind: String, maximum: int) -> void:
 		if court:
 			courtyard_lot(court, size, kind, courts)
 			courts += 1
+
+func frontage_height(kind: String, _at: Vector3, _row: int, _variant: int) -> float:
+	return 1.75 if kind in ["homes", "coast"] else (2.35 if kind in ["city", "shops", "terminal"] else 1.55)
+
+func frontage_fallback_height(_kind: String, height: float) -> float:
+	return height
 
 func courtyard_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> void:
 	var residential := kind in ["homes", "coast"]

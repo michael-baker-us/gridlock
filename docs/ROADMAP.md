@@ -1,5 +1,9 @@
 # Roadmap
 
+## Version 1.24 World Tour
+
+Adds 48 playable destinations (69 road boards plus three dispatch shifts). The [implementation record](SOL_WORLD_TOUR_PLAN.md) includes the compressed traffic layouts, local landmarks, screenshots and remaining more elaborate prototype ideas. All 288 primary runs cleared in both control modes at all three difficulties. On held-out seed 8201 all 96 Normal and 93 of 96 Rush Hour runs cleared, with per-tick vehicle separation checks. The original 21 boards matched all 126 recorded traffic traces across modes and difficulties. The focused World Tour fixture passed 777 checks, the final tour scenery fixture passed 71,676 checks, and the full layout fixture passed 382,310 checks. Web, macOS and unsigned iPhone exports succeeded. The Web pack is 22,526,224 bytes, compared with 5,880,632 bytes for 1.23.0. Human landmark recognition, enjoyment and physical iPhone performance still require playtesting.
+
 ## Version 1.23 neighborhood scale and density
 
 The [environment plan](SOL_NEIGHBORHOOD_SCALE_PLAN.md) is implemented across all 24 boards. The 21 ordinary boards now have 1,088 accepted registered scenery sites and 630 site origins inside the standard portrait, up from 749 and 451. The stadium, skyline, residential variants, frontage extensions and low courtyards preserve the existing roads and camera. The scenery suite passed 40,423 checks, and the atmosphere, navigation and dispatch integration suites passed. All 24 static scenes bake for native and Web export. The 5,880,632-byte Web game pack includes the denser art. Three completed 60-second night/rain desktop samples per version yielded median p95 frame times of 17.70 ms before and 17.63 ms after. Human recognition and physical iPhone testing remain open.

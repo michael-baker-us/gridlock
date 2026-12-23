@@ -93,6 +93,9 @@ var vehicle_shadows: MultiMeshInstance3D
 var bridge_leaves: Array[Node3D] = []
 var gate_arms: Array[Node3D] = []
 var local_barriers: Dictionary = {}
+var tour_obstacles: Dictionary = {}
+var tour_leaves: Dictionary = {}
+var tour_awnings: Dictionary = {}
 var tram_visual: Node3D
 var passing_vehicle: Node3D
 static var vehicle_templates: Dictionary = {}
@@ -261,6 +264,8 @@ func _ready() -> void:
 		if board.roundabout >= 0:
 			_roundabout()
 		_build_gate_scenery()
+		if not board.tour.is_empty():
+			_build_tour_civil_works()
 		if board.level == Traffic.TRAM:
 			_build_tram_tracks()
 		_decorate()
@@ -353,7 +358,7 @@ func fit_board(viewport: Vector2, top: float, bottom: float) -> void:
 		# Keep the entire controlled roundabout in the portrait composition.
 		for i in range(16):
 			var angle := i * TAU / 16.0
-			var point := board.centers[board.roundabout] + Vector3(cos(angle), 0, sin(angle)) * (ROUNDABOUT_RADIUS + 0.30)
+			var point := board.centers[board.roundabout] + Vector3(cos(angle), 0, sin(angle)) * (ROUNDABOUT_RADIUS * board.circle_scale + 0.30)
 			var projected := Vector2(point.dot(right), point.dot(up))
 			minimum = minimum.min(projected)
 			maximum = maximum.max(projected)
@@ -397,6 +402,14 @@ func _visible_scenery(position: Vector3) -> bool:
 	return scenery_bounds.has_point(Vector2(position.dot(camera.global_basis.x), position.dot(camera.global_basis.y)))
 
 func _set_neighborhood_palette() -> void:
+	if not board.tour.is_empty():
+		match str(board.tour.feature):
+			"desert", "market", "palm": ground_color = Color("#d8bc8b")
+			"skerries", "pass", "tunnel", "stacks": ground_color = Color("#a6b3a2")
+			"cedars", "spiralrail", "wildbridge", "safari": ground_color = Color("#91b17c")
+			_: ground_color = Color("#a8b7a7") if board.tour.kind in ["city", "terminal", "works"] else Color("#a8c08e")
+		pavement_color = Color("#d6c7ad")
+		return
 	match board.level:
 		0:
 			ground_color = Color("#91bd73")
@@ -455,9 +468,14 @@ func _land_rect(position: Vector3, extent: Vector2) -> void:
 	box(self, position + Vector3(0, -0.24, 0), Vector3(extent.x, 0.44, extent.y), ground_color)
 
 func _has_river() -> bool:
-	return board.level == 1 or board.gate_kind == Traffic.DRAWBRIDGE
+	return board.level == 1 or board.gate_kind == Traffic.DRAWBRIDGE or (not board.tour.is_empty() and board.tour.feature in ["river", "towerbridge", "skerries"])
+
+func _river_half() -> float:
+	return 2.6 if not board.tour.is_empty() and board.tour.feature == "skerries" else (1.82 if not board.tour.is_empty() and board.tour.feature in ["river", "towerbridge"] else RIVER_HALF)
 
 func _river_center() -> float:
+	if not board.tour.is_empty() and board.tour.water != null:
+		return float(board.tour.water)
 	return board.centers[board.gate_crossings[0]].z if board.gate_kind == Traffic.DRAWBRIDGE else 0.0
 
 func _terrain_height(at: Vector3) -> float:
@@ -465,8 +483,22 @@ func _terrain_height(at: Vector3) -> float:
 
 func _build_landscape() -> void:
 	var size := WORLD_EXTENT * 2.0
+	if not board.tour.is_empty() and board.tour.feature=="palm":
+		box(self,Vector3(0,-0.45,0),Vector3(size,0.18,size),Color("#6ab3c5")).set_meta("weather_surface",TownConditions.Surface.WATER)
+		_land_rect(Vector3.ZERO,Vector2(7.9,size))
+		for center in board.centers:
+			_land_rect(Vector3(0,0,center.z),Vector2(size,5.4))
+			for side in [-1,1]:
+				box(self,Vector3(0,-0.025,center.z+side*2.61),Vector3(size,0.08,0.18),Color("#e0c597"))
+		return
 	if not _has_river():
-		_land_rect(Vector3.ZERO, Vector2(size, size))
+		if not board.tour.is_empty() and board.tour.water != null:
+			var coast := float(board.tour.water)
+			_land_rect(Vector3(0, 0, (WORLD_EXTENT + coast) * 0.5), Vector2(size, WORLD_EXTENT - coast))
+			box(self, Vector3(0, -0.35, (coast - WORLD_EXTENT) * 0.5), Vector3(size, 0.2, coast + WORLD_EXTENT), Color("#63b1c3")).set_meta("weather_surface", TownConditions.Surface.WATER)
+			box(self, Vector3(0, 0.012, coast + 0.9), Vector3(size, 0.025, 1.8), Color("#ead0a0"))
+		else:
+			_land_rect(Vector3.ZERO, Vector2(size, size))
 		if board.level == 6:
 			var depth := WORLD_EXTENT + TERRACE_EDGE
 			var middle := (TERRACE_EDGE - WORLD_EXTENT) / 2.0
@@ -483,11 +515,11 @@ func _build_landscape() -> void:
 	var river_z := _river_center()
 	# The water sits below the road, with visibly continuous banks.
 	for side in [-1, 1]:
-		var bank_depth: float = WORLD_EXTENT - RIVER_HALF - side * river_z
-		_land_rect(Vector3(0, 0, river_z + side * (RIVER_HALF + bank_depth / 2.0)), Vector2(size, bank_depth))
-		box(self, Vector3(0, -0.26, river_z + side * (RIVER_HALF - 0.13)), Vector3(size, 0.36, 0.26), Color("#b6bc91"))
-		box(self, Vector3(0, -0.42, river_z + side * (RIVER_HALF - 0.31)), Vector3(size, 0.18, 0.37), Color("#82c2bb"))
-	box(self, Vector3(0, -0.52, river_z), Vector3(size, 0.14, RIVER_HALF * 2.0), Color("#62b0c3"))
+		var bank_depth: float = WORLD_EXTENT - _river_half() - side * river_z
+		_land_rect(Vector3(0, 0, river_z + side * (_river_half() + bank_depth / 2.0)), Vector2(size, bank_depth))
+		box(self, Vector3(0, -0.26, river_z + side * (_river_half() - 0.13)), Vector3(size, 0.36, 0.26), Color("#b6bc91"))
+		box(self, Vector3(0, -0.42, river_z + side * (_river_half() - 0.31)), Vector3(size, 0.18, 0.37), Color("#82c2bb"))
+	box(self, Vector3(0, -0.52, river_z), Vector3(size, 0.14, _river_half() * 2.0), Color("#62b0c3"))
 	var random := RandomNumberGenerator.new()
 	random.seed = 4421
 	for i in range(58):
@@ -503,6 +535,14 @@ func _build_landscape() -> void:
 					_reeds(position)
 
 func _road_limits(lane: int) -> Vector2:
+	var limits := _base_road_limits(lane)
+	if not board.tour.is_empty():
+		limits.x = minf(limits.x, board.entry_for(lane) - 2.0)
+		if not board.is_feeder(lane):
+			limits.y = maxf(limits.y, board.exit_for(lane) + 4.0)
+	return limits
+
+func _base_road_limits(lane: int) -> Vector2:
 	var road := board.roads[lane]
 	var direction: Vector3 = Traffic.DIRECTIONS[road.direction]
 	if road.route != null:
@@ -608,7 +648,7 @@ func _mark_stops(lane: int) -> void:
 				var dash := box(self, mark + Vector3(0, 0.09, 0), Vector3(0.20, 0.014, 0.045), PAINT)
 				dash.rotation.y = atan2(-tangent.x, -tangent.z)
 				dash.rotation.x = asin(tangent.y)
-		if board.level in [Traffic.RETURN_ROAD, Traffic.SPIRAL] and lane == 0:
+		if (board.level in [Traffic.RETURN_ROAD, Traffic.SPIRAL] and lane == 0) or not board.tour.is_empty():
 			# The direction at the stop is the control, even when the road
 			# turns just upstream. Paint one matching arrow on its tangent.
 			_paint_arrow(board.world(lane, stop - 0.65) + Vector3(0, 0.091, 0), Traffic.DIRECTIONS[board.direction_at(lane, segment)])
@@ -767,6 +807,9 @@ func _build_garage() -> void:
 		box(self, mouth + Vector3(-0.05, 0.84, side * 1.06), Vector3(0.12, 1.64, 0.15), Color("#e0b77e"))
 
 func _build_streets() -> void:
+	if not board.tour.is_empty():
+		_build_tour_streets()
+		return
 	if board.multi_lane():
 		_build_divided_streets()
 		return
@@ -1027,6 +1070,362 @@ func _build_gate_visuals() -> void:
 	_batch_moving_part(passing_vehicle)
 	passing_vehicle.visible = false
 
+## Roads are swept along the exact physical paths used by the model.
+## Divided streets share asphalt at their centerline and have outside curbs.
+func _build_tour_streets() -> void:
+	for lane in range(board.lane_count()):
+		var road: Traffic.Road = board.roads[lane]
+		var limits := _road_limits(lane)
+		var spans: Array[Vector2] = [limits]
+		if road.turn != null:
+			spans = [Vector2(limits.x, road.turn_start + 0.52), Vector2(road.turn_end - 0.52, limits.y)]
+		for segment in range(road.crossings.size()):
+			var closure := board.local_gate(road.crossings[segment])
+			if closure != null and closure.kind == "bridge":
+				var mid := road.junction_progress[segment]
+				spans = [Vector2(limits.x, mid - _river_half()), Vector2(mid + _river_half(), limits.y)]
+		for span in spans:
+			var pavement_half := 0.85 if road.divided else 1.04
+			var asphalt_half := 0.73 if road.divided else 0.78
+			_road_ribbon(lane, span.x, span.y, pavement_half, 0, 0.045, pavement_color)
+			_road_ribbon(lane, span.x, span.y, asphalt_half, 0, 0.08 + lane * 0.0003, ROAD)
+			var raised_start := INF
+			var p := span.x
+			while p <= span.y + 0.001:
+				var at := board.world(lane, p)
+				if at.y >= 0.38 and is_inf(raised_start):
+					raised_start = p
+				if not is_inf(raised_start) and (at.y < 0.38 or p + 0.25 > span.y):
+					if p - raised_start > 0.5:
+						_deck_fascia(lane, raised_start, p)
+						for side in [-1, 1]:
+							_road_ribbon(lane, raised_start, p, 0.065, side * 0.94, 0.19, Color("#a9b8b3"))
+						var pier := raised_start + 2.5
+						while pier < p - 1.0:
+							var foot := board.world(lane, pier)
+							if foot.y > 1.1 and _visible_scenery(foot):
+								var safe := true
+								for other in range(board.lane_count()):
+									if other == lane:
+										continue
+									var other_limits := _road_limits(other)
+									for sample in range(ceili((other_limits.y - other_limits.x) / 0.55) + 1):
+										var position := board.world(other, other_limits.x + sample * 0.55)
+										if position.y < foot.y - 0.6 and Vector2(position.x-foot.x, position.z-foot.z).length() < 1.25:
+											safe = false
+											break
+								if safe:
+									box(self, Vector3(foot.x, (foot.y - 0.22) * 0.5, foot.z), Vector3(0.40, foot.y - 0.22, 0.40), Color("#9ca9a5"))
+									support_bounds.append(Rect2(Vector2(foot.x-0.24, foot.z-0.24), Vector2(0.48, 0.48)))
+							pier += 4.8
+					raised_start = INF
+				p += 0.25
+		if board.tour.get("special","") != "reverse" or lane not in [2,3]:
+			_mark_stops(lane)
+		if road.divided:
+			var side := -1.0 if board.tour.left else 1.0
+			for span in spans:
+				var cursor := span.x
+				for segment in range(road.crossings.size()):
+					var stop := road.stops[segment]
+					if stop > cursor and stop <= span.y:
+						_road_ribbon(lane, cursor, stop, 0.025, -side * Traffic.LANE_OFFSET, 0.095, Color("#e6c57e"))
+					cursor = maxf(cursor, road.clearances[segment])
+				if cursor < span.y:
+					_road_ribbon(lane, cursor, span.y, 0.025, -side * Traffic.LANE_OFFSET, 0.095, Color("#e6c57e"))
+	if board.tour.feature == "tram":
+		var z: float = board.centers[2].z
+		for side in [-1,1]:
+			box(self,Vector3(0,0.115,z+side*0.41),Vector3(68,0.03,0.040),Color("#9aa9aa"))
+		for x in range(-30,31,4):
+			if _clear_of_roads(Vector3(x,0,z-1.8),1.06):
+				box(self,Vector3(x,1.06,z-1.8),Vector3(0.07,2.1,0.07),Color("#758b86"))
+				box(self,Vector3(x,2.05,z-0.7),Vector3(0.045,0.045,2.2),Color("#758b86"))
+	# A fixed rail crossing and diagonal pedestrian stripes establish the
+	# obstacle's path before its moving pieces arrive.
+	for gate in board.local_gates:
+		var center := board.centers[gate.crossing]
+		if gate.kind == "tram" and board.tour.feature == "streetcar":
+			for side in [-1,1]:
+				box(self,center+Vector3(2.75+side*0.32,0.109,2.0),Vector3(0.04,0.035,5.2),Color("#8d9e9f"))
+		elif gate.kind in ["train", "tram"]:
+			for side in [-1, 1]:
+				box(self, center + Vector3(0, 0.115, side * 0.42), Vector3(68, 0.035, 0.045), Color("#8d9e9f"))
+			for x in range(-33, 34):
+				box(self, Vector3(x, 0.087, center.z), Vector3(0.095, 0.018, 1.05), Color("#81776b"))
+		elif gate.kind == "plane":
+			box(self, center + Vector3(0, 0.023, 0), Vector3(68, 0.04, 3.0), Color("#394d55"))
+			for x in range(-30, 31, 3):
+				box(self, center + Vector3(x, 0.104, 0), Vector3(1.4, 0.012, 0.10), PAINT)
+		elif gate.kind == "herd":
+			box(self, center + Vector3(0, 0.015, 0), Vector3(68, 0.025, 0.95), Color("#b7a27b"))
+
+func _build_tour_obstacles() -> void:
+	for gate in board.local_gates:
+		var center := board.centers[gate.crossing]
+		var root := Node3D.new()
+		add_child(root)
+		root.position = center
+		tour_obstacles[gate.crossing] = root
+		match gate.kind:
+			"walk", "herd":
+				for i in range(12 if gate.kind == "walk" else 5):
+					var x := (i % 4 - 1.5) * 0.42
+					var z := (i / 4 - 1) * 0.45
+					if gate.kind == "walk":
+						box(root, Vector3(x, 0.18, z), Vector3(0.16, 0.28, 0.14), Traffic.PALETTE[i % Traffic.PALETTE.size()])
+						box(root, Vector3(x, 0.38, z), Vector3(0.14, 0.15, 0.14), Color("#d3a282"))
+					else:
+						box(root, Vector3(x * 2, 0.37, z * 1.5), Vector3(0.7, 0.54, 0.38), Color("#888d85"))
+						box(root, Vector3(x * 2 + 0.36, 0.39, z * 1.5), Vector3(0.28, 0.37, 0.37), Color("#a1a69b"))
+						for leg in [-1, 1]:
+							box(root, Vector3(x * 2 + leg * 0.22, 0.15, z * 1.5), Vector3(0.17, 0.3, 0.31), Color("#797e77"))
+			"train", "tram":
+				for i in range(3 if gate.kind == "train" else 1):
+					var at := Vector3(float(i) * 1.45, 0, 0)
+					rounded(root, at + Vector3(0, 0.48, 0), Vector3(1.37, 0.81, 0.86), Color("#c65d4b") if gate.kind == "train" else Color("#467f74"), 0.07)
+					for side in [-1, 1]:
+						for j in range(3):
+							box(root, at + Vector3((j-1)*0.39, 0.63, side*0.439), Vector3(0.28, 0.27, 0.02), GLASS)
+					if board.tour.feature == "doubletram":
+						box(root,at+Vector3(0,1.13,0),Vector3(1.37,0.55,0.86),Color("#669484"))
+						for side in [-1,1]:
+							for j in range(3):
+								box(root,at+Vector3((j-1)*0.39,1.19,side*0.439),Vector3(0.26,0.24,0.024),GLASS)
+				if board.tour.feature == "streetcar":
+					root.rotation.y = PI/2
+			"plane":
+				box(root, Vector3(0, 0.30, 0), Vector3(3.0, 0.45, 0.57), Color("#e9e8d8"))
+				box(root, Vector3(0, 0.32, 0), Vector3(0.73, 0.12, 3.0), Color("#c6d8de"))
+				box(root, Vector3(-1.28, 0.60, 0), Vector3(0.46, 0.61, 0.11), Color("#d26e58"))
+				box(root, Vector3(1.04, 0.49, 0), Vector3(0.22, 0.11, 0.56), GLASS)
+			"convert":
+				if board.tour.get("special","") == "reverse":
+					for z in [-3.0,3.0]:
+						_paint_arrow(center+Vector3(0,0.11,z),Vector3.FORWARD,0.75)
+					# A moving barrier machine makes the lane change visible.
+					box(root,Vector3(0,0.44,0),Vector3(0.70,0.68,1.05),Color("#e8b759"))
+					box(root,Vector3(0,0.8,0),Vector3(0.58,0.18,0.55),Color("#7b9394"))
+				else:
+					var lane: int = board.tour.conversion.retire[0]
+					var road: Traffic.Road = board.roads[lane]
+					for i in range(-24,25):
+						var pos := board.world(lane,i*0.75)-center
+						box(root,pos+Vector3.UP*0.115,Vector3(1.36,0.065,0.78),Color("#8eaf83") if board.tour.feature=="highpark" else Color("#5fadc1"))
+						if i%5==0 and board.tour.feature=="highpark":
+							box(root,pos+Vector3(0.43,0.29,0),Vector3(0.32,0.33,0.48),Color("#6d9970"))
+						if i%4==0 and board.tour.feature=="highpark":
+							box(root,pos+Vector3(-0.25,0.34,0),Vector3(0.17,0.44,0.17),Color("#d9a36c"))
+			"bridge":
+				box(root, Vector3(0,-0.30,0), Vector3(1.7,0.22,0.62), Color("#ebe9d0"))
+				box(root, Vector3(0,0.70,0), Vector3(0.045,1.9,0.045), Color("#b8a583"))
+				box(root, Vector3(0.33,0.82,0), Vector3(0.65,1.62,0.06), Color("#f9eed4"))
+				var leaves: Array[Node3D] = []
+				var width := 3.0 if board.level == 64 else 1.65
+				for side in [-1,1]:
+					var pivot := Node3D.new()
+					add_child(pivot)
+					pivot.position = center + Vector3(0,0,side*_river_half())
+					box(pivot, Vector3(0,0.06,-side*_river_half()/2.0), Vector3(width,0.13,_river_half()), ROAD)
+					for edge in [-1,1]:
+						var steel := Color("#658080")
+						box(pivot, Vector3(edge*width/2,0.25,-side*_river_half()/2.0), Vector3(0.07,0.36,_river_half()), steel)
+						for i in range(3):
+							var at := Vector3(edge*width/2,0.38,-side*_river_half()*i/3.0)
+							box(pivot,at,Vector3(0.11,0.64,0.12),steel)
+						box(pivot,Vector3(edge*width/2,0.67,-side*_river_half()/2),Vector3(0.10,0.09,_river_half()),steel)
+					_batch_moving_part(pivot)
+					leaves.append(pivot)
+				tour_leaves[gate.crossing] = leaves
+			_:
+				box(root, Vector3(0,0.42,0), Vector3(2.1,0.25,0.22), Color("#dd9b52"))
+				for i in range(5):
+					box(root, Vector3((i-2)*0.46,0.43,0.125), Vector3(0.23,0.19,0.04), Color("#f9e3a9"))
+		_batch_moving_part(root)
+		root.visible = false
+		if board.tour.feature == "railmarket":
+			var awnings: Array[Node3D] = []
+			for side in [-1,1]:
+				for x in [-3.8,-2.5,2.5,3.8]:
+					var pivot:=Node3D.new()
+					add_child(pivot)
+					pivot.position=center+Vector3(x,1.0,side*1.15)
+					box(pivot,Vector3(0,0,-side*0.46),Vector3(1.05,0.09,0.90),Color("#e5b97a") if side>0 else Color("#b87560"))
+					_batch_moving_part(pivot)
+					awnings.append(pivot)
+			tour_awnings[gate.crossing] = awnings
+
+func _sync_tour_obstacles(model: Traffic) -> void:
+	for gate in model.local_gates:
+		var root: Node3D = tour_obstacles[gate.crossing]
+		var center := model.centers[gate.crossing]
+		var progress := clampf(float(model.tick - gate.started) / maxi(1,gate.duration), 0, 1)
+		root.visible = gate.state == Traffic.CLOSED
+		if gate.kind == "convert":
+			if model.tour.get("special","") == "reverse":
+				root.visible = gate.state == Traffic.DRAINING
+				root.position = center+Vector3(0,0,lerpf(0,-12,clampf(float(model.tick-gate.started)/240.0,0,1)))
+			else:
+				root.visible = gate.state == Traffic.CLOSED
+		elif gate.kind == "bridge":
+			var leaves: Array = tour_leaves[gate.crossing]
+			var lift := sin(progress * PI) * 1.20 if root.visible else 0.0
+			for i in range(2):
+				leaves[i].rotation.x = lift * (-1.0 if i == 0 else 1.0)
+			root.position = center + Vector3(lerpf(-3.0,3.0,progress),0,0)
+		elif gate.kind == "tram" and model.tour.feature == "streetcar":
+			root.visible = gate.state != Traffic.OPEN or gate.due-model.tick<=120
+			root.position = center+Vector3(2.75,0,2.25)
+		elif gate.kind in ["train", "tram", "plane", "walk", "herd"]:
+			root.position = center + Vector3(lerpf(-4.5,4.5,progress),0,0)
+			if gate.kind in ["walk", "herd"] and gate.state == Traffic.DRAINING:
+				root.visible = true
+				root.position = center + Vector3(-3.8,0,0)
+		else:
+			root.position = center
+		if tour_awnings.has(gate.crossing):
+			var fold := 1.0 if gate.state == Traffic.CLOSED else clampf(float(model.tick-gate.started)/120.0,0,1) if gate.state == Traffic.DRAINING else 0.0
+			var parts: Array = tour_awnings[gate.crossing]
+			for i in range(parts.size()):
+				parts[i].rotation.x = fold * (-1.24 if i<4 else 1.24)
+	if model.tour.feature=="river" and model.local_gates.size()==2:
+		var first: Traffic.LocalGate=model.local_gates[0]
+		var second: Traffic.LocalGate=model.local_gates[1]
+		var boat: Node3D=tour_obstacles[first.crossing]
+		tour_obstacles[second.crossing].visible=false
+		var a:=model.centers[first.crossing]
+		var b:=model.centers[second.crossing]
+		boat.visible=first.state!=Traffic.OPEN or second.due<999999 and second.state!=Traffic.OPEN or second.due<999999 and model.tick<second.due
+		if first.state==Traffic.CLOSED:
+			boat.position=a+Vector3(lerpf(-3.0,2.0,clampf(float(model.tick-first.started)/first.duration,0,1)),0,0)
+		elif first.state==Traffic.DRAINING:
+			boat.position=a+Vector3(-3.0,0,0)
+		elif second.state==Traffic.CLOSED:
+			boat.position=b+Vector3(lerpf(-2.0,3.5,clampf(float(model.tick-second.started)/second.duration,0,1)),0,0)
+		elif boat.visible:
+			boat.position=Vector3(lerpf(a.x+2.0,b.x-2.0,clampf(1.0-float(second.due-model.tick)/180.0,0,1)),0,a.z)
+
+## Major infrastructure belongs to the landscape itself. Paths crossing at
+## different heights keep separate occupancy rules and visible deck edges.
+func _build_tour_civil_works() -> void:
+	match str(board.tour.feature):
+		"aqueduct":
+			# The water bridge passes above the real main road, with no
+			# railway gate or road stop beneath its channel.
+			var at := Vector3(0, 2.08, 0)
+			box(self, at, Vector3(68,0.30,1.15), Color("#adb3a5"))
+			box(self, at+Vector3.UP*0.18, Vector3(68,0.045,0.88), Color("#62b0c3")).set_meta("weather_surface",TownConditions.Surface.WATER)
+			for side in [-1,1]:
+				box(self,at+Vector3(0,0.22,side*0.51),Vector3(68,0.31,0.13),Color("#c28a65"))
+				box(self,Vector3(side*2.64,0.97,0),Vector3(0.40,1.92,1.36),Color("#a9aea2"))
+				support_bounds.append(Rect2(Vector2(side*2.64-0.24,-0.72),Vector2(0.48,1.44)))
+			box(self,at+Vector3(-4.6,0.33,0),Vector3(1.35,0.17,0.52),Color("#ece2bf"))
+			box(self,at+Vector3(-4.6,0.79,0),Vector3(0.035,0.73,0.035),Color("#a19277"))
+			box(self,at+Vector3(-4.28,0.82,0),Vector3(0.54,0.69,0.035),Color("#f4eedb"))
+		"wildbridge":
+			# Wildlife habitat remains connected above the highway.
+			var x := 0.0
+			var at := Vector3(x,1.77,0)
+			box(self,at,Vector3(1.28,0.3,7.0),Color("#aeb7a5"))
+			box(self,at+Vector3.UP*0.18,Vector3(1.24,0.07,7.0),Color("#91ad79"))
+			for side in [-1,1]:
+				box(self,at+Vector3(side*0.61,0.28,0),Vector3(0.13,0.28,7.0),Color("#76986e"))
+				box(self,Vector3(x,0.72,side*2.65),Vector3(1.35,1.44,0.6),Color("#9ea89a"))
+				support_bounds.append(Rect2(Vector2(x-0.70,side*2.65-0.32),Vector2(1.40,0.64)))
+			for z in [-2.4,0.4,1.5]:
+				box(self,at+Vector3(0,0.40,z),Vector3(0.39,0.40,0.65),Color("#a78968"))
+				box(self,at+Vector3(0,0.63,z+0.32),Vector3(0.25,0.35,0.27),Color("#b89b7b"))
+		"towerbridge":
+			# Pair of towers at the ends of the actual lifting span.
+			var center := board.centers[1]
+			for side in [-1,1]:
+				var z: float = center.z+side*(_river_half()+0.43)
+				for x in [-1.92,1.92]:
+					box(self,Vector3(x,1.47,z),Vector3(0.66,2.94,0.94),Color("#b6b6a0"))
+					box(self,Vector3(x,3.0,z),Vector3(0.87,0.25,1.12),Color("#879c9b"))
+					_cylinder(self,Vector3(x,3.30,z),0.29,0.44,Color("#778f93"),4)
+					support_bounds.append(Rect2(Vector2(x-0.38,z-0.52),Vector2(0.76,1.04)))
+				box(self,Vector3(0,2.67,z),Vector3(4.12,0.22,0.55),Color("#9eb3b6"))
+			for x in [-1.91,1.91]:
+				box(self,Vector3(x,2.67,center.z),Vector3(0.32,0.21,2*_river_half()+0.8),Color("#90b1ba"))
+		"river":
+			# Stepped urban riverwalk follows the full banks. Bridge houses
+			# and trusses belong to the two real lifting decks.
+			for side in [-1,1]:
+				var z: float = _river_center()+side*(_river_half()+0.35)
+				box(self,Vector3(0,-0.11,z),Vector3(68,0.16,0.42),Color("#b6baaa"))
+				for i in range(-14,15):
+					var x := float(i)*1.65
+					if absf(x-board.centers[1].x)>1.20 and absf(x-board.centers[2].x)>1.20:
+						box(self,Vector3(x,0.15,z),Vector3(0.09,0.47,0.09),Color("#728e8b"))
+		"stadium":
+			var center := board.centers[board.roundabout]
+			var path := box(self,Vector3(center.x,0.018,center.z),Vector3(9.0,0.03,1.35),Color("#e0d6ba"))
+			path.rotation.y=PI/4
+			for side in [-1,1]:
+				for i in range(3):
+					var pos:=center+Vector3(side*(2.8+i*0.37),-center.y,side*1.15)
+					box(self,pos+Vector3.UP*0.15,Vector3(0.17,0.30,0.17),Color("#d8a56d"))
+		"shibuya":
+			var center := board.centers[1]
+			# Wide diagonal striped crossings extend from corner to corner.
+			for angle in [-PI/4,PI/4]:
+				for i in range(-8,9):
+					var stripe := box(self,center+Vector3(i*0.29,0.108,0).rotated(Vector3.UP,angle),Vector3(0.15,0.012,0.88),PAINT)
+					stripe.rotation.y=angle
+			for x in [-2.55,2.55]:
+				for z in [-2.55,2.55]:
+					var corner := center+Vector3(x,0,z)
+					for i in range(5):
+						var at := corner+Vector3((i%3-1)*0.19,0.21,(i/3-0.5)*0.20)
+						box(self,at,Vector3(0.14,0.30,0.14),Traffic.PALETTE[(i+int(x>0))%6])
+						box(self,at+Vector3.UP*0.20,Vector3(0.13,0.14,0.13),Color("#cda589"))
+		"tunnel":
+			# Short cutaway through the mountain. The shared tunnel is
+			# visible from both portals and reserves the entire single lane.
+			for side in [-1,1]:
+				for z in [-2.6,0,2.6]:
+					box(self,Vector3(side*2.6,1.1,z),Vector3(3.0,2.2,2.45),Color("#99a79b"))
+					box(self,Vector3(side*2.9,2.05,z),Vector3(2.45,1.1,2.15),Color("#8c9e92"))
+				for z in [-3.7,3.7]:
+					box(self,Vector3(side*1.04,0.8,z),Vector3(0.38,1.6,0.52),Color("#adb1a4"))
+			# Open central slice so queued vehicles remain readable.
+			for z in [-3.7,3.7]:
+				box(self,Vector3(0,1.66,z),Vector3(2.48,0.34,0.60),Color("#a8b0a0"))
+		"diamond":
+			# Depressed freeway under the crossover's median segment.
+			box(self,Vector3(0,-0.28,0),Vector3(68,0.12,2.25),ROAD)
+			for x in range(-32,33,3):
+				box(self,Vector3(x,-0.19,0),Vector3(1.5,0.018,0.055),Color("#e2c282"))
+			for z in [-1.2,1.2]:
+				box(self,Vector3(0,-0.05,z),Vector3(68,0.42,0.16),Color("#a6b5ad"))
+		"gondola":
+			# A cable transit line crosses the backdrop above the street.
+			var y := 4.5
+			for offset in [-0.22,0.22]:
+				box(self,Vector3(0,y,-4.1+offset),Vector3(68,0.028,0.028),Color("#718480"))
+			for x in [-6.6,6.6]:
+				var at:=Vector3(x,0,-4.1)
+				if _clear_of_roads(at,1.4):
+					box(self,at+Vector3.UP*y/2,Vector3(0.21,y,0.21),Color("#9da9a0"))
+					box(self,at+Vector3.UP*y,Vector3(0.22,0.12,0.80),Color("#aebbb1"))
+					support_bounds.append(Rect2(Vector2(x-0.18,-4.28),Vector2(0.36,0.36)))
+			for x in [-8.2,-3.8,1.8,7.2]:
+				box(self,Vector3(x,y-0.36,-4.1),Vector3(0.64,0.56,0.66),Color("#6da18c"))
+				box(self,Vector3(x,y-0.29,-3.76),Vector3(0.5,0.29,0.025),GLASS)
+		"skerries":
+			for i in range(8):
+				var x: float = (-1 if i<4 else 1)*(3.4+(i%4)*2.65)
+				var z := sin(i*2.3)*1.52
+				rounded(self,Vector3(x,-0.13,z),Vector3(1.5,0.38+float(i%3)*0.20,1.1),Color("#9ba89f"),0.16)
+		"runway":
+			var center := board.centers[1]
+			for i in range(-12,13):
+				for side in [-1,1]:
+					box(self,center+Vector3(i*2.3,0.11,side*1.39),Vector3(0.07,0.07,0.07),Color("#ded8a0"))
+		_:
+			pass
+
 func _build_tram_tracks() -> void:
 	var z := board.centers[1].z
 	for side in [-1, 1]:
@@ -1035,6 +1434,9 @@ func _build_tram_tracks() -> void:
 		box(self, Vector3(x, 0.09, z), Vector3(0.11, 0.036, 1.12), Color("#8d7d6b"))
 
 func _build_local_gate_visuals() -> void:
+	if not board.tour.is_empty():
+		_build_tour_obstacles()
+		return
 	for closure in board.local_gates:
 		var root := Node3D.new()
 		add_child(root)
@@ -1059,6 +1461,9 @@ func _build_local_gate_visuals() -> void:
 		tram_visual.visible = false
 
 func _sync_local_gates(model: Traffic) -> void:
+	if not model.tour.is_empty():
+		_sync_tour_obstacles(model)
+		return
 	for closure in model.local_gates:
 		local_barriers[closure.crossing].visible = closure.state == Traffic.CLOSED
 	if model.level != Traffic.TRAM:
@@ -1099,11 +1504,17 @@ func _sync_gate(model: Traffic) -> void:
 
 func _roundabout() -> void:
 	var center := board.centers[board.roundabout]
-	_cylinder(self, center + Vector3(0, 0.01, 0), ROUNDABOUT_RADIUS + 0.20, 0.10, pavement_color)
-	_cylinder(self, center + Vector3(0, 0.058, 0), ROUNDABOUT_RADIUS, 0.07, ROAD, 32)
-	_cylinder(self, center + Vector3(0, 0.125, 0), 0.92, 0.17, CURB)
-	_cylinder(self, center + Vector3(0, 0.20, 0), 0.78, 0.12, Color("#8ba768"))
-	_fountain(center + Vector3(0, 0.24, 0), 0.64)
+	_cylinder(self, center + Vector3(0, 0.01, 0), ROUNDABOUT_RADIUS * board.circle_scale + 0.20, 0.10, pavement_color)
+	_cylinder(self, center + Vector3(0, 0.058, 0), ROUNDABOUT_RADIUS * board.circle_scale, 0.07, ROAD, 32)
+	_cylinder(self, center + Vector3(0, 0.125, 0), 0.92 * board.circle_scale, 0.17, CURB)
+	_cylinder(self, center + Vector3(0, 0.20, 0), 0.78 * board.circle_scale, 0.12, Color("#8ba768"))
+	if not board.tour.is_empty() and board.tour.feature == "arch":
+		for side in [-1,1]:
+			box(self,center+Vector3(side*0.68,0.91,0),Vector3(0.55,1.46,0.82),Color("#dac59e"))
+		box(self,center+Vector3(0,1.76,0),Vector3(1.88,0.48,0.94),Color("#d3bc95"))
+		box(self,center+Vector3(0,2.04,0),Vector3(2.05,0.15,1.05),Color("#e5d2b2"))
+	elif board.tour.is_empty() or board.tour.feature != "stadium":
+		_fountain(center + Vector3(0, 0.24, 0), 0.64)
 	for i in range(8):
 		var angle := i * TAU / 8
 		var flower := center + Vector3(cos(angle) * 0.60, 0.36, sin(angle) * 0.60)
@@ -1111,15 +1522,15 @@ func _roundabout() -> void:
 	# Small broken markings follow the curved carriageway.
 	for i in range(16):
 		var angle := i * TAU / 16.0
-		var at := center + Vector3(cos(angle) * 1.18, 0.098, sin(angle) * 1.18)
+		var at := center + Vector3(cos(angle) * 1.18 * board.circle_scale, 0.098, sin(angle) * 1.18 * board.circle_scale)
 		var mark := box(self, at, Vector3(0.055, 0.012, 0.25), PAINT)
 		mark.rotation.y = -angle
 	# A single painted one-way arrow on the front part of the carriageway
 	# shows the same direction as the actual shared circulatory lane.
 	var arrow_angle := PI * 0.75
 	var radial := Vector3(cos(arrow_angle), 0, sin(arrow_angle))
-	var direction := Vector3(-sin(arrow_angle), 0, cos(arrow_angle)) * Traffic.ROUNDABOUT_CIRCULATION
-	_paint_arrow(center + radial * Traffic.ROUNDABOUT_LANE_RADIUS + Vector3(0, 0.104, 0), direction, 0.82)
+	var direction := Vector3(-sin(arrow_angle), 0, cos(arrow_angle)) * board.circle_direction
+	_paint_arrow(center + radial * Traffic.ROUNDABOUT_LANE_RADIUS * board.circle_scale + Vector3(0, 0.104, 0), direction, 0.82)
 
 func _road_curb(lane: int, start: float, finish: float, offset: Vector3, horizontal: bool) -> void:
 	var road := board.roads[lane]
@@ -1176,7 +1587,7 @@ func _advance_departures(delta: float) -> void:
 			departing.remove_at(index)
 
 func _clear_of_roads(at: Vector3, margin: float) -> bool:
-	if _has_river() and absf(at.z - _river_center()) < RIVER_HALF + margin * 0.55:
+	if _has_river() and absf(at.z - _river_center()) < _river_half() + margin * 0.55:
 		return false
 	if board.level == Traffic.TRAM and absf(at.z - board.centers[1].z) < 0.9 + margin * 0.65:
 		return false
@@ -1184,7 +1595,7 @@ func _clear_of_roads(at: Vector3, margin: float) -> bool:
 		return false
 	if board.level == 6 and absf(at.z - TERRACE_EDGE) < margin * 0.65:
 		return false
-	if board.roundabout >= 0 and Vector2(at.x, at.z).distance_to(Vector2(board.centers[board.roundabout].x, board.centers[board.roundabout].z)) < ROUNDABOUT_RADIUS + margin * 0.65:
+	if board.roundabout >= 0 and Vector2(at.x, at.z).distance_to(Vector2(board.centers[board.roundabout].x, board.centers[board.roundabout].z)) < ROUNDABOUT_RADIUS * board.circle_scale + margin * 0.65:
 		return false
 	var planar := Vector2(at.x, at.z)
 	for lane in range(board.lane_count()):
@@ -1302,7 +1713,11 @@ func _decorate() -> void:
 		other.rotation.y = -0.3
 		for i in range(3):
 			box(self, at + Vector3(-0.68, 0.17, -0.8 + i * 0.8), Vector3(0.17, 0.28, 0.17), Color("#e3a052"))
-	var art := NeighborhoodArt.new(self)
+	var art: Variant
+	if not board.tour.is_empty():
+		art = WorldTourArt.new(self)
+	else:
+		art = NeighborhoodArt.new(self)
 	art.build()
 	art.finish_planting()
 	scenery_skipped = art.skipped_sites

@@ -342,7 +342,7 @@ func _run() -> void:
 		check(game.available_levels == previous_access, "Open route selection preserves existing unlocks")
 	game._save()
 	game._load()
-	check(game.level == Traffic.STATION, "Selected experimental route survives relaunch")
+	check(game.level == Traffic.LEVEL_COUNT - 1, "Selected open route survives relaunch")
 	print("Interaction: %d checks, %d failures" % [checks, failures])
 	game.queue_free()
 	game = null

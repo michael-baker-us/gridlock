@@ -39,16 +39,26 @@ const LESSONS := {
 	7: "Endless traffic",
 }
 
+static func page_count() -> int:
+	return CHAPTERS.size() + WorldTour.SETS.size() * 2
+
 static func page_of(board: int) -> int:
+	if WorldTour.contains(board):
+		return CHAPTERS.size() + (board - WorldTour.FIRST) / 3
 	for page in range(PAGES.size()):
 		if board in PAGES[page]:
 			return page
 	return 0
 
 static func page_levels(page: int) -> Array:
+	if page >= CHAPTERS.size():
+		var start := WorldTour.FIRST + (page - CHAPTERS.size()) * 3
+		return range(start, mini(start + 3, Traffic.LEVEL_COUNT))
 	return PAGES[clampi(page, 0, PAGES.size() - 1)]
 
 static func next_board(board: int) -> int:
+	if WorldTour.contains(board):
+		return board + 1 if board + 1 < Traffic.LEVEL_COUNT else -1
 	var position := ORDER.find(board)
 	return ORDER[position + 1] if position >= 0 and position + 1 < ORDER.size() else -1
 

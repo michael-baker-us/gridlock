@@ -194,10 +194,13 @@ func pause() -> void:
 		primary("resume", "Resume")
 
 func levels() -> void:
+	if game.menu_page >= LevelRoute.CHAPTERS.size():
+		world_levels()
+		return
 	eyebrow = "NEIGHBORHOODS   %d / %d" % [game.menu_page + 1, LevelRoute.CHAPTERS.size()]
 	title = LevelRoute.CHAPTERS[game.menu_page]
 	var cleared: int = LevelRoute.ORDER.filter(func(board): return Traffic.GOALS[board] > 0 and game.records.has_clear(board)).size()
-	subtitle = "%d / %d cleared" % [cleared, Traffic.LEVEL_COUNT - 1]
+	subtitle = "%d / %d cleared" % [cleared, Traffic.CITY_LEVEL_COUNT - 1]
 	chapter_controls = [item("page_%d" % (game.menu_page - 1) if game.menu_page > 0 else "", "‹", "", "choice"), item("page_%d" % (game.menu_page + 1) if game.menu_page + 1 < LevelRoute.CHAPTERS.size() else "", "›", "", "choice")]
 	# Selecting an unlocked row is the play action. Best scores live in that row.
 	for index in LevelRoute.page_levels(game.menu_page):
@@ -216,7 +219,32 @@ func levels() -> void:
 	var daily_note := "Clear Market Corner"
 	if daily_ready and not entry.is_empty():
 		daily_note = "%s · %s · Best %d" % [game.browsed_date, Traffic.LEVEL_NAMES[entry.level], game.records.daily_best(game.browsed_date, game.continuous_flow)]
-	add_row([item("daily" if daily_ready else "", "Today's drive · %d stamps" % game.records.stamp_count(), daily_note, "stack")])
+	add_row([item("daily" if daily_ready else "", "Today's drive", daily_note, "stack"), item("page_%d" % LevelRoute.CHAPTERS.size(), "World Tour", "48 places", "stack")])
+
+func world_levels() -> void:
+	var page: int = game.menu_page - LevelRoute.CHAPTERS.size()
+	var group: int = page / 2
+	var visited := 0
+	for board in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
+		if game.records.has_clear(board):
+			visited += 1
+	eyebrow = "WORLD TOUR   %d / %d" % [group + 1, WorldTour.SETS.size()]
+	title = WorldTour.SETS[group]
+	subtitle = "%d / 48 visited · %d/2" % [visited, page % 2 + 1]
+	chapter_controls = [item("page_%d" % (game.menu_page - 1) if page > 0 else "", "‹", "", "choice"), item("page_%d" % (game.menu_page + 1) if game.menu_page + 1 < LevelRoute.page_count() else "", "›", "", "choice")]
+	for board in LevelRoute.page_levels(game.menu_page):
+		var data := WorldTour.data(board)
+		var best: int = game.records.best(board, game.difficulty, game.continuous_flow)
+		var detail: String = data.district + (" · %d pts" % best if best > 0 else " · " + data.country)
+		add_row([item("level_%d" % board, data.name, detail, "level", board)], maxf(row_height, 62.0))
+	var jumps: Array = [item("page_0", "City", "", "choice")]
+	var names := ["First", "Streets", "Water", "Heights", "Transit", "Open", "Rush", "Engineering"]
+	for index in range(WorldTour.SETS.size()):
+		if index != group:
+			jumps.append(item("page_%d" % (LevelRoute.CHAPTERS.size() + index * 2), names[index], "", "choice"))
+	add_row(jumps.slice(0, 4))
+	add_row(jumps.slice(4, 8))
+
 
 func specials() -> void:
 	eyebrow = "DISPATCH"
@@ -302,7 +330,7 @@ func result() -> void:
 		if model.overloaded:
 			var crossing: int = model.roads[model.failed_lane].crossings[model.failed_segment]
 			reason = "Queue filled · switch sooner"
-			if model.gate_blocked(crossing):
+			if model.gate_blocked(crossing,model.failed_lane):
 				reason = "Closed gate queue filled · hold upstream"
 			elif model.automatic_crossing(crossing):
 				reason = "Exit queue filled · clear the road ahead"

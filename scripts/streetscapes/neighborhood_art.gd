@@ -12,15 +12,16 @@ const EDGE_USES := [
 	"farm", "homes", "shops", "city", "works", "works", "forest",
 	"coast", "shops", "homes", "park", "terminal", "works", "city",
 	"forest", "homes", "works", "shops", "homes", "homes", "city"
-]
-const EDGE_LOTS := [15, 21, 22, 28, 18, 20, 20, 19, 23, 18, 20, 19, 21, 20, 19, 22, 18, 20, 20, 21, 24]
+, "city", "coast", "city", "park", "city", "city", "shops", "city", "shops", "shops", "homes", "city", "works", "city", "coast", "city", "park", "city", "homes", "city", "forest", "forest", "forest", "coast", "shops", "shops", "park", "city", "city", "shops", "coast", "farm", "forest", "park", "forest", "shops", "city", "park", "city", "terminal", "terminal", "city", "coast", "city", "coast", "works", "city", "park"]
+const EDGE_LOTS := [15, 21, 22, 28, 18, 20, 20, 19, 23, 18, 20, 19, 21, 20, 19, 22, 18, 20, 20, 21, 24, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22]
 
 const COMPOSITIONS := [
 	"farm-gate", "river-suburb", "bakery-square", "tower-quarter",
 	"working-quay", "freight-works", "mountain-lodge", "seaside-promenade",
 	"clock-boulevard", "stadium-park", "botanical-gardens", "arrivals-court",
 	"distribution-viaduct", "parking-quarter", "motorway-verge", "tram-quarter",
-	"repair-depot", "service-area", "terraced-viaduct", "maple-homes", "station-forecourt"
+	"repair-depot", "service-area", "terraced-viaduct", "maple-homes", "station-forecourt",
+	"world-1", "world-2", "world-3", "world-4", "world-5", "world-6", "world-7", "world-8", "world-9", "world-10", "world-11", "world-12", "world-13", "world-14", "world-15", "world-16", "world-17", "world-18", "world-19", "world-20", "world-21", "world-22", "world-23", "world-24", "world-25", "world-26", "world-27", "world-28", "world-29", "world-30", "world-31", "world-32", "world-33", "world-34", "world-35", "world-36", "world-37", "world-38", "world-39", "world-40", "world-41", "world-42", "world-43", "world-44", "world-45", "world-46", "world-47", "world-48"
 ]
 
 func build() -> void:

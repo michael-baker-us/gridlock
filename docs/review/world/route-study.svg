@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="792" viewBox="0 0 1140 792" role="img" aria-labelledby="title desc">
+<title id="title">Gridlock · World Tour movement study</title>
+<desc id="desc">Six proposed traffic networks. Barcelona connects four corners of a block. Rio has two inward feeding streets. Tokyo holds traffic for pedestrians. Cape Town feeds a raised clockwise circle. A convoy opens two Chicago bridges in turn. Melbourne stages a right turn in two greens. Letters match the planning document.</desc>
+<defs>
+  <style>
+    text{font-family:Helvetica,Arial,sans-serif;fill:#1e3542}
+    .k{font-weight:bold;font-size:13px;letter-spacing:1.2px}
+    .h{font-weight:bold;font-size:23px}
+    .s{font-size:16px}
+    .r{stroke:#394f5a;stroke-width:26;fill:none}
+    .d{stroke:#394f5a;stroke-width:45;fill:none}
+    .route{stroke:#fdd574;stroke-width:4;fill:none;marker-end:url(#arrow)}
+    .alt{stroke:#fff9e6;stroke-width:3;fill:none;marker-end:url(#white)}
+    .stop{fill:#fffdfa;stroke:#203642;stroke-width:2}
+    .node{font-size:14px;font-weight:bold;text-anchor:middle}
+    .walk{stroke:#ff856d;stroke-width:5;stroke-dasharray:6 4;fill:none}
+  </style>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#fdd574"/></marker>
+  <marker id="white" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#fff9e6"/></marker>
+  <g id="card"><rect width="352" height="316" rx="14" fill="#fffdf7"/><path d="M0 74H352V254H0Z" fill="#dce8d7"/></g>
+  <g id="a"><circle r="12" class="stop"/><text y="5" class="node">A</text></g>
+  <g id="b"><circle r="12" class="stop"/><text y="5" class="node">B</text></g>
+  <g id="d"><circle r="12" class="stop"/><text y="5" class="node">D</text></g>
+  <g id="c"><circle r="12" class="stop"/><text y="5" class="node">C</text></g>
+</defs>
+<rect width="1140" height="792" rx="20" fill="#16323e"/>
+<text class="h" x="24" y="41" style="fill:#fffdfa">World Tour  /  Six traffic decisions</text>
+<text x="1116" y="40" text-anchor="end" class="s" style="fill:#ccddd9">Route study  ·  Up is board north  ·  Diagrams are schematic</text>
+<g transform="translate(24 66)">
+  <use href="#card"/><text x="18" y="24" class="k">01   SPAIN   /   EIXAMPLE</text><text x="18" y="54" class="h">Barcelona</text>
+  <path d="M125 145l9 -9h87l9 9v45l-9 9h-87l-9 -9Z" fill="#cb8d63"/>
+  <rect x="144" y="151" width="67" height="33" rx="6" fill="#8ab889"/>
+  <path d="M96 254V74M0 112H352M0 222H352M257 254V74" class="r"/>
+  <path d="M96 248V83M8 112H341" class="route"/>
+  <path d="M10 222H341M257 82V247" class="alt"/>
+  <use href="#a" x="96" y="222"/><use href="#b" x="96" y="112"/><use href="#c" x="257" y="112"/><use href="#d" x="257" y="222"/>
+  <text x="18" y="280" class="s">Send the eastbound streets together.</text><text x="18" y="301" class="s">Catch the opposing avenues in between.</text>
+</g>
+<g transform="translate(394 66)">
+  <use href="#card"/><text x="18" y="24" class="k">02   BRAZIL   /   COPACABANA</text><text x="18" y="54" class="h">Rio de Janeiro</text>
+  <path fill="#81c3cc" d="M0 74H352V118Q160 99 0 122Z"/>
+  <path fill="#f9dca6" d="M0 97Q160 84 352 97V138H0Z"/>
+  <path stroke="#597776" stroke-width="4" fill="none" d="M0 118q22 -14 44 0t44 0t44 0t44 0t44 0t44 0t44 0t44 0"/>
+  <path d="M0 156H352" class="d"/><path d="M86 254V156M266 254V156" class="r"/>
+  <path d="M86 246V185Q86 167 106 167H342M266 246V163Q266 145 246 145H10" class="route"/>
+  <path d="M7 167H65M345 145H286" class="alt"/>
+  <use href="#a" x="86" y="156"/><use href="#b" x="266" y="156"/>
+  <text x="18" y="280" class="s">Two feeders turn toward each other.</text><text x="18" y="301" class="s">Clear both lanes before the next turn.</text>
+</g>
+<g transform="translate(764 66)">
+  <use href="#card"/><text x="18" y="24" class="k">03   JAPAN   /   SHIBUYA</text><text x="18" y="54" class="h">Tokyo</text>
+  <path d="M0 131H352M175 254V74" class="d"/><path d="M0 219H352" class="r"/>
+  <path d="M164 248V81M186 81V245M7 120H343M345 142H9" class="route"/>
+  <path d="M9 219H340" class="alt"/>
+  <path d="M133 89L217 173M217 89L133 173" class="walk"/>
+  <use href="#a" x="175" y="219"/><use href="#b" x="175" y="131"/>
+  <text x="18" y="280" class="s">The crowd takes the whole crossing.</text><text x="18" y="301" class="s">Keep the station street moving below.</text>
+</g>
+<g transform="translate(24 400)">
+  <use href="#card"/><text x="18" y="24" class="k">04   SOUTH AFRICA   /   GREEN POINT</text><text x="18" y="54" class="h">Cape Town</text>
+  <path d="M60 253L299 74" stroke="#ece1c4" stroke-width="38"/>
+  <path d="M60 253L299 74" class="walk"/>
+  <path d="M0 145H131M221 145H352M176 254V190M176 100V74M0 228H352" class="r"/>
+  <circle cx="176" cy="145" r="45" class="r"/>
+  <path d="M176 249V192M344 145H229M176 99V81M128 145H9" class="route"/>
+  <path d="M144 177A45 45 0 0 1 208 113M211 117A45 45 0 0 1 150 182" class="route"/>
+  <path d="M9 228H344" class="alt"/>
+  <use href="#a" x="176" y="228"/><use href="#b" x="176" y="145"/>
+  <text x="18" y="280" class="s">A stadium wave meets the climb.</text><text x="18" y="301" class="s">Clear the clockwise ring between groups.</text>
+</g>
+<g transform="translate(394 400)">
+  <use href="#card"/><text x="18" y="24" class="k">05   UNITED STATES   /   MAIN BRANCH</text><text x="18" y="54" class="h">Chicago</text>
+  <rect y="85" width="352" height="85" fill="#78bbc4"/>
+  <path d="M0 212H352M87 254V74M262 74V254" class="r"/>
+  <path d="M87 247V82M262 81V247" class="route"/><path d="M7 212H342" class="alt"/>
+  <path d="M0 128H352" stroke="#fff" stroke-width="3" stroke-dasharray="4 5"/>
+  <path d="M130 132L156 132L149 139H134ZM132 129L145 112V129Z" fill="#fff"/>
+  <path d="M180 118H219" class="alt"/>
+  <use href="#a" x="87" y="212"/><use href="#b" x="262" y="212"/>
+  <g class="node"><circle cx="87" cy="128" r="13" fill="#ff997e"/><text x="87" y="133">1</text><circle cx="262" cy="128" r="13" fill="#ff997e"/><text x="262" y="133">2</text></g>
+  <text x="18" y="280" class="s">Two lifts follow one fleet.</text><text x="18" y="301" class="s">Clear the far landing before lift two.</text>
+</g>
+<g transform="translate(764 400)">
+  <use href="#card"/><text x="18" y="24" class="k">06   AUSTRALIA   /   CENTRAL CITY</text><text x="18" y="54" class="h">Melbourne</text>
+  <path d="M0 154H352M117 254V74" class="d"/><path d="M276 254V74" class="r"/>
+  <path d="M115 254V74M122 254V74" stroke="#78909c" stroke-width="2"/>
+  <path d="M11 144H83M130 245V84M276 245V84" class="alt"/>
+  <path d="M105 245V146" class="route"/>
+  <rect x="94" y="125" width="22" height="17" fill="#ff997e" rx="5"/>
+  <path d="M118 135Q128 135 139 144H341" class="route"/>
+  <use href="#a" x="150" y="112"/><use href="#b" x="276" y="154"/>
+  <text x="18" y="280" class="s">Stage the right turn on the left.</text><text x="18" y="301" class="s">Change green to complete it.</text>
+</g>
+<g transform="translate(30 754)">
+  <path d="M0 0H45" class="route"/><path d="M315 0H360" class="alt"/><path d="M616 0H661" class="walk"/>
+  <g class="s" style="fill:#fffdfa"><text x="60" y="6" style="fill:inherit">Featured traffic</text><text x="375" y="6" style="fill:inherit">Other traffic</text><text x="676" y="6" style="fill:inherit">Walking route or special movement</text></g>
+</g>
+</svg>

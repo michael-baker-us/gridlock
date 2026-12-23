@@ -137,7 +137,7 @@ func _run() -> void:
 		print("Completed level %d: %d cars, %.2f simulated seconds, %d retries" % [level + 1, game.model.cleared, game.model.tick * Traffic.DT, retries])
 		swipe(Traffic.NORTH)
 		check(game.level == destination and game.model.started and game.model.commands.size() == 1, "One up swipe advances into the next neighborhood and releases traffic")
-	check(completed_scores.size() == Traffic.LEVEL_COUNT - 1 and game.level == Traffic.ORIGINAL_LEVEL_COUNT - 1, "Reached the endless city through normal unlocks")
+	check(completed_scores.size() == Traffic.CITY_LEVEL_COUNT - 1 and game.level == Traffic.ORIGINAL_LEVEL_COUNT - 1, "Reached the endless city through normal unlocks")
 	check(game.learned_multi and game.learned_roundabout and concurrent_releases > 0 and roundabout_releases > 0, "Shared releases and controlled roundabout were exercised")
 	check(observed_bridge and observed_train, "Reached real drawbridge and train closures during ordinary progression")
 	if game.level == Traffic.ORIGINAL_LEVEL_COUNT - 1:

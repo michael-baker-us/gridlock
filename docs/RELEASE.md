@@ -1,5 +1,9 @@
 # Gridlock 1.23.0
 
+## World Tour 1.24.0
+
+The 48-destination expansion adds a separate picker section and 48 new static authored scenes. The Web and native packages were baked with the pinned engine and verified for all 69 roads and the three dispatch shifts. The build and verification logs are in the local `build/release-1.24.0/verification/` directory. See the [implementation record](SOL_WORLD_TOUR_PLAN.md) for tested outcomes and adaptations.
+
 Version 1.23.0 (build 37) expands the environment across all 24 boards. All road scenery uses 1,088 registered sites, of which 630 project into the 390 × 844 reference frame. The static scene vertex count is 759,791 over 21 road levels. The Web game pack is 5,880,632 bytes (29.4% larger than 1.22.1). The procedural and baked static batches retain the existing materials and traffic geometry. The 40,423 scenery, 1,733 condition, 941 interaction, 54 special integration, 107,710 UI layout and 84 UI navigation checks pass. Mac, unsigned iPhone and Web builds succeeded with Godot 4.7.2. The [Pages workflow](https://github.com/michael-baker-us/gridlock/actions/runs/51418538048) deployed commit `bd8afaa`. The downloaded 5,880,632-byte game pack contains version 1.23.0. [Pictures and audit](SOL_NEIGHBORHOOD_SCALE_PLAN.md).
 
 Three completed 60-second Downtown night/rain samples per package on Apple M3/Metal at 390 × 844 with seed 1725 and Continuous Flow gave median frame p95 of 17.70 ms in 1.22.1 and 17.63 ms in 1.23.0. The median fractions of intervals below 18 ms were 96.72% and 96.86%, both had 65 peak draws and 32 ms median scene setup, and all six runs recorded zero losses. The first baseline window closed after 21.85 seconds, so a fourth baseline run replaced that partial sample. The extra static geometry and package size exceed the original art review targets. The measured rendering cost stayed within the proposed 1 ms p95 tolerance. Desktop samples leave physical-phone performance open.

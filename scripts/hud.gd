@@ -44,7 +44,7 @@ func road_normal(lane: int, progress: float = INF) -> Vector2:
 		var at: float = game.model.stop_for(lane) if is_inf(progress) else progress
 		var point: Vector3 = game.model.world(lane, at)
 		var heading: Vector3 = game.model.heading_at(lane, at - 0.01)
-		var side := -1.0 if game.model.level == Traffic.STATION and lane == 0 else 1.0
+		var side := -1.0 if (game.model.level == Traffic.STATION and lane == 0) or (not game.model.tour.is_empty() and game.model.tour.left) else 1.0
 		return (game.town.camera.unproject_position(point + heading.cross(Vector3.UP) * side) - game.town.camera.unproject_position(point)).normalized()
 	return road_direction(lane, progress).orthogonal()
 
@@ -112,6 +112,8 @@ func _draw() -> void:
 		return
 	var model: Traffic = game.model
 	for lane in range(model.lane_count()):
+		if not model.lane_enabled(lane):
+			continue
 		for segment in range(model.segment_count(lane)):
 			_draw_queue(lane, segment)
 	for crossing in range(model.crossing_count()):
@@ -134,6 +136,8 @@ func _draw() -> void:
 		panel(Rect2(at - Vector2(43, 9), Vector2(86, 18)), INK, 6)
 		label(at + Vector2(0, 4), "%d OUT · %ds" % [count, ceili(eta / 60.0)], 11, AMBER, true, true)
 	for closure in model.local_gates:
+		if closure.kind == "convert" and closure.state == Traffic.CLOSED:
+			continue
 		if model.started and (closure.state != Traffic.OPEN or closure.due - model.tick <= 180):
 			var status := "CLOSING"
 			if closure.state == Traffic.OPEN:
@@ -178,7 +182,7 @@ func _draw_queue(lane: int, segment: int) -> void:
 	var bent := model.roads[lane].curves_between(end, stop)
 	var straight_normal := road_normal(lane, stop - 0.05)
 	var straight_shoulder := road_offset(lane, stop - 0.05)
-	if not model.automatic_crossing(model.roads[lane].crossings[segment]) and model.is_green(model.direction_at(lane, segment)) and not model.gate_blocked(model.roads[lane].crossings[segment]) and model.failed_lane < 0 and not model.completed:
+	if not model.automatic_crossing(model.roads[lane].crossings[segment]) and model.is_green(model.direction_at(lane, segment)) and not model.gate_blocked(model.roads[lane].crossings[segment],lane) and model.failed_lane < 0 and not model.completed:
 		var marker := screen(lane, stop) + straight_normal * straight_shoulder
 		var along := road_direction(lane, stop - 0.05)
 		draw_line(marker - along * 7, marker + along * 7, INK, 8, true)
@@ -435,7 +439,7 @@ func direction_hint() -> Dictionary:
 		var heading := model.direction_at(urgent.x, urgent.y)
 		var pressure := model.queue_pressure(urgent.x, urgent.y)
 		var tint := RED.lightened(0.2) if pressure >= Traffic.CRITICAL_FRACTION else AMBER
-		if model.gate_blocked(model.roads[urgent.x].crossings[urgent.y]):
+		if model.gate_blocked(model.roads[urgent.x].crossings[urgent.y],urgent.x):
 			var closure := model.local_gate(model.roads[urgent.x].crossings[urgent.y])
 			var hint := _local_gate_hint(model, closure) if closure != null else _gate_hint(model)
 			hint["detail"] = "Queue filling · hold traffic upstream"
@@ -460,6 +464,8 @@ func direction_hint() -> Dictionary:
 	if model.gate_kind != 0 and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180):
 		return _gate_hint(model)
 	for closure in model.local_gates:
+		if closure.kind == "convert" and closure.state == Traffic.CLOSED:
+			continue
 		if closure.state != Traffic.OPEN or closure.due - model.tick <= 180:
 			return _local_gate_hint(model, closure)
 	if model.level == Traffic.GARAGE:
@@ -467,6 +473,11 @@ func direction_hint() -> Dictionary:
 		if eta <= 180:
 			var count := model.garage_wave_size() - model.garage_spawned % model.garage_wave_size()
 			return {"title": "Garage wave in %ds" % ceili(maxi(0, eta) / 60.0) if eta > 0 else "Garage queue waiting", "detail": "%d cars to leave · clear the frontage" % count, "direction": -1, "tint": AMBER}
+	if not model.tour.is_empty():
+		for lane in model.tour.waves:
+			var eta: int = model.due[lane] - model.tick
+			if eta <= 120 and model.wave_counts[lane] % (3 + model.difficulty) == 0:
+				return {"title":"Arrival wave · %ds" % ceili(maxi(0,eta)/60.0),"detail":"Leave space at the next light","direction":-1,"tint":AMBER}
 	if game.feedback_time > 0:
 		return {"title": game.feedback_text, "detail": "", "direction": game.feedback_direction, "tint": AMBER if game.feedback_warning else MINT, "crossing": game.feedback_crossing if game.feedback_warning else -1}
 	if game.batch_pulse > 0 and game.last_batch > 1:
@@ -503,6 +514,22 @@ func direction_hint() -> Dictionary:
 	return {}
 
 func _local_gate_hint(model: Traffic, closure: Traffic.LocalGate) -> Dictionary:
+	if not model.tour.is_empty():
+		if closure.kind == "convert":
+			var title := "Lane change" if model.tour.get("special","")=="reverse" else ("Park opens" if model.tour.feature=="highpark" else "Tunnel evacuation")
+			return {"title":title+(" · clear the road" if closure.state==Traffic.DRAINING else " · %ds" % ceili(maxi(0,closure.due-model.tick)/60.0)),"detail":"Drain the marked route","direction":-1,"tint":AMBER}
+		var obstacle: String = {"walk":"Pedestrians", "herd":"Wildlife", "bridge":"Bridge lift", "train":"Train", "tram":"Tram", "plane":"Aircraft", "works":"Road closure"}.get(closure.kind,"Crossing")
+		var title := obstacle + " approaching"
+		var detail := "Clear space ahead"
+		if closure.state == Traffic.DRAINING:
+			title = obstacle + " · clearing road"
+			detail = "Hold traffic upstream"
+		elif closure.state == Traffic.CLOSED:
+			title = obstacle + " · %ds" % ceili(model.closure_remaining(closure.crossing)/60.0)
+			detail = "Queues keep building"
+		else:
+			title += " · %ds" % ceili(maxi(0,closure.due-model.tick)/60.0)
+		return {"title":title,"detail":detail,"direction":-1,"tint":AMBER}
 	var tram := model.level == Traffic.TRAM
 	var title := "Tram approaching" if tram else "Lane closure ahead"
 	var detail := "Clear the approach before closure"
@@ -555,7 +582,7 @@ func _draw_direction_hint(_width: float, _height: float) -> void:
 		var at := screen(queue.x, stop - 0.4)
 		draw_arc(at, 17, 0, TAU, 30, INK, 5, true)
 		draw_arc(at, 17, 0, TAU, 30, hint.tint, 2.5, true)
-		if model.gate_blocked(model.roads[queue.x].crossings[queue.y]):
+		if model.gate_blocked(model.roads[queue.x].crossings[queue.y],queue.x):
 			title = "Hold upstream · " + title
 		elif hint.direction >= 0:
 			title = ("Clear exit · swipe %s" if hint.detail == "Waiting for space ahead" else "Swipe %s") % (Traffic.phase_name(hint.direction) if model.continuous_flow else Traffic.NAMES[hint.direction])
