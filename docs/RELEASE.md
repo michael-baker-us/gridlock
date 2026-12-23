@@ -2,6 +2,10 @@
 
 Version 1.20.0 (build 33, traffic tuning 21, scoring version 2) adds variable per-trip points, a short-wait bonus and a Nonstop bonus. Results include a score breakdown and same-traffic comparisons. Classic records remain available and finite records require successful completion. See the [scoring implementation and balance results](SOL_SCORING_PLAN.md). All 756 study traces and awards matched the 1.19 baseline and scoring predictions. Both full campaigns passed. Local WebKit and Chromium completed Market Corner with 234 and 233 points respectively, and both displayed their saved records after reload.
 
+All 1,260 endurance runs validated 3,826,745 ticks. All 126 policy comparison groups passed, with 2,386/2,400 informed finite clears. The 1,399 traffic, 29 two-lane, 66 new-route, 20,901 scenery, 1,733 conditions, 939 interaction, 286 progression, 297 migration, 32 rewards and 1,324 playtest checks passed. The Mac bundle passed code-sign verification and its ZIP passed integrity checks. The unsigned iPhone build succeeded.
+
+GitHub Pages [workflow 51223724359](https://github.com/michael-baker-us/gridlock/actions/runs/51223724359) deployed commit `d20e9cf`. The live game pack passed 32 reward checks, and WebKit and Chromium each completed Market Corner with 232 points and displayed the persisted best after reload. Physical iPhone validation and human evaluation remain open.
+
 Version 1.19.0 (build 32, tuning 21) adds Maple Street and Station Square in a new Lanes chapter. Opposing through lanes share a green and the two dedicated turns at Station Square use separate reservations. Turning traffic enters a shared physical through queue. The player can drain a blocked exit while the other turn continues.
 
 The two-lane fixture passed 29 checks. The tuned endurance sweep checked 309,848 ticks in 120 runs with zero invariant failures, and all 24 informed-policy groups reached at least 18/20 clears across both controls, three difficulties and two sets of seeds. Informed play cleared 477/480 attempts, and every idle and vertical-only attempt overloaded. [Tuning data](review/two-lane-tuning-1.19.csv). The 1,385 traffic, 66 route, 20,901 scenery, 1,733 conditions, 937 interaction, 286 progression, 296 access/migration, 31 rewards and 1,324 playtest checks passed. The automated campaign reached Coastal Loop in both controls through all 20 finite neighborhoods without retries. The compact left-thumb and large projected right-thumb renderer smokes passed. All 114 matched traffic traces for the original 19 boards agree exactly with 1.18.0.
@@ -90,14 +94,14 @@ The generated release directory is `build/release-1.20.0/`.
 | `Gridlock-macOS.zip` | Archive of the Mac bundle |
 | `ios/Gridlock.xcodeproj` | Generated native iPhone project |
 | `ios/DerivedData/Build/Products/Release-iphoneos/Gridlock.app` | Unsigned arm64 native compilation |
-| `screenshots/` | Authentic captures of eleven layouts, ferry, train, multi-crossing releases, rotary and level picker |
+| `screenshots/` | Authentic captures of the scoring HUD, result, replay, pause, daily, endless and timed-obstacle screens |
 | `verification/` | Release build logs and verification reports |
 
 Use `python3 tools/build_release.py` with the pinned Godot 4.7.2 editor, matching export templates and Xcode. Earlier generated releases remain in their versioned directories. The project requires Apple signing for iPhone installation and normal external Mac distribution.
 
 ## GitHub Pages web package
 
-The same 1.16.0 game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
+The current game can be exported to `build/web/` with `python3 tools/build_release.py --web-only`. The build snapshot selects the Compatibility renderer, bakes the neighborhoods and uses the single-threaded Web template. The generated entry page adapts to portrait phone screens and centers the game on landscape desktop screens. `.github/workflows/pages.yml` builds and deploys the static site on pushes to `main` or a manual workflow run, once GitHub Pages uses GitHub Actions as its publishing source.
 
 The local static server was tested at a project-style subdirectory (`/web/`) in Chrome. The desktop 900×844 viewport produced the centered 390×844 canvas; mobile emulation used the full 390×844 viewport. Both a mouse swipe and a simulated touch swipe cleared three cars, and the best score persisted across a reload through browser IndexedDB. Browser console capture confirmed WebGL 2 Compatibility rendering, `crossOriginIsolated=false`, and no script or loading errors. The web export and browser evidence are in `build/web/` and `build/web-verification/`. Version 1.10.0 was deployed at [Gridlock](https://michael-baker-us.github.io/gridlock/), verified on 21 December 2026 from main commit `a53ab2e`. The [Pages deployment](https://github.com/michael-baker-us/gridlock/actions/runs/50829339632) succeeded.
 

@@ -68,10 +68,10 @@ run_score  = sum(trip for each cleared civilian vehicle)
 
 **After a win** give the player a score, its source and one reason to replay. For example, after the second Park Avenue drive, assuming 426 was the previous best, the card could read
 
-> **446 pts · New best +20**  
-> 22 of 22 cars  
-> 220 cleared · 206 short wait · 20 Nonstop  
-> 18.6 seconds less waiting than last time  
+> **446 pts · New best +20**<br>
+> 22 of 22 cars<br>
+> 220 cleared · 206 short wait · 20 Nonstop<br>
+> 18.6 seconds less waiting than last time<br>
 > **Replay same traffic**
 
 Compare with the last completed attempt only when board, seed, difficulty, controls, daily context and scoring version match. Prefer one specific improvement or opportunity from wait points and Nonstops. Compare total wait only for equal car counts. Keep the existing next-level swipe, landmark and daily rewards. When two cars finish together at the target, show the real total, e.g. “23 cars · Target 22”.
@@ -130,3 +130,7 @@ The 378 additional stress runs used seed 1725 across every board, control and di
 A follow-up repeated 252 trials (pressure-aware and fresh-car policies) and recorded final queue pressure. A completion bonus of up to two points per target car, scaled by the unused fraction of the most pressured queue at the final tick, reduced the 15 cases to five. A bonus of up to one point per target car reduced them to eleven. The larger bonus typically adds about 86 points and relies on a single final pressure snapshot. Keep the approved trip-based formula for the first player test. Completion requires safe traffic throughout the drive, and the held direction strategy consistently fails. Evaluate whether players actually abandon older queues before adding a fourth score component.
 
 [Balance trial data](review/scoring-1.20-balance.csv). Human validation of the scoring tradeoff remains open.
+
+Release verification passed 1,399 traffic, 29 two-lane, 66 new-route, 20,901 scenery, 1,733 conditions, 939 interaction, 286 progression, 297 save migration, 32 rewards and 1,324 playtest checks. All 1,260 endurance runs validated 3,826,745 ticks. All 126 policy comparison groups met their acceptance thresholds, with 2,386 of 2,400 informed finite attempts completing. Three rendered input smokes passed. The local renderer measured 33.52 ms p95 from a synthetic grant to a rendered frame.
+
+Mac, unsigned iPhone and Web exports completed. GitHub Pages deployed revision `d20e9cf` via [workflow 51223724359](https://github.com/michael-baker-us/gridlock/actions/runs/51223724359). The downloaded release pack passed the 32 reward checks. Local WebKit and Chromium completed Market Corner and persisted 234 and 233 points respectively. Both browsers completed the deployed game with 232 points and confirmed the record after reloading. Screenshots and logs are in `build/release-1.20.0/`.
