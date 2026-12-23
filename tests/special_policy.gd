@@ -61,4 +61,3 @@ static func choose(shift: SpecialShift, policy: int) -> int:
 		if next == null or air.tick + protection <= next.slot:
 			return Traffic.EAST
 	return -1
-
