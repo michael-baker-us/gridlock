@@ -43,6 +43,7 @@ func finish_current() -> void:
 
 func _run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = save_path
 	root.add_child(game)
 	await process_frame
@@ -63,10 +64,11 @@ func _run() -> void:
 	game.level = 0
 	game._reset("test", 1725)
 	game._suspend()
-	tap(game.hud.menu_row(256).get_center())
+	tap(game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center())
 	while game.menu_page < LevelRoute.page_of(Traffic.INCIDENT):
-		tap(game.hud.page_rect(game.menu_page + 1).get_center())
-	tap(game.hud.level_rect(Traffic.INCIDENT).get_center())
+		tap(game.hud.action_rect("page_%d" % (game.menu_page + 1)).get_center())
+	tap(game.hud.action_rect("level_%d" % Traffic.INCIDENT).get_center())
+	tap(game.hud.action_rect("play_level").get_center())
 	check(game.level == Traffic.INCIDENT and not game.suspended, "Jump to the last open route through the picker")
 	finish_current()
 	check(game.records.has_clear(Traffic.INCIDENT) and game.next_destination() == 0, "A locked next board sends the player to an available prerequisite")

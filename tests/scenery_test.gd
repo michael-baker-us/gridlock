@@ -15,6 +15,7 @@ func check(condition: bool, description: String) -> void:
 
 func _run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = "user://gridlock-scenery-test.cfg"
 	root.add_child(game)
 	await process_frame

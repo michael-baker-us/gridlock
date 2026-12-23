@@ -45,6 +45,7 @@ func run_to_end() -> void:
 
 func _run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = save_path
 	root.add_child(game)
 	await process_frame
@@ -64,16 +65,16 @@ func _run() -> void:
 	check(game.hud.direction_hint().title == "2 crossings", "Shared swipe feedback is visible")
 	var snapshot: Traffic = game.model
 	game._suspend()
-	tap(game.hud.menu_row(320).get_center())
-	tap(game.hud.flow_rect(1).get_center())
-	tap(game.hud.difficulty_rect(2).get_center())
+	tap(game.hud.action_rect("special_settings" if game.special != null else "settings").get_center())
+	tap(game.hud.action_rect("continuous").get_center())
+	tap(game.hud.action_rect("difficulty_%d" % 2).get_center())
 	check(game.settings_changed() and game.model == snapshot, "Settings edits are staged")
-	tap(game.hud.resume_rect().get_center())
-	tap(game.hud.resume_rect().get_center())
+	tap(game.hud.action_rect("resume" if game.menu == "pause" else "back").get_center())
+	tap(game.hud.action_rect("resume" if game.menu == "pause" else "back").get_center())
 	check(not game.suspended and game.model == snapshot and not game.continuous_flow and game.difficulty == 0, "Cancel and resume preserve live run")
 	game._suspend()
-	tap(game.hud.menu_row(256).get_center())
-	tap(game.hud.level_rect(1).get_center())
+	tap(game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center())
+	tap(game.hud.action_rect("level_%d" % 1).get_center())
 	check(not game.suspended and game.model == snapshot, "Selecting current neighborhood resumes")
 	game._reset("launch", 1725)
 	game._resume()
@@ -84,7 +85,7 @@ func _run() -> void:
 	var tick: int = game.model.tick
 	var commands: Array[Vector2i] = game.model.commands.duplicate()
 	var next_seed: int = game.run_seed
-	var same: Vector2 = game.hud.replay_rect().get_center()
+	var same: Vector2 = game.hud.action_rect("same_seed").get_center()
 	touch(same, true)
 	touch(same, true, 1)
 	touch(same, false)
@@ -101,7 +102,8 @@ func _run() -> void:
 	game.mastery_enabled = true
 	var before: Dictionary = game.records.score_bests.duplicate()
 	var ordinary_seed: int = game.model.seed_value
-	tap(game.hud.result_daily_rect().get_center())
+	tap(game.hud.action_rect("neighborhoods").get_center())
+	tap(game.hud.action_rect("daily").get_center())
 	check(not game.daily_date.is_empty() and game.difficulty == 0 and game.run_seed == next_seed, "Daily starts separately")
 	var date: String = game.daily_date
 	var daily_seed: int = game.model.seed_value
@@ -114,10 +116,10 @@ func _run() -> void:
 	check(game.model.completed and game.records.daily_cleared(date, false) and game.records.daily_best(date, false) > 0 and game.records.daily_nonstop(date, false) >= 0, "Daily completion earns date and mastery records")
 	check(game.records.score_bests == before and game.level_available(2) and not game.level_available(5) and game.records.daily_best(date, true) == 0, "Daily records and flow scores stay independent")
 	var expected_stamps: int = game.records.stamp_count()
-	swipe(game.hud.replay_rect().get_center(), Vector2.UP * 40)
+	swipe(game.hud.action_rect("same_seed").get_center(), Vector2.UP * 40)
 	check(game.model.seed_value == daily_seed and game.model.commands.size() == 1 and not game.daily_date.is_empty(), "Up swipe on daily replay starts exactly once")
 	game._suspend()
-	tap(game.hud.menu_row(256).get_center())
+	tap(game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center())
 	check(game.daily_date.is_empty() and game.level == 1 and game.model.seed_value == ordinary_seed and game.run_seed == next_seed, "Leaving daily restores ordinary seed and level")
 	game._load()
 	check(game.records.stamp_count() == expected_stamps and game.records.daily_cleared(date, false) and game.records.nonstop_best(1, 0, false) == first_nonstop, "Records survive reload")
@@ -129,12 +131,13 @@ func _run() -> void:
 	game.difficulty = ArrivalDirector.Difficulty.RUSH_HOUR
 	game._reset("difficulty_change", 842)
 	game._suspend()
-	tap(game.hud.menu_row(448).get_center())
+	tap(game.hud.action_rect("neighborhoods").get_center())
+	tap(game.hud.action_rect("daily").get_center())
 	check(game.difficulty == ArrivalDirector.Difficulty.NORMAL and game.ordinary_difficulty == ArrivalDirector.Difficulty.RUSH_HOUR, "Daily uses Normal while storing the selected difficulty")
 	var stored := ConfigFile.new()
 	check(stored.load(game.save_path) == OK and stored.get_value("settings", "difficulty") == ArrivalDirector.Difficulty.RUSH_HOUR and stored.get_value("player", "selected_level") == 1, "Daily saves preserve ordinary selection")
 	game._suspend()
-	tap(game.hud.menu_row(256).get_center())
+	tap(game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center())
 	check(game.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.model.seed_value == 842, "Leaving daily restores the actual selected difficulty")
 	game.difficulty = ArrivalDirector.Difficulty.NORMAL
 	game.level = 4

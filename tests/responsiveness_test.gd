@@ -35,6 +35,7 @@ func _run() -> void:
 		quit(1)
 		return
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = save_path
 	root.add_child(game)
 	root.grab_focus()
@@ -72,7 +73,7 @@ func _run() -> void:
 		game.model.failed_lane = 1
 		game.hud.queue_redraw()
 		await RenderingServer.frame_post_draw
-		var start: Vector2 = game.hud.retry_rect().get_center()
+		var start: Vector2 = game.hud.action_rect("advance").get_center()
 		touch(start, true)
 		await RenderingServer.frame_post_draw
 		var pressed_at := Time.get_ticks_usec()

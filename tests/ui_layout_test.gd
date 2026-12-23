@@ -1,0 +1,95 @@
+extends SceneTree
+var game: Node3D
+var checks := 0
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool, message: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		push_error(message)
+
+func check_page(description: String) -> void:
+	var hud: StreetHUD = game.hud
+	hud.menus.layout()
+	var safe := Rect2(0, hud.safe_top, hud.size.x, hud.size.y - hud.safe_top - hud.safe_bottom)
+	var actions: Dictionary = hud.menus.actions
+	for action in actions:
+		var rect: Rect2 = actions[action]
+		check(safe.grow(0.5).encloses(rect), "%s: %s fits" % [description, action])
+		check(rect.size.y >= StreetLayout.touch_size(root) - 0.5, "%s: %s touch height" % [description, action])
+		for other in actions:
+			if other != action:
+				check(not rect.intersects(actions[other]), "%s: separate targets %s/%s" % [description, action, other])
+	if game.suspended:
+		check(hud.menus.box.position.y >= hud.safe_top - 0.5, description + ": sheet fits safe area")
+
+func run() -> void:
+	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
+	game.save_path = "user://gridlock-ui-layout-%d.cfg" % OS.get_process_id()
+	root.add_child(game)
+	game.set_process(false)
+	game.set_physics_process(false)
+	await process_frame
+	game.window_active = true
+	game.sound_enabled = false
+	game.haptics_enabled = false
+	for level in range(Traffic.LEVEL_COUNT):
+		game._unlock_level(level)
+	for resolution in [Vector2i(320,568), Vector2i(320,693), Vector2i(375,667), Vector2i(390,844), Vector2i(430,932)]:
+		root.size = resolution
+		await process_frame
+		game.hud.safe_top = 60 if resolution.x >= 390 else 20
+		game.hud.safe_bottom = 34 if resolution.x >= 390 else 20
+		game.at_title = true
+		game.suspended = false
+		check_page("Title %s" % resolution)
+		game.at_title = false
+		for level in range(Traffic.LEVEL_COUNT):
+			game.suspended = false
+			game.level = level
+			game._reset("layout", 1725)
+			var hud: StreetHUD = game.hud
+			var visible := Rect2(0,hud.safe_top+46,hud.size.x,hud.size.y-hud.safe_top-46-hud.safe_bottom-48)
+			for lane in range(game.model.lane_count()):
+				for segment in range(game.model.segment_count(lane)):
+					var stop: float = game.model.stop_for(lane,segment)
+					var tail: float = stop - game.model.capacity_for(lane,segment)*Traffic.UNIT
+					for progress in [stop,tail]:
+						var at := hud.screen(lane,progress)
+						var offset := hud.road_normal(lane,progress)*hud.road_offset(lane,progress)
+						check(visible.has_point(at+offset) and visible.has_point(at-offset), "%s level %d: queue %d/%d fits" % [resolution,level,lane,segment])
+			game._suspend()
+			check_page("Pause %d %s" % [level,resolution])
+			game._menu_action("neighborhoods")
+			check_page("Levels %d %s" % [level,resolution])
+			game._menu_action("back")
+			game._menu_action("settings")
+			check_page("Settings %s" % resolution)
+			game._menu_action("conditions")
+			check_page("Conditions %s" % resolution)
+			game._menu_action("back")
+			game._menu_action("back")
+			game._resume()
+			game.model.failed_lane=0
+			game.model.failed_segment=0
+			check_page("Result %d %s" % [level,resolution])
+		for key in SpecialShift.KEYS:
+			game._start_special(key,1725)
+			check_page(key + " running")
+			game._suspend()
+			check_page(key + " pause")
+			game._menu_action("special_settings")
+			check_page(key + " settings")
+			game._menu_action("back")
+			game._end_special()
+	var path: String = game.save_path
+	game.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	print("UI layout: %d checks, %d failures" % [checks,failures])
+	quit(1 if failures else 0)

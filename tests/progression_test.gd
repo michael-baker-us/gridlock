@@ -73,6 +73,7 @@ func tick() -> void:
 
 func launch() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = save_path
 	root.add_child(game)
 	game.set_process(false)
@@ -104,11 +105,11 @@ func _run() -> void:
 		var destination: int = EXPECTED_ORDER[position + 1]
 		check(game.level == level, "Progression reached " + Traffic.LEVEL_NAMES[level])
 		game._suspend()
-		var browse: Vector2 = game.hud.menu_row(256).get_center()
+		var browse: Vector2 = game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center()
 		touch(browse, true)
 		touch(browse, false)
 		check(game.hud.page_levels(game.menu_page).has(level), "Picker opens on the current chapter")
-		var current: Vector2 = game.hud.level_rect(level).get_center()
+		var current: Vector2 = game.hud.action_rect("level_%d" % level).get_center()
 		touch(current, true)
 		touch(current, false)
 		check(not game.suspended and game.level == level, "Current row resumes active traffic")
@@ -171,7 +172,7 @@ func _run() -> void:
 						game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 						game.set_process(false)
 						game.set_physics_process(false)
-						var resume: Vector2 = game.hud.resume_rect().get_center()
+						var resume: Vector2 = game.hud.action_rect("resume" if game.menu == "pause" else "back").get_center()
 						var commands: int = game.model.commands.size()
 						touch(resume, true)
 						touch(resume, false)

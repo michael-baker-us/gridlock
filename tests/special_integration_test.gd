@@ -26,6 +26,7 @@ func swipe(direction: int) -> void:
 
 func run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = "user://gridlock-special-test-%d.cfg" % OS.get_process_id()
 	root.add_child(game)
 	await process_frame
@@ -48,11 +49,11 @@ func run() -> void:
 	game.records.score_bests[DriveRecords.key(0, 0, true)] = 240
 	game._suspend()
 	for key in SpecialShift.KEYS:
-		tap(game.hud.menu_row(256).get_center())
+		tap(game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center())
 		check(game.menu == "neighborhoods", "Neighborhoods entry")
-		tap(game.hud.specials_rect().get_center())
+		tap(game.hud.action_rect("specials").get_center())
 		check(game.menu == "specials", "Specials entry")
-		tap(game.hud.special_card_rect(SpecialShift.KEYS.find(key)).get_center())
+		tap(game.hud.action_rect("special_" + key).get_center())
 		check(game.special != null and game.special.key == key and game.model == original and road_town.get_parent() == null, "Special uses own simulation")
 		check(game.special.tick == 0 and game.special.countdown == 180, "Opening countdown")
 		swipe(Traffic.NORTH)
@@ -65,22 +66,22 @@ func run() -> void:
 		for i in range(120):
 			game._physics_process(1.0 / 60)
 		check(game.special.tick == before and game.special.commands.size() == commands and game.suspended, "Pause freezes dispatch")
-		tap(game.hud.menu_row(384).get_center())
-		tap(game.hud.condition_rect(TownConditions.Weather.SNOW, true).get_center())
+		tap(game.hud.action_rect("conditions").get_center())
+		tap(game.hud.action_rect("weather_%d" % TownConditions.Weather.SNOW).get_center())
 		check(game.special_town.weather == TownConditions.Weather.SNOW and game.special.tick == before, "Conditions apply without simulation reset")
-		tap(game.hud.condition_back_rect().get_center())
-		tap(game.hud.menu_row(320).get_center())
+		tap(game.hud.action_rect("back").get_center())
+		tap(game.hud.action_rect("special_settings" if game.special != null else "settings").get_center())
 		check(game.menu == "special_settings", "Special settings")
-		tap(game.hud.difficulty_rect(1).get_center())
-		tap(game.hud.menu_row(590).get_center())
+		tap(game.hud.action_rect("difficulty_%d" % 1).get_center())
+		tap(game.hud.action_rect("special_apply" if game.special != null else "apply").get_center())
 		check(game.special.difficulty == 1 and game.special.tick == 0 and game.suspended and game.difficulty == original.difficulty, "Difficulty restart isolated")
-		tap(game.hud.resume_rect().get_center())
+		tap(game.hud.action_rect("resume" if game.menu == "pause" else "back").get_center())
 		game.special.started = true
 		while not game.special.terminal():
 			game._physics_process(1.0 / 60)
 		check(game.special.failed, "Idle shift expires")
 		var seed_value: int = game.special.seed_value
-		tap(game.hud.special_result_rect(false).get_center())
+		tap(game.hud.action_rect("same_seed").get_center())
 		check(game.special.seed_value == seed_value and game.special.tick == 0 and game.special.commands.is_empty(), "Same seed replay")
 		game.special.started = true
 		while not game.special.terminal():
@@ -97,7 +98,7 @@ func run() -> void:
 			game._physics_process(1.0 / 60)
 		var best: int = game.special.score
 		check(game.special.completed and game.records.special_best(key, 1) == best, "Completion saves special best")
-		tap(game.hud.special_result_rect(true).get_center())
+		tap(game.hud.action_rect("special_return").get_center())
 		check(game.special == null and game.suspended and game.model == original and game.town == road_town and game.town.get_parent() == game, "Return to frozen road")
 		check(original.tick == road_tick and original.score == road_score and original.seed_value == road_seed and game.available_levels == road_access, "Road state intact")
 		check(game.records.best(0, 0, true) == 240, "Road best intact")

@@ -43,6 +43,7 @@ func capture(name: String, level: int, time_of_day: int, weather: int) -> void:
 
 func _run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = save_path
 	root.add_child(game)
 	await process_frame
@@ -95,17 +96,17 @@ func _run() -> void:
 	var commands := model.commands.duplicate()
 	var pressure := model.pressure.duplicate(true)
 	game._suspend()
-	tap(game.hud.menu_row(384).get_center())
+	tap(game.hud.action_rect("conditions").get_center())
 	check(game.menu == "conditions", "Conditions accessible from pause")
-	tap(game.hud.condition_rect(TownConditions.TimeOfDay.NIGHT, false).get_center())
-	tap(game.hud.condition_rect(TownConditions.Weather.SNOW, true).get_center())
+	tap(game.hud.action_rect("time_%d" % TownConditions.TimeOfDay.NIGHT).get_center())
+	tap(game.hud.action_rect("weather_%d" % TownConditions.Weather.SNOW).get_center())
 	check(game.town.time_of_day == TownConditions.TimeOfDay.NIGHT and game.town.weather == TownConditions.Weather.SNOW, "Menu applies both independently")
 	check(game.model == model and model.tick == tick and model.commands == commands and model.pressure == pressure, "Weather preview preserves run exactly")
 	var elapsed: float = game.weather_clock
 	game._process(1.0)
 	check(game.weather_clock == elapsed, "Pause freezes particles")
-	tap(game.hud.condition_back_rect().get_center())
-	tap(game.hud.resume_rect().get_center())
+	tap(game.hud.action_rect("back").get_center())
+	tap(game.hud.action_rect("resume" if game.menu == "pause" else "back").get_center())
 	check(not game.suspended and game.model == model, "Resume preserves the original traffic")
 	game.reduced_motion = true
 	game._process(0.1)
@@ -139,7 +140,7 @@ func _run() -> void:
 		await capture("weather-11-coast-fog", 7, 3, 5)
 		await capture("weather-12-crescent-night-snow", 10, 4, 4)
 		game._suspend()
-		tap(game.hud.menu_row(384).get_center())
+		tap(game.hud.action_rect("conditions").get_center())
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(ProjectSettings.globalize_path(OUTPUT + "/weather-13-picker.png"))

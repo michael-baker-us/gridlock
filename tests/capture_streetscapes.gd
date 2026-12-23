@@ -42,6 +42,7 @@ func _run() -> void:
 			levels.append(level)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = "user://gridlock-streetscape-capture.cfg"
 	root.add_child(game)
 	await process_frame

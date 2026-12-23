@@ -56,6 +56,13 @@ var precipitation: ColorRect
 var precipitation_material: ShaderMaterial
 var weather_clock := 0.0
 var suspended := false
+var direct_run := false
+var at_title := false
+var road_title := false
+var inspect_result := false
+var menu_callers: Array[String] = []
+var selected_menu_level := 0
+var focus_action := ""
 var preview_direction := -1
 var finger := -2
 var origin := Vector2.ZERO
@@ -136,11 +143,14 @@ func _ready() -> void:
 	layer.add_child(hud)
 	audio = GameAudio.new()
 	add_child(audio)
+	at_title = not direct_run and stress == null and playtest == null and requested_level < 0 and requested_special.is_empty()
+	if at_title:
+		Engine.max_fps = 30
 	_reset()
 	if requested_special in SpecialShift.KEYS and stress == null:
 		_start_special(requested_special, model.seed_value)
 	_update_safe_area()
-	get_viewport().size_changed.connect(_update_safe_area)
+	get_viewport().size_changed.connect(_viewport_changed)
 	call_deferred("_update_safe_area")
 	if stress != null:
 		# A focus notification can arrive before command-line options are read.
@@ -158,7 +168,9 @@ func _configure_run() -> void:
 	var stress_seconds := 0
 	var report_path := "user://gridlock-stress-%d.json" % OS.get_process_id()
 	for argument in OS.get_cmdline_user_args():
-		if argument.begins_with("--playtest="):
+		if argument == "--direct-run":
+			direct_run = true
+		elif argument.begins_with("--playtest="):
 			layout = argument.trim_prefix("--playtest=")
 		elif argument.begins_with("--returning-profile="):
 			var profile := argument.trim_prefix("--returning-profile=")
@@ -216,6 +228,7 @@ func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 	if resetting:
 		return
 	resetting = true
+	inspect_result = false
 	if save_dirty:
 		_save()
 	if playtest != null and model != null:
@@ -382,16 +395,23 @@ func _update_safe_area() -> void:
 	if viewport_size.x > 0 and viewport_size.y > 0:
 		if precipitation_material != null:
 			precipitation_material.set_shader_parameter("viewport_size", viewport_size)
-		var terminal := model != null and (model.completed or model.failed_lane >= 0)
+		var top := hud.safe_top + StreetLayout.top_margin(get_viewport())
+		var bottom := hud.safe_bottom + StreetLayout.bottom_margin()
 		if special != null:
-			special_town.fit_special(viewport_size, hud.safe_top + (240.0 if special.terminal() else 139.0), hud.safe_bottom + (145.0 if special.terminal() else 116.0))
-			hud.queue_redraw()
-			return
-		town.fit_board(viewport_size, hud.safe_top + (233.0 if terminal else 116.0), hud.safe_bottom + (138.0 if terminal else 84.0))
+			special_town.fit_special(viewport_size, top + 16.0, bottom + 18.0)
+		else:
+			town.fit_board(viewport_size, top, bottom)
 		hud.queue_redraw()
 
+func _viewport_changed() -> void:
+	_cancel_touch()
+	_update_safe_area()
+
+func is_terminal() -> bool:
+	return special.terminal() if special != null else model.completed or model.failed_lane >= 0
+
 func _physics_process(_delta: float) -> void:
-	if resetting or model == null or suspended or not window_active:
+	if resetting or model == null or suspended or at_title or not window_active:
 		return
 	if special != null:
 		_special_tick()
@@ -510,7 +530,7 @@ func _change_conditions() -> void:
 	hud.queue_redraw()
 
 func _process(delta: float) -> void:
-	if resetting or model == null or not window_active or suspended:
+	if resetting or model == null or not window_active or suspended or at_title:
 		return
 	if special != null:
 		if not special.terminal() and precipitation.visible and not reduced_motion:
@@ -574,6 +594,7 @@ func _suspend() -> void:
 			playtest.mark(model, "pause")
 	if not suspended:
 		menu = "pause"
+		menu_callers.clear()
 	suspended = true
 	_cancel_touch()
 	audio.stop_all()
@@ -603,9 +624,12 @@ func _notification(what: int) -> void:
 	if stress != null and not OS.has_feature("mobile"):
 		return
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		menu = "pause"
 		window_active = false
-		_suspend()
+		_cancel_touch()
+		if model != null and not suspended and not at_title and not is_terminal():
+			_suspend()
+		elif is_instance_valid(audio):
+			audio.stop_all()
 		set_process(false)
 		set_physics_process(false)
 	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -629,7 +653,10 @@ func _exit_tree() -> void:
 func _resume() -> void:
 	suspended = false
 	menu = "pause"
-	Engine.max_fps = 60
+	menu_callers.clear()
+	focus_action = ""
+	inspect_result = false
+	Engine.max_fps = 30 if at_title else 60
 	hud.queue_redraw()
 	if playtest != null:
 		if special != null:
@@ -710,6 +737,7 @@ func _start_daily() -> void:
 	ordinary_level = level
 	ordinary_difficulty = difficulty
 	ordinary_seed = model.seed_value
+	at_title = false
 	daily_date = date
 	level = int(entry.level)
 	difficulty = ArrivalDirector.Difficulty.NORMAL
@@ -730,14 +758,14 @@ func _leave_daily() -> void:
 func _select_level(index: int) -> void:
 	if not level_available(index) or not daily_date.is_empty():
 		return
-	if index != level:
+	if index != level or is_terminal():
 		level = index
 		save_dirty = true
 		_reset("level_select")
 	_resume()
 
 func _open_settings() -> void:
-	menu = "settings"
+	_open_menu("settings")
 	pending_difficulty = difficulty
 	pending_flow = continuous_flow
 
@@ -751,7 +779,7 @@ func _apply_settings() -> void:
 		continuous_flow = pending_flow
 		_reset(reason)
 		_save()
-	menu = "pause"
+	_back_menu()
 
 func _show_feedback(message: String, direction: int, warning: bool = false, crossing: int = -1) -> void:
 	if warning and feedback_time > 0 and feedback_text == message:
@@ -783,67 +811,100 @@ func _swipe_status(direction: int) -> String:
 		return "Gate closed" if model.gate_kind == 0 else ("Bridge closed" if model.gate_kind == Traffic.DRAWBRIDGE else "Train crossing closed")
 	return "Road clear"
 
+func _open_menu(page: String) -> void:
+	if not suspended:
+		menu_callers.append("title" if at_title else ("result" if is_terminal() else "play"))
+		suspended = true
+	else:
+		menu_callers.append(menu)
+	menu = page
+	focus_action = ""
+	Engine.max_fps = 30
+	hud.queue_redraw()
+
+func _back_menu() -> void:
+	var caller: String = menu_callers.pop_back() if not menu_callers.is_empty() else "pause"
+	focus_action = ""
+	if caller in ["title", "result", "play"]:
+		_resume()
+	else:
+		menu = caller
+	hud.queue_redraw()
+
 func _menu_action(action: String) -> void:
-	if special != null and _special_menu_action(action):
-		hud.queue_redraw()
-		return
-	if action == "specials" and daily_date.is_empty():
-		menu = "specials"
+	focus_action = ""
+	if action == "back":
+		_back_menu()
+	elif action == "play" and at_title:
+		at_title = false
+		_resume()
+	elif action == "pause":
+		_suspend()
+	elif action == "advance" and is_terminal():
+		_attempt(Traffic.NORTH, "button")
+	elif action == "inspect" or action == "show_result":
+		inspect_result = action == "inspect"
+	elif action == "breakdown" or action == "help" or action == "conditions":
+		_open_menu(action)
+	elif special != null and _special_menu_action(action):
+		pass
+	elif action == "specials" and daily_date.is_empty():
+		_open_menu("specials")
 		special_mode = difficulty
-		hud.queue_redraw()
-		return
-	if action.begins_with("special_") and menu == "specials":
+	elif action.begins_with("special_mode_") and menu == "specials":
+		special_mode = clampi(int(action.trim_prefix("special_mode_")), 0, 2)
+	elif action.begins_with("special_") and menu == "specials":
 		var key := action.trim_prefix("special_")
 		if key in SpecialShift.KEYS:
 			_start_special(key)
-			return
-	if action == "special_back":
-		menu = "neighborhoods"
-		hud.queue_redraw()
-		return
-	match action:
-		"resume": _resume()
-		"neighborhoods":
-			menu = "neighborhoods"
-			menu_page = LevelRoute.page_of(level)
-			browsed_date = today()
-			today_drive(browsed_date)
-			if save_dirty:
+	else:
+		match action:
+			"resume": _resume()
+			"neighborhoods":
+				_open_menu("neighborhoods")
+				menu_page = LevelRoute.page_of(level)
+				browsed_date = today()
+				today_drive(browsed_date)
+				if save_dirty:
+					_save()
+			"settings": _open_settings()
+			"sound": _toggle_sound()
+			"haptics":
+				haptics_enabled = not haptics_enabled
 				_save()
-		"settings": _open_settings()
-		"conditions": menu = "conditions"
-		"back": menu = "pause"
-		"sound": _toggle_sound()
-		"haptics":
-			haptics_enabled = not haptics_enabled
-			_save()
-		"motion":
-			reduced_motion = not reduced_motion
-			_save()
-		"flow":
-			if daily_date.is_empty():
-				pending_flow = not pending_flow
-		"apply": _apply_settings()
-		"daily": _start_daily()
-		"leave_daily": _leave_daily()
-		"same_seed":
-			if model.completed or model.failed_lane >= 0:
-				_reset("same_seed", model.seed_value)
-		_:
-			if action.begins_with("time_"):
-				time_choice = clampi(int(action.trim_prefix("time_")), 0, TownConditions.TIME_NAMES.size() - 1)
-				_change_conditions()
-			elif action.begins_with("weather_"):
-				weather_choice = clampi(int(action.trim_prefix("weather_")), 0, TownConditions.WEATHER_NAMES.size() - 1)
-				_change_conditions()
-			elif action in ["single", "continuous"] and daily_date.is_empty():
-				pending_flow = action == "continuous"
-			elif action.begins_with("difficulty_") and daily_date.is_empty():
-				pending_difficulty = int(action.trim_prefix("difficulty_"))
-			elif action.begins_with("page_"):
-				menu_page = int(action.trim_prefix("page_"))
-			elif action.begins_with("level_"):
-				_select_level(int(action.trim_prefix("level_")))
+			"motion":
+				reduced_motion = not reduced_motion
+				_save()
+			"apply": _apply_settings()
+			"daily": _start_daily()
+			"leave_daily": _leave_daily()
+			"same_seed":
+				if is_terminal():
+					_reset("same_seed", model.seed_value)
+					_resume()
+			"play_level":
+				_select_level(selected_menu_level)
+			_:
+				if action.begins_with("time_"):
+					time_choice = clampi(int(action.trim_prefix("time_")), 0, TownConditions.TIME_NAMES.size() - 1)
+					_change_conditions()
+				elif action.begins_with("weather_"):
+					weather_choice = clampi(int(action.trim_prefix("weather_")), 0, TownConditions.WEATHER_NAMES.size() - 1)
+					_change_conditions()
+				elif action in ["single", "continuous"] and daily_date.is_empty():
+					pending_flow = action == "continuous"
+				elif action.begins_with("difficulty_") and daily_date.is_empty():
+					pending_difficulty = clampi(int(action.trim_prefix("difficulty_")), 0, 2)
+				elif action.begins_with("page_"):
+					menu_page = clampi(int(action.trim_prefix("page_")), 0, LevelRoute.CHAPTERS.size() - 1)
+				elif action.begins_with("level_"):
+					var index := int(action.trim_prefix("level_"))
+					if index >= 0 and index < Traffic.LEVEL_COUNT and level_available(index):
+						if index == level and not is_terminal() and not at_title:
+							_select_level(index)
+						else:
+							selected_menu_level = index
+							_open_menu("level_detail")
 	hud.queue_redraw()
 
 func _cancel_touch() -> void:
@@ -863,23 +924,11 @@ func _begin(at: Vector2, id: int) -> void:
 	origin = at
 	committed = false
 	touch_moved = false
+	focus_action = ""
 	touch_started_suspended = suspended
-	if suspended:
-		tap_action = hud.menu_action_at(at)
+	tap_action = hud.menu_action_at(at)
+	if suspended or (at_title and not tap_action.is_empty() and tap_action != "play"):
 		committed = true
-		return
-	if (special.terminal() if special != null else (model.completed or model.failed_lane >= 0)):
-		tap_action = hud.result_action_at(at)
-	if hud.sound_rect().has_point(at):
-		committed = true
-		preview_direction = -1
-		_toggle_sound()
-		return
-	if hud.pause_rect().has_point(at):
-		_suspend()
-		finger = id
-		committed = true
-		return
 	preview_direction = -1
 	hud.queue_redraw()
 
@@ -910,6 +959,10 @@ func _direction_for_swipe(direction: Vector2) -> int:
 	return best_direction
 
 func _attempt(direction: int, source: String) -> void:
+	if at_title:
+		at_title = false
+		menu_callers.clear()
+		Engine.max_fps = 60
 	if special != null:
 		_special_attempt(direction)
 		return
@@ -977,7 +1030,7 @@ func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
 	if finger != id:
 		return
 	var action := tap_action
-	if not cancelled and not action.is_empty() and (suspended or not committed) and origin.distance_to(at) < 12.0:
+	if not cancelled and not action.is_empty() and origin.distance_to(at) < 12.0 and hud.menu_action_at(at) == action:
 		_cancel_touch()
 		_menu_action(action)
 		return
@@ -1011,13 +1064,27 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			if suspended:
-				if menu != "pause":
-					menu = "pause"
-					hud.queue_redraw()
+				if menu != "pause" or not menu_callers.is_empty():
+					_back_menu()
 				else:
 					_resume()
+			elif at_title:
+				_open_settings()
+			elif is_terminal():
+				_menu_action("show_result")
 			else:
 				_suspend()
+		elif event.keycode == KEY_TAB:
+			hud.menus.layout()
+			var options: Array = hud.menus.actions.keys()
+			if not options.is_empty():
+				var index := options.find(focus_action)
+				focus_action = options[posmod(index + (-1 if event.shift_pressed else 1), options.size())]
+				hud.queue_redraw()
+		elif event.keycode in [KEY_ENTER, KEY_SPACE] and not focus_action.is_empty():
+			_menu_action(focus_action)
+		elif event.keycode in [KEY_ENTER, KEY_SPACE] and at_title and not suspended:
+			_menu_action("play")
 		elif not suspended:
 			var direction: int = {KEY_W: Traffic.NORTH, KEY_UP: Traffic.NORTH, KEY_D: Traffic.EAST, KEY_RIGHT: Traffic.EAST, KEY_A: Traffic.WEST, KEY_LEFT: Traffic.WEST, KEY_S: Traffic.SOUTH, KEY_DOWN: Traffic.SOUTH}.get(event.keycode, -1)
 			if direction >= 0:
@@ -1032,6 +1099,7 @@ func _start_special(key: String, seed_override: int = -1, mode_override: int = -
 	if special != null:
 		launch_reason = "difficulty_change" if mode_override >= 0 else ("same_seed" if seed == special.seed_value else "new_shift")
 	if special == null:
+		road_title = at_title
 		remove_child(town)
 		road_weather_clock = weather_clock
 	else:
@@ -1054,8 +1122,11 @@ func _start_special(key: String, seed_override: int = -1, mode_override: int = -
 	add_child(special_town)
 	weather_clock = 0.0
 	_update_precipitation()
+	at_title = false
+	inspect_result = false
 	suspended = false
 	menu = "pause"
+	menu_callers.clear()
 	Engine.max_fps = 60
 	_cancel_touch()
 	_update_safe_area()
@@ -1068,12 +1139,15 @@ func _end_special() -> void:
 	special_town.queue_free()
 	special_town = null
 	special = null
+	at_title = road_title
+	inspect_result = false
+	menu_callers.clear()
 	add_child(town)
 	town.camera.current = true
 	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
 	weather_clock = road_weather_clock
 	_update_precipitation()
-	suspended = true
+	suspended = not at_title
 	menu = "pause"
 	_cancel_touch()
 	_update_safe_area()
@@ -1126,12 +1200,14 @@ func _special_menu_action(action: String) -> bool:
 			_start_special(special.key, special.seed_value)
 		"special_settings":
 			pending_difficulty = special.difficulty
-			menu = "special_settings"
+			_open_menu("special_settings")
 		"special_apply":
 			if special.difficulty != pending_difficulty:
 				_start_special(special.key, special.seed_value, pending_difficulty)
 				suspended = true
-			menu = "pause"
+				menu = "pause"
+			else:
+				_back_menu()
 		_:
 			if action.begins_with("difficulty_"):
 				pending_difficulty = clampi(int(action.trim_prefix("difficulty_")), 0, 2)

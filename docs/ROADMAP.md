@@ -1,5 +1,9 @@
 # Roadmap
 
+## Version 1.22 interface overhaul
+
+The approved [UI overhaul](SOL_UI_OVERHAUL_PLAN.md) is implemented. The title waits for the player, driving keeps a compact counter, and the bottom sheet navigation exposes levels, specials, settings and recovery. First-touch dispatch, tap confirmation, same-seed replay and the paused road state are verified. The expanded automated layout and navigation fixtures pass across 21 road boards and three special shifts. The native and web releases use the same UI and simulation. Physical iPhone interaction and human comprehension testing remain open.
+
 ## Development history through version 1.3.1
 
 The user approved a global directional swipe mechanic and multiple levels. Implemented four neighborhoods with one crossing, two connected crossings, three conventional crossings plus a controlled roundabout, and a four-crossing endless grid, with level-completion goals followed by endless play, safe simultaneous grants, per-block capacity, persistent unlocks, an unlocked-level picker and matching isometric scenery. Version 1.1.1 removes the multi-arrow intersection controls and ongoing reservation arcs. The prior Green Wave gates below document the earlier design and are historical.

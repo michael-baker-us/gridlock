@@ -38,6 +38,7 @@ func swipe(at: Vector2, direction: Vector2) -> void:
 
 func _run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = "user://gridlock-global-smoke.cfg"
 	root.add_child(game)
 	await process_frame
@@ -54,7 +55,7 @@ func _run() -> void:
 		var size: Vector2 = game.hud.size
 		var x := 65.0 if OS.get_cmdline_user_args().has("--left-thumb") else size.x - 65.0
 		var at := Vector2(x, size.y - game.hud.safe_bottom - 110)
-		var visible := Rect2(Vector2(2, game.hud.safe_top + 105), size - Vector2(4, game.hud.safe_top + 105 + game.hud.safe_bottom + 76))
+		var visible := Rect2(Vector2(2, game.hud.safe_top + StreetLayout.top_margin(root) - 12), size - Vector2(4, game.hud.safe_top + StreetLayout.top_margin(root) - 12 + game.hud.safe_bottom + StreetLayout.bottom_margin() - 12))
 		for lane in range(game.model.lane_count()):
 			for segment in range(game.model.segment_count(lane)):
 				var progress: float = game.model.stop_for(lane, segment) - game.model.capacity_for(lane, segment) * Traffic.UNIT

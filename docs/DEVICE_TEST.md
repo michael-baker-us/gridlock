@@ -11,14 +11,14 @@ Open `build/release-1.16.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | On Downtown with default Continuous Flow, swipe up or down once | Both northbound and southbound streets show green markers and release their traffic. Later cars in both directions continue through available downstream crossings. |
 | Swipe left or right during the previous phase | Both horizontal directions turn green. Previously committed traffic clears before conflicting traffic enters. |
 | Swipe up once on Old Town in Continuous Flow | Watch the same cars pass all three open crossings. Later arrivals follow without stopping for the car in front to finish crossing. |
-| Swipe once on Park Avenue when both rightbound queues are ready | Both crossings pulse and the lower card says “2 crossings”. |
+| Swipe once on Park Avenue when both rightbound queues are ready | Both crossings pulse and the compact HUD updates as vehicles clear. |
 | Complete Park Avenue, then tap Replay same traffic | The same layout and opening traffic appear with a new countdown and previous nonstop record. |
 | Open Settings, stage another mode and cancel | Returning to play resumes the same queues. Confirming changes starts a fresh board. |
 | Play Today's drive twice, then return to the town | Daily traffic repeats and ordinary progression remains intact. |
 | Reload after switching control mode | Continuous Flow stays selected and its best scores remain independent of the single-release mode. |
 | Swipe right or down on Bakery District | Traffic reaches the roundabout approach, then enters on the matching swipe when the circle is free. Both routes clear safely. |
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |
-| Leave the opening board untouched | After three seconds traffic starts. A directional warning precedes Queue Overload and the failed road remains highlighted. |
+| Leave the title untouched, then tap Swipe to play | The title waits. After tapping, traffic starts following the three-second countdown. A directional warning precedes Queue Overload and the failed road remains highlighted. |
 | Follow the warning before the curb bar fills | The swipe releases the indicated queue and clears its bar. Unserved queues retain their progress. |
 | Watch a waiting queue at an occupied crossing or a closed gate | Single-release pressure holds while the crossing is occupied. In Continuous Flow, the opposing red queue builds pressure while the selected green direction is moving. Physical spillback pauses pressure at ordinary occupied crossings. Draining and closed gates charge stopped traffic in both modes, show closing and reopening countdowns, and can cause Queue Overload. Pausing freezes the countdown and bars. |
 | Cause spillback into one Downtown junction | Amber corner markers and a recoverable blockage count appear. A clearing swipe drains the downstream block. |
@@ -31,11 +31,11 @@ Open `build/release-1.16.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Review Downtown, Coastal Loop and Garden Bend in portrait | High-rises, beach and stadium are visible while every playable approach stays readable. |
 | Swipe through the long links | Vehicles, markings and queue indicators follow the curves, and skewed junctions accept the same global directions. |
 | Reload after unlocking levels and changing settings | Per-level records, both unlock tracks and preferences persist. |
-| Tap the speaker beside pause, then reload | Sound stops immediately, the muted icon remains after reload and the next tap re-enables sound. Arrow and queue cues remain readable. |
+| Open Pause, tap Sound, then reload | Sound stops immediately, the saved Sound off label remains after reload and the next tap re-enables sound. Arrow and queue cues remain readable. |
 | Select Busy or Rush Hour in pause, then reload | The current board restarts with fuller queues and a larger finite target, the chosen difficulty persists and the best score corresponds to that mode. |
 | Disable haptics and motion | Arrow and queue cues remain readable. |
 
-For the GitHub Pages build on iPhone Safari, turn off device Silent Mode and check that the first swipe produces an audible traffic cue. Mute using the speaker, swipe, reload, unmute and swipe again. Switch apps or lock the screen, return to Safari, resume the game and verify that subsequent swipes produce cues. Repeat with Silent Mode on to confirm the device's own mute behavior.
+For the GitHub Pages build on iPhone Safari, turn off device Silent Mode and check that the first swipe produces an audible traffic cue. Mute using Pause → Sound, resume, swipe, reload, unmute and swipe again. Switch apps or lock the screen, return to Safari, resume the game and verify that subsequent swipes produce cues. Repeat with Silent Mode on to confirm the device's own mute behavior.
 
 Test at least 50 strokes from each grip on compact and large iPhones, including projected-axis swipes. Measure first feedback, retry motion and cold launch using high-frame-rate video. Run a 900-second stress session with `-- --stress-seconds=900` in the Xcode Run arguments on the oldest supported phone, and record frame timing, temperature and energy. The proposed targets are 95% correct gestures, p95 response within 50 ms, cold launch within two seconds, retry within 250 ms and 95% of frames under 18 ms. These are physical-device targets and remain unmeasured until a signed build runs on hardware.
 

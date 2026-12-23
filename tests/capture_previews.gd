@@ -20,6 +20,7 @@ func _capture(name: String, pause_state: bool = false) -> void:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
 	game = load("res://scenes/main.tscn").instantiate()
+	game.direct_run = true
 	game.save_path = "user://gridlock-global-preview.cfg"
 	root.add_child(game)
 	await process_frame

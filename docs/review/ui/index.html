@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridlock · Interface study</title>
+<style>
+@font-face{font-family:Town;src:url(../../../assets/Nunito-Black.ttf);font-weight:900}
+@font-face{font-family:Town;src:url(../../../assets/Nunito-Bold.ttf);font-weight:700}
+*{box-sizing:border-box}
+:root{--ink:#142e36;--paper:#fff8e6;--sun:#ffc343;--mint:#adf7be}
+body{margin:0;background:#e5e8df;color:var(--ink);font:700 16px/1.4 Town,system-ui,sans-serif}
+main{min-height:100dvh;display:flex;align-items:center;justify-content:center;gap:6vw;padding:20px}
+aside{width:310px}
+h1,h2,p{margin:0}h1{font-size:34px;line-height:1.1;margin:12px 0 26px;letter-spacing:-1px}
+small,.kicker{font-size:13px;letter-spacing:1.6px;font-weight:900;text-transform:uppercase}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+button,select{cursor:pointer;background:none;border:0;color:inherit;font:900 17px Town,sans-serif;padding:0;min-height:44px}
+button:active{transform:translateY(2px)}button:focus-visible,select:focus-visible{outline:3px solid #1270e9;outline-offset:2px}
+nav button{border-bottom:2px solid #b9c6bb;text-align:left;font-size:16px;padding:4px 8px}
+nav [aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#note{margin:22px 0 10px;min-height:100px}#compare{font-size:15px;text-decoration:underline;text-underline-offset:4px}
+#compare:disabled{opacity:.55;cursor:default;text-decoration:none}
+aside footer{border-top:1px solid #acbcb7;padding-top:14px;margin-top:22px;font-size:14px}
+#frame{position:relative;box-shadow:0 12px 36px #102b3628;overflow:hidden;border-radius:18px}
+.screen{position:relative;overflow:hidden;transform-origin:0 0;width:390px;height:844px;background:#acd28d center/cover no-repeat;touch-action:manipulation;user-select:none}
+.screen svg{display:block}
+.mark{position:absolute;left:18px;top:80px;width:354px;filter:drop-shadow(0 6px 0 #0d352a32)}
+.sign,.resume{background:var(--sun);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);border-radius:9px;font-size:23px;display:flex;align-items:center;justify-content:center;gap:15px;min-height:60px;letter-spacing:-.5px}
+.start{position:absolute;bottom:124px;left:55px;right:55px}
+.start button{width:100%;display:flex;flex-direction:column;gap:0;padding:8px}
+.start span{font-size:15px;letter-spacing:0}
+.dock{position:absolute;bottom:29px;height:63px;left:24px;right:24px;display:flex;background:var(--ink);color:var(--paper);border-radius:9px;align-items:center;justify-content:space-evenly}
+.dock button.row{justify-content:center;border-top:0;flex:1;font-size:16px;min-height:50px}
+.dock button+button{border-left:1px solid #486168}
+.hud{position:absolute;display:flex;align-items:center;background:var(--ink);color:var(--paper);top:25px;left:16px;height:38px;padding:0 12px;gap:9px;border-radius:5px;line-height:1;font-size:21px;font-weight:900}
+.hud span{font-size:16px;color:var(--mint);border-left:1px solid #72878a;padding-left:10px}
+.hud i{font:900 22px system-ui;color:var(--mint)}
+.pause{position:absolute;top:21px;right:12px;width:46px;height:46px;display:grid;place-items:center}
+.pause svg{border-radius:50%;background:var(--ink)}
+.band{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);font-size:17px;padding:6px 14px;white-space:nowrap;border-radius:4px}
+.band b{color:var(--sun);margin-right:8px}
+.ring{position:absolute;width:38px;height:38px;border-radius:50%;border:3px solid var(--mint);box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1px var(--ink)}
+.shade{position:absolute;inset:0;background:#102d394f}
+.sheet{position:absolute;bottom:0;width:100%;background:var(--paper);padding:22px 25px 29px;border-top:5px solid var(--ink)}
+.sheet:before{content:"";display:block;position:absolute;right:22px;top:-5px;height:5px;width:56px;background:repeating-linear-gradient(115deg,var(--sun) 0 7px,var(--ink) 7px 12px)}
+h2{font-weight:900;font-size:31px;letter-spacing:-1px;line-height:1.16;margin:4px 0 2px}
+.meta{font-size:16px;color:#425b59;margin:4px 0 14px}
+.resume{width:100%;margin:12px 0 6px}
+.row{min-height:50px;width:100%;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #c4c9b9}
+.row span{font-size:15px;font-weight:700;color:#425b59}
+.row b{font-size:22px}
+.row:disabled{color:#425b59;cursor:default}
+.back{text-align:left;font-size:16px;margin-bottom:4px}
+.score{font-size:44px;line-height:1.2;letter-spacing:-1px;font-weight:900}
+.score span{font-size:21px}
+.split{display:flex;justify-content:space-between;gap:14px}
+.split button{justify-content:center;flex:1;font-size:16px;min-height:49px;border-top:1px solid #c4c9b9}
+select{font-size:16px;text-align:right;max-width:185px}
+#mobile{display:none}
+body.gallery main{padding:24px;gap:24px;min-height:0}
+body.gallery aside,body.gallery #mobile,body.gallery #frame{display:none}
+figure{margin:0}figcaption{padding:2px 0 12px;font-size:20px;font-weight:900}
+@media(max-width:740px){
+main{padding:8px;flex-direction:column;gap:10px}aside{display:none}
+#mobile{display:flex;align-items:center;gap:15px}#mobile select,#mobile button{font-size:15px}
+#mobile button:disabled{opacity:.45}
+}
+</style>
+<main>
+<aside>
+<small>Gridlock &nbsp; / &nbsp; Design study</small>
+<h1>More room for<br>the streets</h1>
+<nav aria-label="Scenes"></nav>
+<p id="note"></p>
+<button id="compare"></button>
+<footer>Static game captures with interactive menus. Try the title swipe, pause and resume. Use the scene list to jump between moments.</footer>
+</aside>
+<div id="mobile"><select aria-label="Scene"></select><button></button></div>
+<div id="frame"><div id="phone" class="screen"></div></div>
+</main>
+<script>
+const $=s=>document.querySelector(s)
+const scenes={
+ Title:['title','opening','The first swipe sets the lights. The title sits over the actual board while traffic waits. Tap the yellow sign to enter the regular countdown.'],
+ Drive:['play','road','Look for the car target, points and active axis in the upper left. Only Pause takes touches during play.'],
+ Warning:['warning',null,'Two queues are filling. The exclamation mark identifies the critical approach. One short instruction gives the useful swipe.'],
+ Pause:['play','paused','Pause hides all other controls. Resume stays closest to the thumb. Try Sound, Settings or Levels.'],
+ Levels:['play',null,'A chapter list replaces the stacked panels. This study shows the Basics chapter and a shortcut to Pine Pass.'],
+ Settings:['play',null,'Preferences and changes that reset traffic have different actions. These controls illustrate layout only.'],
+ Train:['rails','rail','Keep the clock and dispatch progress. Ready units are outlined. A braking warning replaces the gesture key while the track is occupied.'],
+ Clear:['win','won','Lead with the score and the next neighborhood. Tap Breakdown for the arithmetic or replay the same traffic.']
+}
+const mark=`<svg class="mark" viewBox="-5 -5 316 87" role="img" aria-label="Gridlock">
+<defs><g id="letters" fill-rule="evenodd">
+<path d="M7 0H29L35 6V18H22V13H13V46H22V36H17V24H35V53L29 59H7L0 52V7Z"/>
+<path transform="translate(40)" d="M0 0H28L35 7V29L29 35L37 59H23L16 38H13V59H0ZM13 13V25H22V13Z"/>
+<path transform="translate(81)" d="M0 0H14V59H0Z"/>
+<path transform="translate(101)" d="M0 0H26L35 9V50L26 59H0ZM13 13V46H22V13Z"/>
+<path transform="translate(142)" d="M0 0H14V46H31V59H0Z"/>
+<path transform="translate(178)" d="M7 0H29L36 7V52L29 59H7L0 52V7ZM13 13V46H23V13Z"/>
+<path transform="translate(219)" d="M7 0H29L36 7V21H22V13H13V46H22V38H36V52L29 59H7L0 52V7Z"/>
+<path transform="translate(260)" d="M0 0H13V22L23 0H38L24 28L39 59H24L13 35V59H0Z"/></g></defs>
+<g stroke-linejoin="round" stroke="#142e36" stroke-width="7" fill="#142e36"><use href="#letters" x="6" y="11"/><use href="#letters" x="3" y="5"/><use href="#letters"/></g>
+<use href="#letters" x="3" y="6" fill="#f99b37"/><use href="#letters" fill="#fff8e6"/></svg>`
+const car='<svg width="21" height="20" viewBox="0 0 21 20" aria-label="Cars"><path fill="#ffc343" fill-rule="evenodd" d="M1 8L4 2H17L20 8V18H16V15H5V18H1ZM5 8H16L15 5H6Z"/><path stroke="#142e36" stroke-width="2" d="M3 11h4m7 0h4"/></svg>'
+const pause='<button class="pause" data-to="Pause" aria-label="Pause"><svg width="36" height="36"><path stroke="#fff8e6" stroke-width="4" d="M14 11v14m8-14v14"/></svg></button>'
+const button=(label,to,style='row')=>`<button class="${style}" data-to="${to}">${label}</button>`
+const row=(name,to,value='')=>button(name+'<span>'+value+' &nbsp; <b>›</b></span>',to)
+const sheet=body=>'<div class="shade"></div><section class="sheet">'+body+'</section>'
+const back=()=>button('‹ &nbsp; Back',source,'back')
+let parentOfLevels='Pause',current='Title',old=false,source='Pause',live='Drive',sound=false,details=false
+function render(name){
+ switch(name){
+ case 'Title':return mark+'<div class="start">'+button('Swipe to play<span>Park Avenue · 22 cars</span>','Drive','sign')+'</div><div class="dock">'+button('Levels','Levels')+button('Specials','Specials')+button('Settings','Settings')+'</div>'
+ case 'Drive':case 'Warning':return '<div class="hud">'+car+(name==='Drive'?'12 / 22 <span>237 pts':'16 / 22 <span>331 pts')+'</span><svg width="18" height="22" viewBox="0 0 18 22" aria-label="Vertical green"><path fill="none" stroke="#adf7be" stroke-width="2.8" d="M9 2v18M3 8l6-6 6 6M3 14l6 6 6-6"/></svg></div>'+pause+(name==='Warning'?'<div class="band"><b>↔</b>Swipe left or right</div>':'')
+ case 'Train':return '<div class="hud">43.9 s <span>0 / 8 trains</span></div>'+pause+'<div class="ring" style="left:53px;top:354px"></div><div class="ring" style="left:297px;top:259px"></div><div class="band"><b>Freight braking</b>Wait for track</div>'
+ case 'Pause':return sheet('<div class="kicker">Paused</div><h2>'+(live==='Train'?'Pine Pass':'Park Avenue')+'</h2><div class="meta">'+(live==='Train'?'Normal · 0 / 8 trains · 0 pts':'Normal · Continuous Flow')+'</div>'+row(live==='Train'?'Return to town':'Levels',live==='Train'?'Town':'Levels')+row('Settings','Settings','Day · Clear')+'<div class="split">'+button('Sound '+(sound?'on':'off'),'Sound')+button('How to play','Help')+'</div>'+button('▶ &nbsp; Resume',live,'resume'))
+ case 'Levels':return sheet(back()+'<div class="kicker">Neighborhoods &nbsp; 1 / 6</div><h2>Basics</h2><p class="meta">1 of 20 cleared</p><div class="row">Market Corner<span>✓ Cleared</span></div>'+row('Park Avenue','Drive','Current')+'<div class="row">Old Town<span>Ready</span></div><div class="row">Garden Bend<span>Clear Old Town</span></div>'+row('Specials','Specials','3 shifts')+'<div class="row">Today’s drive<span>Daily challenge</span></div>')
+ case 'Specials':return sheet(back()+'<div class="kicker">Specials</div><h2>Dispatch</h2><p class="meta">One swipe per dispatch</p><div class="row">Canal Steps<span>Boat lock</span></div>'+row('Pine Pass','Train','Passing siding')+'<div class="row">Beacon Field<span>Runway</span></div>')
+ case 'Settings':return sheet(back()+'<h2>Settings</h2><p class="meta">Preferences apply immediately</p>'+button('Sound <span>'+(sound?'On':'Off')+'</span>','Sound')+choice('Haptics',['On','Off'])+choice('Reduced motion',['Off','On'])+choice('Time',['Day','Auto','Morning','Sunset','Night'])+choice('Weather',['Clear','Auto','Overcast','Rain','Snow','Fog'])+'<p class="meta">Changes below restart the run</p>'+(live==='Train'?'':choice('Controls',['Continuous Flow','Single release']))+choice('Difficulty',['Normal','Busy','Rush'])+button('Done',source,'resume'))
+ case 'Help':return sheet(back()+'<h2>How to play</h2><p class="meta">'+(live==='Train'?'↑ Park a local in the siding. ← Send freight. → Send a local. Wait for the last car to clear the switch.':'Swipe up or down to keep both directions green. Swipe left or right to switch. Clear full queues before their bars fill.')+'</p>')
+ case 'Next':return sheet('<div class="kicker">Up next</div><h2>Old Town</h2><p class="meta">Three linked crossings · 36 cars</p>'+button('Back to study','Title','resume'))
+ case 'Clear':return sheet('<div class="kicker">Park Avenue &nbsp; / &nbsp; Clear</div><div class="score">446 <span>points</span></div><p class="meta">22 / 22 cars · First record · Landmark earned</p>'+(details?'<p class="meta">220 car points + 206 short wait + 20 Nonstop</p>':'')+'<div class="split">'+button('Same traffic','Drive')+button(details?'Hide details':'Breakdown','Details')+'</div>'+button('↑ &nbsp; Next · Old Town','Next','resume'))
+ }
+}
+function choice(label,values){return '<label class="row">'+label+'<select>'+values.map(v=>'<option>'+v+'</option>').join('')+'</select></label>'}
+const phone=$('#phone')
+function show(name,compare=false){
+ if(name==='Sound'){sound=!sound;phone.querySelectorAll('[data-to=Sound]').forEach(b=>b.innerHTML=current==='Settings'?'Sound <span>'+(sound?'On':'Off')+'</span>':'Sound '+(sound?'on':'off'));return}
+ if(name==='Town'){name='Pause';live='Drive'}
+ if(name==='Details'){details=!details;name='Clear'}
+ if(['Drive','Warning','Train'].includes(name))live=name
+ if(name==='Title')live='Drive'
+ if(['Levels','Settings','Help','Specials'].includes(name)&&['Title','Pause','Levels'].includes(current))source=current
+ if(name==='Levels'&&current==='Specials')source=parentOfLevels
+ if(name==='Levels')parentOfLevels=source
+ current=name
+ const scene=scenes[name]||['play',null,'Example only. Use Back or choose another moment from the scene list.']
+ old=compare&&!!scene[1]
+ const bg=old?scene[1]:['Pause','Help','Settings','Levels','Specials'].includes(name)?scenes[live][0]:scene[0]
+ phone.style.backgroundImage='url('+bg+'.png)'
+ phone.innerHTML=old?'':render(name)
+ $('#note').textContent=old?'Original 1.21 capture. Switch back to try the proposed controls.':scene[2]
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.dataset.scene===name)
+ $('#mobile select').value=scenes[name]?name:'Levels'
+ for(const b of document.querySelectorAll('#compare,#mobile button')){b.disabled=!scene[1];b.textContent=old?'Show proposal':scene[1]?'Show original':'Concept only'}
+}
+function fit(){
+ const scale=Math.min(1,(innerWidth-20)/390,(innerHeight-(innerWidth<=740?78:42))/844)
+ $('#frame').style.width=390*scale+'px'
+ $('#frame').style.height=844*scale+'px'
+ phone.style.transform='scale('+scale+')'
+}
+for(const name in scenes){
+ $('nav').insertAdjacentHTML('beforeend','<button data-scene="'+name+'">'+name+'</button>')
+ $('#mobile select').add(new Option(name,name))
+}
+function jump(name){live='Drive';source='Pause';details=false;show(name)}
+$('nav').onclick=e=>{if(e.target.dataset.scene)jump(e.target.dataset.scene)}
+$('#mobile select').onchange=e=>jump(e.target.value)
+$('#compare').onclick=$('#mobile button').onclick=()=>show(current,!old)
+phone.onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.to)}
+phone.onchange=()=>{const b=phone.querySelector('.resume');if(b)b.textContent=[...phone.querySelectorAll('select')].slice(live==='Train'?-1:-2).some(s=>s.selectedIndex)?'Restart with changes':'Done'}
+let start
+phone.onpointerdown=e=>{start=[e.clientX,e.clientY]}
+phone.onpointerup=e=>{if(current==='Title'&&!old&&start&&!e.target.closest('.dock')&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>24)show('Drive');start=null}
+addEventListener('resize',fit); fit();show('Title')
+if(location.hash==='#gallery'){
+ document.body.className='gallery'
+ for(const name of ['Title','Drive','Pause']){
+ $('main').insertAdjacentHTML('beforeend','<figure><figcaption>'+name+'</figcaption><div class="screen" style="background-image:url('+scenes[name][0]+'.png)">'+render(name)+'</div></figure>')
+ }
+}
+</script>
+</html>
