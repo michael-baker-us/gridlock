@@ -99,7 +99,9 @@ func run() -> void:
 	var before: int = game.model.commands.size()
 	tap("sound")
 	check(game.sound_enabled and game.model.commands.size() == before, "Mute preference changes without traffic")
+	await process_frame
 	tap("sound")
+	await process_frame
 	tap("settings")
 	tap("single")
 	tap("conditions")
@@ -138,6 +140,17 @@ func run() -> void:
 	check(sheet() == sheet_bounds, "Run tab returns in one tap")
 	tap("resume")
 	check(not game.suspended and game.model.tick == old_tick, "Resume preserves tick")
+	tap("pause")
+	tap("settings")
+	tap("motion")
+	check(game.reduced_motion, "Reduced motion selectable")
+	var motion_at: Vector2 = sheet().position + Vector2(120, 12)
+	touch(motion_at, true)
+	drag(motion_at + Vector2.DOWN * 90)
+	check(game.menu_drag_offset == 0, "Reduced motion keeps the sheet stationary during a drag")
+	touch(motion_at + Vector2.DOWN * 90, false)
+	check(not game.suspended and game.model.commands.size() == before, "Reduced motion still allows swipe dismissal")
+	game.reduced_motion = false
 	game._unlock_level(1)
 	tap("pause")
 	tap("neighborhoods")
@@ -146,6 +159,11 @@ func run() -> void:
 	tap("special_mode_2")
 	tap("special_pine_pass")
 	check(game.special != null and game.special.difficulty == 2 and game.difficulty == 0, "Special picker has independent difficulty")
+	tap("pause")
+	tap("special_settings")
+	var shift_tick: int = game.special.tick
+	tap_at(scrim())
+	check(not game.suspended and game.special.tick == shift_tick and game.special.commands.is_empty(), "Outside touch resumes a special without dispatch")
 	tap("pause")
 	tap("special_return")
 	check(game.special == null and game.suspended and game.model.tick == old_tick, "Return restores frozen road")
@@ -186,6 +204,9 @@ func run() -> void:
 	game.model.failed_segment = 0
 	tap("advance")
 	check(not game.is_terminal() and game.model.commands.size() == 1, "Retry tap matches swipe")
+	# Allow the headless audio mixer to release playback before shutdown.
+	game.audio.stop_all()
+	await create_timer(0.1).timeout
 	game.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))

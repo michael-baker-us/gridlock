@@ -181,3 +181,7 @@ The complete 1.22 verification is recorded in [Release](RELEASE.md). All 126 pol
 ## Follow-up in 1.22.1
 
 The user requested fewer menu layers and a stable overlay across tabs, with touch dismissal. One sheet now replaces the caller stack. The four primary tabs share their top edge, heading area and pinned action footer. The chapter selector fits in the header, best scores are shown within the neighborhood rows and no separate level confirmation is needed. Run includes the control reminders and the result includes the scoring breakdown. Time and weather is a preferences view in the same sheet. A tap on the town or a deliberate downward swipe dismisses the entire sheet. The downward pull follows the finger unless reduced motion is active. An upward swipe on results retains the original retry/advance action.
+
+![Fixed overlay across Run, Levels and Settings](review/ui/menu-tabs.png)
+
+The final source and hosted navigation fixture pass all 84 checks. Layout checks total 107,710 across five portrait sizes, all roads and shifts, and daily/result navigation. At 390 × 844 the sheet has a common top edge and footer. Browser checks compare the tab position at both standard and compact sizes and exercise tap and swipe dismissal using the exported game. See [Release](RELEASE.md).

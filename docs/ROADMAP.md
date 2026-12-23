@@ -2,7 +2,7 @@
 
 ## Version 1.22.1 menu navigation
 
-The menu uses a single fixed-height sheet at each portrait size. Run, Levels, Specials and Settings are direct tabs; weather returns through the Settings tab. Levels show records inline and select directly. Results include the score breakdown. Tap elsewhere on the visible town or swipe down to close the sheet without sending a command. Downward pulls on results expose the frozen scene. Staged traffic changes require explicit confirmation.
+The menu uses a single fixed-height sheet at each portrait size. Run, Levels, Specials and Settings are direct tabs; weather returns through the Settings tab. Levels show records inline and select directly. Results include the score breakdown. Tap elsewhere on the visible town or swipe down to close the sheet without sending a command. Downward pulls on results expose the frozen scene. Staged traffic changes require explicit confirmation. The 107,710 layout checks and 84 navigation checks pass with the same sheet, tabs and footer across five portrait sizes. The live WebKit and Chromium flows pass at 390 × 844 and 320 × 568.
 
 ## Version 1.22 interface overhaul
 
@@ -66,8 +66,8 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Persistence and input | 941 interaction, 32 reward and 1,324 playtest checks, including score migration, same-traffic replay, daily score isolation, stamps and one-thumb directions | Automated pass |
 | Skill and decision depth | All 126 policy groups passed in 1.22.0 with 2,386/2,400 informed finite clears. Holding one axis or direction failed in all 126 additional scoring stress trials. | Automated comparison, human difficulty pending |
 | Atmosphere and feedback | 1,733 condition and 20,901 scenery checks pass. Scoring and results captured at compact and standard portrait widths with day, snow and night. | Verified |
-| Release packaging | Twenty-one baked road neighborhoods and three special shifts, signed local Mac app and ZIP, unsigned iPhone device build and Web package for 1.22.0 | Local build complete |
-| GitHub Pages deployment | Version 1.22.0 confirmed live at [Gridlock](https://michael-baker-us.github.io/gridlock/) on 23 December 2026 from commit `fa41581`, [workflow 51347728231](https://github.com/michael-baker-us/gridlock/actions/runs/51347728231) | Verified |
+| Release packaging | Twenty-one baked road neighborhoods and three special shifts, signed local Mac app and ZIP, unsigned iPhone device build and Web package for 1.22.1 | Local build complete |
+| GitHub Pages deployment | Version 1.22.1 confirmed live at [Gridlock](https://michael-baker-us.github.io/gridlock/) on 23 December 2026 from commit `51c1088`, [workflow 51411267525](https://github.com/michael-baker-us/gridlock/actions/runs/51411267525) | Verified |
 | Browser play | Local and live WebKit and Chromium cleared Market Corner, restored records, and entered and returned from every shift in 1.22. The hosted pack passed 55 navigation and 54 special integration checks. The prior release also completed all three shifts in both browsers. | Automated pass, physical iPhone Safari pending |
 | Sustained renderer | 900.003 seconds in single-release mode at 97.22% below 18 ms, and 900.006 seconds on version 1.10.0 Continuous Flow at 95.90% below 18 ms. Both exercised progression into Coastal Loop. The 1.13.0 Night/Rain Downtown regression measured 60 seconds with 99.28% below 18 ms and p95 of 17.14 ms. | Desktop passes, current 15-minute run pending |
 | Human comprehension | At least 8/10 first-time players swipe unaided within five seconds and predict affected direction and groups | Requires observed participants |
