@@ -13,20 +13,44 @@ func check(ok: bool, message: String) -> void:
 		failures += 1
 		push_error(message)
 
+func touch(at: Vector2, pressed: bool, id: int = 0, cancelled: bool = false) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = at
+	event.index = id
+	event.pressed = pressed
+	event.canceled = cancelled
+	game._input(event)
+
+func drag(at: Vector2, id: int = 0) -> void:
+	var event := InputEventScreenDrag.new()
+	event.position = at
+	event.index = id
+	game._input(event)
+
+func tap_at(at: Vector2) -> void:
+	touch(at, true)
+	touch(at, false)
+
 func tap(action: String) -> void:
 	var rect: Rect2 = game.hud.action_rect(action)
 	check(rect.has_area(), "Visible action: " + action)
-	if not rect.has_area():
-		return
-	game._begin(rect.get_center(), 0)
-	game._end(0, false, rect.get_center())
+	if rect.has_area():
+		tap_at(rect.get_center())
 
-func swipe(at: Vector2, direction: Vector2) -> void:
-	game._begin(at, 0)
-	game._drag(at + direction * 45, 0)
-	game._end(0, false, at + direction * 45)
+func swipe(at: Vector2, direction: Vector2, distance: float = 90) -> void:
+	touch(at, true)
+	drag(at + direction * distance)
+	touch(at + direction * distance, false)
+
+func sheet() -> Rect2:
+	game.hud.menus.layout()
+	return game.hud.menus.box
+
+func scrim() -> Vector2:
+	return Vector2(game.hud.size.x / 2.0, (game.hud.safe_top + sheet().position.y) / 2.0)
 
 func run() -> void:
+	root.size = Vector2i(390, 844)
 	game = load("res://scenes/main.tscn").instantiate()
 	game.save_path = save_path
 	root.add_child(game)
@@ -45,13 +69,17 @@ func run() -> void:
 		game._physics_process(Traffic.DT)
 	check(game.model.tick == 0 and game.model.start_delay == delay and game.model.commands.is_empty(), "Idle title never enters traffic")
 	tap("settings")
+	var sheet_bounds := sheet()
+	var tabs: Array[Rect2] = game.hud.menus.tab_bounds.duplicate()
 	tap("conditions")
+	check(sheet() == sheet_bounds and game.hud.menus.tab_bounds == tabs, "Weather shares the same sheet and tab positions")
 	tap("time_4")
 	tap("weather_4")
 	check(game.town.time_of_day == TownConditions.TimeOfDay.NIGHT and game.town.weather == TownConditions.Weather.SNOW, "Conditions update the prepared scene")
-	tap("back")
-	tap("back")
-	check(game.at_title and not game.suspended and game.model.seed_value == seed, "Back returns to same title")
+	tap("settings")
+	check(sheet() == sheet_bounds, "Settings tab returns without a shift")
+	tap_at(scrim())
+	check(game.at_title and not game.suspended and game.model.seed_value == seed, "Touching outside returns to same title")
 	check(game.town.camera.size == camera_size and game.town.camera.position == camera_position, "Title menus do not change camera fit")
 	game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
@@ -76,12 +104,38 @@ func run() -> void:
 	tap("single")
 	tap("conditions")
 	tap("weather_2")
-	tap("back")
-	check(not game.pending_flow and game.continuous_flow, "Back from conditions keeps staged edits")
-	tap("back")
-	check(game.continuous_flow and game.menu == "pause", "Back discards staged edits")
-	tap("help")
-	tap("back")
+	tap("settings")
+	check(not game.pending_flow and game.continuous_flow, "Switching tabs retains staged edits")
+	check(sheet() == sheet_bounds and game.hud.menus.tab_bounds == tabs, "Same overlay and tab bounds across title and pause")
+	# A short drag, second finger or canceled event must leave the sheet open.
+	var at: Vector2 = game.hud.action_rect("sound").get_center()
+	swipe(at, Vector2.DOWN, 18)
+	check(game.suspended and game.menu == "settings", "Short drag cancels the tap without dismissal")
+	touch(at, true)
+	drag(at + Vector2.DOWN * 90)
+	check(game.menu_drag_offset > 0, "Sheet follows the finger during dismissal")
+	touch(at + Vector2.DOWN * 90, false, 0, true)
+	check(game.suspended and game.menu_drag_offset == 0, "Canceled drag snaps back")
+	touch(at, true)
+	touch(at + Vector2.RIGHT * 10, true, 1)
+	drag(at + Vector2.DOWN * 90)
+	touch(at + Vector2.DOWN * 90, false)
+	touch(at, false, 1)
+	check(game.suspended and game.model.commands.size() == before, "Two fingers cancel dismissal")
+	swipe(at, Vector2.DOWN)
+	check(not game.suspended and game.continuous_flow and game.pending_flow, "Downward swipe closes the whole sheet and discards staged traffic edits")
+	check(game.model.tick == old_tick and game.model.commands.size() == before, "Dismissal sends no traffic")
+	tap("pause")
+	tap("neighborhoods")
+	var page: int = game.menu_page
+	tap("page_%d" % (page + 1))
+	var second_page: int = game.menu_page
+	tap("specials")
+	check(sheet() == sheet_bounds and game.hud.menus.tab_bounds == tabs, "Specials shares identical overlay and tabs")
+	tap("neighborhoods")
+	check(game.menu_page == second_page, "Chapter stays selected across tabs")
+	tap("run_tab")
+	check(sheet() == sheet_bounds, "Run tab returns in one tap")
 	tap("resume")
 	check(not game.suspended and game.model.tick == old_tick, "Resume preserves tick")
 	game._unlock_level(1)
@@ -107,12 +161,24 @@ func run() -> void:
 	game.model.failed_lane = 0
 	game.model.failed_segment = 0
 	game.model.overloaded = true
-	tap("inspect")
-	check(game.inspect_result, "Show frozen cause")
+	tap_at(scrim())
+	check(game.inspect_result and game.is_terminal(), "Outside touch shows frozen cause")
 	tap("show_result")
-	tap("breakdown")
-	tap("back")
-	check(game.is_terminal() and not game.suspended, "Details return to result")
+	check(sheet() == sheet_bounds, "Results use the same sheet")
+	tap("neighborhoods")
+	tap("run_tab")
+	check(game.is_terminal() and game.suspended, "Result tab reachable directly")
+	swipe(game.hud.menus.box.position + Vector2(80, 12), Vector2.DOWN)
+	check(game.inspect_result and not game.suspended and game.is_terminal(), "Downward result swipe inspects without retry")
+	tap("show_result")
+	var result_at: Vector2 = sheet().position + Vector2(80, 12)
+	touch(result_at, true)
+	drag(result_at + Vector2.DOWN * 40)
+	drag(result_at + Vector2.UP * 45)
+	touch(result_at + Vector2.UP * 45, false)
+	check(game.is_terminal() and not game.inspect_result, "Reversing a downward drag never retries")
+	game.hud.menus.layout()
+	check(game.hud.menus.rows.any(func(row): return row.items.any(func(data): return data.name.contains("short wait"))), "Score breakdown is inline")
 	var retry_seed: int = game.model.seed_value
 	tap("same_seed")
 	check(not game.is_terminal() and game.model.seed_value == retry_seed and game.model.commands.is_empty(), "Replay keeps seed")

@@ -60,8 +60,6 @@ var direct_run := false
 var at_title := false
 var road_title := false
 var inspect_result := false
-var menu_callers: Array[String] = []
-var selected_menu_level := 0
 var focus_action := ""
 var preview_direction := -1
 var finger := -2
@@ -78,6 +76,11 @@ var resetting := false
 var playtest: PlaytestSession
 var stress: StressRun
 var touch_started_suspended := false
+var touch_started_overlay := false
+var menu_gesture_cancelled := false
+var menu_drag_offset := 0.0
+var menu_dismiss_drag := false
+var touch_started_result := false
 var touch_moved := false
 var requested_level := -1
 var records := DriveRecords.new()
@@ -594,7 +597,7 @@ func _suspend() -> void:
 			playtest.mark(model, "pause")
 	if not suspended:
 		menu = "pause"
-		menu_callers.clear()
+		_prepare_menu()
 	suspended = true
 	_cancel_touch()
 	audio.stop_all()
@@ -653,7 +656,8 @@ func _exit_tree() -> void:
 func _resume() -> void:
 	suspended = false
 	menu = "pause"
-	menu_callers.clear()
+	pending_difficulty = special.difficulty if special != null else difficulty
+	pending_flow = continuous_flow
 	focus_action = ""
 	inspect_result = false
 	Engine.max_fps = 30 if at_title else 60
@@ -764,11 +768,6 @@ func _select_level(index: int) -> void:
 		_reset("level_select")
 	_resume()
 
-func _open_settings() -> void:
-	_open_menu("settings")
-	pending_difficulty = difficulty
-	pending_flow = continuous_flow
-
 func settings_changed() -> bool:
 	return pending_difficulty != difficulty or pending_flow != continuous_flow
 
@@ -779,7 +778,7 @@ func _apply_settings() -> void:
 		continuous_flow = pending_flow
 		_reset(reason)
 		_save()
-	_back_menu()
+	_finish_settings()
 
 func _show_feedback(message: String, direction: int, warning: bool = false, crossing: int = -1) -> void:
 	if warning and feedback_time > 0 and feedback_text == message:
@@ -811,46 +810,60 @@ func _swipe_status(direction: int) -> String:
 		return "Gate closed" if model.gate_kind == 0 else ("Bridge closed" if model.gate_kind == Traffic.DRAWBRIDGE else "Train crossing closed")
 	return "Road clear"
 
+func _prepare_menu() -> void:
+	# A single overlay session holds staged settings and the current chapter.
+	pending_difficulty = special.difficulty if special != null else difficulty
+	pending_flow = continuous_flow
+	menu_page = LevelRoute.page_of(level)
+	browsed_date = today()
+	special_mode = difficulty
+
 func _open_menu(page: String) -> void:
 	if not suspended:
-		menu_callers.append("title" if at_title else ("result" if is_terminal() else "play"))
+		_prepare_menu()
 		suspended = true
-	else:
-		menu_callers.append(menu)
 	menu = page
 	focus_action = ""
 	Engine.max_fps = 30
 	hud.queue_redraw()
 
-func _back_menu() -> void:
-	var caller: String = menu_callers.pop_back() if not menu_callers.is_empty() else "pause"
-	focus_action = ""
-	if caller in ["title", "result", "play"]:
+func _dismiss_menu() -> void:
+	# Only explicitly applied traffic settings can change the active model.
+	var terminal := is_terminal()
+	_resume()
+	inspect_result = terminal
+	hud.queue_redraw()
+
+func _finish_settings() -> void:
+	if at_title:
 		_resume()
 	else:
-		menu = caller
-	hud.queue_redraw()
+		menu = "pause"
+		hud.queue_redraw()
 
 func _menu_action(action: String) -> void:
 	focus_action = ""
-	if action == "back":
-		_back_menu()
+	if action == "dismiss":
+		_dismiss_menu()
+	elif action == "run_tab":
+		_open_menu("pause")
 	elif action == "play" and at_title:
 		at_title = false
 		_resume()
 	elif action == "pause":
 		_suspend()
 	elif action == "advance" and is_terminal():
+		_resume()
 		_attempt(Traffic.NORTH, "button")
 	elif action == "inspect" or action == "show_result":
+		_resume()
 		inspect_result = action == "inspect"
-	elif action == "breakdown" or action == "help" or action == "conditions":
+	elif action == "conditions":
 		_open_menu(action)
 	elif special != null and _special_menu_action(action):
 		pass
-	elif action == "specials" and daily_date.is_empty():
+	elif action == "specials" and daily_date.is_empty() and special == null:
 		_open_menu("specials")
-		special_mode = difficulty
 	elif action.begins_with("special_mode_") and menu == "specials":
 		special_mode = clampi(int(action.trim_prefix("special_mode_")), 0, 2)
 	elif action.begins_with("special_") and menu == "specials":
@@ -862,12 +875,10 @@ func _menu_action(action: String) -> void:
 			"resume": _resume()
 			"neighborhoods":
 				_open_menu("neighborhoods")
-				menu_page = LevelRoute.page_of(level)
-				browsed_date = today()
 				today_drive(browsed_date)
 				if save_dirty:
 					_save()
-			"settings": _open_settings()
+			"settings": _open_menu("settings")
 			"sound": _toggle_sound()
 			"haptics":
 				haptics_enabled = not haptics_enabled
@@ -882,8 +893,6 @@ func _menu_action(action: String) -> void:
 				if is_terminal():
 					_reset("same_seed", model.seed_value)
 					_resume()
-			"play_level":
-				_select_level(selected_menu_level)
 			_:
 				if action.begins_with("time_"):
 					time_choice = clampi(int(action.trim_prefix("time_")), 0, TownConditions.TIME_NAMES.size() - 1)
@@ -900,11 +909,7 @@ func _menu_action(action: String) -> void:
 				elif action.begins_with("level_"):
 					var index := int(action.trim_prefix("level_"))
 					if index >= 0 and index < Traffic.LEVEL_COUNT and level_available(index):
-						if index == level and not is_terminal() and not at_title:
-							_select_level(index)
-						else:
-							selected_menu_level = index
-							_open_menu("level_detail")
+						_select_level(index)
 	hud.queue_redraw()
 
 func _cancel_touch() -> void:
@@ -913,11 +918,19 @@ func _cancel_touch() -> void:
 	committed = false
 	touch_moved = false
 	touch_started_suspended = false
+	touch_started_overlay = false
+	menu_gesture_cancelled = false
+	menu_drag_offset = 0.0
+	menu_dismiss_drag = false
+	touch_started_result = false
 	tap_action = ""
 
 func _begin(at: Vector2, id: int) -> void:
 	if finger != -2:
 		tap_action = ""
+		menu_gesture_cancelled = true
+		menu_drag_offset = 0.0
+		hud.queue_redraw()
 		return
 	finger = id
 	Engine.max_fps = 60
@@ -926,8 +939,13 @@ func _begin(at: Vector2, id: int) -> void:
 	touch_moved = false
 	focus_action = ""
 	touch_started_suspended = suspended
+	touch_started_overlay = hud.menus.overlay_visible()
+	touch_started_result = touch_started_overlay and is_terminal() and (not suspended or menu == "pause")
+	menu_gesture_cancelled = false
+	menu_drag_offset = 0.0
+	menu_dismiss_drag = false
 	tap_action = hud.menu_action_at(at)
-	if suspended or (at_title and not tap_action.is_empty() and tap_action != "play"):
+	if (suspended and not touch_started_result) or (at_title and not tap_action.is_empty() and tap_action != "play"):
 		committed = true
 	preview_direction = -1
 	hud.queue_redraw()
@@ -938,13 +956,29 @@ func _drag(at: Vector2, id: int) -> void:
 	var movement := at - origin
 	if movement.length() >= 12.0:
 		tap_action = ""
-	if committed or suspended:
+	if touch_started_overlay:
+		# A downward drag follows the finger, then either dismisses or snaps
+		# back. No movement from a menu touch can leak into road commands.
+		if not menu_gesture_cancelled and movement.y > 12 and movement.y > absf(movement.x) * 1.15 and (touch_started_suspended or is_terminal()):
+			menu_dismiss_drag = true
+			menu_drag_offset = 0.0 if reduced_motion else minf(movement.y, hud.menus.box.size.y)
+		else:
+			menu_drag_offset = 0.0
+		hud.queue_redraw()
+		# Terminal results retain their upward retry shortcut.
+		if menu_gesture_cancelled or menu_dismiss_drag or not touch_started_result or committed or movement.y >= 0:
+			return
+	elif committed or suspended:
 		return
 	touch_moved = touch_moved or movement.length() >= SWIPE
 	preview_direction = -1 if movement.length() < 7.0 else _direction_for_swipe(movement.normalized())
 	hud.queue_redraw()
 	if preview_direction < 0 or movement.length() < SWIPE:
 		return
+	if touch_started_result:
+		if preview_direction != Traffic.NORTH:
+			return
+		_resume()
 	committed = true
 	_attempt(preview_direction, "drag" if id == -1 else "touch")
 
@@ -961,7 +995,6 @@ func _direction_for_swipe(direction: Vector2) -> int:
 func _attempt(direction: int, source: String) -> void:
 	if at_title:
 		at_title = false
-		menu_callers.clear()
 		Engine.max_fps = 60
 	if special != null:
 		_special_attempt(direction)
@@ -1030,6 +1063,13 @@ func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
 	if finger != id:
 		return
 	var action := tap_action
+	if not cancelled and touch_started_overlay and not menu_gesture_cancelled and (not touch_started_result or is_terminal()):
+		var movement := at - origin
+		var threshold := StreetLayout.touch_size(get_viewport()) * 1.1
+		if movement.y >= threshold and movement.y > absf(movement.x) * 1.15:
+			_cancel_touch()
+			_dismiss_menu()
+			return
 	if not cancelled and not action.is_empty() and origin.distance_to(at) < 12.0 and hud.menu_action_at(at) == action:
 		_cancel_touch()
 		_menu_action(action)
@@ -1063,13 +1103,10 @@ func _input(event: InputEvent) -> void:
 		_drag(event.position, -1)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			if suspended:
-				if menu != "pause" or not menu_callers.is_empty():
-					_back_menu()
-				else:
-					_resume()
+			if hud.menus.overlay_visible():
+				_dismiss_menu()
 			elif at_title:
-				_open_settings()
+				_open_menu("settings")
 			elif is_terminal():
 				_menu_action("show_result")
 			else:
@@ -1126,7 +1163,6 @@ func _start_special(key: String, seed_override: int = -1, mode_override: int = -
 	inspect_result = false
 	suspended = false
 	menu = "pause"
-	menu_callers.clear()
 	Engine.max_fps = 60
 	_cancel_touch()
 	_update_safe_area()
@@ -1141,7 +1177,6 @@ func _end_special() -> void:
 	special = null
 	at_title = road_title
 	inspect_result = false
-	menu_callers.clear()
 	add_child(town)
 	town.camera.current = true
 	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
@@ -1149,6 +1184,7 @@ func _end_special() -> void:
 	_update_precipitation()
 	suspended = not at_title
 	menu = "pause"
+	_prepare_menu()
 	_cancel_touch()
 	_update_safe_area()
 	_save()
@@ -1199,15 +1235,15 @@ func _special_menu_action(action: String) -> bool:
 		"same_seed":
 			_start_special(special.key, special.seed_value)
 		"special_settings":
-			pending_difficulty = special.difficulty
 			_open_menu("special_settings")
 		"special_apply":
 			if special.difficulty != pending_difficulty:
 				_start_special(special.key, special.seed_value, pending_difficulty)
 				suspended = true
 				menu = "pause"
+				_prepare_menu()
 			else:
-				_back_menu()
+				_finish_settings()
 		_:
 			if action.begins_with("difficulty_"):
 				pending_difficulty = clampi(int(action.trim_prefix("difficulty_")), 0, 2)

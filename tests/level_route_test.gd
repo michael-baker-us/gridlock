@@ -42,6 +42,7 @@ func finish_current() -> void:
 	game._physics_process(Traffic.DT)
 
 func _run() -> void:
+	root.size = Vector2i(390, 844)
 	game = load("res://scenes/main.tscn").instantiate()
 	game.direct_run = true
 	game.save_path = save_path
@@ -68,7 +69,6 @@ func _run() -> void:
 	while game.menu_page < LevelRoute.page_of(Traffic.INCIDENT):
 		tap(game.hud.action_rect("page_%d" % (game.menu_page + 1)).get_center())
 	tap(game.hud.action_rect("level_%d" % Traffic.INCIDENT).get_center())
-	tap(game.hud.action_rect("play_level").get_center())
 	check(game.level == Traffic.INCIDENT and not game.suspended, "Jump to the last open route through the picker")
 	finish_current()
 	check(game.records.has_clear(Traffic.INCIDENT) and game.next_destination() == 0, "A locked next board sends the player to an available prerequisite")

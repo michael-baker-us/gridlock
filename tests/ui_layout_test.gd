@@ -24,8 +24,12 @@ func check_page(description: String) -> void:
 		for other in actions:
 			if other != action:
 				check(not rect.intersects(actions[other]), "%s: separate targets %s/%s" % [description, action, other])
-	if game.suspended:
+	if hud.menus.overlay_visible():
 		check(hud.menus.box.position.y >= hud.safe_top - 0.5, description + ": sheet fits safe area")
+		var used: float = 0.0
+		for row in hud.menus.rows:
+			used += float(row.height)
+		check(used <= hud.menus.body_height + 0.5, description + ": all content fits above the pinned footer")
 
 func run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
@@ -65,15 +69,22 @@ func run() -> void:
 						check(visible.has_point(at+offset) and visible.has_point(at-offset), "%s level %d: queue %d/%d fits" % [resolution,level,lane,segment])
 			game._suspend()
 			check_page("Pause %d %s" % [level,resolution])
+			var overlay: Rect2 = hud.menus.box
+			var tabs: Array[Rect2] = hud.menus.tab_bounds.duplicate()
 			game._menu_action("neighborhoods")
 			check_page("Levels %d %s" % [level,resolution])
-			game._menu_action("back")
+			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs, "Levels keeps the exact sheet and tabs")
+			game._menu_action("specials")
+			check_page("Specials %s" % resolution)
+			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs, "Specials keeps the exact sheet and tabs")
 			game._menu_action("settings")
 			check_page("Settings %s" % resolution)
+			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs, "Settings keeps the exact sheet and tabs")
 			game._menu_action("conditions")
 			check_page("Conditions %s" % resolution)
-			game._menu_action("back")
-			game._menu_action("back")
+			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs, "Weather keeps the exact sheet and tabs")
+			game._menu_action("run_tab")
+			check_page("Run %s" % resolution)
 			game._resume()
 			game.model.failed_lane=0
 			game.model.failed_segment=0
@@ -83,10 +94,37 @@ func run() -> void:
 			check_page(key + " running")
 			game._suspend()
 			check_page(key + " pause")
+			var special_box: Rect2 = game.hud.menus.box
+			var special_tabs: Array[Rect2] = game.hud.menus.tab_bounds.duplicate()
 			game._menu_action("special_settings")
 			check_page(key + " settings")
-			game._menu_action("back")
+			check(game.hud.menus.box == special_box and game.hud.menus.tab_bounds == special_tabs, key + " settings retains sheet")
+			game._menu_action("conditions")
+			check_page(key + " conditions")
+			check(game.hud.menus.box == special_box and game.hud.menus.tab_bounds == special_tabs, key + " weather retains sheet")
+			game._menu_action("run_tab")
+			game._resume()
+			game.special.failed = true
+			check_page(key + " result")
+			check(game.hud.menus.box == special_box, key + " result retains sheet")
 			game._end_special()
+		game._resume()
+		game._start_daily()
+		game._suspend()
+		check_page("Daily pause " + str(resolution))
+		var daily_box: Rect2 = game.hud.menus.box
+		game._menu_action("settings")
+		check_page("Daily settings " + str(resolution))
+		check(game.hud.menus.box == daily_box, "Daily settings retains sheet")
+		game._menu_action("conditions")
+		check_page("Daily conditions " + str(resolution))
+		check(game.hud.menus.box == daily_box, "Daily conditions retains sheet")
+		game._resume()
+		game.model.failed_lane = 0
+		game.model.failed_segment = 0
+		check_page("Daily result " + str(resolution))
+		check(game.hud.menus.box == daily_box, "Daily result retains sheet")
+		game._leave_daily()
 	var path: String = game.save_path
 	game.queue_free()
 	await process_frame

@@ -69,13 +69,12 @@ func run() -> void:
 		tap(game.hud.action_rect("conditions").get_center())
 		tap(game.hud.action_rect("weather_%d" % TownConditions.Weather.SNOW).get_center())
 		check(game.special_town.weather == TownConditions.Weather.SNOW and game.special.tick == before, "Conditions apply without simulation reset")
-		tap(game.hud.action_rect("back").get_center())
 		tap(game.hud.action_rect("special_settings" if game.special != null else "settings").get_center())
 		check(game.menu == "special_settings", "Special settings")
 		tap(game.hud.action_rect("difficulty_%d" % 1).get_center())
 		tap(game.hud.action_rect("special_apply" if game.special != null else "apply").get_center())
 		check(game.special.difficulty == 1 and game.special.tick == 0 and game.suspended and game.difficulty == original.difficulty, "Difficulty restart isolated")
-		tap(game.hud.action_rect("resume" if game.menu == "pause" else "back").get_center())
+		tap(game.hud.action_rect("resume").get_center())
 		game.special.started = true
 		while not game.special.terminal():
 			game._physics_process(1.0 / 60)

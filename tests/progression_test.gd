@@ -172,7 +172,7 @@ func _run() -> void:
 						game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 						game.set_process(false)
 						game.set_physics_process(false)
-						var resume: Vector2 = game.hud.action_rect("resume" if game.menu == "pause" else "back").get_center()
+						var resume: Vector2 = game.hud.action_rect("resume").get_center()
 						var commands: int = game.model.commands.size()
 						touch(resume, true)
 						touch(resume, false)

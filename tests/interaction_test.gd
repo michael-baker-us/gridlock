@@ -42,7 +42,10 @@ func settings() -> void:
 	check(game.menu == "settings", "Settings is reachable from pause")
 
 func apply_settings() -> void:
-	tap(game.hud.action_rect("special_apply" if game.special != null else "apply").get_center())
+	var action := "special_apply" if game.special != null else "apply"
+	if not game.hud.action_rect(action).has_area():
+		action = "dismiss"
+	tap(game.hud.action_rect(action).get_center())
 
 func neighborhoods(page: int) -> void:
 	tap(game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center())
@@ -101,7 +104,7 @@ func _run() -> void:
 		game._suspend()
 		settings()
 		var flow_toggle: Vector2 = game.hud.action_rect("continuous").get_center()
-		check(not game.hud.action_rect("continuous").intersects(game.hud.action_rect("sound")) and game.hud.action_rect("resume" if game.menu == "pause" else "back").end.y < game.hud.size.y, "All pause controls fit the portrait viewport")
+		check(not game.hud.action_rect("continuous").intersects(game.hud.action_rect("sound")) and game.hud.action_rect("dismiss").end.y < game.hud.size.y, "All pause controls fit the portrait viewport")
 		touch(flow_toggle, 0, true)
 		touch(flow_toggle, 0, false)
 		check(not game.continuous_flow and game.pending_flow, "Flow setting is staged")
@@ -321,14 +324,12 @@ func _run() -> void:
 	var harbor: Vector2 = game.hud.action_rect("level_%d" % 4).get_center()
 	touch(harbor, 0, true)
 	touch(harbor, 0, false)
-	tap(game.hud.action_rect("play_level").get_center())
 	check(game.level == 4 and game.model.gate_kind == Traffic.DRAWBRIDGE and not game.suspended, "Second-row level picker opens the unlocked drawbridge")
 	game._suspend()
 	neighborhoods(LevelRoute.page_of(8))
 	var old_town_button: Vector2 = game.hud.action_rect("level_%d" % Traffic.ORIGINAL_LEVEL_COUNT).get_center()
 	touch(old_town_button, 0, true)
 	touch(old_town_button, 0, false)
-	tap(game.hud.action_rect("play_level").get_center())
 	check(game.level == Traffic.ORIGINAL_LEVEL_COUNT and game.level_available(4) and game.level_available(8) and not game.level_available(9), "New neighborhoods are accessible without modifying existing unlocks")
 	var previous_access: Array[int] = game.available_levels.duplicate()
 	for index in range(Traffic.CLASSIC_LEVEL_COUNT, Traffic.LEVEL_COUNT):
@@ -337,7 +338,6 @@ func _run() -> void:
 		var at: Vector2 = game.hud.action_rect("level_%d" % index).get_center()
 		touch(at, 0, true)
 		touch(at, 0, false)
-		tap(game.hud.action_rect("play_level").get_center())
 		check(game.level == index and not game.suspended and game.model.level == index, "Open route is selectable with ordinary touch input")
 		check(game.available_levels == previous_access, "Open route selection preserves existing unlocks")
 	game._save()

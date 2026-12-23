@@ -105,8 +105,7 @@ func _run() -> void:
 	var elapsed: float = game.weather_clock
 	game._process(1.0)
 	check(game.weather_clock == elapsed, "Pause freezes particles")
-	tap(game.hud.action_rect("back").get_center())
-	tap(game.hud.action_rect("resume" if game.menu == "pause" else "back").get_center())
+	tap(game.hud.action_rect("dismiss").get_center())
 	check(not game.suspended and game.model == model, "Resume preserves the original traffic")
 	game.reduced_motion = true
 	game._process(0.1)

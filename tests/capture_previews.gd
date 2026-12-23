@@ -137,7 +137,7 @@ func _run() -> void:
 	game._reset()
 	game.best = 0
 	await _capture("15-downtown-rush-hour")
-	game._open_settings()
+	game._menu_action("settings")
 	await _capture("16-difficulty-picker", true)
 	game.level = 0
 	game.difficulty = ArrivalDirector.Difficulty.NORMAL
@@ -161,7 +161,7 @@ func _run() -> void:
 	game.run_seed = 1725
 	game._reset()
 	game.best = 0
-	game._open_settings()
+	game._menu_action("settings")
 	await _capture("19-continuous-flow-settings", true)
 	game.suspended = false
 	game._attempt(Traffic.EAST, "preview")

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Version 1.22.1 menu navigation
+
+The menu uses a single fixed-height sheet at each portrait size. Run, Levels, Specials and Settings are direct tabs; weather returns through the Settings tab. Levels show records inline and select directly. Results include the score breakdown. Tap elsewhere on the visible town or swipe down to close the sheet without sending a command. Downward pulls on results expose the frozen scene. Staged traffic changes require explicit confirmation.
+
 ## Version 1.22 interface overhaul
 
 The approved [UI overhaul](SOL_UI_OVERHAUL_PLAN.md) is implemented. The title waits for the player, driving keeps a compact counter, and the bottom sheet navigation exposes levels, specials, settings and recovery. First-touch dispatch, tap confirmation, same-seed replay and the paused road state are verified. The 49,520 layout and 58 navigation checks pass across 21 road boards, three special shifts and five portrait sizes. Source and hosted-package integration checks pass. All 126 policy comparisons pass, with 2,386 of 2,400 informed finite clears. All 1,260 endurance runs validated 3,826,745 ticks. The native and web releases use the same UI and simulation. Physical iPhone interaction and human comprehension testing remain open.

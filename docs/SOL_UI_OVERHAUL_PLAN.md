@@ -177,3 +177,7 @@ Reference native captures are in `build/release-1.22.0/screenshots/`. The 49,520
 Calculated opaque-surface contrast ratios are 13.45:1 for cream on ink, 11.42:1 for mint on ink, 8.92:1 for ink on yellow, 6.90:1 for secondary ink on cream and 6.59:1 for the failure heading on cream. The world-projected cues need continued human inspection under weather and lighting.
 
 The complete 1.22 verification is recorded in [Release](RELEASE.md). All 126 policy groups, 1,260 endurance runs, the source fixtures, three rendered input smokes, native exports and both local and hosted browser navigation checks pass. The live release workflow completed successfully. The physical iPhone and human study remain open.
+
+## Follow-up in 1.22.1
+
+The user requested fewer menu layers and a stable overlay across tabs, with touch dismissal. One sheet now replaces the caller stack. The four primary tabs share their top edge, heading area and pinned action footer. The chapter selector fits in the header, best scores are shown within the neighborhood rows and no separate level confirmation is needed. Run includes the control reminders and the result includes the scoring breakdown. Time and weather is a preferences view in the same sheet. A tap on the town or a deliberate downward swipe dismisses the entire sheet. The downward pull follows the finger unless reduced motion is active. An upward swipe on results retains the original retry/advance action.
