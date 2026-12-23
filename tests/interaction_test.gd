@@ -49,9 +49,19 @@ func apply_settings() -> void:
 
 func neighborhoods(page: int) -> void:
 	tap(game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center())
-	while game.menu_page != page:
+	if page >= LevelRoute.CHAPTERS.size():
+		if not game.hud.menus.map_visible():
+			tap(game.hud.action_rect("world_map").get_center())
+		tap(game.hud.action_rect("world_list").get_center())
+	elif game.menu_page >= LevelRoute.CHAPTERS.size():
+		tap(game.hud.action_rect("page_0").get_center())
+	for step in range(LevelRoute.page_count()):
+		if game.menu_page == page: return
 		var next: int = game.menu_page + (1 if page > game.menu_page else -1)
-		tap(game.hud.action_rect("page_%d" % next).get_center())
+		var button: Rect2 = game.hud.action_rect("page_%d" % next)
+		if not button.has_area(): break
+		tap(button.get_center())
+	check(false, "Could not reach level page %d from %d" % [page, game.menu_page])
 
 func fresh(level: int) -> void:
 	game.level = level

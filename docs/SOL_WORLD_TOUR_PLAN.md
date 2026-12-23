@@ -1,5 +1,27 @@
 # Gridlock · World Tour
 
+## Interactive map in 1.26.0
+
+Open **Levels → World Tour**. Tap a numbered region to see its destinations. Tap a pin or its name to preview the district, country and best score for the current mode and difficulty. Confirm with the yellow button. On the title screen, choosing a destination prepares the board for the first swipe. During a pause, you can resume the current board or start a different one.
+
+<img src="review/world/map.png" width="310" alt="World Tour showing eight numbered groups at 390 by 844"> <img src="review/world/map-london.png" width="310" alt="London selected with separate pins for Swindon, Rotterdam and Paris">
+
+The map follows Atlas's dark ocean, green land and grouped destinations. Numbers count stops, a mint ring fills as you clear them, and individual cleared stops carry a checkmark. Yellow marks the current preview. Nearby stops separate at maximum zoom with lines back to their locations.
+
+Drag inside the map to pan. Use the zoom buttons or a mouse wheel for scale, **World** for the overview and the arrows to step through destinations in collection order. **List** opens the selected collection page. Return with **Map** to keep the same view, or switch pages first to focus on another collection. **City** returns to the campaign. Pull down from the sheet handle or tap the town to dismiss.
+
+### Map data and maintenance
+
+Made with [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). The artwork uses the public geographic data in Atlas's Natural Earth 5.1.2 snapshot. Gridlock stores approximate longitude and latitude alongside the stable board IDs in [the catalog](../scripts/world_tour.gd). These points represent cities or nearby landmarks. They do not change road layouts or saved progress.
+
+Atlas supplied the city centers for 35 stops. Additional location references include [Storseisundet](https://en.wikipedia.org/wiki/Storseisundet_Bridge), [Brusio](https://en.wikipedia.org/wiki/Brusio_spiral_viaduct), [Monte Carlo](https://mapy.com/en/?id=1038094936&source=osm), [Harderwijk](https://en.wikipedia.org/wiki/Veluwemeer_Aqueduct), [Swindon](https://en.wikipedia.org/wiki/Magic_Roundabout_%28Swindon%29), [Sani Pass](https://www.geonames.org/957606), [Kruger](https://en.wikipedia.org/wiki/Lower_Sabie), [Nikkō](https://virtualglobetrotting.com/map/irohazaka/), [Mae Klong](https://thailandnavigator.com/places/mae-klong-railway-market), [Port Campbell](https://visitgreatoceanroad.org.au/attractions/12-apostles/), [Milford Road](https://en.wikipedia.org/wiki/Homer_Tunnel), [Bogotá](https://ungegn.un.org/dashboard/cities/details?id=208) and [Nazca](https://mapcarta.com/W875560540).
+
+The game ships with a 2048 × 1024 overview and 32 detail tiles. At 6× zoom and above, [the map renderer](../scripts/ui/tour_map.gd) loads only tiles that intersect the viewport. It releases textures when the map closes. Normal builds need no Atlas checkout or external map service.
+
+To regenerate the art, install Pillow in a Python environment and run `python3 tools/build_tour_map.py ../atlas/public/atlas/v1` with the Atlas snapshot available. Import the textures with Godot 4.7.2 and run `godot --headless --path . --script tests/tour_map_test.gd`.
+
+## Original proposal
+
 **Research and implementation plan for Sol · 23 December 2026**
 
 Proposed expansion for Gridlock 1.23.0 at `1112601` · Godot 4.7.2 · tuning 21 · scoring 2

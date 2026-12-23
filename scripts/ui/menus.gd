@@ -25,6 +25,7 @@ var body_height := 0.0
 var chapter_controls: Array[Dictionary] = []
 var chapter_bounds: Array[Rect2] = []
 var inspection := false
+var tour_map := TourMap.new()
 
 func _init(owner: Control, controller: Node3D) -> void:
 	hud = owner
@@ -75,6 +76,7 @@ func build_tabs() -> void:
 		tab.style = "tab_selected" if tab.action == current_tab() else "tab"
 
 func layout() -> void:
+	if not map_visible(): tour_map.release_textures()
 	actions.clear()
 	rows.clear()
 	tabs.clear()
@@ -135,6 +137,10 @@ func layout() -> void:
 			if not action.is_empty():
 				actions[action] = rect
 	var y := heading_top + header_height()
+	if map_visible():
+		var map_rect := Rect2(box.position.x + 16, y, box.size.x - 32, body_height - row_height - 4)
+		tour_map.layout(map_rect, StreetLayout.touch_size(hud.get_viewport()), actions, hud.bold)
+		y = map_rect.end.y + 2
 	for row in rows:
 		var rects := row_rects(y, row)
 		for i in range(row.items.size()):
@@ -194,6 +200,9 @@ func pause() -> void:
 		primary("resume", "Resume")
 
 func levels() -> void:
+	if map_visible():
+		map_levels()
+		return
 	if game.menu_page >= LevelRoute.CHAPTERS.size():
 		world_levels()
 		return
@@ -219,31 +228,56 @@ func levels() -> void:
 	var daily_note := "Clear Market Corner"
 	if daily_ready and not entry.is_empty():
 		daily_note = "%s · %s · Best %d" % [game.browsed_date, Traffic.LEVEL_NAMES[entry.level], game.records.daily_best(game.browsed_date, game.continuous_flow)]
-	add_row([item("daily" if daily_ready else "", "Today's drive", daily_note, "stack"), item("page_%d" % LevelRoute.CHAPTERS.size(), "World Tour", "48 places", "stack")])
+	add_row([item("daily" if daily_ready else "", "Today's drive", daily_note, "stack"), item("world_map", "World Tour", "Explore map", "stack")])
+
+func map_visible() -> bool:
+	return game.suspended and game.menu == "neighborhoods" and tour_map.enabled
+
+func tour_cleared() -> int:
+	var cleared := 0
+	for index in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
+		cleared += int(game.records.has_clear(index))
+	return cleared
+
+func map_levels() -> void:
+	var board := tour_map.selected
+	var data := WorldTour.data(board)
+	eyebrow = "%d / %d CLEARED" % [tour_cleared(), WorldTour.COUNT]
+	title = "World Tour"
+	subtitle = "Tap a number to zoom" if tour_map.zoom == 1.0 else "Tap a pin or drag the map"
+	chapter_controls = [item("page_0", "City", "", "choice"),item("world_list", "List", "", "choice")]
+	add_row([
+		item("map_minus" if tour_map.zoom>1 else "", "−", "", "map_tool"),
+		item("map_plus" if tour_map.zoom<TourMap.MAX_ZOOM else "", "+", "", "map_tool"),
+		item("map_world", "World", "", "map_tool"),
+		item("map_prev", "‹", "", "map_tool"),
+		item("map_next", "›", "", "map_tool"),
+	])
+	var detail: String = data.district + " · " + data.country
+	var best: int = game.records.best(board,game.difficulty,game.continuous_flow)
+	if best>0: detail += " · Best %d" % best
+	var verb := "Choose " if game.at_title else ("Resume " if board==game.level and not game.is_terminal() else "Play ")
+	primary("level_%d" % board,verb+data.name,detail)
 
 func world_levels() -> void:
 	var page: int = game.menu_page - LevelRoute.CHAPTERS.size()
 	var group: int = page / 2
-	var visited := 0
-	for board in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
-		if game.records.has_clear(board):
-			visited += 1
 	eyebrow = "WORLD TOUR   %d / %d" % [group + 1, WorldTour.SETS.size()]
 	title = WorldTour.SETS[group]
-	subtitle = "%d / 48 visited · %d/2" % [visited, page % 2 + 1]
+	subtitle = "%d / %d cleared · %d/2" % [tour_cleared(), WorldTour.COUNT, page % 2 + 1]
 	chapter_controls = [item("page_%d" % (game.menu_page - 1) if page > 0 else "", "‹", "", "choice"), item("page_%d" % (game.menu_page + 1) if game.menu_page + 1 < LevelRoute.page_count() else "", "›", "", "choice")]
 	for board in LevelRoute.page_levels(game.menu_page):
 		var data := WorldTour.data(board)
 		var best: int = game.records.best(board, game.difficulty, game.continuous_flow)
 		var detail: String = data.district + (" · %d pts" % best if best > 0 else " · " + data.country)
 		add_row([item("level_%d" % board, data.name, detail, "level", board)], maxf(row_height, 62.0))
-	var jumps: Array = [item("page_0", "City", "", "choice")]
-	var names := ["First", "Streets", "Water", "Heights", "Transit", "Open", "Rush", "Engineering"]
+	var jumps: Array = [item("world_map", "Map", "", "choice"),item("page_0", "City", "", "choice")]
+	var names := ["First", "Streets", "Water", "Heights", "Transit", "Open", "Rush", "Feats"]
 	for index in range(WorldTour.SETS.size()):
 		if index != group:
 			jumps.append(item("page_%d" % (LevelRoute.CHAPTERS.size() + index * 2), names[index], "", "choice"))
 	add_row(jumps.slice(0, 4))
-	add_row(jumps.slice(4, 8))
+	add_row(jumps.slice(4))
 
 
 func specials() -> void:
@@ -346,6 +380,8 @@ func action_at(at: Vector2) -> String:
 	for action in actions:
 		if actions[action].has_point(at):
 			return action
+	if map_visible() and tour_map.bounds.has_point(at):
+		return tour_map.label_at(at)
 	if overlay_visible() and not box.has_point(at):
 		return "dismiss"
 	return ""
@@ -386,6 +422,9 @@ func draw() -> void:
 	scaled_label(Vector2(x, heading_top + 48 * text_scale), title, 28, title_width, Color("#993b27") if title in ["Queue overload", "Gridlock", "Shift ended"] else INK)
 	scaled_label(Vector2(x, heading_top + 72 * text_scale), subtitle, 16, title_width, MUTED, false, false)
 	var y := heading_top + header_height()
+	if map_visible():
+		tour_map.draw(hud,game)
+		y = tour_map.bounds.end.y + 2
 	for row in rows:
 		var rects := row_rects(y, row)
 		for i in range(row.items.size()):
@@ -432,6 +471,18 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 			scaled_label(center + Vector2(0, 6 if data.detail.is_empty() else -3), data.name, 22, rect.size.x - 26, INK, true)
 			if not data.detail.is_empty():
 				scaled_label(center + Vector2(0, 19), data.detail, 15, rect.size.x - 26, INK, true, false)
+		"map_tool":
+			if pressed: hud.panel(rect.grow(-3), DIVIDER, 6)
+			var tool_tint := DIVIDER if data.action.is_empty() else INK
+			if data.action=="map_world":
+				scaled_label(center+Vector2(0,5),data.name,16,rect.size.x-2,tool_tint,true)
+			else:
+				var step := int(data.name=="›")-int(data.name=="‹")
+				if step==0:
+					hud.draw_line(center-Vector2(8,0),center+Vector2(8,0),tool_tint,3,true)
+					if data.name=="+": hud.draw_line(center-Vector2(0,8),center+Vector2(0,8),tool_tint,3,true)
+				else:
+					hud.draw_polyline(PackedVector2Array([center+Vector2(-4*step,-8),center+Vector2(4*step,0),center+Vector2(-4*step,8)]),tool_tint,3,true)
 		"choice", "selected":
 			hud.panel(rect.grow(-3), INK if data.style == "selected" else (Color("#d0cbbd") if pressed else Color("#e9e5d5")), 5)
 			var chosen: bool = data.style == "selected"

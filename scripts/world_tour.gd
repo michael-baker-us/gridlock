@@ -1,6 +1,7 @@
 class_name WorldTour
 extends RefCounted
 ## Stable World Tour catalog. Each road uses the board directions N/E/W/S.
+## Location is approximate longitude and latitude in degrees, for the map only.
 ## T transfers into an existing receiver. H is the staged hook turn.
 
 const FIRST := 21
@@ -10,6 +11,7 @@ const BOARDS := [
 	# 21 · Barcelona
 	{
 		"name": "Barcelona", "district": "Eixample", "country": "Spain",
+		"location": Vector2(2.18, 41.39),
 		"goal": 32, "left": false, "kind": "city", "feature": "eixample", "rate": 4.6,
 		"points": [[-3.7, 0, 3.8], [-3.7, 0, -3.8], [3.7, 0, -3.8], [3.7, 0, 3.8]],
 		"roads": [["N", [0, 1], false], ["E", [0, 3], false], ["E", [1, 2], false], ["S", [2, 3], false]],
@@ -19,6 +21,7 @@ const BOARDS := [
 	# 22 · Rio de Janeiro
 	{
 		"name": "Rio de Janeiro", "district": "Copacabana", "country": "Brazil",
+		"location": Vector2(-43.21, -22.91),
 		"goal": 36, "left": false, "kind": "coast", "feature": "rio", "rate": 6.4,
 		"points": [[-4.6, 0, 0], [4.6, 0, 0]],
 		"roads": [["E", [0, 1], true], ["W", [1, 0], true], ["T", [0, "E", 0, 1], false], ["T", [1, "W", 1, 1], false]],
@@ -28,6 +31,7 @@ const BOARDS := [
 	# 23 · Tokyo
 	{
 		"name": "Tokyo", "district": "Shibuya", "country": "Japan",
+		"location": Vector2(139.75, 35.69),
 		"goal": 36, "left": true, "kind": "city", "feature": "shibuya", "rate": 7,
 		"points": [[0, 0, 4.6], [0, 0, -4.6]],
 		"roads": [["N", [0, 1], true], ["S", [1, 0], true], ["E", [0], false], ["E", [1], true], ["W", [1], true]],
@@ -37,6 +41,7 @@ const BOARDS := [
 	# 24 · Cape Town
 	{
 		"name": "Cape Town", "district": "Green Point", "country": "South Africa",
+		"location": Vector2(18.43, -33.92),
 		"goal": 40, "left": true, "kind": "park", "feature": "stadium", "rate": 5.3,
 		"points": [[0, 0, 5.2], [0, 2.4, -5.2]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["W", [1], false]],
@@ -46,6 +51,7 @@ const BOARDS := [
 	# 25 · Chicago
 	{
 		"name": "Chicago", "district": "Main Branch", "country": "United States",
+		"location": Vector2(-87.64, 41.85),
 		"goal": 44, "left": false, "kind": "city", "feature": "river", "rate": 5.1,
 		"points": [[-4, 0, 4], [-4, 0, -4], [4, 0, -4], [4, 0, 4]],
 		"roads": [["N", [0, 1], false], ["E", [0, 3], false], ["S", [2, 3], false]],
@@ -55,6 +61,7 @@ const BOARDS := [
 	# 26 · Melbourne
 	{
 		"name": "Melbourne", "district": "Central city", "country": "Australia",
+		"location": Vector2(144.97, -37.82),
 		"goal": 36, "left": true, "kind": "city", "feature": "tram", "rate": 8.0,
 		"points": [[0, 0, 0], [-2.55, 0, -2.3], [9.3, 0, 0]],
 		"roads": [["E", [0, 2], true], ["W", [2, 0], true], ["N", [0], true], ["N", [2], false], ["H", [0, 1], false]],
@@ -65,6 +72,7 @@ const BOARDS := [
 	# 27 · Dunedin
 	{
 		"name": "Dunedin", "district": "The Octagon", "country": "New Zealand",
+		"location": Vector2(170.49, -45.89),
 		"goal": 26, "left": true, "kind": "shops", "feature": "octagon", "rate": 6.3,
 		"points": [[-3.8, 0, 4.4], [-3.8, 0, -4.4], [3.8, 0, -4.4], [3.8, 0, 4.4]],
 		"roads": [["N", [0, 1], false], ["S", [2, 3], false], ["E", [0, 3], false], ["W", [2, 1], false]],
@@ -74,6 +82,7 @@ const BOARDS := [
 	# 28 · Buenos Aires
 	{
 		"name": "Buenos Aires", "district": "9 de Julio", "country": "Argentina",
+		"location": Vector2(-58.43, -34.61),
 		"goal": 34, "left": false, "kind": "city", "feature": "obelisk", "rate": 5.2,
 		"points": [[-3.7, 0, 0], [3.7, 0, 0]],
 		"roads": [["E", [0, 1], false], ["N", [0], false], ["S", [1], false]],
@@ -83,6 +92,7 @@ const BOARDS := [
 	# 29 · Lisbon
 	{
 		"name": "Lisbon", "district": "Bica", "country": "Portugal",
+		"location": Vector2(-9.15, 38.72),
 		"goal": 34, "left": false, "kind": "shops", "feature": "bica", "rate": 5.4,
 		"points": [[-3.6, 0, 5.1], [-3.6, 1.6, -3.6], [4.8, 1.6, -3.6]],
 		"roads": [["NEE", [0, 1, 2], false], ["E", [0], false], ["S", [2], false]],
@@ -92,6 +102,7 @@ const BOARDS := [
 	# 30 · Marrakesh
 	{
 		"name": "Marrakesh", "district": "Jemaa el-Fna", "country": "Morocco",
+		"location": Vector2(-8.00, 31.63),
 		"goal": 36, "left": false, "kind": "shops", "feature": "market", "rate": 5.0,
 		"points": [[-3.8, 0, 4.1], [-3.8, 0, -4.1], [4.4, 0, 4.1], [4.4, 0, -4.1]],
 		"roads": [["N", [0, 1], false], ["E", [0, 2], false], ["W", [3, 1], false], ["N", [2, 3], false]],
@@ -101,6 +112,7 @@ const BOARDS := [
 	# 31 · San Francisco
 	{
 		"name": "San Francisco", "district": "Lombard Street", "country": "United States",
+		"location": Vector2(-122.40, 37.78),
 		"goal": 34, "left": false, "kind": "homes", "feature": "lombard", "rate": 4.7,
 		"points": [[-2.6, 1.8, 6], [2.6, 0, -6]],
 		"roads": [["NN", [0, 1], false], ["E", [0], false], ["W", [1], false]],
@@ -110,6 +122,7 @@ const BOARDS := [
 	# 32 · Paris
 	{
 		"name": "Paris", "district": "Place Charles-de-Gaulle", "country": "France",
+		"location": Vector2(2.35, 48.86),
 		"goal": 42, "left": false, "kind": "city", "feature": "arch", "rate": 6.4,
 		"points": [[0, 0, 5.6], [0, 0, -5.6]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["E", [1], false]],
@@ -119,6 +132,7 @@ const BOARDS := [
 	# 33 · Seattle
 	{
 		"name": "Seattle", "district": "Colman Dock", "country": "United States",
+		"location": Vector2(-122.32, 47.60),
 		"goal": 30, "left": false, "kind": "works", "feature": "ferry", "rate": 5.2,
 		"points": [[0, 0, 4.8], [0, 1.3, -4.8]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["W", [1], false]],
@@ -128,6 +142,7 @@ const BOARDS := [
 	# 34 · Rotterdam
 	{
 		"name": "Rotterdam", "district": "Erasmusbrug", "country": "Netherlands",
+		"location": Vector2(4.48, 51.92),
 		"goal": 34, "left": false, "kind": "city", "feature": "cable", "rate": 6.5,
 		"points": [[-4.6, 0, 0], [4.6, 0, 0]],
 		"roads": [["E", [0, 1], true], ["W", [1, 0], true], ["T", [0, "E", 0, 1], false], ["N", [1], false]],
@@ -137,6 +152,7 @@ const BOARDS := [
 	# 35 · Dubai
 	{
 		"name": "Dubai", "district": "Palm Jumeirah", "country": "United Arab Emirates",
+		"location": Vector2(55.29, 25.21),
 		"goal": 38, "left": false, "kind": "coast", "feature": "palm", "rate": 5.2,
 		"points": [[0, 0, 7.4], [0, 0, 0], [0, 0, -7.4]],
 		"roads": [["N", [0, 1, 2], false], ["E", [0], false], ["W", [1], false], ["E", [2], false]],
@@ -146,6 +162,7 @@ const BOARDS := [
 	# 36 · Mumbai
 	{
 		"name": "Mumbai", "district": "Bandra–Worli Sea Link", "country": "India",
+		"location": Vector2(72.88, 19.07),
 		"goal": 40, "left": true, "kind": "city", "feature": "cable", "rate": 7.2,
 		"points": [[-4.6, 0, 0], [4.6, 0, 0]],
 		"roads": [["E", [0, 1], true], ["W", [1, 0], true], ["T", [0, "E", 0, 1], false], ["T", [1, "W", 1, 1], false]],
@@ -155,6 +172,7 @@ const BOARDS := [
 	# 37 · Atlantic Road
 	{
 		"name": "Atlantic Road", "district": "Storseisundet", "country": "Norway",
+		"location": Vector2(7.35, 63.02),
 		"goal": 38, "left": false, "kind": "park", "feature": "skerries", "rate": 5.2,
 		"points": [[0, 0, 5.6], [0, 1.7, -5.6]],
 		"roads": [["NN", [0, 1], false], ["E", [0], false], ["W", [1], false]],
@@ -164,6 +182,7 @@ const BOARDS := [
 	# 38 · Auckland
 	{
 		"name": "Auckland", "district": "Harbour Bridge", "country": "New Zealand",
+		"location": Vector2(174.76, -36.85),
 		"goal": 44, "left": true, "kind": "city", "feature": "harbour", "rate": 8.4,
 		"points": [[0, 0, 6.4], [0, 0, -6.4]],
 		"roads": [["N", [0, 1], true], ["S", [1, 0], true], ["N", [0, 1], true], ["S", [1, 0], true], ["E", [0], false], ["W", [1], false]],
@@ -174,6 +193,7 @@ const BOARDS := [
 	# 39 · La Paz
 	{
 		"name": "La Paz", "district": "Línea Verde", "country": "Bolivia",
+		"location": Vector2(-68.15, -16.50),
 		"goal": 28, "left": false, "kind": "homes", "feature": "gondola", "rate": 5.1,
 		"points": [[0, 0, 4.9], [0, 2.1, -4.9]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["E", [1], false]],
@@ -183,6 +203,7 @@ const BOARDS := [
 	# 40 · Chongqing
 	{
 		"name": "Chongqing", "district": "Liziba", "country": "China",
+		"location": Vector2(106.59, 29.57),
 		"goal": 34, "left": false, "kind": "city", "feature": "monorail", "rate": 6.6,
 		"points": [[-4.5, 0, 5.2], [-4.5, 3, -3.8], [4.3, 0, -3.8], [4.3, 0, 5.2]],
 		"roads": [["N", [0, 1], false], ["E", [0, 3], false], ["E", [1], false], ["N", [3, 2], false], ["W", [2], false]],
@@ -192,6 +213,7 @@ const BOARDS := [
 	# 41 · Brusio
 	{
 		"name": "Brusio", "district": "Bernina spiral", "country": "Switzerland",
+		"location": Vector2(10.13, 46.25),
 		"goal": 36, "left": false, "kind": "forest", "feature": "spiralrail", "rate": 4.7,
 		"points": [[0, 0, 4.6], [0, 0, -4.6]],
 		"roads": [["N", [0, 1], false], ["E", [0], false]],
@@ -201,6 +223,7 @@ const BOARDS := [
 	# 42 · Sani Pass
 	{
 		"name": "Sani Pass", "district": "Drakensberg ascent", "country": "South Africa / Lesotho",
+		"location": Vector2(29.29, -29.59),
 		"goal": 36, "left": true, "kind": "forest", "feature": "pass", "rate": 5.0,
 		"points": [[-2.8, 0, 5], [2.8, 1.8, -5]],
 		"roads": [["NN", [0, 1], false], ["E", [0], false], ["W", [1], false]],
@@ -210,6 +233,7 @@ const BOARDS := [
 	# 43 · Nikkō
 	{
 		"name": "Nikkō", "district": "Irohazaka", "country": "Japan",
+		"location": Vector2(139.54, 36.74),
 		"goal": 40, "left": true, "kind": "forest", "feature": "cedars", "rate": 5.2,
 		"points": [[-4.2, 0, 5.6], [-4.2, 0, -5.6], [4.2, 1.6, -5.6], [4.2, 1.6, 5.6]],
 		"roads": [["N", [0, 1], false], ["S", [2, 3], false], ["E", [0], false], ["W", [2], false]],
@@ -219,6 +243,7 @@ const BOARDS := [
 	# 44 · Monte Carlo
 	{
 		"name": "Monte Carlo", "district": "Fairmont hairpin", "country": "Monaco",
+		"location": Vector2(7.43, 43.74),
 		"goal": 42, "left": false, "kind": "coast", "feature": "hotel", "rate": 4.9,
 		"points": [[-4.8, 0, 2.2], [0, 0, -5.5], [4.8, 0, 2.2]],
 		"roads": [["NES", [0, 1, 2], false], ["N", [1], false]],
@@ -228,6 +253,7 @@ const BOARDS := [
 	# 45 · Toronto
 	{
 		"name": "Toronto", "district": "Queen Street", "country": "Canada",
+		"location": Vector2(-79.39, 43.66),
 		"goal": 30, "left": false, "kind": "shops", "feature": "streetcar", "rate": 6.1,
 		"points": [[0, 0, 4.8], [0, 0, -4.8]],
 		"roads": [["N", [0, 1], true], ["S", [1, 0], true], ["E", [0], false], ["W", [1], false]],
@@ -237,6 +263,7 @@ const BOARDS := [
 	# 46 · Dakar
 	{
 		"name": "Dakar", "district": "Petersen corridor", "country": "Senegal",
+		"location": Vector2(-17.48, 14.72),
 		"goal": 34, "left": false, "kind": "shops", "feature": "brt", "rate": 5.0,
 		"points": [[-3.7, 0, 0], [3.7, 0, 0]],
 		"roads": [["E", [0, 1], false], ["N", [0], false], ["S", [1], false]],
@@ -246,6 +273,7 @@ const BOARDS := [
 	# 47 · Bogotá
 	{
 		"name": "Bogotá", "district": "Ciclovía · Avenida Boyacá", "country": "Colombia",
+		"location": Vector2(-74.09, 4.58),
 		"goal": 36, "left": false, "kind": "park", "feature": "cycle", "rate": 5.4,
 		"points": [[-4.8, 0, 4.8], [0, 0, -3.8], [6, 0, -3.8], [6, 0, 4.8]],
 		"roads": [["NEE", [0, 1, 2], false], ["E", [0, 3], false], ["N", [3, 2], false]],
@@ -255,6 +283,7 @@ const BOARDS := [
 	# 48 · Hong Kong
 	{
 		"name": "Hong Kong", "district": "Des Voeux Road Central", "country": "China",
+		"location": Vector2(114.18, 22.31),
 		"goal": 40, "left": true, "kind": "city", "feature": "doubletram", "rate": 5.0,
 		"points": [[-4.0, 0, 4.0], [-4.0, 0, -4.0], [4.0, 0, -4.0], [4.0, 0, 4.0]],
 		"roads": [["N", [0, 1], false], ["E", [0, 3], false], ["N", [3, 2], false]],
@@ -264,6 +293,7 @@ const BOARDS := [
 	# 49 · Addis Ababa
 	{
 		"name": "Addis Ababa", "district": "Ayat–Tor Hayloch line", "country": "Ethiopia",
+		"location": Vector2(38.70, 9.04),
 		"goal": 40, "left": false, "kind": "city", "feature": "railstation", "rate": 6.4,
 		"points": [[-4.6, 0, 0], [4.6, 0, 0]],
 		"roads": [["E", [0, 1], true], ["W", [1, 0], true], ["T", [0, "E", 0, 1], false], ["N", [1], false]],
@@ -273,6 +303,7 @@ const BOARDS := [
 	# 50 · Mae Klong
 	{
 		"name": "Mae Klong", "district": "Railway Market", "country": "Thailand",
+		"location": Vector2(100.00, 13.41),
 		"goal": 42, "left": true, "kind": "shops", "feature": "railmarket", "rate": 5.0,
 		"points": [[-4.2, 0, 4.2], [-4.2, 0, -4.2], [4.2, 0, -4.2], [4.2, 0, 4.2]],
 		"roads": [["N", [0, 1], false], ["E", [0, 3], false], ["N", [3, 2], false]],
@@ -282,6 +313,7 @@ const BOARDS := [
 	# 51 · Port Campbell
 	{
 		"name": "Port Campbell", "district": "Twelve Apostles coast", "country": "Australia",
+		"location": Vector2(143.13, -38.70),
 		"goal": 26, "left": true, "kind": "coast", "feature": "stacks", "rate": 6.2,
 		"points": [[-4.7, 0, 0], [4.7, 0, 0]],
 		"roads": [["E", [0, 1], true], ["W", [1, 0], true], ["T", [0, "E", 0, 1], false], ["T", [1, "W", 1, 1], false]],
@@ -291,6 +323,7 @@ const BOARDS := [
 	# 52 · Nazca
 	{
 		"name": "Nazca", "district": "Pan-American Highway", "country": "Peru",
+		"location": Vector2(-75.14, -14.70),
 		"goal": 30, "left": false, "kind": "farm", "feature": "desert", "rate": 5.8,
 		"points": [[0, 0, 5.1], [0, 0, -5.1]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["W", [1], false]],
@@ -300,6 +333,7 @@ const BOARDS := [
 	# 53 · Banff
 	{
 		"name": "Banff", "district": "Trans-Canada Highway", "country": "Canada",
+		"location": Vector2(-115.57, 51.18),
 		"goal": 34, "left": false, "kind": "forest", "feature": "wildbridge", "rate": 6.4,
 		"points": [[-4.6, 0, 0], [4.6, 0, 0]],
 		"roads": [["E", [0, 1], true], ["W", [1, 0], true], ["T", [0, "E", 0, 1], false], ["N", [1], false]],
@@ -309,6 +343,7 @@ const BOARDS := [
 	# 54 · Kruger
 	{
 		"name": "Kruger", "district": "Skukuza–Lower Sabie", "country": "South Africa",
+		"location": Vector2(31.92, -25.12),
 		"goal": 34, "left": true, "kind": "park", "feature": "safari", "rate": 6.5,
 		"points": [[0, 0, 4.8], [0, 0, -4.8]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["W", [0], true]],
@@ -318,6 +353,7 @@ const BOARDS := [
 	# 55 · Milford Road
 	{
 		"name": "Milford Road", "district": "Homer Tunnel", "country": "New Zealand",
+		"location": Vector2(167.99, -44.76),
 		"goal": 38, "left": true, "kind": "forest", "feature": "tunnel", "rate": 7.0,
 		"points": [[0, 0, 9.4], [0, 0, -9.4], [0, 0, 0]],
 		"roads": [["N", [0, 2, 1], true], ["S", [1, 2, 0], true], ["E", [0], false], ["W", [1], false]],
@@ -328,6 +364,7 @@ const BOARDS := [
 	# 56 · Guanajuato
 	{
 		"name": "Guanajuato", "district": "Subterranean streets", "country": "Mexico",
+		"location": Vector2(-101.28, 21.02),
 		"goal": 42, "left": false, "kind": "shops", "feature": "arches", "rate": 5.2,
 		"points": [[-4.8, 0, 2.2], [0, 1.7, -5.5], [4.8, 0, 2.2]],
 		"roads": [["NES", [0, 1, 2], false], ["N", [1], false]],
@@ -337,6 +374,7 @@ const BOARDS := [
 	# 57 · New York
 	{
 		"name": "New York", "district": "Times Square", "country": "United States",
+		"location": Vector2(-74.00, 40.72),
 		"goal": 32, "left": false, "kind": "city", "feature": "times", "rate": 5.3,
 		"points": [[0, 0, 7.6], [0, 0, 0], [0, 0, -7.6]],
 		"roads": [["S", [2, 1, 0], false], ["E", [0], false], ["W", [1], false], ["E", [2], false]],
@@ -346,6 +384,7 @@ const BOARDS := [
 	# 58 · Adelaide
 	{
 		"name": "Adelaide", "district": "Adelaide Oval", "country": "Australia",
+		"location": Vector2(138.60, -34.93),
 		"goal": 34, "left": true, "kind": "park", "feature": "oval", "rate": 6.3,
 		"points": [[-4.6, 0, 0], [4.6, 0, 0]],
 		"roads": [["E", [0, 1], true], ["W", [1, 0], true], ["T", [0, "E", 0, 1], false], ["T", [1, "W", 1, 1], false]],
@@ -355,6 +394,7 @@ const BOARDS := [
 	# 59 · Cairo
 	{
 		"name": "Cairo", "district": "6th October Bridge", "country": "Egypt",
+		"location": Vector2(31.25, 30.05),
 		"goal": 38, "left": false, "kind": "city", "feature": "viaduct", "rate": 6.0,
 		"points": [[-4.4, 3, 5.1], [-4.4, 0, -5.1], [4.7, 0, 5.1], [4.7, 0, -5.1]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["W", [3, 1], false], ["N", [2, 3], false], ["E", [2], false]],
@@ -364,6 +404,7 @@ const BOARDS := [
 	# 60 · Lagos
 	{
 		"name": "Lagos", "district": "Oshodi", "country": "Nigeria",
+		"location": Vector2(3.39, 6.45),
 		"goal": 40, "left": false, "kind": "terminal", "feature": "terminals", "rate": 6.8,
 		"points": [[-4.6, 0, 0], [4.6, 0, 0]],
 		"roads": [["E", [0, 1], true], ["W", [1, 0], true], ["T", [0, "E", 0, 1], false], ["T", [1, "W", 1, 1], false]],
@@ -373,6 +414,7 @@ const BOARDS := [
 	# 61 · Singapore
 	{
 		"name": "Singapore", "district": "Changi Terminal 1", "country": "Singapore",
+		"location": Vector2(103.85, 1.29),
 		"goal": 40, "left": true, "kind": "terminal", "feature": "airport", "rate": 5.3,
 		"points": [[-4.8, 0, 2.2], [0, 2, -5.5], [4.8, 2, 2.2]],
 		"roads": [["NES", [0, 1, 2], false], ["N", [1], false]],
@@ -382,6 +424,7 @@ const BOARDS := [
 	# 62 · São Paulo
 	{
 		"name": "São Paulo", "district": "Minhocão", "country": "Brazil",
+		"location": Vector2(-46.63, -23.56),
 		"goal": 44, "left": false, "kind": "city", "feature": "highpark", "rate": 7.0,
 		"points": [[-4.7, 0, 5.8], [-4.7, 0, -5.8], [4.7, 2.8, 5.8], [4.7, 2.8, -5.8]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["W", [1], false], ["N", [2, 3], false], ["W", [2], false], ["E", [3], false]],
@@ -392,6 +435,7 @@ const BOARDS := [
 	# 63 · Harderwijk
 	{
 		"name": "Harderwijk", "district": "Veluwemeer aqueduct", "country": "Netherlands",
+		"location": Vector2(5.62, 52.36),
 		"goal": 30, "left": false, "kind": "coast", "feature": "aqueduct", "rate": 6.2,
 		"points": [[0, 0, 5.2], [0, 0, -5.2]],
 		"roads": [["N", [0, 1], true], ["S", [1, 0], true], ["E", [0], false], ["W", [1], false]],
@@ -401,6 +445,7 @@ const BOARDS := [
 	# 64 · London
 	{
 		"name": "London", "district": "Tower Bridge", "country": "United Kingdom",
+		"location": Vector2(-0.12, 51.50),
 		"goal": 38, "left": true, "kind": "city", "feature": "towerbridge", "rate": 7.6,
 		"points": [[0, 0, 8], [0, 0, 0], [0, 0, -8]],
 		"roads": [["N", [0, 1, 2], true], ["S", [2, 1, 0], true], ["E", [0], false], ["W", [2], false]],
@@ -410,6 +455,7 @@ const BOARDS := [
 	# 65 · Gibraltar
 	{
 		"name": "Gibraltar", "district": "Runway road · 2022", "country": "British Overseas Territory",
+		"location": Vector2(-5.35, 36.13),
 		"goal": 38, "left": false, "kind": "coast", "feature": "runway", "rate": 4.8,
 		"points": [[0, 0, 5.1], [0, 0, -5.1]],
 		"roads": [["N", [0, 1], false], ["E", [0], false]],
@@ -419,6 +465,7 @@ const BOARDS := [
 	# 66 · Springfield
 	{
 		"name": "Springfield", "district": "I-44 at Route 13", "country": "United States",
+		"location": Vector2(-93.32, 37.18),
 		"goal": 42, "left": false, "kind": "works", "feature": "diamond", "rate": 6.5,
 		"points": [[0, 0, 5.6], [0, 0, -5.6]],
 		"roads": [["N", [0, 1], true], ["S", [1, 0], true], ["E", [0], false], ["W", [1], false]],
@@ -429,6 +476,7 @@ const BOARDS := [
 	# 67 · Kuala Lumpur
 	{
 		"name": "Kuala Lumpur", "district": "SMART Tunnel", "country": "Malaysia",
+		"location": Vector2(101.69, 3.14),
 		"goal": 44, "left": true, "kind": "city", "feature": "smart", "rate": 7.1,
 		"points": [[-4.8, 2.8, 5.8], [-4.8, 2.8, -5.8], [4.8, 0, 5.8], [4.8, 0, -5.8]],
 		"roads": [["N", [0, 1], false], ["E", [0], false], ["W", [1], false], ["N", [2, 3], false], ["W", [2], false], ["E", [3], false]],
@@ -439,6 +487,7 @@ const BOARDS := [
 	# 68 · Swindon
 	{
 		"name": "Swindon", "district": "Magic Roundabout", "country": "United Kingdom",
+		"location": Vector2(-1.77, 51.56),
 		"goal": 46, "left": true, "kind": "park", "feature": "magic", "rate": 6.4,
 		"points": [[-3.7, 0, 4.8], [-3.7, 0, -4.8], [4.4, 0, -4.8], [4.4, 0, 4.8]],
 		"roads": [["N", [0, 1], false], ["E", [0, 3], false], ["W", [2, 1], false], ["N", [3, 2], false]],

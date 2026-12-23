@@ -1,4 +1,8 @@
-# Gridlock 1.25.0
+# Gridlock 1.26.0
+
+## Interactive World Tour map
+
+Build 40 opens World Tour on a [map of all 48 destinations](SOL_WORLD_TOUR_PLAN.md#interactive-map-in-1260). The collection list remains available from the same sheet. The local Web pack is 24,277,364 bytes. The map uses bundled textures and existing records. Save files, scoring and traffic rules are unchanged.
 
 ## Landmark update 1.25.0
 

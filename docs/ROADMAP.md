@@ -1,5 +1,11 @@
 # Roadmap
 
+## Version 1.26 interactive World Tour map
+
+The [map and screenshots](SOL_WORLD_TOUR_PLAN.md#interactive-map-in-1260) cover all 48 destinations. The new touch fixture reached each stop from the overview at five portrait sizes from 320 × 568 to 430 × 932. It also exercised cancellation, panning, switching views, choosing a board while paused and dismissing the sheet without releasing traffic. Source, Web and macOS packs each passed 243 routes and 116,029 checks, including presence of the overview and 32 detail tiles.
+
+Additional passing suites covered UI layout (387,362 checks), interaction (1,037), UI navigation (84), level routes (297) and World Tour rules (777). At 390 × 844, local WebKit and Chromium opened London from the map, used the list to reach New York, reloaded and paused the saved selection. Web, macOS and unsigned iPhone builds succeeded. One-handed comfort, map readability and pan performance on a physical iPhone remain unverified.
+
 ## Version 1.25 World Tour landmarks
 
 The [48-destination gallery](WORLD_TOUR_SCENERY.md) records the new landmark models, local architecture and terrain. Every board passed the individual landmark check in source and in the exported Web pack. The full scenery suite completed 112,143 checks. The Web pack passed 71,720 World Tour scenery checks across four portrait sizes. The World Tour rules and conditions fixtures passed 777 and 5,669 checks respectively. WebKit and Chromium completed local World Tour navigation and reload checks. Web, macOS and unsigned iPhone exports built successfully. A 60-second Tokyo night and rain sample on an Apple M3 at 390 × 844 measured 17.447 ms p95 and 66 peak draws. After the first build, a weather review led to a darker etched border for the Nazca hummingbird so it stays visible under snow. Physical iPhone performance and recognition by players remain open.

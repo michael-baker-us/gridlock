@@ -79,6 +79,8 @@ var touch_started_suspended := false
 var touch_started_overlay := false
 var menu_gesture_cancelled := false
 var menu_drag_offset := 0.0
+var touch_started_map := false
+var map_drag_center := Vector2.ZERO
 var menu_dismiss_drag := false
 var touch_started_result := false
 var touch_moved := false
@@ -654,6 +656,7 @@ func _exit_tree() -> void:
 		playtest.close()
 
 func _resume() -> void:
+	hud.menus.tour_map.release_textures()
 	suspended = false
 	menu = "pause"
 	pending_difficulty = special.difficulty if special != null else difficulty
@@ -815,6 +818,7 @@ func _prepare_menu() -> void:
 	pending_difficulty = special.difficulty if special != null else difficulty
 	pending_flow = continuous_flow
 	menu_page = LevelRoute.page_of(level)
+	hud.menus.tour_map.start(level)
 	browsed_date = today()
 	special_mode = difficulty
 
@@ -858,6 +862,9 @@ func _menu_action(action: String) -> void:
 	elif action == "inspect" or action == "show_result":
 		_resume()
 		inspect_result = action == "inspect"
+	elif hud.menus.map_visible() and (action.begins_with("map_") or action.begins_with("pin_")):
+		hud.menus.tour_map.activate(action)
+		menu_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 	elif action == "conditions":
 		_open_menu(action)
 	elif special != null and _special_menu_action(action):
@@ -878,6 +885,16 @@ func _menu_action(action: String) -> void:
 				today_drive(browsed_date)
 				if save_dirty:
 					_save()
+			"world_map":
+				var map: TourMap = hud.menus.tour_map
+				if menu_page >= LevelRoute.CHAPTERS.size():
+					var boards := LevelRoute.page_levels(menu_page)
+					if map.selected not in boards: map.focus(boards.front())
+				map.enabled = true
+				menu_page = LevelRoute.page_of(map.selected)
+			"world_list":
+				hud.menus.tour_map.enabled = false
+				menu_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 			"settings": _open_menu("settings")
 			"sound": _toggle_sound()
 			"haptics":
@@ -905,6 +922,7 @@ func _menu_action(action: String) -> void:
 				elif action.begins_with("difficulty_") and daily_date.is_empty():
 					pending_difficulty = clampi(int(action.trim_prefix("difficulty_")), 0, 2)
 				elif action.begins_with("page_"):
+					hud.menus.tour_map.enabled = false
 					menu_page = clampi(int(action.trim_prefix("page_")), 0, LevelRoute.page_count() - 1)
 				elif action.begins_with("level_"):
 					var index := int(action.trim_prefix("level_"))
@@ -919,6 +937,7 @@ func _cancel_touch() -> void:
 	touch_moved = false
 	touch_started_suspended = false
 	touch_started_overlay = false
+	touch_started_map = false
 	menu_gesture_cancelled = false
 	menu_drag_offset = 0.0
 	menu_dismiss_drag = false
@@ -945,6 +964,9 @@ func _begin(at: Vector2, id: int) -> void:
 	menu_drag_offset = 0.0
 	menu_dismiss_drag = false
 	tap_action = hud.menu_action_at(at)
+	touch_started_map = hud.menus.map_visible() and hud.menus.tour_map.bounds.has_point(at)
+	if touch_started_map:
+		map_drag_center = hud.menus.tour_map.center
 	if (suspended and not touch_started_result) or (at_title and not tap_action.is_empty() and tap_action != "play"):
 		committed = true
 	preview_direction = -1
@@ -956,6 +978,12 @@ func _drag(at: Vector2, id: int) -> void:
 	var movement := at - origin
 	if movement.length() >= 12.0:
 		tap_action = ""
+	if touch_started_map:
+		if not menu_gesture_cancelled and (touch_moved or movement.length()>=12.0):
+			touch_moved = true
+			hud.menus.tour_map.pan(map_drag_center,movement)
+			hud.queue_redraw()
+		return
 	if touch_started_overlay:
 		# A downward drag follows the finger, then either dismisses or snaps
 		# back. No movement from a menu touch can leak into road commands.
@@ -1063,7 +1091,7 @@ func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
 	if finger != id:
 		return
 	var action := tap_action
-	if not cancelled and touch_started_overlay and not menu_gesture_cancelled and (not touch_started_result or is_terminal()):
+	if not cancelled and touch_started_overlay and not touch_started_map and not menu_gesture_cancelled and (not touch_started_result or is_terminal()):
 		var movement := at - origin
 		var threshold := StreetLayout.touch_size(get_viewport()) * 1.1
 		if movement.y >= threshold and movement.y > absf(movement.x) * 1.15:
@@ -1093,6 +1121,11 @@ func _input(event: InputEvent) -> void:
 			_end(event.index, false, event.position)
 	elif event is InputEventScreenDrag:
 		_drag(event.position, event.index)
+	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.pressed and finger == -2 and hud.menus.map_visible() and hud.menus.tour_map.bounds.has_point(event.position):
+			hud.menus.tour_map.zoom_at(2.0 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.5,event.position)
+			focus_action = ""
+			hud.queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_begin(event.position, -1)
