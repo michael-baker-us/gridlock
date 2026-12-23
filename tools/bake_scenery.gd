@@ -59,6 +59,32 @@ func _run() -> void:
 			quit(1)
 			return
 		print("Baked level %d in %d ms" % [level + 1, Time.get_ticks_msec() - started])
+	for key in SpecialShift.KEYS:
+		var special := SpecialTown.new()
+		match key:
+			"canal": special.shift = CanalShift.new(1701, 0)
+			"pine_pass": special.shift = RailShift.new(1701, 0)
+			"beacon": special.shift = AirShift.new(1701, 0)
+		special.force_procedural = true
+		root.add_child(special)
+		var original := special.get_node("DispatchScenery") as MeshInstance3D
+		var copy := MeshInstance3D.new()
+		copy.name = "DispatchScenery"
+		copy.mesh = original.mesh
+		copy.material_override = original.material_override
+		copy.cast_shadow = original.cast_shadow
+		var packed := PackedScene.new()
+		var pack_error := packed.pack(copy)
+		if pack_error == OK:
+			pack_error = ResourceSaver.save(packed, SpecialTown.special_scenery_path(key), ResourceSaver.FLAG_COMPRESS)
+		copy.free()
+		special.queue_free()
+		await process_frame
+		if pack_error != OK:
+			push_error("Unable to bake special " + key)
+			quit(1)
+			return
+		print("Baked special " + key)
 	# Exercise immediate transitions through the saved assets, including
 	# prefetched scenes that may still be loading while the next board opens.
 	var game: Node3D = load("res://scenes/main.tscn").instantiate()
@@ -78,6 +104,15 @@ func _run() -> void:
 			quit(1)
 			return
 		print("Verified baked level %d (%d solid vertices)" % [level + 1, scenery.mesh.surface_get_array_len(0)])
+	for key in SpecialShift.KEYS:
+		game._start_special(key, 1701)
+		var scenery := game.special_town.get_node_or_null("DispatchScenery") as MeshInstance3D
+		if scenery == null or scenery.mesh.surface_get_array_len(0) < 100:
+			push_error("Baked special verification failed for " + key)
+			quit(1)
+			return
+		game._end_special()
+		print("Verified baked special " + key)
 	game.queue_free()
 	await process_frame
 	quit()

@@ -3,6 +3,7 @@ extends RefCounted
 ## Local progression alongside the existing score arrays.
 const SCHEDULE_VERSION := 1
 var score_bests: Dictionary = {}
+var special_bests: Dictionary = {}
 var clears: Dictionary = {}
 var nonstop_bests: Dictionary = {}
 var days: Dictionary = {}
@@ -15,6 +16,11 @@ func load_from(config: ConfigFile) -> void:
 		var value: Variant = config.get_value("drives", name, {})
 		set(name, value.duplicate(true) if value is Dictionary else {})
 
+	special_bests.clear()
+	if config.get_value("drives", "special_version", 0) == SpecialShift.RULES_VERSION:
+		var special_records: Variant = config.get_value("drives", "special_bests", {})
+		if special_records is Dictionary:
+			special_bests = special_records.duplicate(true)
 	score_bests.clear()
 	if config.get_value("drives", "score_version", 1) == Traffic.SCORE_VERSION:
 		var stored: Variant = config.get_value("drives", "score_bests", {})
@@ -22,6 +28,8 @@ func load_from(config: ConfigFile) -> void:
 			score_bests = stored.duplicate(true)
 
 func save_to(config: ConfigFile) -> void:
+	config.set_value("drives", "special_version", SpecialShift.RULES_VERSION)
+	config.set_value("drives", "special_bests", special_bests)
 	config.set_value("drives", "score_version", Traffic.SCORE_VERSION)
 	config.set_value("drives", "score_bests", score_bests)
 	config.set_value("drives", "version", 1)
@@ -101,3 +109,11 @@ func stamp_count() -> int:
 		if entry is Dictionary and (entry.get("clear", false) == true or entry.get("flow_clear", false) == true):
 			count += 1
 	return count
+
+func special_best(shift_key: String, mode: int) -> int:
+	var value: Variant = special_bests.get("%s/%d" % [shift_key, mode], 0)
+	return maxi(0, value) if value is int else 0
+
+func record_special(shift: SpecialShift) -> void:
+	if shift.completed:
+		special_bests["%s/%d" % [shift.key, shift.difficulty]] = maxi(special_best(shift.key, shift.difficulty), shift.score)

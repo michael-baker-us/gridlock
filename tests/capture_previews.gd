@@ -1,6 +1,6 @@
 extends SceneTree
 ## Authentic screenshots of all four boards.
-const OUTPUT := "res://build/release-1.20.0/screenshots"
+const OUTPUT := "res://build/release-1.21.0/screenshots"
 var game: Node3D
 func _initialize() -> void:
 	call_deferred("_run")

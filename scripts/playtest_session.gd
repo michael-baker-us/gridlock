@@ -144,3 +144,7 @@ func close() -> void:
 	if file != null:
 		file.close()
 		file = null
+
+func special_event(shift: SpecialShift, kind: String, detail: Dictionary) -> void:
+	_write({"type": "special_" + kind, "special": shift.key, "rules": SpecialShift.RULES_VERSION,
+		"seed": shift.seed_value, "difficulty": shift.difficulty, "tick": shift.tick, "detail": detail})

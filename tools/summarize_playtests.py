@@ -73,6 +73,35 @@ def report_choices(sessions):
         print(f"  Median active result-to-replay time {median(times) / 1000:.2f}s")
 
 
+def report_specials(paths):
+    groups = defaultdict(list)
+    starts = Counter()
+    for path in paths:
+        try:
+            with path.open(encoding="utf-8") as stream:
+                for line in stream:
+                    try:
+                        record = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if not isinstance(record, dict) or record.get("type") not in ("special_start", "special_end"):
+                        continue
+                    key = (record["special"], record["difficulty"], record["rules"])
+                    if record["type"] == "special_start":
+                        starts[key] += 1
+                    else:
+                        groups[key].append(record["detail"])
+        except OSError:
+            continue
+    for key in sorted(starts.keys() | groups.keys()):
+        results = groups[key]
+        wins = [result for result in results if result["reason"] == "complete"]
+        print(f"Special {key[0]} · difficulty {key[1]} · rules {key[2]}")
+        print(f"  Starts {starts[key]} · results {dict(Counter(result['reason'] for result in results))}")
+        if wins:
+            print(f"  Median completed score {median(result['score'] for result in wins):.1f} · delay {median(result['delay'] for result in wins) / 60:.1f}s")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="+", type=Path, help="JSONL files or directories")
@@ -90,6 +119,7 @@ def main():
             matching = [run for run in ends if mode(run) == (difficulty, flow)]
             beginnings = [run for run in starts if mode(run) == (difficulty, flow)]
             groups[(header["layout"], header["tuning"], difficulty, flow, str(header.get("mastery_visible", "unknown")), header.get("score_version", 1))].append((beginnings, matching, header.get("schema", 0)))
+    report_specials(files)
     if not groups:
         print("No playtest sessions found.")
         return

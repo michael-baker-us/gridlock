@@ -27,7 +27,7 @@ func junction(which: int) -> Vector2:
 	return game.town.camera.unproject_position(game.model.centers[which] + Vector3(0, 0.10, 0))
 
 func travel_direction(direction: int) -> Vector2:
-	var camera: Camera3D = game.town.camera
+	var camera: Camera3D = game.special_town.camera if game.special != null else game.town.camera
 	return (camera.unproject_position(Traffic.DIRECTIONS[direction]) - camera.unproject_position(Vector3.ZERO)).normalized()
 
 func road_direction(lane: int, progress: float = INF) -> Vector2:
@@ -147,6 +147,12 @@ func condition_back_rect() -> Rect2:
 	return Rect2(box.position + Vector2(16, 370), Vector2(box.size.x - 32, 58))
 
 func result_action_at(at: Vector2) -> String:
+	if game.special != null:
+		if special_result_rect(false).has_point(at):
+			return "same_seed"
+		if special_result_rect(true).has_point(at):
+			return "special_return"
+		return ""
 	if replay_rect().has_point(at):
 		return "same_seed"
 	if game.level_available(1) and result_daily_rect().has_point(at):
@@ -162,6 +168,17 @@ func page_rect(page: int) -> Rect2:
 
 
 func menu_action_at(at: Vector2) -> String:
+	if game.special != null and game.menu != "conditions":
+		return special_menu_action(at)
+	if game.menu == "specials":
+		for i in range(SpecialShift.KEYS.size()):
+			if special_card_rect(i).has_point(at):
+				return "special_" + SpecialShift.KEYS[i]
+		if resume_rect().has_point(at):
+			return "special_back"
+		return ""
+	if game.menu == "neighborhoods" and specials_rect().has_point(at):
+		return "specials"
 	if game.menu == "pause":
 		if resume_rect().has_point(at):
 			return "resume"
@@ -221,6 +238,9 @@ func button(rect: Rect2, title: String, active: bool = false) -> void:
 
 func _draw() -> void:
 	if game == null or game.model == null or game.town == null:
+		return
+	if game.special != null:
+		_draw_special()
 		return
 	var model: Traffic = game.model
 	for lane in range(model.lane_count()):
@@ -783,6 +803,9 @@ func _draw_pause(width: float, height: float) -> void:
 	card(box, INK, 24)
 	var top := box.position.y
 	var center := width / 2
+	if game.menu == "specials":
+		_draw_special_picker()
+		return
 	if game.menu == "settings":
 		label(Vector2(center, top + 43), "Settings", 29, CREAM, true, true)
 		label(Vector2(center, top + 116), "Traffic controls", 16, CREAM, true)
@@ -829,7 +852,7 @@ func _draw_pause(width: float, height: float) -> void:
 				elif game._bests_for(game.difficulty, game.continuous_flow)[index] > 0:
 					detail += " · Classic %d" % game._bests_for(game.difficulty, game.continuous_flow)[index]
 			fit_label(row.position + Vector2(72, 50), detail, 13, row.size.x - 80, MINT if available else CREAM, false, false)
-		var daily := menu_row(505, 112)
+		var daily := menu_row(505, 102)
 		panel(daily, Color("#446463"), 18)
 		var entry: Variant = game.records.days.get(game.browsed_date, {})
 		if game.level_available(1) and entry is Dictionary and not entry.is_empty():
@@ -844,7 +867,8 @@ func _draw_pause(width: float, height: float) -> void:
 		else:
 			label(daily.position + Vector2(16, 43), "Today's drive", 20, CREAM, false, true)
 			label(daily.position + Vector2(16, 71), "Clear Market Corner to unlock", 14, MINT)
-		label(Vector2(center, top + 640), "%d daily stamps collected" % game.records.stamp_count(), 14, MINT, true)
+		fit_label(Vector2(sheet().position.x + 16, top + 637), "%d daily stamps" % game.records.stamp_count(), 13, sheet().size.x * 0.43, MINT)
+		button(specials_rect(), "Specials", true)
 		button(resume_rect(), "Back")
 	else:
 		label(Vector2(center, top + 48), "Take a breather", 30, CREAM, true, true)
@@ -866,3 +890,216 @@ func _draw_pause(width: float, height: float) -> void:
 			fit_label(Vector2(center, top + 615), "+5 for staying in motion between crossings", 14, box.size.x - 34, MINT, true)
 
 		button(resume_rect(), "Resume", true)
+
+func specials_rect() -> Rect2:
+	var row := menu_row(611, 44)
+	return Rect2(row.get_center().x, row.position.y, row.size.x / 2, row.size.y)
+
+func special_card_rect(index: int) -> Rect2:
+	return menu_row(115 + index * 160, 142)
+
+func special_result_rect(returning: bool) -> Rect2:
+	var width := (size.x - 36) / 2
+	return Rect2(14 + (width + 8 if returning else 0.0), size.y - safe_bottom - 130, width, 58)
+
+func special_icon(at: Vector2, index: int) -> void:
+	panel(Rect2(at - Vector2(29, 29), Vector2(58, 58)), Color("#294a4c"), 12)
+	var tint := [Color("#70bac9"), Color("#e8b066"), Color("#acd5d5")][index] as Color
+	if index == 0:
+		draw_colored_polygon(PackedVector2Array([at + Vector2(-17, -12), at + Vector2(17, -12), at + Vector2(17, 11), at + Vector2(0, 21), at + Vector2(-17, 11)]), tint)
+		draw_rect(Rect2(at + Vector2(-10, -9), Vector2(20, 17)), CREAM)
+		draw_line(at + Vector2(0, -21), at + Vector2(0, -10), CREAM, 3)
+	elif index == 1:
+		panel(Rect2(at - Vector2(15, 20), Vector2(30, 39)), tint, 6)
+		draw_rect(Rect2(at - Vector2(10, 14), Vector2(20, 10)), INK)
+		for x in [-8, 8]:
+			draw_circle(at + Vector2(x, 10), 4, CREAM)
+			draw_line(at + Vector2(x, 20), at + Vector2(x * 2, 27), CREAM, 2)
+	else:
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -24), at + Vector2(5, -10), at + Vector2(23, 5), at + Vector2(23, 11), at + Vector2(5, 4), at + Vector2(4, 16), at + Vector2(10, 22), at + Vector2(0, 19), at + Vector2(-10, 22), at + Vector2(-4, 16), at + Vector2(-5, 4), at + Vector2(-23, 11), at + Vector2(-23, 5), at + Vector2(-5, -10)]), tint)
+
+func _draw_special_picker() -> void:
+	var top := sheet().position.y
+	var center := size.x / 2
+	label(Vector2(center, top + 45), "Specials", 31, CREAM, true, true)
+	label(Vector2(center, top + 76), "Dispatch by water, rail and air", 15, MINT, true)
+	for i in range(3):
+		var row := special_card_rect(i)
+		panel(row, Color("#355456"), 18)
+		special_icon(row.position + Vector2(40, 48), i)
+		fit_label(row.position + Vector2(80, 39), SpecialShift.TITLES[i], 24, row.size.x - 90)
+		fit_label(row.position + Vector2(80, 64), "%s · %d seconds" % [["10 boats", "8 trains", "10 planes"][i], [[42, 39, 36], [48, 44, 42], [50, 46, 44]][i][game.special_mode]], 13, row.size.x - 88, MINT)
+		var best: int = game.records.special_best(SpecialShift.KEYS[i], game.special_mode)
+		fit_label(row.position + Vector2(80, 87), "%s · %s" % [ArrivalDirector.DIFFICULTY_NAMES[game.special_mode], "Best %d pts" % best if best > 0 else "Ready to play"], 13, row.size.x - 88)
+		fit_label(Vector2(row.get_center().x, row.end.y - 18), SpecialShift.LESSONS[i], 14, row.size.x - 20, CREAM, true)
+	button(resume_rect(), "Back")
+
+func special_menu_action(at: Vector2) -> String:
+	if game.menu == "special_settings":
+		for i in range(3):
+			if difficulty_rect(i).has_point(at):
+				return "difficulty_%d" % i
+			if toggle_rect(i).has_point(at):
+				return ["sound", "haptics", "motion"][i]
+		if menu_row(590).has_point(at):
+			return "special_apply"
+		if resume_rect().has_point(at):
+			return "back"
+		return ""
+	if resume_rect().has_point(at):
+		return "resume"
+	if menu_row(256).has_point(at):
+		return "special_return"
+	if menu_row(320).has_point(at):
+		return "special_settings"
+	if menu_row(384).has_point(at):
+		return "conditions"
+	return ""
+
+func _special_legend(shift: SpecialShift) -> String:
+	match shift.key:
+		"canal": return "↑ Lift uphill     ↓ Lower downhill"
+		"pine_pass": return "↑ Siding     ← Freight     → Local"
+	return "→ Depart     ↑ Reserve landing"
+
+func _draw_special() -> void:
+	var shift: SpecialShift = game.special
+	var index := SpecialShift.KEYS.find(shift.key)
+	var top := safe_top
+	var center := size.x / 2
+	var width := size.x - 28
+	card(Rect2(14, top, width, 130), INK)
+	fit_label(Vector2(27, top + 26), SpecialShift.TITLES[index], 21, size.x - 177)
+	label(Vector2(27, top + 54), "%d / %d %s" % [shift.cleared, shift.units.size(), shift.noun()], 21, CREAM, false, true)
+	fit_label(Vector2(27, top + 76), "%d pts · %s" % [shift.score, ArrivalDirector.DIFFICULTY_NAMES[shift.difficulty]], 13, size.x - 160, MINT)
+	var remaining := maxf(0, (shift.deadline - shift.tick) / 60.0)
+	label(Vector2(27, top + 104), "%.1fs left" % remaining, 20, AMBER if remaining < 10 else CREAM, false, true)
+	fit_label(Vector2(center, top + 123), shift.status(), 13, width - 24, MINT, true)
+	var camera: Camera3D = game.special_town.camera
+	if not shift.terminal():
+		var directions := [Traffic.NORTH, Traffic.SOUTH] if index == 0 else ([Traffic.NORTH, Traffic.WEST, Traffic.EAST] if index == 1 else [Traffic.EAST, Traffic.NORTH])
+		var shown: Dictionary = {}
+		if game.preview_direction >= 0 and not game.committed and shift.preview(game.preview_direction).ok:
+			_draw_special_route(shift, game.preview_direction, camera)
+		for direction in directions:
+			var preview: Dictionary = shift.preview(direction)
+			if not preview.ok or (game.preview_direction >= 0 and game.preview_direction != direction):
+				continue
+			for id in preview.ids:
+				if shown.has(id):
+					continue
+				shown[id] = true
+				var unit: SpecialShift.Unit = shift.units[id]
+				var sample: Dictionary = shift.pose(unit, shift.tick)
+				if not sample.visible:
+					continue
+				var at := camera.unproject_position(sample.position + Vector3.UP * 0.75)
+				var color := MINT if game.preview_direction < 0 or game.preview_direction == direction else CREAM
+				var radius := 14.0 if unit.length == 1 else 18.0
+				draw_arc(at, radius, 0, TAU, 32, Color(INK, 0.8), 4, true)
+				draw_arc(at, radius, 0, TAU, 32, color, 2, true)
+				if game.preview_direction == direction:
+					direction_arrow(at + Vector2(0, -24), travel_direction(direction), MINT)
+		var footer := Rect2(14, size.y - safe_bottom - 102, width, 94)
+		card(footer, INK)
+		fit_label(Vector2(center, footer.position.y + 26), _special_legend(shift), 17, width - 20, MINT, true)
+		var note := shift.hint()
+		if game.preview_direction >= 0 and not game.committed:
+			note = shift.preview(game.preview_direction).text
+		elif game.special_feedback_until > shift.tick:
+			note = game.special_feedback
+		fit_label(Vector2(center, footer.position.y + 53), note, 14, width - 20, CREAM, true)
+		fit_label(Vector2(center, footer.position.y + 76), "Starting in %d" % ceili(shift.countdown / 60.0) if not shift.started else "One swipe sends one dispatch", 13, width - 20, CREAM, true)
+	else:
+		card(Rect2(14, top, width, 225), INK)
+		fit_label(Vector2(27, top + 28), "Shift complete!" if shift.completed else "Shift ended", 24, width - 140, MINT if shift.completed else AMBER)
+		fit_label(Vector2(27, top + 51), SpecialShift.TITLES[index], 15, width - 140, CREAM)
+		fit_label(Vector2(center, top + 99), "%d points" % shift.score, 28, width - 22, CREAM, true)
+		fit_label(Vector2(center, top + 121), "%d / %d %s" % [shift.cleared, shift.units.size(), shift.noun()], 16, width - 22, CREAM, true)
+		var comparison := "Best %d" % maxi(game.special_best, shift.score if shift.completed else 0)
+		if shift.completed and shift.score > game.special_best:
+			comparison = "New best · %d" % shift.score
+		if shift.completed and not game.special_prior.is_empty():
+			comparison += " · Replay %+d" % (shift.score - int(game.special_prior.score))
+		fit_label(Vector2(center, top + 145), comparison, 15, width - 22, MINT, true)
+		fit_label(Vector2(center, top + 169), "%d complete + %d short wait + %d skill" % [shift.cleared * 10, shift.wait_points, shift.skill_points], 13, width - 22, CREAM, true)
+		fit_label(Vector2(center, top + 193), shift.summary(), 14, width - 22, MINT, true)
+		var advice: String = SpecialShift.LESSONS[index]
+		if shift.completed and not game.special_prior.is_empty():
+			var delta_wait := (int(game.special_prior.delay) - shift.delay_ticks) / 60.0
+			if absf(delta_wait) >= 0.1:
+				advice = "%.1fs %s waiting this replay" % [absf(delta_wait), "less" if delta_wait > 0 else "more"]
+		fit_label(Vector2(center, top + 213), advice, 13, width - 22, CREAM, true)
+		button(special_result_rect(false), "Replay same traffic")
+		button(special_result_rect(true), "Return to town")
+		button(retry_rect(), "Swipe up · New shift", true)
+	_draw_controls()
+	if game.suspended:
+		_draw_special_pause()
+
+func _draw_special_pause() -> void:
+	if game.menu == "conditions":
+		_draw_conditions()
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.72))
+	var box := sheet()
+	card(box, INK, 24)
+	var center := size.x / 2
+	var top := box.position.y
+	if game.menu == "special_settings":
+		label(Vector2(center, top + 44), "Settings", 29, CREAM, true, true)
+		fit_label(Vector2(center, top + 125), _special_legend(game.special), 17, box.size.x - 32, MINT, true)
+		label(Vector2(center, top + 194), "Difficulty", 19, CREAM, true)
+		for i in range(3):
+			button(difficulty_rect(i), ArrivalDirector.DIFFICULTY_NAMES[i], game.pending_difficulty == i)
+		for i in range(3):
+			var enabled: bool = [game.sound_enabled, game.haptics_enabled, game.reduced_motion][i]
+			button(toggle_rect(i), "%s · %s" % [["Sound", "Haptics", "Reduced motion"][i], "On" if enabled else "Off"], enabled)
+		button(menu_row(590), "Restart with changes" if game.pending_difficulty != game.special.difficulty else "Done", true)
+		button(resume_rect(), "Cancel / back")
+		return
+	var index := SpecialShift.KEYS.find(game.special.key)
+	label(Vector2(center, top + 48), "Take a breather", 29, CREAM, true, true)
+	special_icon(Vector2(center, top + 105), index)
+	fit_label(Vector2(center, top + 162), SpecialShift.TITLES[index], 27, box.size.x - 32, CREAM, true)
+	label(Vector2(center, top + 194), ArrivalDirector.DIFFICULTY_NAMES[game.special.difficulty], 15, MINT, true)
+	label(Vector2(center, top + 221), "Best %d points" % maxi(game.special_best, game.special.score if game.special.completed else 0), 15, CREAM, true)
+	button(menu_row(256), "Return to town")
+	button(menu_row(320), "Settings")
+	button(menu_row(384), "Time & weather")
+	fit_label(Vector2(center, top + 485), _special_legend(game.special), 17, box.size.x - 32, MINT, true)
+	fit_label(Vector2(center, top + 520), "Complete every vehicle before time expires", 14, box.size.x - 32, CREAM, true)
+	fit_label(Vector2(center, top + 551), "10 pts + up to 10 for short waits", 14, box.size.x - 32, CREAM, true)
+	fit_label(Vector2(center, top + 578), ["+5 per boat in a full lock", "+5 per train without signal delay", "+5 first-pass landing or well-timed departure"][index], 14, box.size.x - 32, MINT, true)
+	button(resume_rect(), "Resume", true)
+
+func _draw_special_route(shift: SpecialShift, direction: int, camera: Camera3D) -> void:
+	var route := PackedVector3Array()
+	match shift.key:
+		"canal":
+			var sign_z := 1.0 if direction == Traffic.NORTH else -1.0
+			var entry := 0.0 if sign_z > 0 else 1.3
+			route = PackedVector3Array([Vector3(-1.9 * sign_z, entry, 6.0 * sign_z), Vector3(0, entry, 2.6 * sign_z), Vector3(0, 1.3 - entry, -2.6 * sign_z), Vector3(-1.9 * sign_z, 1.3 - entry, -6.0 * sign_z)])
+		"pine_pass":
+			var rail := shift as RailShift
+			var sign_x := -1.0 if direction == Traffic.WEST else 1.0
+			var a := 0.85 if direction == Traffic.EAST and rail.parked >= 0 else -6.4
+			var b := 0.85 if direction == Traffic.NORTH else 6.4
+			for i in range(32):
+				var x := lerpf(a, b, i / 31.0)
+				var z := rail.incoming_z(x, 1.0)
+				if direction == Traffic.NORTH or a > 0:
+					z += rail.siding_z(x)
+				route.append(Vector3(x * sign_x, 0.22, z))
+		"beacon":
+			if direction == Traffic.EAST:
+				route = PackedVector3Array([Vector3(-4.3, 0.1, 5.4), Vector3(0, 0.1, 5.4), Vector3(0, 0.1, -8.5)])
+			else:
+				route = PackedVector3Array([Vector3(0, 2.7, 11.5), Vector3(0, 0.2, 5.4), Vector3(0, 0.1, -5.7), Vector3(-4.4, 0.1, -5.7)])
+	var points := PackedVector2Array()
+	for point in route:
+		points.append(camera.unproject_position(point))
+	if points.size() > 1:
+		draw_polyline(points, Color(INK, 0.78), 6, true)
+		draw_polyline(points, MINT, 3, true)
+		direction_arrow(points[-1], (points[-1] - points[-2]).normalized(), MINT)

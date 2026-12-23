@@ -19,6 +19,8 @@ Human acceptance now focuses on understanding global release, identifying a down
 
 ## Current roadmap acceptance
 
+Version 1.21.0 adds Canal Steps, Pine Pass and Beacon Field in the [Specials chapter](SOL_SPECIAL_DISPATCH_PLAN.md). The 1,800 dispatch simulations cover every difficulty and five decision policies. All 360 informed runs completed, while all 360 idle attempts expired. The new route, clock, replay, score, pause and save integration checks pass, alongside the existing 21-road campaign tests. Mac, unsigned iPhone and Web packages build with all 24 authored scenes. Human comprehension, preference and phone validation remain pending.
+
 Version 1.20.0 implements the [scoring plan](SOL_SCORING_PLAN.md). Cars earn 10 clearance points, up to 10 for short waits and 5 for Nonstop trips. The finite target remains a car count. Result cards explain the score and compare same-seed completed drives. New score records preserve classic scores, difficulty and control categories, daily stamps and neighborhood access. All 756 paired simulations match the proposed points and earlier traffic outcomes. Additional stress comparisons tested held greens, rapid swipes, prioritizing fresh cars and possible completion bonuses. The initial three-part formula is ready for human evaluation. Both campaigns cleared twenty finite boards, and WebKit and Chromium completed Market Corner and persisted their scores after reload. All 1,260 endurance runs validated 3,826,745 ticks and all 126 policy groups passed, with 2,386/2,400 informed finite clears. Live Pages browser tests also passed after deployment.
 
 Version 1.19.0 implements the [two-lane road plan](SOL_TWO_LANE_ROADS_PLAN.md) with two new neighborhoods. Same-axis opposing flows and parallel turn lanes use compatible reservations and shared receiving queues. The new lanes are tested in both controls. The focused rules passed 29 checks, the 120 endurance runs validated 309,848 ticks without invariant failures, and informed play cleared 477/480 runs on two separate seed sets. All 480 idle and 480 vertical-only trials ended in overload. Both full campaigns reached Coastal Loop through all twenty finite boards with no retries. Mac, unsigned iPhone and Web builds succeeded. GitHub Pages deployed version 1.19.0, and local and live WebKit and Chromium exercised both boards. Human comprehension and physical iPhone checks remain pending.
@@ -56,7 +58,7 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Persistence and input | 939 interaction, 32 reward and 1,324 playtest checks, including score migration, same-traffic replay, daily score isolation, stamps and one-thumb directions | Automated pass |
 | Skill and decision depth | All 126 policy groups passed in 1.20.0 with 2,386/2,400 informed finite clears. Holding one axis or direction failed in all 126 additional scoring stress trials. | Automated comparison, human difficulty pending |
 | Atmosphere and feedback | 1,733 condition and 20,901 scenery checks pass. Scoring and results captured at compact and standard portrait widths with day, snow and night. | Verified |
-| Release packaging | Twenty-one baked neighborhoods, signed local Mac app and ZIP, unsigned iPhone device build and Web package for 1.20.0 | Local build complete |
+| Release packaging | Twenty-one baked road neighborhoods and three special shifts, signed local Mac app and ZIP, unsigned iPhone device build and Web package for 1.21.0 | Local build complete |
 | GitHub Pages deployment | Version 1.20.0 confirmed live at [Gridlock](https://michael-baker-us.github.io/gridlock/) on 22 December 2026 from commit `d20e9cf`, [workflow 51223724359](https://github.com/michael-baker-us/gridlock/actions/runs/51223724359) | Verified |
 | Browser play | Local and live WebKit and Chromium completed Market Corner with variable points and displayed saved records after reload. Live pack passed 32 rewards checks. | Automated pass, physical iPhone Safari pending |
 | Sustained renderer | 900.003 seconds in single-release mode at 97.22% below 18 ms, and 900.006 seconds on version 1.10.0 Continuous Flow at 95.90% below 18 ms. Both exercised progression into Coastal Loop. The 1.13.0 Night/Rain Downtown regression measured 60 seconds with 99.28% below 18 ms and p95 of 17.14 ms. | Desktop passes, current 15-minute run pending |
@@ -64,7 +66,7 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |
 | Physical iPhone | Both thumb grips, touch feedback, cold launch, retry timing, sustained performance and airplane-mode lifecycle | Deferred at user's direction |
 
-Current builds and screenshots are in `build/release-1.20.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
+Current builds and screenshots are in `build/release-1.21.0/` and `build/web/`. See [Release](RELEASE.md) for current and historical qualification results.
 
 
 ## Earlier development milestones

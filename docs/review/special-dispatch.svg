@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="790" viewBox="0 0 1200 790" role="img" aria-labelledby="title desc">
+<title id="title">Gridlock special dispatch studies</title>
+<desc id="desc">Three top-down diagrams. A canal lock fits a barge and a launch. A short train takes the upper siding so a freight can pass. A departure turns onto a runway while the incoming plane has a route to go around.</desc>
+<defs>
+  <style>
+    text{font-family:Arial,sans-serif;fill:#183e40;font-weight:400}
+    .name{font-size:25px;font-weight:700}.small{font-size:15px;font-weight:700}.note{font-size:17px}.cue{font-size:19px;font-weight:700}
+    .land{fill:#c1d9ad}.water{fill:#78c1d1}.ink{fill:#193e40}.light{fill:#faffef}
+    .track{stroke:#536269;fill:none;stroke-width:23;stroke-linejoin:round}
+    .tie{stroke:#dac9aa;fill:none;stroke-width:16;stroke-dasharray:4 8;stroke-linejoin:round}
+    .move{stroke:#125952;stroke-width:6;fill:none;stroke-linecap:round}
+  </style>
+  <g id="boat"><path d="M-15 26V-14L0-31 15-14V26Z" fill="#ffcc66" stroke="#193e40" stroke-width="3"/><rect x="-10" y="-9" width="20" height="23" rx="4" fill="#fffcee"/><path d="M-7-3H7" stroke="#456274" stroke-width="5"/></g>
+  <g id="plane" stroke="#264a52" stroke-width="2" stroke-linejoin="round"><path fill="#fffdeb" d="M-5-19Q0-41 5-19L6-6 33 8V14L5 7 4 23 13 29V33L0 30 -13 33V29L-4 23 -5 7 -33 14V8L-6-6Z"/><path d="M-4-15H4" stroke-width="4"/></g>
+  <g id="wagon"><rect width="39" height="24" rx="4" stroke="#193e40" stroke-width="3" fill="#f79565"/><path d="M10 5V19M19 5V19M28 5V19" stroke="#bf5e47" stroke-width="3"/></g>
+  <g id="local"><rect width="37" height="25" rx="5" fill="#ffda75" stroke="#183e40" stroke-width="3"/><path d="M8 6H28M8 18H28" stroke="#fffbe9" stroke-width="4"/></g>
+  <path id="loop" d="M0 238H48C100 238 86 122 144 122H212C270 122 256 238 308 238H356"/>
+</defs>
+<rect width="1200" height="790" fill="#f6f4e9"/>
+<text x="38" y="53" font-size="36" font-weight="700">Gridlock  /  Special dispatches</text>
+<text x="38" y="83" class="note">Three decisions for one thumb. Routes shown from above for the design review.</text>
+<g transform="translate(38 128)">
+  <text class="name">Canal Steps</text>
+  <g transform="translate(0 26)">
+    <rect class="land" width="356" height="420" rx="18"/>
+    <path class="water" d="M60 0H296V120H238V300H296V420H60V300H118V120H60Z"/>
+    <path d="M60 0H296V120H60Z" fill="#58aabf"/>
+    <path d="M60 114H112V306H60M296 114H244V306H296" fill="none" stroke="#857864" stroke-width="14"/>
+    <g stroke="#193e40" stroke-width="9" fill="none"><path d="M113 120L178 104 243 120"/><path d="M113 300L178 284 243 300"/></g>
+    <g fill="none" stroke="#e8fcfb" stroke-width="3" stroke-dasharray="6 4">
+      <rect x="146" y="126" width="64" height="38" rx="4"/><rect x="146" y="178" width="64" height="38" rx="4"/><rect x="146" y="230" width="64" height="38" rx="4"/>
+    </g>
+    <use href="#boat" transform="translate(225 51) rotate(180) scale(.8)"/>
+    <path d="M222 405V337L241 317 260 337V405Z" fill="#f79565" stroke="#193e40" stroke-width="3"/>
+    <rect x="227" y="341" width="28" height="25" rx="3" fill="#fff4dc"/><rect x="227" y="371" width="28" height="25" rx="3" fill="#c16549"/>
+    <use href="#boat" transform="translate(146 388) scale(.8)"/>
+    <path class="move" d="M147 353Q152 324 177 309"/>
+    <path class="move" d="M189 370V317"/>
+    <path d="M15 0 0-9 3 0 0 9Z" fill="#125952" transform="translate(175 310) rotate(-31)"/><path d="M180 322 189 305 198 322Z" fill="#125952"/>
+    <text x="78" y="36" class="small">High pool</text><text x="78" y="325" class="small">Low pool</text>
+    <text x="12" y="190" class="small">Three</text><text x="12" y="209" class="small">spaces</text><path d="M75 198H133" stroke="#193e40" stroke-width="2"/>
+  </g>
+  <text class="cue" y="483">Wait for the launch?</text>
+  <text class="note" y="516">A barge takes two spaces. A launch</text>
+  <text class="note" y="540">arrives in one second and fills the last.</text>
+  <text class="note" y="564">One lift carries both boats upstream.</text>
+  <rect y="593" width="356" height="48" rx="14" class="ink"/><text x="178" y="624" text-anchor="middle" class="cue" style="fill:#faffef">↑  Send the batch uphill</text>
+</g>
+<g transform="translate(422 128)">
+  <text class="name">Pine Pass</text>
+  <g transform="translate(0 26)">
+    <rect class="land" width="356" height="420" rx="18"/>
+    <path d="M38 0C38 76 39 95 66 132Q151 206 101 293C79 329 99 364 99 420" stroke="#87c9d6" stroke-width="43" fill="none"/>
+    <use href="#loop" class="track"/><use href="#loop" class="tie"/>
+    <path class="track" d="M0 238H356"/><path class="tie" d="M0 238H356"/>
+    <use href="#local" x="136" y="109"/><use href="#local" x="178" y="109"/>
+    <path class="move" d="M25 206C81 208 72 93 109 92"/>
+    <use href="#wagon" x="165" y="226"/><use href="#wagon" x="208" y="226"/><use href="#wagon" x="251" y="226"/><use href="#wagon" x="294" y="226"/>
+    <path class="move" d="M144 200H72"/>
+    <path d="M104 83 121 92 104 101Z M78 191 61 200 78 209Z" fill="#125952"/>
+    <g stroke="#193e40" stroke-width="3"><path d="M128 77V99M223 77V99M128 88H223" fill="none"/></g>
+    <text x="176" y="62" class="small" text-anchor="middle">Short train fits</text>
+    <path d="M304 266V302H228" fill="none" stroke="#193e40" stroke-width="2"/>
+    <text x="146" y="326" class="small">Wait for the last wagon</text>
+    <text x="147" y="348" class="small">to clear the switch.</text>
+  </g>
+  <text class="cue" y="483">Give the freight a clear run?</text>
+  <text class="note" y="516">Move the local into the siding. The</text>
+  <text class="note" y="540">freight passes on the main track. Its</text>
+  <text class="note" y="564">tail determines when the local can go.</text>
+  <rect y="593" width="356" height="48" rx="14" class="ink"/><text x="178" y="624" text-anchor="middle" class="cue" style="fill:#faffef">↑  Siding    ←  Freight    →  Local</text>
+</g>
+<g transform="translate(806 128)">
+  <text class="name">Beacon Field</text>
+  <g transform="translate(0 26)">
+    <rect class="land" width="356" height="420" rx="18"/>
+    <path d="M0 233H145Q182 233 182 199V0" fill="none" stroke="#87918a" stroke-width="49"/>
+    <path d="M0 233H145Q182 233 182 199V0" fill="none" stroke="#ffe29c" stroke-width="3"/>
+    <rect x="143" width="78" height="277" fill="#4b5b62"/>
+    <path d="M182 0V243" stroke="#fffcdd" stroke-width="4" stroke-dasharray="12 12"/>
+    <path d="M151 249H212" stroke="#fffcdd" stroke-width="20" stroke-dasharray="6 4"/>
+    <path d="M111 210V256M117 210V256" stroke="#ffdc70" stroke-width="3"/>
+    <use href="#plane" transform="translate(59 233) rotate(90) scale(.81)"/>
+    <use href="#plane" transform="translate(182 380)"/>
+    <path class="move" d="M68 191H126"/><path class="move" d="M182 335V289"/>
+    <path d="M205 336Q304 320 304 238V119Q304 53 250 42" stroke="#365c65" stroke-width="4" stroke-dasharray="7 6" fill="none"/>
+    <path d="M120 182 137 191 120 200Z M173 296 182 279 191 296Z M259 35 239 40 255 53Z" fill="#125952"/>
+    <text x="17" y="85" class="small">Departure</text><text x="17" y="106" class="small">needs 3 s</text>
+    <text x="17" y="348" class="small">Arrival</text><text x="17" y="369" class="small">in 4 s</text>
+    <text x="236" y="371" class="small">Go-around</text>
+  </g>
+  <text class="cue" y="483">Can a departure fit?</text>
+  <text class="note" y="516">The small jet clears in three seconds.</text>
+  <text class="note" y="540">A heavy jet leaves a longer wake.</text>
+  <text class="note" y="564">The next arrival may need another lap.</text>
+  <rect y="593" width="356" height="48" rx="14" class="ink"/><text x="178" y="624" text-anchor="middle" class="cue" style="fill:#faffef">→  Depart          ↑  Land</text>
+</g>
+</svg>

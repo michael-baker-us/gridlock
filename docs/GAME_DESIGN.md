@@ -103,3 +103,15 @@ Version 1.15 introduced seven independently selectable finite routes, with Spira
 A road may assign a distinct logical swipe direction at each stop. Automatic transfers at the highway merge and fork reserve a full vehicle interval and carry its identity and motion into the receiving lane. A fork destination is seeded when a vehicle is created. Service vehicles do not contribute to the ordinary clear target. A timely tow can shorten the six-second closure to two seconds after arrival, bounded by the original deadline. New Rush Hour routes charge ordinary stopped spaces against a 720-tick budget and certain arrival streams have stronger waves. Automatic transfer and timed obstacle approaches have larger fixed budgets. The same queue pressure and safe reservation rules apply throughout the interruption. All timing remains deterministic.
 
 Spiral Terrace in 1.16 adds four independently reserved crossings across two elevations. The same convoy changes its nominal direction from northbound to southbound as the ramp bends and climbs 3.2 world units. Continuous Flow serves both vertical stops on the selected phase. Single release uses the actual approach direction at each stop. Upper and lower streets can move simultaneously even where their projected paths overlap.
+
+## Special dispatches · 1.21
+
+Pause → Neighborhoods → Specials opens three optional shifts. Each has a distinct finite manifest and an active-time deadline. Every swipe authorizes a single dispatch. The player's road control preference carries back into the suspended road drive when they return to town.
+
+| Shift | Swipes | Mechanics |
+| --- | --- | --- |
+| Canal Steps | Up lifts boats; down lowers boats | Three usable chamber spaces; barges use two. Group ready boats in FIFO order. The lock holds its water level between cycles, and repeated trips in the same direction need an empty return. Gates close before the change of level. |
+| Pine Pass | Up parks a local; left releases a freight; right sends or retrieves the local | Two-car locals fit the passing siding; four-car freight uses the main line. Section reservations stay locked until the tail clears. Early signals avoid braking and recovery delay. |
+| Beacon Field | Right releases a departure; up reserves an arrival | Aircraft follow a moving approach and a runway calendar. Heavy departures preserve an additional wake interval. Missed approaches fly a new circuit, retaining the same aircraft identity. |
+
+All special vehicles earn ten points for completing, up to ten for limited avoidable delay, and five for a shift-specific achievement. Each full second of avoidable delay costs one wait point. A completed shift records its score for that difficulty. Specials use fixed seeded manifests, independent score records, and the same pause, weather and input systems. Time expires only after processing final clearances on that tick. See the [special dispatch implementation and tuning](SOL_SPECIAL_DISPATCH_PLAN.md).

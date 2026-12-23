@@ -7,6 +7,17 @@ const CARDINALS := [Vector2.UP, Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]
 const BEST_KEYS := ["level_bests", "busy_bests", "rush_hour_bests"]
 const FLOW_BEST_KEYS := ["flow_level_bests", "flow_busy_bests", "flow_rush_hour_bests"]
 var model: Traffic
+var special: SpecialShift
+var special_town: SpecialTown
+var requested_special := ""
+var special_mode := 0
+var special_best := 0
+var special_prior: Dictionary = {}
+var special_previous: Dictionary = {}
+var special_feedback := ""
+var special_feedback_until := 0
+var road_weather_clock := 0.0
+var special_log_open := false
 var town: Town
 var hud: StreetHUD
 var audio: GameAudio
@@ -126,6 +137,8 @@ func _ready() -> void:
 	audio = GameAudio.new()
 	add_child(audio)
 	_reset()
+	if requested_special in SpecialShift.KEYS and stress == null:
+		_start_special(requested_special, model.seed_value)
 	_update_safe_area()
 	get_viewport().size_changed.connect(_update_safe_area)
 	call_deferred("_update_safe_area")
@@ -153,6 +166,8 @@ func _configure_run() -> void:
 				returning_profile = profile
 		elif argument == "--hide-mastery":
 			mastery_enabled = false
+		elif argument.begins_with("--special="):
+			requested_special = argument.trim_prefix("--special=")
 		elif argument.begins_with("--level="):
 			var value := argument.trim_prefix("--level=")
 			if value.is_valid_int():
@@ -188,6 +203,8 @@ func _configure_run() -> void:
 		else:
 			save_path = "user://gridlock-returning-%s.cfg" % returning_profile
 		playtest = PlaytestSession.new(layout, "", mastery_enabled)
+	elif not requested_special.is_empty():
+		save_path = "user://gridlock-special-preview.cfg"
 	elif requested_level >= 0:
 		save_path = "user://gridlock-preview-level-%d.cfg" % requested_level
 	if not seed_set and playtest == null:
@@ -366,11 +383,18 @@ func _update_safe_area() -> void:
 		if precipitation_material != null:
 			precipitation_material.set_shader_parameter("viewport_size", viewport_size)
 		var terminal := model != null and (model.completed or model.failed_lane >= 0)
+		if special != null:
+			special_town.fit_special(viewport_size, hud.safe_top + (240.0 if special.terminal() else 139.0), hud.safe_bottom + (145.0 if special.terminal() else 116.0))
+			hud.queue_redraw()
+			return
 		town.fit_board(viewport_size, hud.safe_top + (233.0 if terminal else 116.0), hud.safe_bottom + (138.0 if terminal else 84.0))
 		hud.queue_redraw()
 
 func _physics_process(_delta: float) -> void:
 	if resetting or model == null or suspended or not window_active:
+		return
+	if special != null:
+		_special_tick()
 		return
 	if stress != null:
 		var direction := stress.command(model)
@@ -463,14 +487,23 @@ func _physics_process(_delta: float) -> void:
 		_save()
 
 func condition_summary() -> String:
+	if special != null:
+		return "%s · %s" % [TownConditions.TIME_NAMES[special_town.time_of_day], TownConditions.WEATHER_NAMES[special_town.weather]]
 	return "%s · %s" % [TownConditions.TIME_NAMES[town.time_of_day], TownConditions.WEATHER_NAMES[town.weather]]
 
 func _update_precipitation() -> void:
-	precipitation.visible = town.weather in [TownConditions.Weather.RAIN, TownConditions.Weather.SNOW, TownConditions.Weather.FOG]
-	precipitation_material.set_shader_parameter("weather", town.weather)
+	var current_weather := special_town.weather if special != null else town.weather
+	precipitation.visible = current_weather in [TownConditions.Weather.RAIN, TownConditions.Weather.SNOW, TownConditions.Weather.FOG]
+	precipitation_material.set_shader_parameter("weather", current_weather)
 	precipitation_material.set_shader_parameter("elapsed", weather_clock)
 
 func _change_conditions() -> void:
+	if special != null:
+		special_town.set_special_conditions(TownConditions.time_for(time_choice, special.seed_value), TownConditions.weather_for(weather_choice, special.seed_value))
+		_update_precipitation()
+		_save()
+		hud.queue_redraw()
+		return
 	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
 	_update_precipitation()
 	_save()
@@ -478,6 +511,13 @@ func _change_conditions() -> void:
 
 func _process(delta: float) -> void:
 	if resetting or model == null or not window_active or suspended:
+		return
+	if special != null:
+		if not special.terminal() and precipitation.visible and not reduced_motion:
+			weather_clock += delta
+			precipitation_material.set_shader_parameter("elapsed", weather_clock)
+		special_town.sync_shift(Engine.get_physics_interpolation_fraction())
+		hud.queue_redraw()
 		return
 	var animating := score_pulse > 0 or batch_pulse > 0 or feedback_time > 0
 	feedback_time = maxf(0, feedback_time - delta)
@@ -528,7 +568,10 @@ func _suspend() -> void:
 	if model == null:
 		return
 	if not suspended and playtest != null:
-		playtest.mark(model, "pause")
+		if special != null:
+			_special_log("pause")
+		else:
+			playtest.mark(model, "pause")
 	if not suspended:
 		menu = "pause"
 	suspended = true
@@ -572,6 +615,10 @@ func _notification(what: int) -> void:
 		_update_safe_area()
 
 func _exit_tree() -> void:
+	if special != null:
+		_end_special_log("quit")
+		if is_instance_valid(town) and town.get_parent() == null:
+			town.free()
 	Town.finish_prefetch()
 	if save_dirty:
 		_save()
@@ -585,7 +632,10 @@ func _resume() -> void:
 	Engine.max_fps = 60
 	hud.queue_redraw()
 	if playtest != null:
-		playtest.mark(model, "resume")
+		if special != null:
+			_special_log("resume")
+		else:
+			playtest.mark(model, "resume")
 
 func _load_access(config: ConfigFile) -> void:
 	available_levels = LevelRoute.initial_access()
@@ -734,6 +784,23 @@ func _swipe_status(direction: int) -> String:
 	return "Road clear"
 
 func _menu_action(action: String) -> void:
+	if special != null and _special_menu_action(action):
+		hud.queue_redraw()
+		return
+	if action == "specials" and daily_date.is_empty():
+		menu = "specials"
+		special_mode = difficulty
+		hud.queue_redraw()
+		return
+	if action.begins_with("special_") and menu == "specials":
+		var key := action.trim_prefix("special_")
+		if key in SpecialShift.KEYS:
+			_start_special(key)
+			return
+	if action == "special_back":
+		menu = "neighborhoods"
+		hud.queue_redraw()
+		return
 	match action:
 		"resume": _resume()
 		"neighborhoods":
@@ -801,7 +868,7 @@ func _begin(at: Vector2, id: int) -> void:
 		tap_action = hud.menu_action_at(at)
 		committed = true
 		return
-	if model.completed or model.failed_lane >= 0:
+	if (special.terminal() if special != null else (model.completed or model.failed_lane >= 0)):
 		tap_action = hud.result_action_at(at)
 	if hud.sound_rect().has_point(at):
 		committed = true
@@ -843,6 +910,9 @@ func _direction_for_swipe(direction: Vector2) -> int:
 	return best_direction
 
 func _attempt(direction: int, source: String) -> void:
+	if special != null:
+		_special_attempt(direction)
+		return
 	if model.failed_lane >= 0 or model.completed:
 		if direction != Traffic.NORTH:
 			return
@@ -911,7 +981,7 @@ func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
 		_cancel_touch()
 		_menu_action(action)
 		return
-	if playtest != null and not committed and not touch_started_suspended and not suspended:
+	if playtest != null and special == null and not committed and not touch_started_suspended and not suspended:
 		var outcome := "cancelled" if cancelled else ("wrong_direction" if touch_moved else "short")
 		playtest.gesture(model, preview_direction, outcome, "drag" if id == -1 else "touch")
 	_cancel_touch()
@@ -952,3 +1022,129 @@ func _input(event: InputEvent) -> void:
 			var direction: int = {KEY_W: Traffic.NORTH, KEY_UP: Traffic.NORTH, KEY_D: Traffic.EAST, KEY_RIGHT: Traffic.EAST, KEY_A: Traffic.WEST, KEY_LEFT: Traffic.WEST, KEY_S: Traffic.SOUTH, KEY_DOWN: Traffic.SOUTH}.get(event.keycode, -1)
 			if direction >= 0:
 				_attempt(direction, "keyboard")
+
+func _start_special(key: String, seed_override: int = -1, mode_override: int = -1) -> void:
+	if not daily_date.is_empty():
+		return
+	var mode := (special_mode if special == null else special.difficulty) if mode_override < 0 else mode_override
+	var seed := seed_override if seed_override >= 0 else randi_range(1, 2147483646)
+	var launch_reason := "select"
+	if special != null:
+		launch_reason = "difficulty_change" if mode_override >= 0 else ("same_seed" if seed == special.seed_value else "new_shift")
+	if special == null:
+		remove_child(town)
+		road_weather_clock = weather_clock
+	else:
+		_end_special_log("restart")
+		remove_child(special_town)
+		special_town.queue_free()
+	match key:
+		"canal": special = CanalShift.new(seed, mode)
+		"pine_pass": special = RailShift.new(seed, mode)
+		"beacon": special = AirShift.new(seed, mode)
+	special_best = records.special_best(key, mode)
+	var signature := [key, mode, seed, SpecialShift.RULES_VERSION]
+	special_prior = special_previous.duplicate() if special_previous.get("key", []) == signature else {}
+	special_feedback = ""
+	special_feedback_until = 0
+	special_town = SpecialTown.new()
+	special_town.shift = special
+	special_town.time_of_day = TownConditions.time_for(time_choice, seed)
+	special_town.weather = TownConditions.weather_for(weather_choice, seed)
+	add_child(special_town)
+	weather_clock = 0.0
+	_update_precipitation()
+	suspended = false
+	menu = "pause"
+	Engine.max_fps = 60
+	_cancel_touch()
+	_update_safe_area()
+	special_log_open = true
+	_special_log("start", {"reason": launch_reason})
+
+func _end_special() -> void:
+	_end_special_log("return")
+	remove_child(special_town)
+	special_town.queue_free()
+	special_town = null
+	special = null
+	add_child(town)
+	town.camera.current = true
+	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
+	weather_clock = road_weather_clock
+	_update_precipitation()
+	suspended = true
+	menu = "pause"
+	_cancel_touch()
+	_update_safe_area()
+	_save()
+
+func _special_attempt(direction: int) -> void:
+	if special.terminal():
+		if direction == Traffic.NORTH:
+			_start_special(special.key)
+		return
+	var preview := special.preview(direction)
+	var accepted := special.dispatch(direction)
+	special_feedback = preview.text
+	special_feedback_until = special.tick + 90
+	_cue("release" if accepted else "reject")
+	_special_events()
+	hud.queue_redraw()
+
+func _special_tick() -> void:
+	var was_terminal := special.terminal()
+	special.step()
+	_special_events()
+	if not was_terminal and special.terminal():
+		if special.completed:
+			records.record_special(special)
+			special_previous = {"key": [special.key, special.difficulty, special.seed_value, SpecialShift.RULES_VERSION], "score": special.score, "delay": special.delay_ticks, "summary": special.summary()}
+			_save()
+		_cue("bonus" if special.completed else "loss")
+		_end_special_log("complete" if special.completed else "loss")
+		_update_safe_area()
+		special_town.sync_shift(0)
+	hud.queue_redraw()
+
+func _special_events() -> void:
+	for event in special.take_events():
+		_special_log("event", event)
+		if event.kind == "score":
+			special_feedback = "+%d points%s" % [event.value, " · skill +5" if event.skill else ""]
+			special_feedback_until = special.tick + 65
+		elif event.kind == "go_around":
+			special_feedback = "Go-around · another approach"
+			special_feedback_until = special.tick + 120
+			_cue("warning")
+
+func _special_menu_action(action: String) -> bool:
+	match action:
+		"special_return":
+			_end_special()
+		"same_seed":
+			_start_special(special.key, special.seed_value)
+		"special_settings":
+			pending_difficulty = special.difficulty
+			menu = "special_settings"
+		"special_apply":
+			if special.difficulty != pending_difficulty:
+				_start_special(special.key, special.seed_value, pending_difficulty)
+				suspended = true
+			menu = "pause"
+		_:
+			if action.begins_with("difficulty_"):
+				pending_difficulty = clampi(int(action.trim_prefix("difficulty_")), 0, 2)
+			else:
+				return false
+	return true
+
+func _special_log(kind: String, detail: Dictionary = {}) -> void:
+	if playtest != null and special_log_open:
+		playtest.special_event(special, kind, detail)
+
+func _end_special_log(reason: String) -> void:
+	if not special_log_open:
+		return
+	_special_log("end", {"reason": reason, "score": special.score, "cleared": special.cleared, "delay": special.delay_ticks, "summary": special.summary()})
+	special_log_open = false
