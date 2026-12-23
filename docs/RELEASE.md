@@ -1,4 +1,8 @@
-# Gridlock 1.23.0
+# Gridlock 1.25.0
+
+## Landmark update 1.25.0
+
+Build 39 includes 48 original landmark models, regional street details and terrain. See the [renderer gallery](WORLD_TOUR_SCENERY.md) and [verification record](ROADMAP.md). Scoring and traffic tuning are unchanged.
 
 ## World Tour 1.24.0
 

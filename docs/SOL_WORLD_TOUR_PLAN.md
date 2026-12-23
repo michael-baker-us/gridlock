@@ -12,6 +12,10 @@ The expanded tour adds **48 finite road boards in eight sets of six**, spanning 
 
 Open the self-contained HTML locally to search for a place, compare challenges or filter by side of travel. The two Markdown documents are the implementation handoff. The atlas is a companion snapshot.
 
+## Visual update · version 1.25.0
+
+The [scenery review](WORLD_TOUR_SCENERY.md) includes current renderer captures for all 48 destinations. The game uses a separate landmark model for every board and compresses the geography to fit the traffic camera. The original traffic layouts and timings remain intact.
+
 ## Implementation record · version 1.24.0
 
 All 48 destination IDs are playable in the World Tour picker. The authored catalog is in [world_tour.gd](../scripts/world_tour.gd). The game uses the same 60 Hz simulation with additional lane-specific reservations, finite receivers, two-stage hook turns, shared single-lane passage, crossovers, phased route conversion, waves and typed timed barriers. The scenery builder [WorldTourArt](../scripts/streetscapes/world_tour_art.gd) supplies grouped, locally styled street walls, footprint-checked landmarks, shoreline, rock formations, transit facilities and public spaces. Major route structures such as the bridges, aqueduct and wildlife crossing are built into the terrain by [Town](../scripts/town.gd).

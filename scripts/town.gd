@@ -404,9 +404,18 @@ func _visible_scenery(position: Vector3) -> bool:
 func _set_neighborhood_palette() -> void:
 	if not board.tour.is_empty():
 		match str(board.tour.feature):
-			"desert", "market", "palm": ground_color = Color("#d8bc8b")
-			"skerries", "pass", "tunnel", "stacks": ground_color = Color("#a6b3a2")
-			"cedars", "spiralrail", "wildbridge", "safari": ground_color = Color("#91b17c")
+			"market", "palm": ground_color = Color("#d8bc8b")
+			"desert": ground_color = Color("#b87948")
+			"skerries", "tunnel": ground_color = Color("#779689")
+			"pass", "safari": ground_color = Color("#c1a05e")
+			"stacks": ground_color = Color("#a69960")
+			"viaduct", "brt": ground_color = Color("#d1b080")
+			"cedars":
+				ground_color = Color("#958944")
+				tree_colors = [Color("#b4422d"), Color("#e88c24"), Color("#f2bd36")]
+			"spiralrail", "wildbridge":
+				ground_color = Color("#74a184")
+				tree_colors = [Color("#254f4d"), Color("#3b7461"), Color("#699467")]
 			_: ground_color = Color("#a8b7a7") if board.tour.kind in ["city", "terminal", "works"] else Color("#a8c08e")
 		pavement_color = Color("#d6c7ad")
 		return
@@ -481,11 +490,21 @@ func _river_center() -> float:
 func _terrain_height(at: Vector3) -> float:
 	return TERRACE_HEIGHT if board.level == 6 and at.z < TERRACE_EDGE else 0.0
 
+# The curved hotel breakwater at Palm Jumeirah is also buildable land.
+const PALM_BREAKWATER := Rect2(3.7, -17.2, 9.4, 6.6)
+
 func _build_landscape() -> void:
 	var size := WORLD_EXTENT * 2.0
 	if not board.tour.is_empty() and board.tour.feature=="palm":
 		box(self,Vector3(0,-0.45,0),Vector3(size,0.18,size),Color("#6ab3c5")).set_meta("weather_surface",TownConditions.Surface.WATER)
 		_land_rect(Vector3.ZERO,Vector2(7.9,size))
+		var island := PALM_BREAKWATER.get_center()
+		var sand := _cylinder(self, Vector3(island.x,-0.19,island.y), 1.0, 0.38, Color("#e9ca95"), 32)
+		sand.scale = Vector3(6.1,1,4.3)
+		for i in range(7):
+			var angle := -1.2 + i*0.39
+			var at := Vector3(island.x+sin(angle)*7.1, -0.24, island.y-cos(angle)*5.5)
+			box(self,at,Vector3(3.15,0.29,0.51),Color("#c1b497")).rotation.y = -angle
 		for center in board.centers:
 			_land_rect(Vector3(0,0,center.z),Vector2(size,5.4))
 			for side in [-1,1]:
@@ -1343,11 +1362,16 @@ func _build_tour_civil_works() -> void:
 				for x in [-1.92,1.92]:
 					box(self,Vector3(x,1.47,z),Vector3(0.66,2.94,0.94),Color("#b6b6a0"))
 					box(self,Vector3(x,3.0,z),Vector3(0.87,0.25,1.12),Color("#879c9b"))
-					_cylinder(self,Vector3(x,3.30,z),0.29,0.44,Color("#778f93"),4)
+					_cylinder(self,Vector3(x,3.30,z),0.35,0.44,Color("#436287"),4)
+					for tier in range(3):
+						_cylinder(self,Vector3(x,3.59+tier*0.12,z),0.26-tier*0.07,0.14,Color("#385878"),4)
+						for face in [-1,1]:
+							box(self,Vector3(x,0.86+tier*0.69,z+face*0.48),Vector3(0.24,0.35,0.035),Color("#4f6a7c"))
+					box(self,Vector3(x,3.95,z),Vector3(0.08,0.23,0.08),Color("#e4ae54"))
 					support_bounds.append(Rect2(Vector2(x-0.38,z-0.52),Vector2(0.76,1.04)))
 				box(self,Vector3(0,2.67,z),Vector3(4.12,0.22,0.55),Color("#9eb3b6"))
 			for x in [-1.91,1.91]:
-				box(self,Vector3(x,2.67,center.z),Vector3(0.32,0.21,2*_river_half()+0.8),Color("#90b1ba"))
+				box(self,Vector3(x,2.67,center.z),Vector3(0.32,0.21,2*_river_half()+0.8),Color("#307895"))
 		"river":
 			# Stepped urban riverwalk follows the full banks. Bridge houses
 			# and trusses belong to the two real lifting decks.
@@ -1511,6 +1535,10 @@ func _roundabout() -> void:
 	if not board.tour.is_empty() and board.tour.feature == "arch":
 		for side in [-1,1]:
 			box(self,center+Vector3(side*0.68,0.91,0),Vector3(0.55,1.46,0.82),Color("#dac59e"))
+		for i in range(9):
+			var angle := i*PI/8
+			var stone := box(self,center+Vector3(0.46*cos(angle),1.16+0.46*sin(angle),0),Vector3(0.17,0.21,0.89),Color("#ecd4aa"))
+			stone.rotation.z = angle
 		box(self,center+Vector3(0,1.76,0),Vector3(1.88,0.48,0.94),Color("#d3bc95"))
 		box(self,center+Vector3(0,2.04,0),Vector3(2.05,0.15,1.05),Color("#e5d2b2"))
 	elif board.tour.is_empty() or board.tour.feature != "stadium":
