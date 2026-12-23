@@ -1,5 +1,11 @@
 # Roadmap
 
+## Version 1.27 3D World Tour
+
+The [map](SOL_WORLD_TOUR_PLAN.md#3d-world-tour-in-1270) now has raised terrain and a floating, rotatable [landmark island for each stop](review/world/islands.png). The source project, Web pack and macOS pack each passed 128,999 map checks on 243 routes across five portrait sizes. A separate rendered fixture passed 151 checks in each build, covering 48 distinct island previews, rotation by button and drag, reduced motion, scene cleanup and isolation from traffic. The two exported packs also passed all 48 in-game landmark checks.
+
+UI layout (396,482 checks), navigation (84), interaction (1,037), level routes (297) and World Tour rules (777) passed. Local WebKit and Chromium exercised rotation, zooming into London, switching to the list, selecting New York, reloading and pausing. Web, macOS and unsigned iPhone builds succeeded. Physical iPhone frame times, thermal behavior and thumb comfort remain unverified.
+
 ## Version 1.26 interactive World Tour map
 
 The [map and screenshots](SOL_WORLD_TOUR_PLAN.md#interactive-map-in-1260) cover all 48 destinations. The new touch fixture reached each stop from the overview at five portrait sizes from 320 × 568 to 430 × 932. It also exercised cancellation, panning, switching views, choosing a board while paused and dismissing the sheet without releasing traffic. Source, Web and macOS packs each passed 243 routes and 116,029 checks, including presence of the overview and 32 detail tiles.

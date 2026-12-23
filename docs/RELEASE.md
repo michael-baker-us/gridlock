@@ -1,4 +1,8 @@
-# Gridlock 1.26.0
+# Gridlock 1.27.0
+
+## 3D World Tour
+
+Build 41 adds [raised terrain and 48 rotating landmark previews](SOL_WORLD_TOUR_PLAN.md#3d-world-tour-in-1270) to the existing map. The local Web pack weighs 23,841,612 bytes, down 435,752 bytes from 1.26.0. The map uses one offline land mask and builds the visible geometry in Godot. Road rules, records and saved selections are unchanged.
 
 ## Interactive World Tour map
 

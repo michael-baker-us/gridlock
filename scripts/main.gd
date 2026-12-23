@@ -81,6 +81,8 @@ var menu_gesture_cancelled := false
 var menu_drag_offset := 0.0
 var touch_started_map := false
 var map_drag_center := Vector2.ZERO
+var touch_preview := false
+var preview_yaw := 0.0
 var menu_dismiss_drag := false
 var touch_started_result := false
 var touch_moved := false
@@ -656,7 +658,7 @@ func _exit_tree() -> void:
 		playtest.close()
 
 func _resume() -> void:
-	hud.menus.tour_map.release_textures()
+	hud.menus.tour_map.release_scenes()
 	suspended = false
 	menu = "pause"
 	pending_difficulty = special.difficulty if special != null else difficulty
@@ -931,6 +933,7 @@ func _menu_action(action: String) -> void:
 	hud.queue_redraw()
 
 func _cancel_touch() -> void:
+	if suspended: Engine.max_fps = 30
 	finger = -2
 	preview_direction = -1
 	committed = false
@@ -938,6 +941,7 @@ func _cancel_touch() -> void:
 	touch_started_suspended = false
 	touch_started_overlay = false
 	touch_started_map = false
+	touch_preview = false
 	menu_gesture_cancelled = false
 	menu_drag_offset = 0.0
 	menu_dismiss_drag = false
@@ -967,6 +971,10 @@ func _begin(at: Vector2, id: int) -> void:
 	touch_started_map = hud.menus.map_visible() and hud.menus.tour_map.bounds.has_point(at)
 	if touch_started_map:
 		map_drag_center = hud.menus.tour_map.center
+	elif hud.menus.map_visible() and hud.menus.tour_map.preview_bounds.has_point(at):
+		touch_preview = true
+		preview_yaw = hud.menus.tour_map.preview.yaw
+		hud.menus.tour_map.preview.turn_left = 0.0
 	if (suspended and not touch_started_result) or (at_title and not tap_action.is_empty() and tap_action != "play"):
 		committed = true
 	preview_direction = -1
@@ -978,6 +986,12 @@ func _drag(at: Vector2, id: int) -> void:
 	var movement := at - origin
 	if movement.length() >= 12.0:
 		tap_action = ""
+	if touch_preview and not menu_dismiss_drag and not menu_gesture_cancelled and hud.menus.tour_map.preview:
+		if touch_moved or (absf(movement.x)>=12 and absf(movement.x)>absf(movement.y)):
+			touch_moved = true
+			hud.menus.tour_map.preview.yaw = preview_yaw + movement.x*TAU/hud.size.x
+			hud.queue_redraw()
+			return
 	if touch_started_map:
 		if not menu_gesture_cancelled and (touch_moved or movement.length()>=12.0):
 			touch_moved = true
@@ -1091,7 +1105,7 @@ func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
 	if finger != id:
 		return
 	var action := tap_action
-	if not cancelled and touch_started_overlay and not touch_started_map and not menu_gesture_cancelled and (not touch_started_result or is_terminal()):
+	if not cancelled and touch_started_overlay and not touch_started_map and not (touch_preview and touch_moved) and not menu_gesture_cancelled and (not touch_started_result or is_terminal()):
 		var movement := at - origin
 		var threshold := StreetLayout.touch_size(get_viewport()) * 1.1
 		if movement.y >= threshold and movement.y > absf(movement.x) * 1.15:

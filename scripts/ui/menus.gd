@@ -76,7 +76,7 @@ func build_tabs() -> void:
 		tab.style = "tab_selected" if tab.action == current_tab() else "tab"
 
 func layout() -> void:
-	if not map_visible(): tour_map.release_textures()
+	if not map_visible(): tour_map.release_scenes()
 	actions.clear()
 	rows.clear()
 	tabs.clear()
@@ -138,8 +138,11 @@ func layout() -> void:
 				actions[action] = rect
 	var y := heading_top + header_height()
 	if map_visible():
+		var touch := StreetLayout.touch_size(hud.get_viewport())
+		if box.position.y > hud.safe_top+touch+12:
+			actions["map_spin"] = Rect2(box.end.x-touch-10, box.position.y-touch-10, touch, touch)
 		var map_rect := Rect2(box.position.x + 16, y, box.size.x - 32, body_height - row_height - 4)
-		tour_map.layout(map_rect, StreetLayout.touch_size(hud.get_viewport()), actions, hud.bold)
+		tour_map.layout(map_rect, touch, actions, hud.bold)
 		y = map_rect.end.y + 2
 	for row in rows:
 		var rects := row_rects(y, row)
@@ -400,6 +403,8 @@ func draw() -> void:
 		return
 	var drag_offset: float = game.menu_drag_offset
 	hud.draw_rect(Rect2(Vector2.ZERO, hud.size), Color(INK, 0.29 * (1.0 - clampf(drag_offset / box.size.y, 0, 1))))
+	if map_visible():
+		tour_map.show_preview(hud, game, box.position.y, actions.get("map_spin",Rect2()))
 	hud.draw_set_transform(Vector2(0, drag_offset))
 	hud.draw_rect(box, PAPER)
 	hud.draw_rect(Rect2(box.position, Vector2(box.size.x, 5)), INK)

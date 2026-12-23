@@ -69,6 +69,7 @@ const MODELS := {
 
 var town: Town
 var root: Node3D
+var _preview := false
 
 func build(art: Streetscape) -> void:
 	town = art.town
@@ -83,6 +84,16 @@ func build(art: Streetscape) -> void:
 	root.scale = Vector3.ONE * (art.footprints.back().size.x / 6.0)
 	if model != "Hummingbird":
 		town._shadow(root, Vector3(0.24, 0.038, 0.22), Vector2(5.9, 3.9))
+	assemble(model)
+
+# The tour preview uses the same geometry without reserving a street parcel.
+func preview(builder: Town, lot: Node3D, city: String) -> void:
+	town = builder
+	root = lot
+	_preview = true
+	assemble(MODELS[city][0])
+
+func assemble(model: String) -> void:
 	match model:
 		"SagradaFamilia": _sagrada_familia()
 		"Corcovado": _corcovado()
@@ -249,7 +260,7 @@ func _corcovado() -> void:
 		_oval(1.71*cos(a),0.47,1.13*sin(a),1.32,0.95,1.3,PINE.lightened(0.04*(i%4)))
 	var figure := Node3D.new()
 	root.add_child(figure)
-	figure.rotation.y = atan2(town.camera.global_basis.z.x,town.camera.global_basis.z.z)-root.global_rotation.y
+	figure.rotation.y = 0.0 if _preview else atan2(town.camera.global_basis.z.x,town.camera.global_basis.z.z)-root.global_rotation.y
 	root = figure
 	_box(0,1.95,0,1.02,0.45,0.88,CHARCOAL)
 	_taper(0,2.39,0,0.55,0.34,1.70,IVORY,8)
@@ -678,7 +689,7 @@ func _limestone_coast() -> void:
 
 func _hummingbird() -> void:
 	# Long bill, fanned primaries and tail traced into the pampa.
-	_box(0,0,0,5.98,0.055,3.96,town.ground_color)
+	_box(0,0,0,5.98,0.055,3.96,Color("#b87948") if _preview else town.ground_color)
 	var outline := PackedVector2Array([
 		Vector2(2.9,0.24),Vector2(0.91,0.13),Vector2(0.69,-0.13),Vector2(0.32,-0.08),
 		Vector2(-0.25,-1.76),Vector2(-0.46,-1.76),Vector2(-0.22,-0.55),

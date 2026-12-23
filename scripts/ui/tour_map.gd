@@ -2,8 +2,7 @@ class_name TourMap
 extends RefCounted
 ## Map coordinates are longitude and latitude. The camera belongs to the
 ## menu session, never to the road simulation or its save file.
-const OVERVIEW := "res://assets/ui/world.png"
-const OCEAN := Color("#102f43")
+const CORAL := Color("#fc5540")
 const INK := StreetLayout.INK
 const PAPER := StreetLayout.PAPER
 const YELLOW := StreetLayout.YELLOW
@@ -20,8 +19,9 @@ var bounds := Rect2()
 var markers: Array[Dictionary] = []
 var _target := 46.0
 var _layout_key: Array = []
-var _overview: Texture2D
-var _tiles: Dictionary = {}
+var terrain: TourRelief
+var preview: TourPostcard
+var preview_bounds := Rect2()
 var _labels: Array[Dictionary] = []
 
 func start(board: int) -> void:
@@ -29,11 +29,32 @@ func start(board: int) -> void:
 	selected = board if enabled else WorldTour.FIRST
 	reset_camera()
 
-func release_textures() -> void:
-	# Preserve the camera and preview across tabs without keeping detailed
-	# map textures in memory behind the 3D town.
-	_tiles.clear()
-	_overview = null
+func release_scenes() -> void:
+	if terrain:
+		terrain.queue_free()
+		terrain = null
+	if preview:
+		preview.queue_free()
+		preview = null
+	preview_bounds = Rect2()
+
+func show_preview(hud: Control, game: Node3D, height: float, spin: Rect2) -> void:
+	if height < 40: return
+	var inset := minf(height * 0.25, hud.safe_top)
+	preview_bounds = Rect2(0, inset, hud.size.x, height-inset)
+	if not preview:
+		preview = TourPostcard.new()
+		hud.add_child(preview)
+		preview.create(game.town)
+	preview.display(game.town, selected, preview_bounds, game.reduced_motion)
+	hud.draw_texture_rect(preview.sky_color, Rect2(0,0,hud.size.x,height), false)
+	hud.draw_texture_rect(preview.get_texture(), preview_bounds, false)
+	if spin.has_area():
+		var at := spin.get_center()
+		hud.draw_circle(at,19, YELLOW if game.tap_action=="map_spin" else PAPER,true,-1,true)
+		hud.draw_arc(at,10,0.25,TAU-0.6,32,INK,2.5,true)
+		hud.draw_polyline(PackedVector2Array([at+Vector2(9,-12),at+Vector2(9,-5),at+Vector2(2,-5)]),INK,2.5,true)
+		if game.focus_action=="map_spin": hud.draw_circle(at,21,INK,false,2,true)
 
 func reset_camera() -> void:
 	center = HOME
@@ -83,6 +104,8 @@ func focus(board: int) -> void:
 func activate(action: String) -> void:
 	match action:
 		"map_world": reset_camera()
+		"map_spin":
+			if preview: preview.spin()
 		"map_plus":
 			var point := location(selected)
 			if bounds.has_point(project(point)):
@@ -220,55 +243,13 @@ func _place_labels(font: Font) -> void:
 				_labels.append({"rect":rect, "name":name, "chosen":active, "action":marker.action})
 				break
 
-func _blit(hud: Control, texture: Texture2D, frame: Rect2, visible: Rect2) -> void:
-	var ratio := texture.get_size() / frame.size
-	var source := Rect2((visible.position-frame.position)*ratio, visible.size*ratio)
-	hud.draw_texture_rect_region(texture,visible,source)
-
-func _draw_land(hud: Control) -> void:
-	hud.draw_rect(bounds, OCEAN)
-	# Only the visible portion is submitted. Clipping in texture coordinates
-	# also keeps the moving map inside a sheet being dragged down.
-	var used := {}
-	for offset in [0,360]:
-		var start := project(Vector2(offset-180,90))
-		var world := Rect2(start, project(Vector2(offset+180,-90)) - start)
-		var visible := world.intersection(bounds)
-		if not visible.has_area(): continue
-		if zoom < 6.0:
-			if _overview == null: _overview = load(OVERVIEW)
-			_blit(hud, _overview, world, visible)
-			continue
-		_overview = null
-		var tile_size := world.size / Vector2(8,4)
-		for y in range(4):
-			for x in range(8):
-				var tile := Rect2(start+Vector2(x,y)*tile_size,tile_size)
-				var clipped := tile.intersection(visible)
-				if not clipped.has_area(): continue
-				var key := Vector2i(x,y)
-				if not _tiles.has(key):
-					_tiles[key] = load("res://assets/ui/coasts/%d-%d.png" % [y,x])
-				used[key] = _tiles[key]
-				if used[key] != null:
-					_blit(hud, used[key], tile, clipped)
-				else:
-					if _overview == null: _overview = load(OVERVIEW)
-					_blit(hud, _overview, world, clipped)
-	_tiles = used
-	var step := maxi(5, roundi(45.0/zoom))
-	var grid := Color("#a4d2d3",0.095)
-	for longitude in range(-180,211,step):
-		var x := project(Vector2(longitude,0)).x
-		if x > bounds.position.x and x < bounds.end.x:
-			hud.draw_line(Vector2(x,bounds.position.y),Vector2(x,bounds.end.y),grid,1)
-	for latitude in range(-90,91,step):
-		var y := project(Vector2(0,latitude)).y
-		if y > bounds.position.y and y < bounds.end.y:
-			hud.draw_line(Vector2(bounds.position.x,y),Vector2(bounds.end.x,y),grid,1)
-
 func draw(hud: Control, game: Node3D) -> void:
-	_draw_land(hud)
+	if not terrain:
+		terrain = TourRelief.new()
+		hud.add_child(terrain)
+		terrain.create(game.town)
+	terrain.display(bounds,center,zoom,game.reduced_motion)
+	hud.draw_texture_rect(terrain.get_texture(),bounds,false)
 	for marker in markers:
 		var at: Vector2 = marker.at
 		var boards: Array = marker.boards
@@ -281,22 +262,27 @@ func draw(hud: Control, game: Node3D) -> void:
 				hud.draw_line(at,point,PAPER,1.5,true)
 				if bounds.grow(-3).has_point(point):
 					hud.draw_circle(point,2.6,YELLOW if board==selected else PAPER)
-		var radius := 15.0 if boards.size()>1 else (12.0 if chosen else 9.0)
-		var color := YELLOW if chosen else (MINT if cleared==boards.size() else PAPER)
-		if game.tap_action==marker.action: radius += 2.0
+		var grouped := boards.size()>1
+		var radius := 14.0 if grouped else (11.0 if chosen else 9.0)
+		var color := YELLOW if chosen else (MINT if cleared==boards.size() else CORAL)
+		var ink := PAPER if color==CORAL else INK
+		if game.tap_action==marker.action: radius -= 2.0
 		if game.focus_action==marker.action:
-			hud.draw_circle(at,radius+5,Color("#61e9ff"),false,2,true)
-		hud.draw_circle(at+Vector2(0,2),radius+2.5,Color(INK,0.7),true,-1,true)
-		hud.draw_circle(at,radius+2,INK,true,-1,true)
-		hud.draw_circle(at,radius,color,true,-1,true)
-		if boards.size()>1:
-			hud.fit_label(at+Vector2(0,5),str(boards.size()),15,26,INK,true)
+			hud.draw_circle(at,radius+5,INK,false,2,true)
+		# Enamel badges with a small point, rim and offset shadow.
+		hud.draw_circle(at+Vector2(1,3),radius+2,Color(INK,0.45),true,-1,true)
+		hud.draw_colored_polygon(PackedVector2Array([at+Vector2(-8,radius-3),at+Vector2(0,radius+8),at+Vector2(8,radius-3)]),PAPER)
+		hud.draw_circle(at,radius+2,PAPER,true,-1,true)
+		hud.draw_circle(at,radius,color.darkened(0.26),true,-1,true)
+		hud.draw_circle(at-Vector2(0,1),radius-1,color,true,-1,true)
+		if grouped:
+			hud.fit_label(at+Vector2(0,5),str(boards.size()),16,26,ink,true)
 			if cleared>0:
-				hud.draw_arc(at,radius+1,-PI/2,-PI/2+TAU*cleared/boards.size(),32,MINT,3,true)
+				hud.draw_arc(at,radius+1,-PI/2,-PI/2+TAU*cleared/boards.size(),32,Color("#037762"),3,true)
 		elif cleared>0:
-			hud.draw_polyline(PackedVector2Array([at+Vector2(-5,0),at+Vector2(-1,4),at+Vector2(5,-4)]),INK,2.5,true)
+			hud.draw_polyline(PackedVector2Array([at+Vector2(-5,-1),at+Vector2(-1,3),at+Vector2(5,-5)]),ink,2.5,true)
 		else:
-			hud.draw_circle(at,radius*0.44,INK,true,-1,true)
+			hud.draw_circle(at-Vector2(0,1),radius*0.44,ink,true,-1,true)
 	for label in _labels:
-		hud.panel(label.rect,Color(OCEAN,0.94),4)
+		hud.panel(label.rect,INK,5)
 		hud.label(label.rect.get_center()+Vector2(0,5),label.name,14,YELLOW if label.chosen else PAPER,true,true)

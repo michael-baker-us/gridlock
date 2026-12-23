@@ -80,10 +80,10 @@ func locate(board: int) -> void:
 	check(false,"Could not isolate " + Traffic.LEVEL_NAMES[board])
 
 func _run() -> void:
-	check(ResourceLoader.exists(TourMap.OVERVIEW), "Map overview included")
-	for y in range(4):
-		for x in range(8):
-			check(ResourceLoader.exists("res://assets/ui/coasts/%d-%d.png" % [y,x]), "Map detail tile %d-%d included" % [y,x])
+	var mask: Image = load(TourRelief.MASK)
+	check(mask.get_width()==TourRelief.RESOLUTION and mask.get_height()==TourRelief.RESOLUTION/2, "Full map mask included")
+	check(mask.get_format()==Image.FORMAT_L8, "Single-channel CPU coastline grid")
+	check(mask.get_pixel(1030,510).r==0.0 and mask.get_pixel(1140,390).r==1.0, "Ocean and land occupy the correct cells")
 	game = load("res://scenes/main.tscn").instantiate()
 	var path := "user://tour-map-%d.cfg" % OS.get_process_id()
 	game.save_path = path
