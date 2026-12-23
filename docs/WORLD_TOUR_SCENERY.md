@@ -28,7 +28,7 @@ These are **compressed portraits**. For example, the Eiffel Tower and the Arc de
 
 * Toronto's tower sits beyond the streetcar avenue. Dakar has the [African Renaissance Monument](https://www.culture.gouv.sn/index.php/le-monument-de-la-renaissance-africaine/). Bogotá has the hilltop sanctuary of Monserrate.
 * Hong Kong has the Bank of China Tower's diagonal braces. Addis Ababa has the [Lion of Judah](https://visitethiopia.travel/addis-ababa/the-lion-of-judah-statue/). Mae Klong has the tiered roof of [Wat Ban Laem](https://www.thailandtourismdirectory.go.th/en/attraction/97689).
-* Port Campbell has layered limestone stacks, surf and a lookout walk. Nazca has a hummingbird geoglyph and pale tracings across the desert. Banff has snow-capped peaks, turquoise water and dark pines.
+* Port Campbell has layered limestone stacks, surf and a lookout walk. Nazca has a hummingbird geoglyph and pale tracings across the desert. A darker etched edge keeps the [hummingbird visible in snow](review/world/nazca-snow.png). Banff has snow-capped peaks, turquoise water and dark pines.
 * Kruger has elephants beneath a thorn tree and grassland. Milford Road has a waterfall against dark cliffs. Guanajuato has a gold basilica and a red dome.
 
 ## City rush and engineering feats

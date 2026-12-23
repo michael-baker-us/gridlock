@@ -2,7 +2,7 @@
 
 ## Version 1.25 World Tour landmarks
 
-The [48-destination gallery](WORLD_TOUR_SCENERY.md) records the new landmark models, local architecture and terrain. Every board passed the individual landmark check in source and in the exported Web pack. The full scenery suite completed 112,143 checks. The Web pack passed 71,720 World Tour scenery checks across four portrait sizes. The World Tour rules and conditions fixtures passed 777 and 5,669 checks respectively. WebKit and Chromium completed local World Tour navigation and reload checks. Web, macOS and unsigned iPhone exports built successfully. The local Web pack is 23,781,348 bytes. Physical iPhone performance and recognition by players remain open.
+The [48-destination gallery](WORLD_TOUR_SCENERY.md) records the new landmark models, local architecture and terrain. Every board passed the individual landmark check in source and in the exported Web pack. The full scenery suite completed 112,143 checks. The Web pack passed 71,720 World Tour scenery checks across four portrait sizes. The World Tour rules and conditions fixtures passed 777 and 5,669 checks respectively. WebKit and Chromium completed local World Tour navigation and reload checks. Web, macOS and unsigned iPhone exports built successfully. A 60-second Tokyo night and rain sample on an Apple M3 at 390 × 844 measured 17.447 ms p95 and 66 peak draws. After the first build, a weather review led to a darker etched border for the Nazca hummingbird so it stays visible under snow. Physical iPhone performance and recognition by players remain open.
 
 ## Version 1.24 World Tour
 

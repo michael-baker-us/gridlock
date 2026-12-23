@@ -199,9 +199,10 @@ func _taper(x: float, y: float, z: float, bottom: float, top: float, h: float, t
 func _oval(x: float, y: float, z: float, w: float, h: float, d: float, tint: Color) -> MeshInstance3D:
 	return town._ellipsoid(root,Vector3(x,y,z),Vector3(w,h,d),tint)
 
-func _beam(a: Vector3, b: Vector3, width: float, tint: Color) -> void:
+func _beam(a: Vector3, b: Vector3, width: float, tint: Color) -> MeshInstance3D:
 	var part := town.box(root,(a+b)/2,Vector3(width,width,a.distance_to(b)),tint)
 	part.look_at(root.to_global(b),Vector3.RIGHT if absf((b-a).normalized().y)>0.99 else Vector3.UP)
+	return part
 
 func _terrace(tint: Color = STONE) -> void:
 	town.rounded(root,Vector3(0,0.047,0),Vector3(5.94,0.094,3.92),tint,0.08)
@@ -693,7 +694,12 @@ func _hummingbird() -> void:
 	for i in range(outline.size()-1):
 		var a := outline[i]
 		var b := outline[i+1]
-		_beam(Vector3(a.x,0.08,a.y),Vector3(b.x,0.08,b.y),0.085,IVORY)
+		# Preserve a narrow edge of exposed earth along the engraving.
+		# Like painted road markings, the two strokes retain their colors.
+		var edge := _beam(Vector3(a.x,0.051,a.y),Vector3(b.x,0.051,b.y),0.144,Color("#985837"))
+		var line := _beam(Vector3(a.x,0.094,a.y),Vector3(b.x,0.094,b.y),0.086,IVORY)
+		edge.set_meta("weather_surface",TownConditions.Surface.MARKING)
+		line.set_meta("weather_surface",TownConditions.Surface.MARKING)
 
 func _rockies() -> void:
 	_peak(0,-0.46,1.92,4.95,Color("#586f7b"),0.38)
