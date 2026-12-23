@@ -21,7 +21,8 @@ func _run() -> void:
 	await process_frame
 	game.sound_enabled = false
 	game.haptics_enabled = false
-	for resolution in [Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932)]:
+	var reference_sites: Dictionary = {}
+	for resolution in [Vector2i(320, 568), Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932)]:
 		root.size = resolution
 		await process_frame
 		for level in range(Traffic.LEVEL_COUNT):
@@ -42,15 +43,24 @@ func _run() -> void:
 			var art := Streetscape.new(town)
 			var ids: Dictionary = {}
 			var roles: Array[String] = []
+			var site_signature: Array = []
+			var extension_role: String = "Outer" + NeighborhoodArt.EDGE_USES[level].capitalize()
 			for site in town.scenery_sites:
 				check(not ids.has(site.id), "Every scenic group has a stable unique ID")
 				ids[site.id] = true
 				roles.append(site.role)
+				site_signature.append([site.id, site.position, site.size, site.height, site.yaw])
+				if site.role in [extension_role, "OuterCourtyard"]:
+					check(not art._hides_approach(site.position, site.size, site.yaw, site.height), "Extension preserves the visible drive-through approach")
 				check(art._road_clear(site.position, site.size, site.yaw, site.height), "Scenic footprint %s clears the swept road" % site.id)
 				check(not art._occludes_queue(site.position, site.size, site.yaw, site.height), "Scenic footprint %s preserves waiting car sightlines" % site.id)
 				var bounds := art._bounds(site.polygon)
 				for support in town.support_bounds:
 					check(not bounds.intersects(support), "New scenery clears existing pier bases")
+			if reference_sites.has(level):
+				check(reference_sites[level] == site_signature, "The same property lots survive every portrait viewport")
+			else:
+				reference_sites[level] = site_signature
 			var anchors := ["ProduceStall", "RiversideHomes0", "BakersRow", "TransitEntrance", "FishAuction", "FreightAnnex", "LodgeHillside", "BeachCourtPool", "WestCourtyard", "StadiumPlanting", "ReflectingPool", "ArrivalsHall", "DistributionBay", "ParkingOffice", "MotorwayCut", "TramShelter", "TowDepot", "FuelCanopy", "RearHillside", "MapleGrocer", "StationHall"]
 			check(anchors[level] in roles, "Level %d has its defining authored feature" % (level + 1))
 			if level == Traffic.SPIRAL:
