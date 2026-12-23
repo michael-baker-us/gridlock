@@ -72,7 +72,7 @@ void fragment() {
 	if (lamps > 0.0) {
 		if (window && !vehicle) {
 			// Vary lit floors and rooms by their original surface color.
-			float warm = 0.75 + 0.25 * sin(COLOR.r * 91.0 + COLOR.b * 61.0);
+			float warm = 0.38 + 0.50 * smoothstep(-0.55, 0.55, sin(COLOR.r * 91.0 + COLOR.b * 61.0));
 			base = mix(base, vec3(1.0, 0.77, 0.43), lamps * warm);
 			glow = vec3(1.0, 0.75, 0.38);
 			glow_strength = lamps * warm * 0.38;

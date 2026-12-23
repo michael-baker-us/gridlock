@@ -2,11 +2,15 @@ extends SceneTree
 ## Matched traffic and camera captures for reviewing neighborhood art.
 var game: Node3D
 var output := "res://build/streetscapes/after"
-var sizes: Array[Vector2i] = [Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932)]
+var sizes: Array[Vector2i] = [Vector2i(320, 568), Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932)]
 var levels: Array[int] = []
 var extra_conditions := false
 var diagnostics := false
 var tour := false
+var include_specials := false
+var audit := false
+var metrics: FileAccess
+var skipped: FileAccess
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -18,7 +22,7 @@ func capture(filename: String, show_hud: bool = true) -> void:
 	game._update_safe_area()
 	game.hud.queue_redraw()
 	await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw()
 	root.get_texture().get_image().save_png(ProjectSettings.globalize_path(output.path_join(filename + ".png")))
 	game.hud.visible = true
 
@@ -33,6 +37,10 @@ func _run() -> void:
 			extra_conditions = true
 		elif argument == "--diagnostics":
 			diagnostics = true
+		elif argument == "--specials":
+			include_specials = true
+		elif argument == "--audit":
+			audit = true
 		elif argument == "--tour":
 			tour = true
 		elif argument == "--standard-only":
@@ -41,6 +49,11 @@ func _run() -> void:
 		for level in range(Traffic.LEVEL_COUNT):
 			levels.append(level)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
+	if audit:
+		metrics = FileAccess.open(output.path_join("boards.csv"), FileAccess.WRITE)
+		skipped = FileAccess.open(output.path_join("skipped.csv"), FileAccess.WRITE)
+		metrics.store_csv_line(PackedStringArray(["board_id", "name", "placed_sites", "site_origins_in_frame", "access_records", "skipped_sites", "solid_vertices"]))
+		skipped.store_csv_line(PackedStringArray(["board_id", "requested_role", "world_x", "world_z", "conflicts"]))
 	game = load("res://scenes/main.tscn").instantiate()
 	game.direct_run = true
 	game.save_path = "user://gridlock-streetscape-capture.cfg"
@@ -81,6 +94,8 @@ func _run() -> void:
 			await capture(prefix + "-active")
 			if size == Vector2i(390, 844):
 				await capture(prefix + "-scenery", false)
+				if audit:
+					audit_board()
 				if diagnostics:
 					await capture_overhead(prefix)
 					await capture_warning(prefix)
@@ -90,9 +105,37 @@ func _run() -> void:
 						game.weather_choice = condition[1]
 						game._change_conditions()
 						await capture(prefix + "-" + condition[2])
+		if include_specials:
+			for key in SpecialShift.KEYS:
+				game.time_choice = TownConditions.TimeOfDay.DAY
+				game.weather_choice = TownConditions.Weather.CLEAR
+				game._start_special(key, 1725, 0)
+				await capture("%s-%dx%d-opening" % [key, size.x, size.y])
+				if extra_conditions and size == Vector2i(390, 844):
+					game.time_choice = TownConditions.TimeOfDay.NIGHT
+					game.weather_choice = TownConditions.Weather.RAIN
+					game._change_conditions()
+					await capture("%s-%dx%d-night-rain" % [key, size.x, size.y])
+				game._end_special()
+	if audit:
+		metrics.close()
+		skipped.close()
+
 	game.queue_free()
 	await process_frame
 	quit()
+
+func audit_board() -> void:
+	var town: Town = game.town
+	var visible := 0
+	for site in town.scenery_sites:
+		if root.get_visible_rect().has_point(town.camera.unproject_position(site.position)):
+			visible += 1
+	var mesh := town.get_node("TownScenery") as MeshInstance3D
+	var id := "%02d" % (game.level + 1)
+	metrics.store_csv_line(PackedStringArray([id, Traffic.LEVEL_NAMES[game.level], str(town.scenery_sites.size()), str(visible), str(town.scenery_access.size()), str(town.scenery_skipped.size()), str(mesh.mesh.surface_get_array_len(0))]))
+	for record in town.scenery_skipped:
+		skipped.store_csv_line(PackedStringArray([id, record.role, "%.2f" % record.position.x, "%.2f" % record.position.z, "|".join(record.reasons)]))
 
 ## Review actual placed footprints in the orthographic top view. The debug
 ## geometry lives outside Town and is never included in a release.
@@ -114,6 +157,13 @@ func capture_overhead(prefix: String) -> void:
 			for p in [polygon[i], polygon[(i + 1) % polygon.size()]]:
 				outlines.surface_set_color(Color("#375b68"))
 				outlines.surface_add_vertex(Vector3(p.x, y, p.y))
+	for name in town.landmark_bounds:
+		var bounds: Rect2 = town.landmark_bounds[name]
+		var corners := [bounds.position, Vector2(bounds.end.x, bounds.position.y), bounds.end, Vector2(bounds.position.x, bounds.end.y)]
+		for i in range(4):
+			for p in [corners[i], corners[(i + 1) % 4]]:
+				outlines.surface_set_color(Color("#c98751"))
+				outlines.surface_add_vertex(Vector3(p.x, town._terrain_height(Vector3(p.x, 0, p.y)) + 0.08, p.y))
 	for link in town.scenery_access:
 		for p: Vector3 in [link.door, link.end]:
 			outlines.surface_set_color(Color("#d37f37"))
@@ -126,7 +176,7 @@ func capture_overhead(prefix: String) -> void:
 	camera.look_at(Vector3.ZERO, Vector3.FORWARD)
 	camera.size = 45
 	await process_frame
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw()
 	root.get_texture().get_image().save_png(ProjectSettings.globalize_path(output.path_join(prefix + "-footprints.png")))
 	camera.transform = original
 	camera.size = original_size
@@ -165,5 +215,5 @@ func capture_terminal_tour() -> void:
 		if tick % 6 == 0:
 			game.hud.queue_redraw()
 			await process_frame
-			await RenderingServer.frame_post_draw
+			RenderingServer.force_draw()
 			root.get_texture().get_image().save_jpg(ProjectSettings.globalize_path(sequence.path_join("%04d.jpg" % (tick / 6))), 0.92)

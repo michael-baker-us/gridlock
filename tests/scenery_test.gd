@@ -59,6 +59,16 @@ func _run() -> void:
 				check("RainGarden" in roles and "StaffParking" in roles and "ArrivalsAnnex" in roles, "Terminal has connected arrivals and service areas")
 			for link in town.scenery_access:
 				check(ids.has(link.id) and link.door.distance_to(link.end) > 0.25 and is_equal_approx(link.door.y, link.end.y), "Door link belongs to a real building and has a walk")
+			check(town.scenery_skipped.size() == town.scenery_rejected.size(), "Rejected placements preserve their audit record")
+			for record in town.scenery_skipped:
+				check(not record.reasons.is_empty(), "Every rejected footprint has a reason")
+			if level == 3:
+				check(town.landmark_bounds.has("skyline-podium") and town.landmark_bounds.has("skyline-2"), "Downtown has connected massing and the highest tower")
+				if town.landmark_bounds.has("skyline-2"):
+					check(town.landmark_bounds["skyline-2"].size.x >= 3.3, "Tower shaft lot preserves the larger scale")
+			elif level == 9:
+				check(town.landmark_bounds["sports-stadium"].get_area() >= 57.0, "The stadium grounds dominate a house plot")
+				check("TrainingGoal" in roles and "StadiumVisitors" in roles, "Garden Bend has secondary training and spectator access")
 			var labels: Dictionary = {}
 			for sign_node: Label3D in town.find_children("*", "Label3D", true, false):
 				if sign_node.is_queued_for_deletion():

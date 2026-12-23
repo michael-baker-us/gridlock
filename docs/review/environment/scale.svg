@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 786" role="img" aria-labelledby="title desc">
+<title id="title">Gridlock scale study in world units</title>
+<desc id="desc">Compare the current and proposed dimensions of houses, towers and football grounds. Both columns use 26 pixels per world unit. The proposed stadium takes up almost three times the ground area. The training space shrinks to one goal.</desc>
+<defs>
+  <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#d9dfd6" stroke-width="1.2"/></pattern>
+  <pattern id="windows" width="10" height="17.68" patternUnits="userSpaceOnUse"><rect width="7.5" height="10" fill="#8db4bb"/></pattern>
+  <pattern id="bands" width="10" height="12" patternUnits="userSpaceOnUse"><rect width="10" height="7" fill="#8db4bb"/></pattern>
+  <g id="car"><rect y="-10" width="18.72" height="10" rx="2.5" fill="#dc8742"/><rect x="4" y="-16.12" width="11" height="7" rx="1.5" fill="#dc8742"/><rect x="6" y="-15" width="7" height="4" fill="#325064"/><circle cx="4" cy="-2" r="2.6" fill="#183a40"/><circle cx="15" cy="-2" r="2.6" fill="#183a40"/></g>
+  <g id="home"><rect y="-26" width="41.08" height="26" fill="#e5c697"/><path d="M-2 -26L20 -40.04 43 -26Z" fill="#b86750"/><rect x="6" y="-15" width="8" height="15" fill="#925343"/><rect x="22" y="-17" width="11" height="9" fill="#587983"/></g>
+  <style>text{fill:#18383e;font:16px system-ui,sans-serif} .head{font-weight:800;font-size:22px}.cap{font-weight:700;letter-spacing:1.6px;font-size:14px}.note{fill:#486164;font-size:15px}.n{font-variant-numeric:tabular-nums;font-weight:750}</style>
+</defs>
+<rect width="960" height="786" fill="#faf9f0"/>
+<text x="30" y="39" class="head">How big is the neighborhood?</text>
+<text x="930" y="39" text-anchor="end" class="note">Each grid square is 1 × 1 world unit</text>
+<path stroke="#b3c7bc" d="M30 60H930 M480 81V731 M30 443H930"/>
+<text x="30" y="93" class="cap">01   /   CURRENT   ·   1.22.1</text><text x="509" y="93" class="cap">02   /   PROPOSED PILOT</text>
+<rect x="30" y="104" width="900" height="286" fill="url(#grid)"/>
+<text x="44" y="139" class="note">Height above ground</text><text x="511" y="139" class="note">Height above ground</text>
+<g fill="#466c7b">
+  <rect x="325" y="192.4" width="55.38" height="197.6"/><rect x="330" y="195" width="45.38" height="169" fill="url(#bands)"/>
+  <rect x="317" y="366" width="72" height="24"/>
+  <rect x="779" y="124.8" width="81.9" height="265.2"/><rect x="784" y="129" width="72" height="213" fill="url(#windows)"/>
+  <rect x="739" y="345" width="161" height="45"/><rect x="744" y="352" width="151" height="27" fill="url(#windows)"/>
+  <rect x="680" y="289" width="57" height="101"/><rect x="684" y="293" width="49" height="91" fill="url(#windows)"/>
+</g>
+<use href="#car" x="64" y="390"/><use href="#home" x="164" y="390"/>
+<use href="#car" x="525" y="390"/><use href="#home" transform="translate(610 390) scale(1.20 1.07)"/>
+<path stroke="#476464" stroke-width="2" d="M30 390H930"/>
+<g text-anchor="middle">
+  <text x="74" y="420">Car 0.62</text><text x="186" y="420">House 1.54</text><text x="353" y="420" class="n">Tower 7.60</text>
+  <text x="536" y="420">Car 0.62</text><text x="636" y="420">House 1.65</text><text x="820" y="420" class="n">Tower 10.20</text>
+</g>
+<rect x="30" y="468" width="900" height="208" fill="url(#grid)"/>
+<rect x="71" y="504.92" width="104" height="134.16" rx="5" fill="#567682"/>
+<rect x="87.64" y="522.99" width="70.72" height="98.02" fill="#80af78"/>
+<rect x="276" y="481" width="137.8" height="182" fill="#96b881"/>
+<rect x="512" y="468" width="187.2" height="208" rx="7" fill="#567682"/>
+<rect x="553.6" y="491.66" width="104" height="160.68" fill="#80af78"/>
+<rect x="770" y="544.7" width="83.2" height="54.6" fill="#96b881"/>
+<g fill="none" stroke="#fdfae7" stroke-width="1.8">
+<path d="M91 527H155V617H91Z M91 572H155 M280 485H410V659H280Z M280 572H410 M558 496H653V648H558Z M558 572H653 M798 545V557H825V545"/>
+<circle cx="123" cy="572" r="10"/><circle cx="605.6" cy="572" r="14"/>
+</g>
+<g text-anchor="middle">
+<text x="123" y="705" class="n">Bowl 4 × 5.16</text><text x="345" y="705">Practice 5.3 × 7</text>
+<text x="606" y="705" class="n">Bowl 7.2 × 8</text><text x="812" y="705">Training 3.2 × 2.1</text>
+</g>
+<text x="30" y="752" class="note">Schematic elevations and footprints. House heights use envelopes. Tower heights exclude rooftop equipment.</text>
+<text x="30" y="774" class="note">The bowl includes stands. Green indicates the playing surface. The proposed wing shows a mid-rise neighbor.</text>
+</svg>

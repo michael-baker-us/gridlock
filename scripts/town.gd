@@ -64,12 +64,14 @@ var ground_color := GRASS
 var pavement_color := PAVING
 var tree_colors: Array[Color] = [Color("#4d995d"), Color("#6bb66a"), Color("#75b970")]
 var scenery_bounds := Rect2()
+var scenery_focus := Rect2()
 var landmark_bounds: Dictionary[String, Rect2] = {}
 var support_bounds: Array[Rect2] = []
 var scenery_composition := ""
 var scenery_sites: Array[Dictionary] = []
 var scenery_access: Array[Dictionary] = []
 var scenery_rejected := PackedStringArray()
+var scenery_skipped: Array[Dictionary] = []
 var scenery_bounds_errors := PackedStringArray()
 var force_procedural := false
 var baked_scenery := false
@@ -310,6 +312,9 @@ func _load_baked_scenery() -> bool:
 	lamp_positions = scenery.get_meta("lamp_positions", PackedVector3Array())
 	scenery_composition = scenery.get_meta("composition", "")
 	scenery_sites.assign(scenery.get_meta("sites", []))
+	scenery_skipped.assign(scenery.get_meta("skipped_sites", []))
+	for record in scenery_skipped:
+		scenery_rejected.append(record.role)
 	scenery_access.assign(scenery.get_meta("access", []))
 	support_bounds.assign(scenery.get_meta("supports", []))
 	landmark_bounds.assign(scenery.get_meta("landmarks", {}))
@@ -371,7 +376,7 @@ func _prepare_scenery_bounds() -> void:
 	# and supported portrait shapes, plus a margin for tall roofs and shadows.
 	var right := camera.global_basis.x
 	var up := camera.global_basis.y
-	var viewport_sizes := [Vector2(375, 667), Vector2(390, 932), Vector2(430, 932), get_viewport().get_visible_rect().size]
+	var viewport_sizes := [Vector2(320, 568), Vector2(320, 693), Vector2(375, 667), Vector2(390, 932), Vector2(430, 932)]
 	for size: Vector2 in viewport_sizes:
 		if size.x < 1 or size.y < 1:
 			continue
@@ -381,6 +386,12 @@ func _prepare_scenery_bounds() -> void:
 		var bounds := Rect2(center - half_extent, half_extent * 2.0)
 		scenery_bounds = bounds if scenery_bounds.size == Vector2.ZERO else scenery_bounds.merge(bounds)
 	scenery_bounds = scenery_bounds.grow(2.0)
+	# A fixed reference frame keeps the authored infill independent of
+	# the current device and of which release renderer baked the scenery.
+	fit_board(Vector2(390, 844), 86.0, 78.0)
+	var focus_half := Vector2(camera.size * 390.0 / 844.0, camera.size) / 2.0
+	var focus_center := Vector2(camera.position.dot(right), camera.position.dot(up))
+	scenery_focus = Rect2(focus_center - focus_half, focus_half * 2.0)
 
 func _visible_scenery(position: Vector3) -> bool:
 	return scenery_bounds.has_point(Vector2(position.dot(camera.global_basis.x), position.dot(camera.global_basis.y)))
@@ -1222,11 +1233,23 @@ func _build_landmarks() -> void:
 		3:
 			# The high-rise cluster is behind the entire active grid from
 			# the fixed camera. Foreground lots remain low and open.
-			var positions: Array[Vector3] = [Vector3(6.1,0,-6.1), Vector3(9.2,0,-6.2), Vector3(6.3,0,-9.25), Vector3(9.4,0,-9.4), Vector3(12.4,0,-6.45)]
-			var heights := [5.1, 6.6, 5.8, 7.6, 4.7]
+			var positions: Array[Vector3] = [Vector3(6.65,0,-6.65), Vector3(10.25,0,-6.9), Vector3(6.85,0,-10.65), Vector3(10.8,0,-10.95)]
+			var heights := [5.6, 8.1, 10.2, 4.6]
+			var widths := [3.25, 3.50, 3.35, 3.70]
+			var art := Streetscape.new(self)
 			for i in range(positions.size()):
-				_reserve_landmark("skyline-%d" % i, positions[i], Vector2(2.8, 2.7))
-				_skyline_tower(positions[i], heights[i], i % 3)
+				var extent := Vector2(widths[i], 3.40)
+				if not art.conflicts(positions[i], extent, 0.0, heights[i] + 0.55).is_empty():
+					push_error("Skyline lot %d is obstructed" % i)
+					continue
+				_reserve_landmark("skyline-%d" % i, positions[i], extent)
+				_skyline_tower(positions[i], heights[i], i % 3, extent)
+			# Shared podium connector. It occupies the gap between the two
+			# front buildings, within their common street-facing parcel.
+			var connector := Vector3(8.30, 0, -6.78)
+			_reserve_landmark("skyline-podium", connector, Vector2(0.38, 2.92))
+			box(self, connector + Vector3.UP * 0.70, Vector3(0.38, 1.40, 2.92), Color("#b8c6c4"))
+			box(self, connector + Vector3.UP * 1.48, Vector3(0.38, 0.16, 2.92), Color("#d0d9d5"))
 		4:
 			var position := Vector3(3.8, 0, -6.6)
 			_reserve_landmark("harbor-crane", position, Vector2(3.1, 2.5))
@@ -1254,8 +1277,11 @@ func _build_landmarks() -> void:
 			_reserve_landmark("clock-tower", position, Vector2(2.65, 2.70))
 			_clock_square(position)
 		9:
-			var stadium := Vector3(4.8, 0, 0)
-			_reserve_landmark("sports-stadium", stadium, Vector2(4.0, 5.16))
+			var stadium := Vector3(7.0, 0, 0)
+			var extent := Vector2(7.2, 8.0)
+			var art := Streetscape.new(self)
+			assert(art.conflicts(stadium, extent, 0.0, 1.8).is_empty(), "Stadium must clear the road and queue")
+			_reserve_landmark("sports-stadium", stadium, extent)
 			_sports_stadium(stadium)
 		10:
 			var position := Vector3(6.0, 0, -4.0)
@@ -1278,6 +1304,8 @@ func _decorate() -> void:
 			box(self, at + Vector3(-0.68, 0.17, -0.8 + i * 0.8), Vector3(0.17, 0.28, 0.17), Color("#e3a052"))
 	var art := NeighborhoodArt.new(self)
 	art.build()
+	art.finish_planting()
+	scenery_skipped = art.skipped_sites
 	scenery_composition = NeighborhoodArt.COMPOSITIONS[board.level]
 	scenery_sites = art.footprints
 	scenery_access = art.access_links
@@ -1420,7 +1448,7 @@ func _roof_sign(parent: Node3D, at: Vector3, title: String, tint: Color = Color(
 
 func _tower_section(parent: Node3D, base: float, height: float, breadth: Vector2, facade: Color, glass: Color, banded: bool) -> void:
 	rounded(parent, Vector3(0, base + height / 2.0, 0), Vector3(breadth.x, height, breadth.y), facade, 0.055)
-	var floors := maxi(1, floori(height / 0.46))
+	var floors := maxi(1, roundi(height / 0.72))
 	var spacing := height / floors
 	for floor in range(floors):
 		var y := base + (floor + 0.54) * spacing
@@ -1440,32 +1468,33 @@ func _tower_section(parent: Node3D, base: float, height: float, breadth: Vector2
 			box(parent, Vector3(-breadth.x / 2.0 - 0.045, base + height / 2.0, z * breadth.y), Vector3(0.040, height, 0.058), facade)
 	box(parent, Vector3(0, base + height + 0.045, 0), Vector3(breadth.x + 0.12, 0.11, breadth.y + 0.12), facade.lightened(0.09))
 
-func _skyline_tower(position: Vector3, height: float, design: int) -> void:
+func _skyline_tower(position: Vector3, height: float, design: int, extent: Vector2) -> void:
 	var tower := Node3D.new()
 	tower.position = position
 	add_child(tower)
-	_shadow(tower, Vector3(0.20, 0.06, 0.22), Vector2(3.4, 3.2))
-	rounded(tower, Vector3(0, 0.06, 0), Vector3(2.76, 0.12, 2.60), Color("#c5cfcb"), 0.055)
-	rounded(tower, Vector3(0, 0.43, 0), Vector3(2.48, 0.70, 2.28), Color("#899ba2"), 0.05)
-	box(tower, Vector3(0, 0.43, 1.15), Vector3(1.88, 0.45, 0.045), Color("#4f6878"))
-	box(tower, Vector3(0, 0.88, 0), Vector3(2.62, 0.13, 2.42), Color("#d1d9d7"))
-	if design == 0:
-		_tower_section(tower, 0.91, height - 0.91, Vector2(2.13, 1.88), Color("#789cae"), Color("#4f778c"), true)
-		box(tower, Vector3(0, height + 0.20, 0), Vector3(1.54, 0.28, 1.42), Color("#b9d0d6"))
-		box(tower, Vector3(-0.42, height + 0.39, -0.30), Vector3(0.44, 0.13, 0.43), Color("#6d8793"))
-	elif design == 1:
-		var shoulder := height * 0.69
-		_tower_section(tower, 0.91, shoulder - 0.91, Vector2(2.18, 1.97), Color("#d5c9b2"), Color("#647c8b"), false)
-		_tower_section(tower, shoulder + 0.08, height - shoulder - 0.08, Vector2(1.55, 1.34), Color("#c9b99c"), Color("#5c7584"), false)
-		box(tower, Vector3(0, height + 0.24, 0), Vector3(1.03, 0.36, 0.90), Color("#ae9f8a"))
-		box(tower, Vector3(0, height + 0.77, 0), Vector3(0.075, 0.78, 0.075), Color("#71828b"))
-		_ellipsoid(tower, Vector3(0, height + 1.16, 0), Vector3(0.14, 0.14, 0.14), Color("#e7b775"))
+	var concrete := Color("#b8c6c4")
+	var podium_height := 1.48
+	_shadow(tower, Vector3(0.25, 0.045, 0.30), extent + Vector2(0.8, 0.8))
+	box(tower, Vector3(0, 0.07, 0), Vector3(extent.x, 0.14, extent.y), concrete)
+	box(tower, Vector3(0, podium_height / 2, 0), Vector3(extent.x - 0.12, podium_height, extent.y - 0.12), concrete)
+	for i in range(4):
+		var x := (i - 1.5) * (extent.x - 0.20) / 4
+		box(tower, Vector3(x, 0.56, extent.y / 2 - 0.045), Vector3(0.58, 0.87, 0.045), Color("#506e76")).set_meta("weather_surface", TownConditions.Surface.WINDOW)
+		box(tower, Vector3(x, 1.14, extent.y / 2 - 0.045), Vector3(0.58, 0.24, 0.04), Color("#6f919c"))
+		box(tower, Vector3(-extent.x / 2 + 0.045, 0.56, (i - 1.5) * 0.73), Vector3(0.04, 0.87, 0.60), Color("#506e76")).set_meta("weather_surface", TownConditions.Surface.WINDOW)
+	box(tower, Vector3(0, 1.05, extent.y / 2 - 0.12), Vector3(extent.x - 0.15, 0.10, 0.24), Color("#8b765e") if design == 1 else Color("#527d88"))
+	box(tower, Vector3(0, podium_height, 0), Vector3(extent.x, 0.16, extent.y), concrete.lightened(0.13))
+	var shaft := extent - Vector2(0.52, 0.66)
+	if design == 1:
+		var shoulder := height * 0.72
+		_tower_section(tower, podium_height + 0.08, shoulder - podium_height - 0.08, shaft, Color("#c9b99c"), Color("#647c8b"), false)
+		_tower_section(tower, shoulder + 0.10, height - shoulder - 0.10, shaft * 0.70, Color("#d5c9b2"), Color("#5c7584"), false)
+		box(tower, Vector3(0, height + 0.25, 0), Vector3(0.10, 0.50, 0.10), Color("#71828b"))
 	else:
-		_tower_section(tower, 0.91, height - 0.91, Vector2(2.23, 2.02), Color("#c3d1d0"), Color("#5e8194"), true)
-		box(tower, Vector3(0, height + 0.13, 0), Vector3(1.64, 0.10, 1.50), Color("#526b79"))
-		for x in [-0.32, 0.32]:
-			box(tower, Vector3(x, height + 0.19, 0), Vector3(0.09, 0.015, 0.82), PAINT)
-		box(tower, Vector3(0, height + 0.19, 0), Vector3(0.64, 0.015, 0.09), PAINT)
+		var facade := Color("#789cae") if design == 0 else Color("#c1cdc8")
+		_tower_section(tower, podium_height + 0.08, height - podium_height - 0.08, shaft, facade, Color("#4f778c"), true)
+		box(tower, Vector3(0, height + 0.20, 0), Vector3(shaft.x * 0.74, 0.28, shaft.y * 0.68), facade.lightened(0.18))
+		box(tower, Vector3(-0.38, height + 0.39, -0.30), Vector3(0.54, 0.13, 0.43), Color("#6d8793"))
 
 func _parasol(parent: Node3D, at: Vector3, color: Color) -> void:
 	box(parent, at + Vector3(0, 0.47, 0), Vector3(0.045, 0.90, 0.045), Color("#d8bb97"))
@@ -1509,56 +1538,54 @@ func _flat_line(parent: Node3D, from: Vector3, to: Vector3, width: float, color:
 	line.rotation.y = atan2(-direction.x, -direction.z)
 
 func _sports_stadium(position: Vector3) -> void:
-	# A whole miniature football ground fits in one scenic lot. Low stands
-	# let the pitch, markings and neighboring traffic remain visible.
 	var stadium := Node3D.new()
 	stadium.position = position
 	add_child(stadium)
-	rounded(stadium, Vector3(0, 0.04, 0), Vector3(4.0, 0.10, 5.16), Color("#b9c4bb"), 0.08)
-	box(stadium, Vector3(0, 0.11, 0), Vector3(2.72, 0.06, 3.77), Color("#559a5e"))
-	for row in range(8):
-		box(stadium, Vector3(0, 0.15, -1.64 + row * 0.468), Vector3(2.71, 0.018, 0.468), Color("#68af69") if row % 2 == 0 else Color("#80b974"))
+	var stone := Color("#b9c4bb")
 	var white := Color("#f5eed6")
+	box(stadium, Vector3(0, 0.045, 0), Vector3(7.2, 0.09, 8.0), stone)
+	for row in range(10):
+		box(stadium, Vector3(0, 0.105, -2.781 + row * 0.618), Vector3(4.0, 0.03, 0.618), Color("#549c64") if row % 2 == 0 else Color("#78b478"))
 	for side in [-1, 1]:
-		box(stadium, Vector3(side * 1.24, 0.172, 0), Vector3(0.042, 0.016, 3.45), white)
-		box(stadium, Vector3(0, 0.172, side * 1.72), Vector3(2.51, 0.016, 0.042), white)
-		box(stadium, Vector3(0, 0.172, side * 1.13), Vector3(1.26, 0.016, 0.039), white)
-		for x in [-0.63, 0.63]:
-			box(stadium, Vector3(x, 0.172, side * 1.43), Vector3(0.039, 0.016, 0.60), white)
-		for x in [-0.44, 0.44]:
-			box(stadium, Vector3(x, 0.34, side * 1.82), Vector3(0.045, 0.34, 0.045), white)
-			box(stadium, Vector3(x, 0.19, side * 1.94), Vector3(0.04, 0.055, 0.25), white)
-		box(stadium, Vector3(0, 0.52, side * 1.82), Vector3(0.91, 0.045, 0.045), white)
-	box(stadium, Vector3(0, 0.172, 0), Vector3(2.51, 0.016, 0.042), white)
-	for i in range(20):
-		var a := i * TAU / 20.0
-		var b := (i + 1) * TAU / 20.0
-		_flat_line(stadium, Vector3(cos(a) * 0.42, 0.175, sin(a) * 0.42), Vector3(cos(b) * 0.42, 0.175, sin(b) * 0.42), 0.039, white)
-	_cylinder(stadium, Vector3(0, 0.18, 0), 0.052, 0.025, white, 12)
-	# Three tiers of seating on the long sides, with short end terraces.
+		box(stadium, Vector3(side * 1.87, 0.128, 0), Vector3(0.035, 0.012, 5.95), white)
+		box(stadium, Vector3(0, 0.128, side * 2.96), Vector3(3.76, 0.012, 0.035), white)
+		box(stadium, Vector3(0, 0.128, side * 1.90), Vector3(2.1, 0.012, 0.035), white)
+		for x in [-1.05, 1.05]:
+			box(stadium, Vector3(x, 0.128, side * 2.43), Vector3(0.035, 0.012, 1.09), white)
+		for x in [-0.62, 0.62]:
+			box(stadium, Vector3(x, 0.40, side * 3.04), Vector3(0.045, 0.54, 0.045), white)
+			box(stadium, Vector3(x, 0.18, side * 3.19), Vector3(0.045, 0.08, 0.30), white)
+		box(stadium, Vector3(0, 0.67, side * 3.04), Vector3(1.28, 0.045, 0.045), white)
+	box(stadium, Vector3(0, 0.128, 0), Vector3(3.76, 0.012, 0.035), white)
+	for i in range(24):
+		var a := i * TAU / 24
+		var b := (i + 1) * TAU / 24
+		_flat_line(stadium, Vector3(cos(a) * 0.65, 0.133, sin(a) * 0.65), Vector3(cos(b) * 0.65, 0.133, sin(b) * 0.65), 0.035, white)
+	# Split the near stand at its entrance. The deeper rear roof belongs to
+	# the same slab and seating rows and can continue beyond the camera.
 	for side in [-1, 1]:
 		for row in range(3):
-			var x: float = side * (1.49 + row * 0.17)
-			var height := 0.26 + row * 0.15
-			box(stadium, Vector3(x, height / 2.0 + 0.10, 0), Vector3(0.19, height, 3.88), Color("#c5c8be"))
-			box(stadium, Vector3(x, height + 0.11, 0), Vector3(0.19, 0.07, 3.71), Color("#497f9f") if side < 0 else Color("#d98160"))
-			for seat in range(9):
-				box(stadium, Vector3(x, height + 0.17, -1.65 + seat * 0.41), Vector3(0.10, 0.09, 0.15), Color("#e8ba7a") if (seat + row) % 4 == 0 else Color("#c8d4d4"))
-		box(stadium, Vector3(side * 1.94, 0.48, 0), Vector3(0.10, 0.80, 4.34), Color("#9caaa7"))
-		for row in range(2):
-			var z: float = side * (2.05 + row * 0.23)
-			box(stadium, Vector3(0, 0.20 + row * 0.09, z), Vector3(3.02, 0.34 + row * 0.18, 0.24), Color("#b7c4bc"))
-			box(stadium, Vector3(0, 0.39 + row * 0.18, z), Vector3(2.93, 0.06, 0.23), Color("#65959e"))
-		box(stadium, Vector3(0, 0.20, side * 2.51), Vector3(3.58, 0.35, 0.12), Color("#a5b3af"))
-	for x in [-1.88, 1.88]:
-		for z in [-2.27, 2.27]:
-			box(stadium, Vector3(x, 0.72, z), Vector3(0.07, 1.38, 0.07), Color("#718984"))
-			box(stadium, Vector3(x, 1.44, z), Vector3(0.31, 0.16, 0.18), Color("#e9ead1"))
-			for lamp in [-0.09, 0.09]:
-				box(stadium, Vector3(x + lamp, 1.44, z + 0.10), Vector3(0.12, 0.11, 0.032), white)
-	box(stadium, Vector3(0, 0.72, -2.36), Vector3(1.32, 0.44, 0.18), Color("#3d616c"))
-	box(stadium, Vector3(0, 0.96, -2.36), Vector3(1.44, 0.07, 0.29), Color("#e4cba3"))
-	_roof_sign(stadium, Vector3(0, 1.005, -2.36), "ARENA", Color("#344b51"), 0.0075)
+			var x: float = side * (2.20 + row * 0.38)
+			var h := 0.25 + row * 0.19
+			for section in [-1, 1]:
+				box(stadium, Vector3(x, h / 2 + 0.09, section * 1.94), Vector3(0.38, h, 3.02), stone)
+				box(stadium, Vector3(x, h + 0.12, section * 1.94), Vector3(0.35, 0.06, 2.92), Color("#4f8296") if side < 0 else Color("#be8565"))
+				for seat in range(5):
+					if (seat + row + section + side) % 3 == 0:
+						continue
+					Streetscape.person(self, stadium, Vector3(x, h + 0.14, section * 1.94 - 1.12 + seat * 0.53), Color("#8497a0") if row % 2 == 0 else Color("#ae9476"), true)
+		for z in [-3.35, 3.35]:
+			box(stadium, Vector3(side * 3.27, 0.31, z), Vector3(0.15, 0.48, 0.58), stone)
+			box(stadium, Vector3(side * 3.28, 0.84, z), Vector3(0.07, 1.50, 0.07), Color("#748987"))
+			box(stadium, Vector3(side * 3.28, 1.57, z), Vector3(0.45, 0.18, 0.16), white)
+	for z in [-2.98, -1.05, 1.05, 2.98]:
+		box(stadium, Vector3(3.28, 0.91, z), Vector3(0.11, 1.46, 0.11), Color("#6b8488"))
+		box(stadium, Vector3(2.87, 1.54, z), Vector3(0.89, 0.11, 0.12), stone)
+	box(stadium, Vector3(2.86, 1.67, 0), Vector3(1.38, 0.14, 6.96), Color("#557d86"))
+	for z in [-3.20, -1.62, 0, 1.62, 3.20]:
+		box(stadium, Vector3(2.86, 1.75, z), Vector3(1.38, 0.045, 0.08), Color("#9ab5b4"))
+	for row in range(3):
+		box(stadium, Vector3(-2.95 + row * 0.27, 0.10 + row * 0.08, 0), Vector3(0.27, 0.12 + row * 0.16, 0.88), stone.lightened(0.2))
 
 func _flat_patch(points: PackedVector2Array, height: float, color: Color) -> void:
 	var indices := Geometry2D.triangulate_polygon(points)

@@ -30,6 +30,7 @@ func _run() -> void:
 		scenery.set_meta("lamp_positions", town.lamp_positions)
 		scenery.set_meta("composition", town.scenery_composition)
 		scenery.set_meta("sites", town.scenery_sites)
+		scenery.set_meta("skipped_sites", town.scenery_skipped)
 		scenery.set_meta("access", town.scenery_access)
 		scenery.set_meta("supports", town.support_bounds)
 		scenery.set_meta("landmarks", town.landmark_bounds)

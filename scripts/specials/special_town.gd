@@ -122,10 +122,15 @@ func build_canal() -> void:
 			for j in range(6):
 				box(self, Vector3(side * 4.0, h + 0.14, z - 4.5 + j * 1.8), Vector3(0.22, 0.4, 0.22), Color("#6c5848"))
 	for i in range(3):
-		building(Vector3(-6, 0.0, -6 + i * 5), Vector3(2.3, 1.8 + i * 0.3, 2.7), Color("#d8ad80"), Color("#6c827c"))
+		var z := -7.5 + i * 5.0
+		var h := 1.3 if z < -3.1 else 0.0
+		var at := Vector3(-6.5, h, z)
+		box(self, at - Vector3.UP * (h / 2 + 0.045), Vector3(2.85, h + 0.09, 3.5), stone)
+		building(at, Vector3(2.5, 1.25 + i * 0.17, 3.0), Color("#d8ad80"), Color("#6c827c"))
+
 	building(Vector3(6.0, 0, -2.3), Vector3(1.9, 1.2, 2.1), Color("#eac898"), Color("#b66c51"))
 	for z in [-12.8, -8.0, 4.8, 8.2, 12.5]:
-		pine(Vector3(6.7, 0, z), 0.82)
+		pine(Vector3(9.1 if z < 0 else 6.7, 0, z), 0.82)
 		pine(Vector3(8.8, 0, z + 1.4), 1.1)
 	# Terraced banks and mooring platforms, with paths through the village.
 	for side in [-1, 1]:
@@ -134,7 +139,7 @@ func build_canal() -> void:
 			box(self, Vector3(side * 6.0, 0, z), Vector3(3.4, 0.05, 0.48), Color("#d4bfa0"))
 			box(self, Vector3(side * 3.6, 1.3 if z < 0 else 0.0, z), Vector3(0.8, 0.11, 1.5), Color("#9e7956"))
 		for z in [-13.4, -8.6, 7.6, 13.5]:
-			building(Vector3(side * 8.3, 0, z), Vector3(1.6, 1.15, 2.0), Color("#d5c49c"), Color("#b7785b"))
+			building(Vector3(side * 10.0, 0, z), Vector3(2.4, 1.35, 2.8), Color("#d5c49c"), Color("#b7785b"))
 	# Subtle surface bands carry the canal out of the visible board.
 	for z in range(-18, 19, 3):
 		if absi(z) > 3:
@@ -143,6 +148,34 @@ func build_canal() -> void:
 	box(self, Vector3(2.03, 0.67, 0), Vector3(0.08, 1.35, 0.34), Color("#fff1ca"))
 	for i in range(5):
 		box(self, Vector3(1.97, 0.14 + i * 0.29, 0), Vector3(0.03, 0.045, 0.34), Color("#35585a"))
+
+	# Stone towpaths, raised upper bank and an inhabited lower-bank quay.
+	for side in [-1, 1]:
+		box(self, Vector3(side * 6.2, 0.61, -12.6), Vector3(4.1, 1.28, 19.0), stone)
+		box(self, Vector3(side * 5.0, 1.28, -12.6), Vector3(0.82, 0.06, 19.0), Color("#d9c6a2"))
+		box(self, Vector3(side * 5.1, 0.025, 10.0), Vector3(0.76, 0.05, 14.0), Color("#ddceb0"))
+		for z in [-6.8,-10.2,5.1,10.8]:
+			var h := 1.3 if z < 0 else 0.0
+			box(self, Vector3(side * 5.24, h + 0.16, z), Vector3(0.43, 0.30, 0.76), Color("#957c5f"))
+			box(self, Vector3(side * 5.24, h + 0.34, z), Vector3(0.45, 0.06, 0.78), Color("#c4a879"))
+			Streetscape.person(self, self, Vector3(side * 4.94, h, z + 0.66), Color("#a48e79"))
+		for z in [-1.5, -0.9, -0.3]:
+			box(self, Vector3(side * 4.65, 0.26 + (-z - 0.3) * 0.40, z), Vector3(0.68, 0.52 + (-z - 0.3) * 0.8, 0.6), stone)
+	building(Vector3(6.6, 1.3, -11.0), Vector3(2.65, 1.30, 3.4), Color("#d8c4a9"), Color("#b66c51"))
+	building(Vector3(6.6, 0, 2.3), Vector3(2.5, 1.12, 2.65), Color("#d8c4a9"), Color("#7c928a"))
+
+	# Back streets of the canal village remain visible along its cropped
+	# banks. The bank and towpath are continuous, with doors facing them.
+	for side in [-1, 1]:
+		box(self, Vector3(side * 8.7, -0.025, 0), Vector3(0.85, 0.07, 32.0), Color("#d8c7a6"))
+		for z in [-15.9, -5.6, 5.0, 10.5, 16.6]:
+			var x: float = side * 11.6
+			building(Vector3(x, 0, z), Vector3(2.3, 1.18 + 0.14 * (int(absf(z)) % 3), 2.65), Color("#d5c4a3"), Color("#7d928a"))
+			box(self, Vector3(side * 9.65, 0.021, z), Vector3(1.0, 0.05, 0.62), Color("#d8c7a6"))
+		for z in [5.5, 10.0, 14.5]:
+			box(self, Vector3(side * 7.05, 0.08, z), Vector3(1.1, 0.14, 2.1), Color("#8fa879"))
+			for offset in [-0.62, 0.15]:
+				box(self, Vector3(side * 7.05, 0.25, z + offset), Vector3(0.75, 0.24, 0.48), Color("#6f966d"))
 
 func track_line(points: PackedVector3Array) -> void:
 	for i in range(points.size() - 1):
@@ -193,6 +226,30 @@ func build_rail() -> void:
 	for i in range(3):
 		rounded(self, Vector3(7.5, 0.35 + i * 0.5, -8.5), Vector3(6.0 - i * 1.3, 1.1, 5.5 - i), Color("#83a96e").darkened(i * 0.07), 0.15)
 
+	# Woodland canopy grows in uneven patches around the cutting.
+	for i in range(11):
+		var x := -14.0 + i * 2.55
+		var z := 7.2 + sin(i * 1.73) * 0.63
+		pine(Vector3(x, 0, z), 1.28 + 0.20 * (i % 3))
+		if i % 3 != 1:
+			pine(Vector3(x + 0.61, 0, z + 1.55), 0.83)
+	box(self, Vector3(0, 0.007, 5.4), Vector3(13.4, 0.05, 1.05), Color("#b9ad91"))
+	building(Vector3(2.25, 0, 6.18), Vector3(2.2, 0.90, 1.35), Color("#b9a087"), Color("#7d8c82"))
+	for i in range(5):
+		box(self, Vector3(-1.5 + i * 0.34, 0.13, 5.68), Vector3(0.23, 0.23, 0.92), Color("#8e7861"))
+
+	# A graduated forest edge continues well past the siding. The strip
+	# nearest the switches stays low for sightlines and signals.
+	box(self, Vector3(0, -0.055, -7.8), Vector3(32.0, 0.07, 7.5), Color("#8bab78"))
+	box(self, Vector3(0, -0.045, 7.8), Vector3(32.0, 0.075, 8.0), Color("#9ab67d"))
+	for x in range(-15, 16, 3):
+		pine(Vector3(x + 0.8, 0, -12.1 + 0.5 * sin(x)), 1.25)
+		pine(Vector3(x - 0.45, 0, -10.7 + 0.35 * cos(x)), 0.95)
+		if x < -5 or x > 5:
+			pine(Vector3(x + 0.35, 0, -4.2), 0.86)
+	for x in range(-12, 13, 3):
+		box(self, Vector3(x, 0.09, 3.5), Vector3(2.2, 0.18, 0.65), Color("#a6bb91"))
+
 func build_airport() -> void:
 	box(self, Vector3(0, -0.01, -2.3), Vector3(3.7, 0.10, 17), Color("#555f66"))
 	box(self, Vector3(-6.2, -0.005, 5.4), Vector3(10.8, 0.09, 2.1), Color("#82908e"))
@@ -222,12 +279,36 @@ func build_airport() -> void:
 	building(Vector3(-6.6, 0, 1.0), Vector3(1.0, 2.9, 1.0), Color("#c4d2c4"), Color("#e7cf9d"))
 	box(self, Vector3(-6.6, 2.6, 1.0), Vector3(1.5, 0.6, 1.5), Color("#557f90"))
 	for z in [-9, -6, -2, 2, 5]:
-		pine(Vector3(7.2, 0, z), 0.75)
-		pine(Vector3(9.2, 0, z + 0.8), 1.0)
+		pine(Vector3(10.5, 0, z), 0.75)
+		pine(Vector3(12.1, 0, z + 0.8), 1.0)
 	building(Vector3(-8.8, 0, -7.4), Vector3(2.8, 1.4, 3.1), Color("#b9cbd0"), Color("#829296"))
 	# A row of service hangars and runway-side grass panels.
 	for z in [-8, -4, 0, 4]:
 		box(self, Vector3(3.2, -0.03, z), Vector3(1.1, 0.05, 3.0), Color("#a6cc86"))
+
+	# Offshore breakwater and airport maintenance campus beyond the runway
+	# safety area. Service doors face the paved apron.
+	box(self, Vector3(6.25, 0.015, -2.7), Vector3(3.6, 0.07, 12.2), Color("#b7bcb1"))
+	building(Vector3(7.0, 0, -5.25), Vector3(3.0, 1.38, 4.1), Color("#c0c9c5"), Color("#62818b"))
+	building(Vector3(7.0, 0, -0.85), Vector3(2.8, 1.12, 2.7), Color("#d2c5af"), Color("#829296"))
+	for z in [-5.9, -4.4, -2.1]:
+		box(self, Vector3(5.47, 0.55, z), Vector3(0.06, 1.0, 1.12), Color("#72898a"))
+	for z in [1.2, 2.2, 3.6]:
+		box(self, Vector3(5.05, 0.22, z), Vector3(0.70, 0.40, 0.64), Color("#9d9b82"))
+		box(self, Vector3(5.05, 0.47, z), Vector3(0.65, 0.10, 0.58), Color("#c4bda5"))
+	Streetscape.person(self, self, Vector3(5.5, 0, 0.6), Color("#829294"))
+	for x in range(7, 15):
+		box(self, Vector3(x, 0.10, 7.9), Vector3(0.95, 0.29, 0.68), Color("#9faea8"))
+
+	# The perimeter campus extends away from the protected runway and
+	# approach corridors. The apron and coast stay readable as open space.
+	box(self, Vector3(8.2, 0.006, -13.9), Vector3(5.4, 0.075, 10.1), Color("#b4bcb1"))
+	building(Vector3(8.0, 0, -12.0), Vector3(4.1, 1.45, 4.5), Color("#c4ccc8"), Color("#6c8791"))
+	for i in range(3):
+		box(self, Vector3(5.93, 0.58, -13.4 + i * 1.37), Vector3(0.045, 1.05, 1.12), Color("#71878b"))
+		Streetscape.parked_car(self, self, Vector3(10.9, 0.07, -11.2 + i * 1.0), Color("#a6b0aa"))
+	for z in [-12, -8, -4, 0, 4]:
+		box(self, Vector3(12.6, 0.19, z), Vector3(0.18, 0.37, 3.75), Color("#87998d"))
 
 func batch_rig(rig: Node3D) -> void:
 	var parts: Array[MeshInstance3D] = []
