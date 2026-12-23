@@ -34,8 +34,19 @@ class RetrySummaryTest(unittest.TestCase):
                 dict(type="session", layout="global", tuning=16, schema=4),
                 start(1, 1, "launch"), end(1, 1, "complete"),
             ])))
+            scored = end(1, 1, "complete")
+            scored.update(score=230, wait_points=110, nonstop_points=0,
+                          cleared_wait_ticks=347, wait_capped=0, remaining_wait_ticks=0)
+            (path / "scoring.jsonl").write_text("\n".join(map(json.dumps, [
+                dict(type="session", layout="global", tuning=16, schema=6, score_version=2),
+                start(1, 1, "launch"), scored,
+            ])))
             script = Path(__file__).resolve().parents[1] / "tools/summarize_playtests.py"
             result = subprocess.check_output([sys.executable, script, directory], text=True)
+            self.assertIn("scoring v1", result)
+            self.assertIn("scoring v2", result)
+            self.assertIn("Winning-run median score 230", result)
+            self.assertIn("Wait bonus 110", result)
             self.assertIn("Voluntary retries 1/1", result)
             self.assertIn("Voluntary replays 1/2", result)
             self.assertIn("'advance': 1", result)

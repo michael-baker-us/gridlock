@@ -34,7 +34,7 @@ func _init(layout: String, custom_path: String = "", show_mastery: bool = true) 
 	if file == null:
 		push_warning("Playtest log unavailable: " + path)
 		return
-	_write({"type": "session", "layout": layout, "tuning": Traffic.TUNING_VERSION, "schema": 5, "mastery_visible": show_mastery})
+	_write({"type": "session", "layout": layout, "tuning": Traffic.TUNING_VERSION, "schema": 6, "score_version": Traffic.SCORE_VERSION, "mastery_visible": show_mastery})
 	print("Playtest log: ", ProjectSettings.globalize_path(path))
 
 func _write(record: Dictionary) -> void:
@@ -130,6 +130,9 @@ func end_run(model: Traffic, reason: String) -> void:
 		return
 	_record(model, {
 		"type": "run_end", "reason": reason, "score": model.score,
+		"base_points": model.cleared * Traffic.CLEAR_POINTS, "wait_points": model.wait_points,
+		"nonstop_points": model.nonstop_points, "cleared_wait_ticks": model.cleared_wait_ticks,
+		"wait_capped": model.wait_capped, "remaining_wait_ticks": model.remaining_wait_ticks(),
 		"failed_lane": model.failed_lane, "overloaded": model.overloaded, "cleared": model.cleared, "first_swipe_ms": first_swipe_ms,
 		"accepted": accepted, "rejected": rejected, "green_choices": green_choices, "nonstop": model.nonstop, "crossing_releases": releases, "multi_swipes": multi_swipes
 	})

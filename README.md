@@ -1,4 +1,4 @@
-# Gridlock 1.19.0
+# Gridlock 1.20.0
 
 Version 1.19 adds Maple Street and Station Square. Two-way roads and paired turn lanes introduce simultaneous compatible traffic movements, with independent exit queues. Find them in the Lanes chapter. [Two-lane road plan](docs/SOL_TWO_LANE_ROADS_PLAN.md).
 
@@ -8,7 +8,7 @@ A portrait arcade traffic game set in an original, colorful isometric-style town
 
 Open Pause → Neighborhoods to browse Basics, Lanes, Roads, Timing, Pressure and Finals. Market Corner, Old Town and the ten newer routes are available immediately. Each neighborhood has its own score and replay.
 
-Open `build/release-1.19.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.19.0/Gridlock-macOS.zip`.
+Open `build/release-1.20.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.20.0/Gridlock-macOS.zip`.
 
 - Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work. Traffic starts after three seconds or on your first successful swipe.
 - Watch the bars along the curbs. The more cars waiting, the faster a bar fills. At halfway, a prompt highlights the urgent queue. Release that queue before the bar fills or the run ends in **Queue Overload**. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the closing countdown and hold traffic upstream when the gate queue is filling.
@@ -46,7 +46,7 @@ Open `build/release-1.19.0/macos/Gridlock.app` on this Mac or use the archive `b
 | Finals | Downtown | 4 | Glass and stepped skyscrapers, urban plazas and central park | 100 cars |
 | Finals | Coastal Loop | 4 | Sandy beach, turquoise sea, palms, umbrellas and seaside streets | Endless |
 
-- In Park Avenue, Bakery District and the newer linked routes, keep cars moving through linked crossings to earn **nonstop trips** and beat your best completed run. Initial waiting is allowed. Clearing cars still earns 10 points each.
+- Earn **10 points per cleared car**, up to 10 more for short waits, and 5 more for a Nonstop trip through two or more crossings. Each half-second stopped costs one unearned wait point, including during closures. Initial waiting is allowed for Nonstop. Replay identical traffic to improve your score. Earlier scores are preserved as classic records.
 - After a loss or clear, tap **Replay same traffic** to practice the same arrival schedule. Swipe up to retry with fresh traffic or advance.
 - Clear Market Corner to unlock **Today's drive**, a date-seeded Normal challenge with its own scores, nonstop records and stamps. Daily retries use the same seed, and returning to your city restores your ordinary board and difficulty.
 
@@ -101,18 +101,18 @@ godot --path . --script tests/responsiveness_test.gd
 godot --path . --resolution 390x844 --script tests/capture_previews.gd
 ```
 
-The screenshots in `build/release-1.19.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+The screenshots in `build/release-1.20.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.19.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.20.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.19.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.20.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default; add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.19.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.19.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.20.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.20.0/verification/stress-repeat.json"
 ```
 
 ## Design

@@ -1,0 +1,757 @@
+board_id,board,difficulty,control,seed,policy,outcome,ticks,commands,goal,cleared,current_points,nonstop,wait_ticks,zero_wait,wait_5s_plus,quick_points,slow_decay_points,proposed_points,remaining_wait_ticks,peak_pressure_pct
+0,Market Corner,Normal,Flow,1725,pressure,clear,907,8,12,12,120,0,347,5,0,110,117,230,0,9.0
+0,Market Corner,Normal,Flow,1725,rotation,clear,952,6,12,12,120,0,497,5,0,107,114,227,0,12.0
+0,Market Corner,Normal,Flow,1726,pressure,clear,953,8,12,12,120,0,268,7,0,113,117,233,74,9.0
+0,Market Corner,Normal,Flow,1726,rotation,clear,953,6,12,12,120,0,430,6,0,108,114,228,74,12.0
+0,Market Corner,Normal,Flow,1727,pressure,clear,907,8,12,12,120,0,297,5,0,112,117,232,0,9.0
+0,Market Corner,Normal,Flow,1727,rotation,clear,952,6,12,12,120,0,464,5,0,107,114,227,2,12.0
+0,Market Corner,Normal,Single,1725,pressure,clear,907,8,12,12,120,0,347,5,0,110,117,230,0,2.33
+0,Market Corner,Normal,Single,1725,rotation,clear,1003,6,12,12,120,0,805,4,0,96,109,216,236,9.53
+0,Market Corner,Normal,Single,1726,pressure,clear,953,8,12,12,120,0,268,7,0,113,117,233,74,2.33
+0,Market Corner,Normal,Single,1726,rotation,clear,978,6,12,12,120,0,1016,3,0,89,106,209,56,12.93
+0,Market Corner,Normal,Single,1727,pressure,clear,907,8,12,12,120,0,297,5,0,112,117,232,0,2.33
+0,Market Corner,Normal,Single,1727,rotation,clear,1012,6,12,12,120,0,1055,3,0,88,105,208,273,20.07
+1,Park Avenue,Normal,Flow,1725,pressure,clear,1106,16,22,22,220,4,494,12,0,206,216,446,0,18.0
+1,Park Avenue,Normal,Flow,1725,rotation,clear,1246,7,22,22,220,7,1607,7,0,171,199,426,168,24.0
+1,Park Avenue,Normal,Flow,1726,pressure,clear,1177,19,22,22,220,5,610,11,0,203,215,448,1,18.0
+1,Park Avenue,Normal,Flow,1726,rotation,clear,1132,7,22,22,220,6,1528,7,0,175,201,425,25,24.0
+1,Park Avenue,Normal,Flow,1727,pressure,clear,1083,18,22,22,220,5,479,13,0,207,216,452,0,18.0
+1,Park Avenue,Normal,Flow,1727,rotation,clear,1246,7,22,22,220,7,1621,7,0,171,199,426,179,24.0
+1,Park Avenue,Normal,Single,1725,pressure,clear,1132,19,22,22,220,3,770,10,0,199,212,434,13,5.6
+1,Park Avenue,Normal,Single,1725,rotation,clear,1338,8,22,22,220,0,4308,1,2,89,155,309,747,24.0
+1,Park Avenue,Normal,Single,1726,pressure,clear,1186,19,22,22,220,4,721,12,0,199,212,439,241,6.0
+1,Park Avenue,Normal,Single,1726,rotation,clear,1338,8,22,23,230,0,4298,2,2,99,166,329,416,24.0
+1,Park Avenue,Normal,Single,1727,pressure,clear,1180,19,22,22,220,4,734,13,0,198,212,438,329,7.8
+1,Park Avenue,Normal,Single,1727,rotation,clear,1338,8,22,22,220,0,4280,1,2,90,158,310,770,24.0
+2,Bakery District,Normal,Flow,1725,pressure,clear,1839,30,35,35,350,20,2145,14,0,288,324,738,103,18.0
+2,Bakery District,Normal,Flow,1725,rotation,clear,1852,11,35,35,350,25,2980,10,0,260,310,735,403,24.4
+2,Bakery District,Normal,Flow,1726,pressure,clear,1807,31,35,35,350,23,1937,13,0,295,325,760,140,18.0
+2,Bakery District,Normal,Flow,1726,rotation,clear,1858,11,35,35,350,31,2394,9,0,279,319,784,290,24.4
+2,Bakery District,Normal,Flow,1727,pressure,clear,1843,34,35,35,350,20,2191,14,0,287,322,737,211,18.0
+2,Bakery District,Normal,Flow,1727,rotation,clear,1848,11,35,35,350,27,2542,13,0,271,314,756,222,24.4
+2,Bakery District,Normal,Single,1725,pressure,clear,1966,41,35,35,350,13,4340,3,3,224,292,639,741,14.67
+2,Bakery District,Normal,Single,1725,rotation,overload,647,4,35,0,0,0,0,0,0,0,0,0,6105,100.0
+2,Bakery District,Normal,Single,1726,pressure,clear,1887,41,35,35,350,8,4656,3,4,214,288,604,503,11.73
+2,Bakery District,Normal,Single,1726,rotation,overload,647,4,35,0,0,0,0,0,0,0,0,0,6150,100.0
+2,Bakery District,Normal,Single,1727,pressure,clear,1977,40,35,35,350,16,4747,7,7,223,282,653,1042,25.47
+2,Bakery District,Normal,Single,1727,rotation,overload,647,4,35,0,0,0,0,0,0,0,0,0,6116,100.0
+3,Downtown,Normal,Flow,1725,pressure,clear,4202,68,100,100,1000,54,4460,33,0,881,958,2151,590,14.47
+3,Downtown,Normal,Flow,1725,rotation,clear,4283,24,100,100,1000,62,10170,16,5,706,872,2016,1536,29.73
+3,Downtown,Normal,Flow,1726,pressure,clear,4264,68,100,100,1000,59,3974,36,0,897,966,2192,1186,64.4
+3,Downtown,Normal,Flow,1726,rotation,clear,4287,24,100,100,1000,58,10521,11,4,697,868,1987,822,40.0
+3,Downtown,Normal,Flow,1727,pressure,clear,4147,69,100,101,1010,61,3464,38,0,923,982,2238,176,13.0
+3,Downtown,Normal,Flow,1727,rotation,clear,4218,24,100,100,1000,59,10617,15,5,694,864,1989,1008,32.0
+3,Downtown,Normal,Single,1725,pressure,clear,4265,93,100,100,1000,48,12512,6,6,631,834,1871,2224,24.67
+3,Downtown,Normal,Single,1725,rotation,overload,1170,7,100,8,80,0,5712,0,8,0,4,80,8275,100.0
+3,Downtown,Normal,Single,1726,pressure,clear,4310,94,100,100,1000,56,9908,16,3,707,873,1987,1399,26.6
+3,Downtown,Normal,Single,1726,rotation,overload,1609,9,100,15,150,0,11360,0,15,0,5,150,10455,100.0
+3,Downtown,Normal,Single,1727,pressure,clear,4288,96,100,100,1000,61,10984,16,6,685,860,1990,1678,22.2
+3,Downtown,Normal,Single,1727,rotation,overload,1407,8,100,12,120,0,9006,0,12,0,4,120,9026,100.0
+4,Harbor Drawbridge,Normal,Flow,1725,pressure,clear,2802,29,35,35,350,9,2154,16,2,292,322,687,198,28.83
+4,Harbor Drawbridge,Normal,Flow,1725,rotation,clear,2802,16,35,35,350,11,3739,10,3,253,297,658,70,34.03
+4,Harbor Drawbridge,Normal,Flow,1726,pressure,clear,2733,30,35,35,350,9,2754,12,3,278,315,673,34,55.93
+4,Harbor Drawbridge,Normal,Flow,1726,rotation,clear,2799,16,35,35,350,9,5553,7,7,206,269,601,72,55.13
+4,Harbor Drawbridge,Normal,Flow,1727,pressure,clear,2844,30,35,35,350,9,1830,16,1,297,329,692,233,18.0
+4,Harbor Drawbridge,Normal,Flow,1727,rotation,clear,2769,16,35,35,350,10,4104,8,4,244,293,644,0,41.73
+4,Harbor Drawbridge,Normal,Single,1725,pressure,clear,2802,32,35,35,350,8,2528,13,2,281,318,671,198,22.63
+4,Harbor Drawbridge,Normal,Single,1725,rotation,overload,2516,13,35,22,220,0,5067,2,5,95,148,315,4903,100.0
+4,Harbor Drawbridge,Normal,Single,1726,pressure,clear,2741,31,35,35,350,7,3518,15,4,254,302,639,165,34.67
+4,Harbor Drawbridge,Normal,Single,1726,rotation,overload,2487,11,35,19,190,0,4564,1,4,79,126,269,6562,100.0
+4,Harbor Drawbridge,Normal,Single,1727,pressure,clear,2879,34,35,35,350,10,2136,13,1,289,323,689,79,14.47
+4,Harbor Drawbridge,Normal,Single,1727,rotation,overload,2366,13,35,22,220,0,4953,2,5,100,150,320,3792,100.0
+5,Rail Yard,Normal,Flow,1725,pressure,clear,3001,44,45,45,450,23,4179,14,5,340,393,905,803,39.01
+5,Rail Yard,Normal,Flow,1725,rotation,clear,2946,17,45,45,450,23,6960,8,8,285,351,850,652,52.52
+5,Rail Yard,Normal,Flow,1726,pressure,clear,2811,42,45,45,450,24,3457,16,4,361,406,931,217,31.49
+5,Rail Yard,Normal,Flow,1726,rotation,clear,3311,19,45,45,450,26,6358,7,7,294,361,874,3405,88.97
+5,Rail Yard,Normal,Flow,1727,pressure,clear,2842,42,45,45,450,25,3684,17,5,355,399,930,186,29.61
+5,Rail Yard,Normal,Flow,1727,rotation,clear,2803,16,45,45,450,25,7340,8,7,281,347,856,189,69.72
+5,Rail Yard,Normal,Single,1725,pressure,clear,2887,51,45,45,450,22,4754,13,6,323,385,883,193,33.94
+5,Rail Yard,Normal,Single,1725,rotation,clear,3389,19,45,45,450,0,19066,0,31,40,171,490,3949,80.89
+5,Rail Yard,Normal,Single,1726,pressure,clear,2821,46,45,45,450,23,4171,14,4,336,394,901,241,26.24
+5,Rail Yard,Normal,Single,1726,rotation,clear,3396,18,45,45,450,0,17954,0,26,47,187,497,4904,89.61
+5,Rail Yard,Normal,Single,1727,pressure,clear,2740,40,45,45,450,24,4483,15,5,331,388,901,25,27.77
+5,Rail Yard,Normal,Single,1727,rotation,clear,3337,19,45,46,460,0,18400,0,26,50,193,510,3045,68.69
+6,Hilltop Circle,Normal,Flow,1725,pressure,clear,2923,22,50,50,500,7,4698,20,4,366,437,901,503,40.07
+6,Hilltop Circle,Normal,Flow,1725,rotation,clear,2840,16,50,50,500,14,4059,17,0,380,447,950,563,24.0
+6,Hilltop Circle,Normal,Flow,1726,pressure,clear,2911,28,50,50,500,7,4235,24,3,387,441,922,652,52.87
+6,Hilltop Circle,Normal,Flow,1726,rotation,clear,3000,17,50,50,500,8,5349,10,3,344,427,884,707,35.6
+6,Hilltop Circle,Normal,Flow,1727,pressure,clear,2834,29,50,50,500,5,3933,23,2,387,445,912,723,43.2
+6,Hilltop Circle,Normal,Flow,1727,rotation,clear,2805,16,50,50,500,11,4475,12,0,370,444,925,456,24.0
+6,Hilltop Circle,Normal,Single,1725,pressure,clear,3147,36,50,50,500,0,7941,15,11,308,385,808,2845,43.6
+6,Hilltop Circle,Normal,Single,1725,rotation,overload,777,4,50,7,70,0,1243,2,2,33,50,103,3811,100.0
+6,Hilltop Circle,Normal,Single,1726,pressure,clear,3041,32,50,50,500,0,9026,9,14,269,367,769,1401,44.4
+6,Hilltop Circle,Normal,Single,1726,rotation,overload,777,4,50,7,70,0,1249,1,2,33,50,103,3856,100.0
+6,Hilltop Circle,Normal,Single,1727,pressure,clear,2834,34,50,50,500,0,7369,15,10,296,391,796,410,43.0
+6,Hilltop Circle,Normal,Single,1727,rotation,overload,777,4,50,7,70,0,1263,1,2,33,50,103,3775,100.0
+7,Coastal Loop,Normal,Flow,1725,pressure,horizon,9000,121,0,256,2560,86,69416,41,90,1284,1637,4274,15140,64.53
+7,Coastal Loop,Normal,Flow,1725,rotation,horizon,9000,50,0,319,3190,129,59107,17,62,1459,2347,5294,3560,48.0
+7,Coastal Loop,Normal,Flow,1726,pressure,horizon,9000,112,0,318,3180,135,42460,45,35,1966,2605,5821,3466,59.13
+7,Coastal Loop,Normal,Flow,1726,rotation,horizon,9000,50,0,317,3170,133,55035,20,50,1544,2401,5379,3067,48.53
+7,Coastal Loop,Normal,Flow,1727,pressure,horizon,9000,108,0,319,3190,161,51846,44,44,1719,2463,5714,3936,66.4
+7,Coastal Loop,Normal,Flow,1727,rotation,horizon,9000,50,0,324,3240,124,57423,19,56,1535,2439,5395,2646,43.67
+7,Coastal Loop,Normal,Single,1725,pressure,horizon,9000,183,0,291,2910,98,66535,18,114,1067,1933,4467,5166,37.0
+7,Coastal Loop,Normal,Single,1725,rotation,overload,1175,7,0,8,80,0,5768,0,8,0,4,80,8122,100.0
+7,Coastal Loop,Normal,Single,1726,pressure,horizon,9000,170,0,292,2920,67,79074,14,142,840,1736,4095,4064,44.0
+7,Coastal Loop,Normal,Single,1726,rotation,overload,1605,9,0,15,150,0,11289,0,15,0,6,150,10046,100.0
+7,Coastal Loop,Normal,Single,1727,pressure,horizon,9000,194,0,296,2960,68,66331,16,90,1019,1992,4319,4466,45.0
+7,Coastal Loop,Normal,Single,1727,rotation,overload,1395,8,0,12,120,0,9043,0,12,0,5,120,8575,100.0
+8,Old Town,Normal,Flow,1725,pressure,clear,1800,30,36,36,360,0,1484,18,0,319,344,679,398,27.0
+8,Old Town,Normal,Flow,1725,rotation,clear,1800,10,36,36,360,0,2973,11,0,272,320,632,321,24.0
+8,Old Town,Normal,Flow,1726,pressure,clear,1744,24,36,36,360,0,1580,19,0,315,341,675,282,27.0
+8,Old Town,Normal,Flow,1726,rotation,clear,1744,10,36,36,360,0,3055,10,0,269,320,629,153,24.0
+8,Old Town,Normal,Flow,1727,pressure,clear,1760,25,36,36,360,0,1417,19,0,321,345,681,347,27.0
+8,Old Town,Normal,Flow,1727,rotation,clear,1760,10,36,36,360,0,2944,11,0,270,321,630,207,24.0
+8,Old Town,Normal,Single,1725,pressure,clear,1800,34,36,36,360,1,2460,13,1,294,332,659,283,19.87
+8,Old Town,Normal,Single,1725,rotation,clear,2228,13,36,36,360,0,11509,4,13,130,213,490,4994,77.27
+8,Old Town,Normal,Single,1726,pressure,clear,1733,33,36,36,360,4,2590,11,0,284,330,664,128,10.87
+8,Old Town,Normal,Single,1726,rotation,clear,2099,12,36,36,360,0,11653,2,14,118,203,478,4396,62.73
+8,Old Town,Normal,Single,1727,pressure,clear,1823,35,36,36,360,1,2581,18,3,288,326,653,337,14.53
+8,Old Town,Normal,Single,1727,rotation,clear,2123,12,36,36,360,0,10170,4,12,145,225,505,5392,83.53
+9,Garden Bend,Normal,Flow,1725,pressure,clear,2455,25,42,42,420,12,1463,19,0,381,404,861,105,27.0
+9,Garden Bend,Normal,Flow,1725,rotation,clear,2606,15,42,42,420,0,3528,14,0,315,375,735,730,25.33
+9,Garden Bend,Normal,Flow,1726,pressure,clear,2408,22,42,42,420,12,1463,21,0,382,404,862,119,27.0
+9,Garden Bend,Normal,Flow,1726,rotation,clear,2464,14,42,42,420,2,3631,10,0,315,376,745,217,25.33
+9,Garden Bend,Normal,Flow,1727,pressure,clear,2427,25,42,42,420,11,1416,20,0,381,405,856,82,27.0
+9,Garden Bend,Normal,Flow,1727,rotation,clear,2433,14,42,42,420,0,3578,11,0,315,376,735,95,25.33
+9,Garden Bend,Normal,Single,1725,pressure,clear,2618,34,42,42,420,11,2475,19,0,348,390,823,278,14.33
+9,Garden Bend,Normal,Single,1725,rotation,clear,2645,15,42,42,420,0,6570,4,3,222,327,642,453,29.53
+9,Garden Bend,Normal,Single,1726,pressure,clear,2526,33,42,42,420,13,2546,18,0,345,386,830,336,12.6
+9,Garden Bend,Normal,Single,1726,rotation,clear,2618,15,42,42,420,0,6367,3,2,224,330,644,686,24.13
+9,Garden Bend,Normal,Single,1727,pressure,clear,2615,32,42,42,420,11,2953,15,3,335,381,810,582,8.6
+9,Garden Bend,Normal,Single,1727,rotation,clear,2588,15,42,42,420,0,6397,4,3,227,328,647,517,24.0
+10,Crescent Circle,Normal,Flow,1725,pressure,clear,2851,32,55,55,550,2,3254,26,2,456,507,1016,415,27.0
+10,Crescent Circle,Normal,Flow,1725,rotation,clear,2880,16,55,55,550,1,5371,20,8,403,472,958,1107,30.8
+10,Crescent Circle,Normal,Flow,1726,pressure,clear,2847,29,55,55,550,2,2886,27,0,466,515,1026,1087,36.13
+10,Crescent Circle,Normal,Flow,1726,rotation,clear,2861,16,55,55,550,1,5732,19,6,389,467,944,1017,37.87
+10,Crescent Circle,Normal,Flow,1727,pressure,clear,2742,32,55,55,550,1,3440,29,4,452,503,1007,348,43.13
+10,Crescent Circle,Normal,Flow,1727,rotation,clear,2807,16,55,55,550,1,4906,22,5,413,484,968,985,24.0
+10,Crescent Circle,Normal,Single,1725,pressure,clear,2815,46,55,55,550,5,5678,16,4,392,472,967,628,13.33
+10,Crescent Circle,Normal,Single,1725,rotation,overload,2675,15,55,43,430,0,15916,1,22,119,215,549,6435,100.0
+10,Crescent Circle,Normal,Single,1726,pressure,clear,2873,44,55,55,550,2,5955,15,3,377,471,937,791,14.6
+10,Crescent Circle,Normal,Single,1726,rotation,overload,1584,9,55,22,220,0,6688,0,10,62,118,282,5760,100.0
+10,Crescent Circle,Normal,Single,1727,pressure,clear,2858,52,55,55,550,4,5211,20,3,400,479,970,816,8.6
+10,Crescent Circle,Normal,Single,1727,rotation,overload,1461,8,55,17,170,0,4925,2,7,57,96,227,5774,100.0
+11,Terminal Loop,Normal,Flow,1725,pressure,clear,3837,47,36,36,360,15,381,26,0,351,356,786,97,14.6
+11,Terminal Loop,Normal,Flow,1725,rotation,clear,4019,23,36,36,360,17,1425,16,0,321,345,766,438,36.53
+11,Terminal Loop,Normal,Flow,1726,pressure,clear,3733,42,36,36,360,13,571,24,0,345,355,770,4,10.2
+11,Terminal Loop,Normal,Flow,1726,rotation,clear,3726,21,36,36,360,17,1075,19,0,330,348,775,194,35.47
+11,Terminal Loop,Normal,Flow,1727,pressure,clear,3738,46,36,36,360,10,560,21,0,346,354,756,1,5.47
+11,Terminal Loop,Normal,Flow,1727,rotation,clear,3725,21,36,36,360,16,1058,19,0,332,349,772,37,11.73
+11,Terminal Loop,Normal,Single,1725,pressure,clear,3840,62,36,36,360,9,1538,23,0,314,341,719,100,10.0
+11,Terminal Loop,Normal,Single,1725,rotation,clear,3878,22,36,36,360,18,5151,8,4,209,286,659,653,63.8
+11,Terminal Loop,Normal,Single,1726,pressure,clear,3734,55,36,36,360,6,1722,18,0,310,342,700,0,12.07
+11,Terminal Loop,Normal,Single,1726,rotation,clear,3858,22,36,36,360,16,6299,5,7,187,271,627,681,95.47
+11,Terminal Loop,Normal,Single,1727,pressure,clear,3760,54,36,36,360,5,1533,15,1,318,343,703,67,11.0
+11,Terminal Loop,Normal,Single,1727,rotation,clear,3858,22,36,36,360,17,5061,3,4,212,290,657,829,54.53
+12,Skyway Exit,Normal,Flow,1725,pressure,clear,2564,30,36,36,360,12,1129,22,0,327,347,747,0,13.8
+12,Skyway Exit,Normal,Flow,1725,rotation,clear,2583,15,36,36,360,2,2425,14,0,287,327,657,243,24.0
+12,Skyway Exit,Normal,Flow,1726,pressure,clear,2573,34,36,36,360,12,1088,24,0,329,348,749,22,11.13
+12,Skyway Exit,Normal,Flow,1726,rotation,clear,2548,15,36,36,360,2,2289,13,0,294,330,664,250,24.0
+12,Skyway Exit,Normal,Flow,1727,pressure,clear,2499,32,36,36,360,10,1207,22,1,327,348,737,0,12.87
+12,Skyway Exit,Normal,Flow,1727,rotation,clear,2499,14,36,36,360,3,2538,13,0,284,327,659,0,24.0
+12,Skyway Exit,Normal,Single,1725,pressure,clear,2564,33,36,36,360,9,1565,22,1,318,340,723,0,9.0
+12,Skyway Exit,Normal,Single,1725,rotation,clear,2752,16,36,36,360,0,4674,3,1,217,294,577,463,41.27
+12,Skyway Exit,Normal,Single,1726,pressure,clear,2616,36,36,36,360,8,1933,22,2,308,334,708,213,9.0
+12,Skyway Exit,Normal,Single,1726,rotation,clear,2752,16,36,37,370,0,4732,4,1,228,306,598,449,25.07
+12,Skyway Exit,Normal,Single,1727,pressure,clear,2499,34,36,36,360,7,1807,22,2,312,336,707,0,10.07
+12,Skyway Exit,Normal,Single,1727,rotation,clear,2752,16,36,37,370,0,4943,4,0,218,304,588,383,25.33
+13,Garage Rush,Normal,Flow,1725,pressure,clear,2642,34,36,36,360,11,772,19,0,341,355,756,115,9.4
+13,Garage Rush,Normal,Flow,1725,rotation,clear,2717,16,36,36,360,9,1996,13,0,304,338,709,151,24.0
+13,Garage Rush,Normal,Flow,1726,pressure,clear,2707,34,36,36,360,13,952,19,0,336,352,761,147,14.33
+13,Garage Rush,Normal,Flow,1726,rotation,clear,2765,16,36,36,360,11,2183,13,0,298,334,713,252,24.0
+13,Garage Rush,Normal,Flow,1727,pressure,clear,2576,32,36,36,360,13,972,20,0,335,352,760,0,15.4
+13,Garage Rush,Normal,Flow,1727,rotation,clear,2572,15,36,36,360,8,2067,14,0,302,334,702,40,24.0
+13,Garage Rush,Normal,Single,1725,pressure,clear,2642,39,36,36,360,9,1264,18,0,326,348,731,243,9.0
+13,Garage Rush,Normal,Single,1725,rotation,clear,3140,16,36,36,360,0,11281,4,18,113,195,473,2682,88.47
+13,Garage Rush,Normal,Single,1726,pressure,clear,2752,43,36,37,370,9,1338,16,0,336,359,751,60,14.13
+13,Garage Rush,Normal,Single,1726,rotation,clear,2932,15,36,36,360,0,11484,3,21,96,191,456,957,71.13
+13,Garage Rush,Normal,Single,1727,pressure,clear,2572,38,36,36,360,11,1110,19,0,332,350,747,72,10.4
+13,Garage Rush,Normal,Single,1727,rotation,clear,2932,15,36,36,360,0,10357,4,19,118,207,478,914,68.93
+14,Highway Merge,Normal,Flow,1725,pressure,clear,3882,36,36,36,360,8,1716,18,2,313,337,713,0,14.93
+14,Highway Merge,Normal,Flow,1725,rotation,clear,3931,22,36,36,360,5,2874,11,1,277,323,662,0,30.13
+14,Highway Merge,Normal,Flow,1726,pressure,clear,3920,37,36,36,360,11,1535,21,2,316,340,731,0,14.93
+14,Highway Merge,Normal,Flow,1726,rotation,clear,3920,22,36,36,360,5,2488,12,1,289,330,674,0,16.93
+14,Highway Merge,Normal,Flow,1727,pressure,clear,4161,40,36,36,360,11,1774,18,2,310,338,725,73,14.93
+14,Highway Merge,Normal,Flow,1727,rotation,clear,4161,24,36,36,360,5,2627,11,1,285,325,670,73,21.47
+14,Highway Merge,Normal,Single,1725,pressure,clear,3882,38,36,36,360,9,1897,17,1,306,335,711,0,14.93
+14,Highway Merge,Normal,Single,1725,rotation,clear,3931,20,36,36,360,2,4941,4,3,221,292,591,0,30.13
+14,Highway Merge,Normal,Single,1726,pressure,clear,3920,39,36,36,360,11,1586,20,2,314,339,729,0,14.93
+14,Highway Merge,Normal,Single,1726,rotation,clear,4192,23,36,36,360,0,6069,0,5,184,275,544,226,24.93
+14,Highway Merge,Normal,Single,1727,pressure,clear,4161,40,36,36,360,11,1868,17,2,308,337,723,73,14.93
+14,Highway Merge,Normal,Single,1727,rotation,clear,4192,24,36,36,360,0,5690,3,4,195,281,555,62,35.6
+15,Tram Avenue,Normal,Flow,1725,pressure,clear,3002,50,42,42,420,29,2309,16,0,355,393,920,54,30.93
+15,Tram Avenue,Normal,Flow,1725,rotation,clear,3058,17,42,42,420,24,4757,7,5,281,355,821,286,24.0
+15,Tram Avenue,Normal,Flow,1726,pressure,clear,2939,48,42,42,420,32,1984,21,1,362,395,942,0,28.47
+15,Tram Avenue,Normal,Flow,1726,rotation,clear,3098,18,42,42,420,27,4357,9,4,299,361,854,254,26.59
+15,Tram Avenue,Normal,Flow,1727,pressure,clear,2962,46,42,42,420,28,2531,14,0,347,391,907,113,37.13
+15,Tram Avenue,Normal,Flow,1727,rotation,clear,2958,17,42,42,420,21,4923,5,3,285,354,810,152,37.36
+15,Tram Avenue,Normal,Single,1725,pressure,clear,2939,50,42,42,420,29,2642,17,1,345,388,910,0,29.19
+15,Tram Avenue,Normal,Single,1725,rotation,clear,3472,20,42,42,420,0,14676,0,24,53,198,473,2749,85.85
+15,Tram Avenue,Normal,Single,1726,pressure,clear,2939,53,42,42,420,30,2453,19,0,349,390,919,3,18.98
+15,Tram Avenue,Normal,Single,1726,rotation,clear,3320,19,42,42,420,0,14269,0,22,63,208,483,1263,74.55
+15,Tram Avenue,Normal,Single,1727,pressure,clear,3002,54,42,42,420,24,2951,12,0,338,384,878,363,27.33
+15,Tram Avenue,Normal,Single,1727,rotation,clear,3318,19,42,42,420,0,15261,0,23,53,197,473,1899,64.39
+16,Incident Response,Normal,Flow,1725,pressure,clear,2734,42,36,36,360,12,1510,20,1,318,341,738,177,18.0
+16,Incident Response,Normal,Flow,1725,rotation,clear,2734,16,36,36,360,15,3123,8,2,274,319,709,268,24.0
+16,Incident Response,Normal,Flow,1726,pressure,clear,2734,41,36,36,360,14,1359,22,1,323,342,753,311,18.87
+16,Incident Response,Normal,Flow,1726,rotation,clear,2734,16,36,36,360,15,2940,11,2,284,321,719,216,24.0
+16,Incident Response,Normal,Flow,1727,pressure,clear,2678,38,36,36,360,13,1694,20,1,312,338,737,81,29.8
+16,Incident Response,Normal,Flow,1727,rotation,clear,2647,15,36,36,360,14,3620,11,4,272,312,702,76,45.35
+16,Incident Response,Normal,Single,1725,pressure,clear,2734,46,36,36,360,10,2567,16,3,289,324,699,300,23.12
+16,Incident Response,Normal,Single,1725,rotation,clear,3140,18,36,36,360,0,8794,3,12,145,230,505,2509,74.89
+16,Incident Response,Normal,Single,1726,pressure,clear,2734,44,36,36,360,12,1847,20,2,310,334,730,311,23.55
+16,Incident Response,Normal,Single,1726,rotation,clear,3112,18,36,36,360,0,9219,3,11,138,227,498,2048,71.99
+16,Incident Response,Normal,Single,1727,pressure,clear,2662,41,36,36,360,12,1755,18,1,311,340,731,107,14.65
+16,Incident Response,Normal,Single,1727,rotation,clear,3112,18,36,36,360,0,9938,5,15,123,213,483,2310,56.17
+17,Express Exit,Normal,Flow,1725,pressure,clear,3143,36,36,36,360,7,949,22,0,335,350,730,58,9.0
+17,Express Exit,Normal,Flow,1725,rotation,clear,3237,18,36,36,360,4,1581,18,0,315,343,695,206,19.87
+17,Express Exit,Normal,Flow,1726,pressure,clear,3068,38,36,36,360,7,781,26,0,339,352,734,26,9.0
+17,Express Exit,Normal,Flow,1726,rotation,clear,3140,18,36,36,360,6,1508,16,0,319,345,709,101,14.27
+17,Express Exit,Normal,Flow,1727,pressure,clear,3117,35,36,36,360,7,1001,25,0,332,349,727,262,13.8
+17,Express Exit,Normal,Flow,1727,rotation,clear,3221,18,36,36,360,8,1903,15,0,304,338,704,231,17.07
+17,Express Exit,Normal,Single,1725,pressure,clear,3143,43,36,36,360,7,1076,23,0,331,348,726,96,5.19
+17,Express Exit,Normal,Single,1725,rotation,clear,3183,18,36,36,360,5,8491,2,13,137,238,522,264,63.73
+17,Express Exit,Normal,Single,1726,pressure,clear,3068,43,36,36,360,8,1006,21,0,331,349,731,236,5.53
+17,Express Exit,Normal,Single,1726,rotation,clear,3163,18,36,36,360,4,8926,3,13,119,227,499,73,37.87
+17,Express Exit,Normal,Single,1727,pressure,clear,3117,42,36,36,360,7,1063,22,0,331,350,726,297,5.6
+17,Express Exit,Normal,Single,1727,rotation,clear,3472,20,36,36,360,5,8608,1,16,121,230,506,823,54.27
+18,Spiral Terrace,Normal,Flow,1725,pressure,clear,2546,42,50,50,500,4,1235,30,0,465,488,985,48,18.0
+18,Spiral Terrace,Normal,Flow,1725,rotation,clear,2548,15,50,50,500,6,3321,19,0,400,457,930,224,28.07
+18,Spiral Terrace,Normal,Flow,1726,pressure,clear,2588,40,50,50,500,3,1358,28,0,462,486,977,19,24.0
+18,Spiral Terrace,Normal,Flow,1726,rotation,clear,2752,16,50,50,500,8,3635,19,0,392,453,932,679,24.0
+18,Spiral Terrace,Normal,Flow,1727,pressure,clear,2571,42,50,50,500,6,1228,32,0,465,487,995,0,18.0
+18,Spiral Terrace,Normal,Flow,1727,rotation,clear,2724,16,50,50,500,6,3904,16,0,383,447,913,236,24.0
+18,Spiral Terrace,Normal,Single,1725,pressure,clear,2588,52,50,50,500,1,2632,24,2,426,469,931,237,13.87
+18,Spiral Terrace,Normal,Single,1725,rotation,overload,1314,7,50,15,150,0,4890,0,9,38,71,188,5865,100.0
+18,Spiral Terrace,Normal,Single,1726,pressure,clear,2591,50,50,50,500,2,4787,19,4,394,438,904,488,26.6
+18,Spiral Terrace,Normal,Single,1726,rotation,overload,1434,7,50,19,190,0,5337,2,9,66,106,256,7296,100.0
+18,Spiral Terrace,Normal,Single,1727,pressure,clear,2662,51,50,50,500,1,3603,19,2,408,456,913,774,19.13
+18,Spiral Terrace,Normal,Single,1727,rotation,overload,1463,8,50,19,190,0,5310,2,9,68,105,258,7233,100.0
+19,Maple Street,Normal,Flow,1725,pressure,clear,1670,10,24,24,240,0,1296,10,0,203,223,443,1,18.0
+19,Maple Street,Normal,Flow,1725,rotation,clear,1726,10,24,24,240,0,1863,7,0,184,214,424,0,24.0
+19,Maple Street,Normal,Flow,1726,pressure,clear,1760,13,24,25,250,0,1545,11,0,205,229,455,6,18.0
+19,Maple Street,Normal,Flow,1726,rotation,clear,1644,10,24,24,240,0,1512,9,0,193,218,433,180,24.0
+19,Maple Street,Normal,Flow,1727,pressure,clear,1670,10,24,24,240,0,1493,10,0,198,221,438,95,23.47
+19,Maple Street,Normal,Flow,1727,rotation,clear,1703,10,24,24,240,0,1316,10,0,200,220,440,459,24.0
+19,Maple Street,Normal,Single,1725,pressure,clear,1743,20,24,24,240,0,1931,10,0,181,214,421,217,2.67
+19,Maple Street,Normal,Single,1725,rotation,clear,1922,11,24,24,240,0,5902,3,11,92,147,332,1156,27.53
+19,Maple Street,Normal,Single,1726,pressure,clear,1760,21,24,24,240,0,1810,10,0,185,216,425,324,2.6
+19,Maple Street,Normal,Single,1726,rotation,clear,1922,11,24,24,240,0,6190,3,11,87,144,327,1332,22.33
+19,Maple Street,Normal,Single,1727,pressure,clear,1715,20,24,24,240,0,2009,9,0,180,214,420,185,4.93
+19,Maple Street,Normal,Single,1727,rotation,clear,2075,11,24,24,240,0,6142,3,10,92,144,332,1993,37.0
+20,Station Square,Normal,Flow,1725,pressure,clear,3462,36,36,36,360,15,1406,17,0,322,344,757,48,12.0
+20,Station Square,Normal,Flow,1725,rotation,clear,3515,20,36,37,370,13,2643,6,0,294,338,729,156,24.0
+20,Station Square,Normal,Flow,1726,pressure,clear,3331,34,36,36,360,19,1361,15,0,325,344,780,40,12.0
+20,Station Square,Normal,Flow,1726,rotation,clear,3515,20,36,36,360,14,2945,8,0,272,322,702,295,24.0
+20,Station Square,Normal,Flow,1727,pressure,clear,3380,34,36,36,360,16,1785,15,0,309,337,749,0,14.13
+20,Station Square,Normal,Flow,1727,rotation,clear,3402,19,36,36,360,17,3347,5,0,261,318,706,157,24.0
+20,Station Square,Normal,Single,1725,pressure,clear,3463,49,36,36,360,15,2172,16,0,296,332,731,104,6.27
+20,Station Square,Normal,Single,1725,rotation,clear,3875,22,36,36,360,0,11567,3,19,112,191,472,2358,28.0
+20,Station Square,Normal,Single,1726,pressure,clear,3515,51,36,36,360,13,2801,13,1,278,323,703,363,6.27
+20,Station Square,Normal,Single,1726,rotation,clear,3695,21,36,36,360,0,11845,3,20,113,185,473,1419,41.47
+20,Station Square,Normal,Single,1727,pressure,clear,3380,52,36,36,360,12,2167,15,0,295,332,715,94,6.27
+20,Station Square,Normal,Single,1727,rotation,clear,3595,20,36,36,360,1,12237,3,21,113,185,478,1097,56.73
+0,Market Corner,Busy,Flow,1725,pressure,clear,907,8,18,18,180,0,730,6,0,160,172,340,0,22.58
+0,Market Corner,Busy,Flow,1725,rotation,clear,952,6,18,18,180,0,943,7,0,153,168,333,0,33.83
+0,Market Corner,Busy,Flow,1726,pressure,clear,952,9,18,18,180,0,752,4,0,160,171,340,0,22.58
+0,Market Corner,Busy,Flow,1726,rotation,clear,952,6,18,18,180,0,991,6,0,152,167,332,0,33.83
+0,Market Corner,Busy,Flow,1727,pressure,clear,907,8,18,18,180,0,663,6,0,163,174,343,0,22.58
+0,Market Corner,Busy,Flow,1727,rotation,clear,952,6,18,18,180,0,942,7,0,153,168,333,0,33.83
+0,Market Corner,Busy,Single,1725,pressure,clear,907,9,18,18,180,0,776,4,0,159,172,339,0,3.25
+0,Market Corner,Busy,Single,1725,rotation,clear,1014,6,18,18,180,0,1631,4,0,130,157,310,221,20.92
+0,Market Corner,Busy,Single,1726,pressure,clear,952,9,18,18,180,0,856,3,0,158,171,338,0,4.58
+0,Market Corner,Busy,Single,1726,rotation,clear,978,6,18,18,180,0,1862,3,0,124,155,304,0,27.0
+0,Market Corner,Busy,Single,1727,pressure,clear,907,9,18,18,180,0,685,5,0,162,173,342,0,2.75
+0,Market Corner,Busy,Single,1727,rotation,clear,978,6,18,18,180,0,1931,3,0,121,153,301,0,26.42
+1,Park Avenue,Busy,Flow,1725,pressure,clear,1222,16,33,33,330,5,1386,13,0,292,313,647,120,46.08
+1,Park Avenue,Busy,Flow,1725,rotation,clear,1312,8,33,33,330,10,2643,10,0,251,297,631,212,48.33
+1,Park Avenue,Busy,Flow,1726,pressure,clear,1267,16,33,34,340,6,1115,12,0,311,328,681,58,46.08
+1,Park Avenue,Busy,Flow,1726,rotation,clear,1324,8,33,33,330,10,2596,12,0,249,296,629,270,48.33
+1,Park Avenue,Busy,Flow,1727,pressure,clear,1213,15,33,33,330,6,1212,13,0,297,316,657,165,46.08
+1,Park Avenue,Busy,Flow,1727,rotation,clear,1312,8,33,33,330,9,2622,11,0,251,297,626,166,48.33
+1,Park Avenue,Busy,Single,1725,pressure,clear,1312,18,33,33,330,4,2027,11,0,272,305,622,304,12.08
+1,Park Avenue,Busy,Single,1725,rotation,clear,1363,8,33,33,330,0,6206,2,4,146,240,476,967,48.33
+1,Park Avenue,Busy,Single,1726,pressure,clear,1237,17,33,33,330,4,1829,11,0,278,308,628,165,12.08
+1,Park Avenue,Busy,Single,1726,rotation,clear,1363,8,33,33,330,0,6274,1,4,145,237,475,498,48.33
+1,Park Avenue,Busy,Single,1727,pressure,clear,1213,19,33,33,330,4,1780,13,0,279,309,629,165,12.08
+1,Park Avenue,Busy,Single,1727,rotation,clear,1363,8,33,34,340,0,6472,1,3,148,246,488,421,48.33
+2,Bakery District,Busy,Flow,1725,pressure,clear,2009,26,53,53,530,26,2736,13,0,456,499,1116,1322,31.67
+2,Bakery District,Busy,Flow,1725,rotation,clear,1958,11,53,53,530,35,5413,9,0,367,458,1072,892,47.17
+2,Bakery District,Busy,Flow,1726,pressure,clear,1987,29,53,53,530,23,5425,9,3,384,456,1029,1439,58.17
+2,Bakery District,Busy,Flow,1726,rotation,clear,1938,11,53,53,530,31,5335,5,0,373,460,1058,957,47.17
+2,Bakery District,Busy,Flow,1727,pressure,clear,1997,26,53,53,530,24,4150,13,2,414,477,1064,1122,46.25
+2,Bakery District,Busy,Flow,1727,rotation,clear,2016,12,53,53,530,30,6098,7,0,342,443,1022,1447,60.0
+2,Bakery District,Busy,Single,1725,pressure,clear,2247,41,53,53,530,14,12808,4,17,225,340,825,3818,68.0
+2,Bakery District,Busy,Single,1725,rotation,overload,334,2,53,0,0,0,0,0,0,0,0,0,3495,100.0
+2,Bakery District,Busy,Single,1726,pressure,clear,2186,43,53,53,530,13,11976,4,17,235,351,830,4237,59.75
+2,Bakery District,Busy,Single,1726,rotation,overload,334,2,53,0,0,0,0,0,0,0,0,0,3501,100.0
+2,Bakery District,Busy,Single,1727,pressure,clear,2302,46,53,53,530,15,13833,4,21,198,326,803,5047,63.0
+2,Bakery District,Busy,Single,1727,rotation,overload,331,2,53,0,0,0,0,0,0,0,0,0,3457,100.0
+3,Downtown,Busy,Flow,1725,pressure,clear,4270,47,150,150,1500,49,12874,16,1,1136,1351,2881,2152,68.25
+3,Downtown,Busy,Flow,1725,rotation,clear,4492,25,150,150,1500,64,25513,12,25,760,1139,2580,3435,57.5
+3,Downtown,Busy,Flow,1726,pressure,clear,4297,53,150,150,1500,62,13239,17,3,1119,1344,2929,2843,56.67
+3,Downtown,Busy,Flow,1726,rotation,clear,4426,25,150,150,1500,71,23258,12,23,820,1172,2675,2746,52.42
+3,Downtown,Busy,Flow,1727,pressure,clear,4275,51,150,150,1500,62,12975,23,3,1140,1351,2950,1054,68.0
+3,Downtown,Busy,Flow,1727,rotation,clear,4340,25,150,150,1500,70,20762,10,8,890,1220,2740,2316,54.83
+3,Downtown,Busy,Single,1725,pressure,clear,4513,91,150,150,1500,56,26991,7,32,717,1120,2497,4386,50.0
+3,Downtown,Busy,Single,1725,rotation,overload,390,3,150,0,0,0,0,0,0,0,0,0,4135,100.0
+3,Downtown,Busy,Single,1726,pressure,clear,4514,97,150,150,1500,39,27932,7,39,685,1105,2380,4257,35.0
+3,Downtown,Busy,Single,1726,rotation,overload,409,3,150,0,0,0,0,0,0,0,0,0,4429,100.0
+3,Downtown,Busy,Single,1727,pressure,clear,4494,92,150,150,1500,35,28866,2,29,654,1089,2329,4111,43.17
+3,Downtown,Busy,Single,1727,rotation,overload,412,3,150,0,0,0,0,0,0,0,0,0,4462,100.0
+4,Harbor Drawbridge,Busy,Flow,1725,pressure,clear,3042,28,53,53,530,12,5240,12,5,387,458,977,504,63.0
+4,Harbor Drawbridge,Busy,Flow,1725,rotation,clear,2946,17,53,53,530,12,6814,10,7,351,436,941,515,55.04
+4,Harbor Drawbridge,Busy,Flow,1726,pressure,clear,3049,22,53,53,530,15,5866,14,5,377,446,982,464,57.42
+4,Harbor Drawbridge,Busy,Flow,1726,rotation,clear,3499,20,53,53,530,12,9265,9,12,300,395,890,4336,80.26
+4,Harbor Drawbridge,Busy,Flow,1727,pressure,clear,2955,23,53,53,530,13,4898,13,5,398,467,993,68,56.42
+4,Harbor Drawbridge,Busy,Flow,1727,rotation,overload,3395,19,53,51,510,12,6049,15,6,352,424,922,5574,100.0
+4,Harbor Drawbridge,Busy,Single,1725,pressure,clear,3163,27,53,53,530,9,9993,11,10,299,392,874,2080,66.26
+4,Harbor Drawbridge,Busy,Single,1725,rotation,overload,2254,10,53,22,220,0,7091,0,8,60,115,280,8300,100.0
+4,Harbor Drawbridge,Busy,Single,1726,pressure,clear,3149,30,53,53,530,9,10759,12,12,278,378,853,1443,69.59
+4,Harbor Drawbridge,Busy,Single,1726,rotation,overload,2253,10,53,24,240,0,7669,0,9,63,127,303,6519,100.0
+4,Harbor Drawbridge,Busy,Single,1727,pressure,clear,2972,30,53,53,530,8,10112,13,12,321,389,891,613,64.52
+4,Harbor Drawbridge,Busy,Single,1727,rotation,overload,2125,10,53,25,250,0,7227,1,9,80,144,330,6888,100.0
+5,Rail Yard,Busy,Flow,1725,pressure,clear,3045,39,68,68,680,38,7232,20,9,477,580,1347,1081,55.44
+5,Rail Yard,Busy,Flow,1725,rotation,clear,3154,18,68,68,680,36,10170,6,9,407,541,1267,2198,70.24
+5,Rail Yard,Busy,Flow,1726,pressure,clear,3137,43,68,68,680,38,7172,15,9,488,580,1358,1814,81.79
+5,Rail Yard,Busy,Flow,1726,rotation,clear,3164,18,68,68,680,34,12967,4,15,334,491,1184,2166,81.94
+5,Rail Yard,Busy,Flow,1727,pressure,clear,2991,34,68,68,680,31,6568,19,7,503,594,1338,640,45.28
+5,Rail Yard,Busy,Flow,1727,rotation,clear,2892,17,68,68,680,36,9713,7,8,418,543,1278,452,76.15
+5,Rail Yard,Busy,Single,1725,pressure,clear,3068,49,68,68,680,38,9653,12,10,422,547,1292,1345,76.75
+5,Rail Yard,Busy,Single,1725,rotation,overload,3173,16,68,49,490,0,22288,0,35,41,163,531,13531,100.0
+5,Rail Yard,Busy,Single,1726,pressure,clear,3217,51,68,68,680,30,9060,10,10,439,555,1269,3548,66.51
+5,Rail Yard,Busy,Single,1726,rotation,overload,2144,11,68,29,290,0,11537,0,18,30,120,320,11037,100.0
+5,Rail Yard,Busy,Single,1727,pressure,clear,3028,45,68,68,680,32,10018,15,13,413,540,1253,1011,42.58
+5,Rail Yard,Busy,Single,1727,rotation,overload,2093,11,68,25,250,0,10321,0,16,28,98,278,14210,100.0
+6,Hilltop Circle,Busy,Flow,1725,pressure,clear,3183,23,75,75,750,15,10135,24,10,471,604,1296,2398,67.25
+6,Hilltop Circle,Busy,Flow,1725,rotation,clear,3388,19,75,75,750,7,16371,16,22,382,507,1167,4064,76.08
+6,Hilltop Circle,Busy,Flow,1726,pressure,clear,3167,26,75,75,750,18,9002,25,9,497,621,1337,1948,63.33
+6,Hilltop Circle,Busy,Flow,1726,rotation,clear,3477,20,75,75,750,5,14564,17,18,389,540,1164,5064,72.75
+6,Hilltop Circle,Busy,Flow,1727,pressure,clear,3028,28,75,75,750,15,11474,23,16,448,585,1273,1914,67.33
+6,Hilltop Circle,Busy,Flow,1727,rotation,clear,3261,19,75,75,750,9,16674,14,25,343,499,1138,2725,75.17
+6,Hilltop Circle,Busy,Single,1725,pressure,clear,3562,30,75,75,750,1,21340,8,37,273,442,1028,3257,57.92
+6,Hilltop Circle,Busy,Single,1725,rotation,overload,332,2,75,4,40,0,552,0,0,22,31,62,2365,100.0
+6,Hilltop Circle,Busy,Single,1726,pressure,clear,3340,33,75,75,750,1,17502,9,27,343,495,1098,4596,48.5
+6,Hilltop Circle,Busy,Single,1726,rotation,overload,331,2,75,4,40,0,552,0,0,22,31,62,2361,100.0
+6,Hilltop Circle,Busy,Single,1727,pressure,clear,3363,31,75,75,750,0,17879,11,27,321,487,1071,3286,59.75
+6,Hilltop Circle,Busy,Single,1727,rotation,overload,329,2,75,4,40,0,552,0,0,22,31,62,2335,100.0
+7,Coastal Loop,Busy,Flow,1725,pressure,horizon,9000,109,0,381,3810,129,77563,22,109,1548,2690,6003,4193,68.5
+7,Coastal Loop,Busy,Flow,1725,rotation,horizon,9000,50,0,382,3820,125,82166,13,106,1377,2632,5822,3889,59.42
+7,Coastal Loop,Busy,Flow,1726,pressure,horizon,9000,102,0,380,3800,141,68287,24,72,1791,2835,6296,4268,67.08
+7,Coastal Loop,Busy,Flow,1726,rotation,horizon,9000,50,0,383,3830,112,81243,14,98,1415,2646,5805,4873,58.67
+7,Coastal Loop,Busy,Flow,1727,pressure,horizon,9000,95,0,385,3850,129,69300,19,71,1834,2876,6329,3396,68.5
+7,Coastal Loop,Busy,Flow,1727,rotation,horizon,9000,50,0,380,3800,131,78265,14,92,1453,2670,5908,3448,59.75
+7,Coastal Loop,Busy,Single,1725,pressure,horizon,9000,184,0,341,3410,45,89980,4,138,813,2074,4448,4673,51.92
+7,Coastal Loop,Busy,Single,1725,rotation,overload,386,3,0,0,0,0,0,0,0,0,0,0,4179,100.0
+7,Coastal Loop,Busy,Single,1726,pressure,horizon,9000,170,0,335,3350,69,94651,6,168,798,1946,4493,4474,49.58
+7,Coastal Loop,Busy,Single,1726,rotation,overload,406,3,0,0,0,0,0,0,0,0,0,0,4480,100.0
+7,Coastal Loop,Busy,Single,1727,pressure,horizon,9000,178,0,341,3410,48,95691,6,154,756,1989,4406,4966,64.42
+7,Coastal Loop,Busy,Single,1727,rotation,overload,408,3,0,0,0,0,0,0,0,0,0,0,4496,100.0
+8,Old Town,Busy,Flow,1725,pressure,clear,1848,18,54,54,540,0,3895,23,5,427,489,967,702,45.0
+8,Old Town,Busy,Flow,1725,rotation,clear,1833,11,54,54,540,0,5160,14,0,387,472,927,717,45.0
+8,Old Town,Busy,Flow,1726,pressure,clear,1878,19,54,54,540,0,3813,24,3,431,488,971,972,56.5
+8,Old Town,Busy,Flow,1726,rotation,clear,1785,10,54,54,540,0,5069,17,1,388,471,928,769,45.0
+8,Old Town,Busy,Flow,1727,pressure,clear,1816,16,54,54,540,0,3770,20,1,429,492,969,868,45.33
+8,Old Town,Busy,Flow,1727,rotation,clear,1755,10,54,54,540,0,5147,13,0,387,473,927,242,45.0
+8,Old Town,Busy,Single,1725,pressure,clear,1925,32,54,54,540,0,4911,21,3,414,474,954,3075,40.0
+8,Old Town,Busy,Single,1725,rotation,overload,340,2,54,6,60,0,916,0,0,30,45,90,2074,100.0
+8,Old Town,Busy,Single,1726,pressure,clear,1848,33,54,54,540,0,5448,15,3,384,468,924,624,16.0
+8,Old Town,Busy,Single,1726,rotation,overload,339,2,54,6,60,0,916,0,0,30,45,90,2093,100.0
+8,Old Town,Busy,Single,1727,pressure,clear,1958,34,54,54,540,0,5672,13,7,386,465,926,1464,29.0
+8,Old Town,Busy,Single,1727,rotation,overload,337,2,54,6,60,0,916,0,0,30,45,90,2060,100.0
+9,Garden Bend,Busy,Flow,1725,pressure,clear,2578,19,63,63,630,5,4766,22,3,490,565,1145,753,52.25
+9,Garden Bend,Busy,Flow,1725,rotation,clear,2533,15,63,63,630,2,6029,15,2,454,553,1094,340,49.25
+9,Garden Bend,Busy,Flow,1726,pressure,clear,2540,22,63,63,630,3,4940,21,4,484,565,1129,246,57.08
+9,Garden Bend,Busy,Flow,1726,rotation,clear,2518,14,63,63,630,1,6126,13,0,450,550,1085,506,48.33
+9,Garden Bend,Busy,Flow,1727,pressure,clear,2513,19,63,63,630,13,3649,23,0,525,588,1220,307,46.08
+9,Garden Bend,Busy,Flow,1727,rotation,clear,2559,15,63,63,630,1,5493,19,0,468,561,1103,642,48.33
+9,Garden Bend,Busy,Single,1725,pressure,clear,2663,29,63,63,630,7,7065,11,4,422,537,1087,779,22.83
+9,Garden Bend,Busy,Single,1725,rotation,clear,2614,15,63,63,630,0,9357,4,4,354,499,984,854,48.33
+9,Garden Bend,Busy,Single,1726,pressure,clear,2569,31,63,63,630,9,5865,11,2,458,553,1133,396,19.5
+9,Garden Bend,Busy,Single,1726,rotation,clear,2768,16,63,63,630,0,11021,4,6,318,475,948,1243,96.58
+9,Garden Bend,Busy,Single,1727,pressure,clear,2559,32,63,63,630,10,5106,18,4,483,563,1163,703,23.25
+9,Garden Bend,Busy,Single,1727,rotation,clear,2614,15,63,63,630,0,10299,4,5,330,481,960,864,90.0
+10,Crescent Circle,Busy,Flow,1725,pressure,clear,2917,27,83,83,830,0,7719,32,4,602,723,1432,1713,54.67
+10,Crescent Circle,Busy,Flow,1725,rotation,clear,2920,17,83,83,830,2,9388,24,9,560,701,1400,1919,75.0
+10,Crescent Circle,Busy,Flow,1726,pressure,clear,2991,30,83,83,830,0,9437,29,11,572,695,1402,2058,61.08
+10,Crescent Circle,Busy,Flow,1726,rotation,clear,2939,17,83,83,830,0,10297,27,14,570,686,1400,2985,50.33
+10,Crescent Circle,Busy,Flow,1727,pressure,clear,2867,29,83,83,830,1,6763,34,7,645,738,1480,2169,50.75
+10,Crescent Circle,Busy,Flow,1727,rotation,clear,2869,16,83,83,830,0,10188,23,12,556,692,1386,974,45.5
+10,Crescent Circle,Busy,Single,1725,pressure,clear,2973,44,83,83,830,2,10016,18,8,561,693,1401,3195,20.17
+10,Crescent Circle,Busy,Single,1725,rotation,overload,350,2,83,5,50,0,909,0,0,20,35,70,1893,100.0
+10,Crescent Circle,Busy,Single,1726,pressure,clear,3095,46,83,83,830,4,11007,16,10,566,682,1416,4159,34.17
+10,Crescent Circle,Busy,Single,1726,rotation,overload,349,2,83,5,50,0,909,0,0,20,35,70,1920,100.0
+10,Crescent Circle,Busy,Single,1727,pressure,clear,2916,44,83,83,830,4,9375,22,8,576,704,1426,3219,30.42
+10,Crescent Circle,Busy,Single,1727,rotation,overload,347,2,83,5,50,0,909,0,0,20,35,70,1887,100.0
+11,Terminal Loop,Busy,Flow,1725,pressure,clear,3886,43,54,54,540,10,1699,29,0,494,521,1084,179,47.08
+11,Terminal Loop,Busy,Flow,1725,rotation,clear,3782,22,54,54,540,23,1929,24,0,485,519,1140,55,35.08
+11,Terminal Loop,Busy,Flow,1726,pressure,clear,3872,48,54,54,540,13,2002,28,0,484,518,1089,231,47.42
+11,Terminal Loop,Busy,Flow,1726,rotation,clear,3801,22,54,54,540,25,2208,21,0,481,517,1146,158,41.08
+11,Terminal Loop,Busy,Flow,1727,pressure,clear,3803,45,54,54,540,13,1448,28,0,501,525,1106,225,22.75
+11,Terminal Loop,Busy,Flow,1727,rotation,clear,3803,22,54,54,540,22,1908,26,0,488,517,1138,180,21.0
+11,Terminal Loop,Busy,Single,1725,pressure,clear,3874,62,54,54,540,2,3680,14,0,435,496,985,405,16.33
+11,Terminal Loop,Busy,Single,1725,rotation,overload,2089,12,54,22,220,9,3015,4,4,134,176,399,1992,100.0
+11,Terminal Loop,Busy,Single,1726,pressure,clear,3967,62,54,54,540,6,3214,16,1,451,503,1021,375,20.83
+11,Terminal Loop,Busy,Single,1726,rotation,overload,2065,12,54,22,220,11,2931,3,3,139,180,414,1670,100.0
+11,Terminal Loop,Busy,Single,1727,pressure,clear,3893,64,54,54,540,2,3647,14,1,436,495,986,212,20.08
+11,Terminal Loop,Busy,Single,1727,rotation,overload,1073,6,54,11,110,6,636,2,0,90,102,230,1645,100.0
+12,Skyway Exit,Busy,Flow,1725,pressure,clear,2643,37,54,54,540,14,1521,31,0,499,524,1109,399,28.0
+12,Skyway Exit,Busy,Flow,1725,rotation,clear,2639,15,54,54,540,2,3821,18,0,427,492,977,156,45.0
+12,Skyway Exit,Busy,Flow,1726,pressure,clear,2605,38,54,54,540,15,1615,28,0,497,522,1112,0,19.67
+12,Skyway Exit,Busy,Flow,1726,rotation,clear,2614,15,54,54,540,2,3522,20,0,434,493,984,0,45.0
+12,Skyway Exit,Busy,Flow,1727,pressure,clear,2613,38,54,54,540,15,1394,30,0,503,526,1118,299,24.42
+12,Skyway Exit,Busy,Flow,1727,rotation,clear,2614,15,54,54,540,3,4101,17,0,418,488,973,73,45.0
+12,Skyway Exit,Busy,Single,1725,pressure,clear,2614,40,54,54,540,11,2701,26,2,465,505,1060,97,16.0
+12,Skyway Exit,Busy,Single,1725,rotation,clear,2752,16,54,54,540,0,7617,3,4,308,434,848,597,50.75
+12,Skyway Exit,Busy,Single,1726,pressure,clear,2651,44,54,54,540,11,2330,28,2,476,511,1071,261,15.0
+12,Skyway Exit,Busy,Single,1726,rotation,clear,2752,16,54,55,550,0,7588,6,2,319,443,869,379,76.75
+12,Skyway Exit,Busy,Single,1727,pressure,clear,2613,39,54,54,540,8,3749,25,2,437,489,1017,299,15.25
+12,Skyway Exit,Busy,Single,1727,rotation,clear,2642,15,54,54,540,0,7025,4,3,330,445,870,318,52.67
+13,Garage Rush,Busy,Flow,1725,pressure,clear,2593,33,54,54,540,15,1035,29,0,517,536,1132,210,15.0
+13,Garage Rush,Busy,Flow,1725,rotation,clear,2717,16,54,54,540,15,4102,16,1,422,486,1037,386,45.75
+13,Garage Rush,Busy,Flow,1726,pressure,clear,2645,30,54,54,540,12,1968,24,0,488,520,1088,39,16.58
+13,Garage Rush,Busy,Flow,1726,rotation,clear,2752,16,54,54,540,15,4009,18,1,425,487,1040,443,45.83
+13,Garage Rush,Busy,Flow,1727,pressure,clear,2625,30,54,54,540,15,1294,29,0,509,531,1124,26,35.42
+13,Garage Rush,Busy,Flow,1727,rotation,clear,2752,16,54,54,540,15,3679,19,1,435,495,1050,270,45.0
+13,Garage Rush,Busy,Single,1725,pressure,clear,2688,43,54,54,540,11,2410,23,0,475,514,1070,435,15.0
+13,Garage Rush,Busy,Single,1725,rotation,overload,346,1,54,0,0,0,0,0,0,0,0,0,1980,100.0
+13,Garage Rush,Busy,Single,1726,pressure,clear,2662,38,54,54,540,10,3617,14,0,437,498,1027,207,18.92
+13,Garage Rush,Busy,Single,1726,rotation,overload,345,1,54,0,0,0,0,0,0,0,0,0,1974,100.0
+13,Garage Rush,Busy,Single,1727,pressure,clear,2625,43,54,54,540,14,2339,23,1,475,513,1085,190,15.0
+13,Garage Rush,Busy,Single,1727,rotation,overload,343,1,54,0,0,0,0,0,0,0,0,0,1965,100.0
+14,Highway Merge,Busy,Flow,1725,pressure,clear,4012,42,54,54,540,12,4444,20,4,424,480,1024,0,41.25
+14,Highway Merge,Busy,Flow,1725,rotation,clear,4036,23,54,54,540,8,5469,17,4,393,464,973,12,30.0
+14,Highway Merge,Busy,Flow,1726,pressure,clear,3967,45,54,54,540,12,4115,23,6,435,484,1035,0,28.92
+14,Highway Merge,Busy,Flow,1726,rotation,clear,4012,23,54,54,540,9,5607,21,6,397,463,982,47,30.0
+14,Highway Merge,Busy,Flow,1727,pressure,clear,4038,42,54,54,540,14,4513,20,6,423,479,1033,94,37.33
+14,Highway Merge,Busy,Flow,1727,rotation,clear,4132,23,54,54,540,9,5382,22,4,398,466,983,238,30.0
+14,Highway Merge,Busy,Single,1725,pressure,clear,4012,44,54,54,540,10,5248,11,5,401,466,991,0,29.08
+14,Highway Merge,Busy,Single,1725,rotation,clear,4247,24,54,54,540,1,10587,2,8,249,388,794,486,38.75
+14,Highway Merge,Busy,Single,1726,pressure,clear,3967,46,54,54,540,13,4883,19,6,413,472,1018,0,28.92
+14,Highway Merge,Busy,Single,1726,rotation,clear,4012,23,54,54,540,2,9114,7,7,295,410,845,47,45.33
+14,Highway Merge,Busy,Single,1727,pressure,clear,4038,45,54,54,540,11,5071,15,6,410,471,1005,94,28.92
+14,Highway Merge,Busy,Single,1727,rotation,clear,4218,24,54,54,540,3,10507,2,9,256,391,811,328,33.58
+15,Tram Avenue,Busy,Flow,1725,pressure,clear,3093,48,63,63,630,34,3563,24,0,530,588,1330,349,33.75
+15,Tram Avenue,Busy,Flow,1725,rotation,clear,3161,18,63,63,630,35,7646,9,5,414,524,1219,315,61.53
+15,Tram Avenue,Busy,Flow,1726,pressure,clear,2996,43,63,63,630,37,4066,19,0,520,586,1335,0,33.75
+15,Tram Avenue,Busy,Flow,1726,rotation,clear,3077,18,63,63,630,36,6968,10,5,434,537,1244,105,57.87
+15,Tram Avenue,Busy,Flow,1727,pressure,clear,3111,47,63,63,630,34,4146,21,1,513,581,1313,795,49.42
+15,Tram Avenue,Busy,Flow,1727,rotation,clear,3131,18,63,63,630,38,7258,7,5,422,531,1242,337,45.0
+15,Tram Avenue,Busy,Single,1725,pressure,clear,3105,55,63,63,630,32,4603,15,1,502,573,1292,587,32.59
+15,Tram Avenue,Busy,Single,1725,rotation,overload,3543,20,63,62,620,0,22104,0,35,77,286,697,5246,100.0
+15,Tram Avenue,Busy,Single,1726,pressure,clear,3048,54,63,63,630,39,6254,19,5,460,548,1285,94,51.02
+15,Tram Avenue,Busy,Single,1726,rotation,overload,2107,12,63,33,330,0,11307,0,19,47,156,377,4080,100.0
+15,Tram Avenue,Busy,Single,1727,pressure,clear,3181,59,63,63,630,40,4324,21,1,506,577,1336,1637,26.67
+15,Tram Avenue,Busy,Single,1727,rotation,overload,3491,20,63,62,620,0,22222,0,39,74,278,694,4725,100.0
+16,Incident Response,Busy,Flow,1725,pressure,clear,2752,37,54,54,540,14,3941,22,4,425,486,1035,250,35.0
+16,Incident Response,Busy,Flow,1725,rotation,clear,2704,16,54,54,540,25,4343,15,2,411,483,1076,194,45.0
+16,Incident Response,Busy,Flow,1726,pressure,clear,2700,39,54,54,540,17,3780,19,4,435,492,1060,120,49.13
+16,Incident Response,Busy,Flow,1726,rotation,clear,2700,15,54,54,540,22,4340,16,2,412,482,1062,189,45.0
+16,Incident Response,Busy,Flow,1727,pressure,clear,2717,33,54,54,540,14,3586,17,2,440,495,1050,258,33.75
+16,Incident Response,Busy,Flow,1727,rotation,clear,2717,16,54,54,540,21,4429,14,1,410,483,1055,241,45.0
+16,Incident Response,Busy,Single,1725,pressure,clear,2733,51,54,54,540,15,4412,14,3,416,483,1031,89,33.81
+16,Incident Response,Busy,Single,1725,rotation,clear,3112,18,54,54,540,0,14030,3,21,184,330,724,3109,84.8
+16,Incident Response,Busy,Single,1726,pressure,clear,2752,40,54,54,540,9,4840,14,2,399,476,984,262,41.59
+16,Incident Response,Busy,Single,1726,rotation,clear,3014,17,54,54,540,0,13781,4,22,186,337,726,2064,70.08
+16,Incident Response,Busy,Single,1727,pressure,clear,2717,47,54,54,540,11,4362,15,3,419,482,1014,258,28.13
+16,Incident Response,Busy,Single,1727,rotation,clear,3031,17,54,54,540,0,14183,4,21,178,328,718,2212,85.63
+17,Express Exit,Busy,Flow,1725,pressure,clear,3199,41,54,54,540,7,2076,28,0,482,517,1057,115,22.5
+17,Express Exit,Busy,Flow,1725,rotation,clear,3268,19,54,54,540,3,3466,22,1,440,498,995,358,49.42
+17,Express Exit,Busy,Flow,1726,pressure,clear,3093,41,54,54,540,9,2073,27,0,482,516,1067,81,22.5
+17,Express Exit,Busy,Flow,1726,rotation,clear,3112,18,54,54,540,5,3009,23,0,453,505,1018,108,30.0
+17,Express Exit,Busy,Flow,1727,pressure,clear,3195,42,54,54,540,8,1855,31,0,489,519,1069,0,22.5
+17,Express Exit,Busy,Flow,1727,rotation,clear,3292,19,54,55,550,6,3242,19,0,456,511,1036,12,30.0
+17,Express Exit,Busy,Single,1725,pressure,clear,3223,53,54,54,540,9,2403,27,1,475,514,1060,457,12.08
+17,Express Exit,Busy,Single,1725,rotation,clear,3527,20,54,54,540,4,14409,3,24,160,323,720,1753,95.25
+17,Express Exit,Busy,Single,1726,pressure,clear,3151,57,54,54,540,8,2316,25,0,476,515,1056,450,11.0
+17,Express Exit,Busy,Single,1726,rotation,clear,3523,20,54,54,540,3,15484,1,27,140,306,695,2074,92.83
+17,Express Exit,Busy,Single,1727,pressure,clear,3301,53,54,54,540,6,3239,22,1,449,503,1019,382,12.17
+17,Express Exit,Busy,Single,1727,rotation,overload,3388,19,54,50,500,3,12957,4,23,160,306,675,1952,100.0
+18,Spiral Terrace,Busy,Flow,1725,pressure,clear,2646,35,75,75,750,3,3308,40,1,657,708,1422,336,54.67
+18,Spiral Terrace,Busy,Flow,1725,rotation,clear,2768,16,75,75,750,7,6153,22,1,563,666,1348,809,45.0
+18,Spiral Terrace,Busy,Flow,1726,pressure,clear,2649,37,75,75,750,1,4029,33,2,642,703,1397,180,45.0
+18,Spiral Terrace,Busy,Flow,1726,rotation,clear,2794,16,75,75,750,6,6559,23,1,557,661,1337,961,45.0
+18,Spiral Terrace,Busy,Flow,1727,pressure,clear,2658,38,75,75,750,1,3164,39,1,666,714,1421,176,45.0
+18,Spiral Terrace,Busy,Flow,1727,rotation,clear,2752,16,75,75,750,7,6033,26,1,570,667,1355,954,45.0
+18,Spiral Terrace,Busy,Single,1725,pressure,clear,2825,59,75,75,750,0,5849,25,4,586,678,1336,1168,28.08
+18,Spiral Terrace,Busy,Single,1725,rotation,overload,400,2,75,0,0,0,0,0,0,0,0,0,5059,100.0
+18,Spiral Terrace,Busy,Single,1726,pressure,clear,2733,57,75,75,750,2,5167,28,3,601,682,1361,1309,17.83
+18,Spiral Terrace,Busy,Single,1726,rotation,overload,400,2,75,0,0,0,0,0,0,0,0,0,5059,100.0
+18,Spiral Terrace,Busy,Single,1727,pressure,clear,2842,59,75,75,750,1,6599,26,6,574,663,1329,1678,25.58
+18,Spiral Terrace,Busy,Single,1727,rotation,overload,400,2,75,0,0,0,0,0,0,0,0,0,5059,100.0
+19,Maple Street,Busy,Flow,1725,pressure,clear,1742,10,36,36,360,0,3070,14,2,268,315,628,51,47.67
+19,Maple Street,Busy,Flow,1725,rotation,clear,1765,10,36,36,360,0,2843,12,0,273,320,633,74,45.0
+19,Maple Street,Busy,Flow,1726,pressure,clear,1723,10,36,36,360,0,2742,13,2,277,320,637,85,45.0
+19,Maple Street,Busy,Flow,1726,rotation,clear,1712,10,36,36,360,0,2514,12,0,282,324,642,204,45.0
+19,Maple Street,Busy,Flow,1727,pressure,clear,1787,11,36,36,360,0,2403,14,0,287,326,647,168,45.0
+19,Maple Street,Busy,Flow,1727,rotation,clear,1750,10,36,36,360,0,2992,11,0,266,316,626,92,45.0
+19,Maple Street,Busy,Single,1725,pressure,clear,1787,20,36,36,360,0,4623,11,4,224,296,584,96,8.25
+19,Maple Street,Busy,Single,1725,rotation,overload,1977,10,36,32,320,0,8448,3,16,112,189,432,3977,100.0
+19,Maple Street,Busy,Single,1726,pressure,clear,1805,22,36,36,360,0,4240,6,3,232,303,592,266,8.25
+19,Maple Street,Busy,Single,1726,rotation,clear,2110,11,36,36,360,0,11195,2,18,120,196,480,2216,62.92
+19,Maple Street,Busy,Single,1727,pressure,clear,1840,21,36,36,360,0,4328,8,2,227,301,587,105,8.25
+19,Maple Street,Busy,Single,1727,rotation,clear,2164,11,36,36,360,0,11516,3,19,119,189,479,3181,58.83
+20,Station Square,Busy,Flow,1725,pressure,clear,3373,34,54,54,540,23,4021,17,4,435,487,1090,465,50.17
+20,Station Square,Busy,Flow,1725,rotation,clear,3447,20,54,54,540,15,5085,13,3,392,473,1007,419,45.0
+20,Station Square,Busy,Flow,1726,pressure,clear,3297,32,54,54,540,23,2940,16,0,460,507,1115,219,33.75
+20,Station Square,Busy,Flow,1726,rotation,clear,3334,19,54,54,540,20,4715,10,2,403,479,1043,321,45.0
+20,Station Square,Busy,Flow,1727,pressure,clear,3417,34,54,54,540,22,3113,18,0,454,504,1104,192,33.75
+20,Station Square,Busy,Flow,1727,rotation,clear,3440,20,54,54,540,18,5260,11,3,383,470,1013,736,45.0
+20,Station Square,Busy,Single,1725,pressure,clear,3423,52,54,54,540,21,6129,14,7,372,453,1017,648,9.92
+20,Station Square,Busy,Single,1725,rotation,overload,1430,8,54,21,210,0,6050,2,9,94,122,304,2723,100.0
+20,Station Square,Busy,Single,1726,pressure,clear,3335,50,54,54,540,16,4869,12,5,404,477,1024,356,8.25
+20,Station Square,Busy,Single,1726,rotation,clear,3748,21,54,54,540,0,22405,2,35,134,230,674,3639,65.0
+20,Station Square,Busy,Single,1727,pressure,clear,3515,54,54,54,540,12,5842,13,6,383,460,983,392,9.83
+20,Station Square,Busy,Single,1727,rotation,overload,2105,12,54,31,310,0,10747,3,15,117,157,427,2432,100.0
+0,Market Corner,Rush Hour,Flow,1725,pressure,clear,978,7,24,24,240,0,1374,7,0,202,223,442,25,68.0
+0,Market Corner,Rush Hour,Flow,1725,rotation,clear,978,6,24,24,240,0,1426,7,0,200,221,440,25,68.0
+0,Market Corner,Rush Hour,Flow,1726,pressure,clear,1023,6,24,24,240,0,1353,8,0,203,223,443,26,67.56
+0,Market Corner,Rush Hour,Flow,1726,rotation,clear,980,6,24,24,240,0,1241,8,0,206,225,446,0,67.56
+0,Market Corner,Rush Hour,Flow,1727,pressure,clear,978,5,24,24,240,0,1460,8,0,201,221,441,35,67.67
+0,Market Corner,Rush Hour,Flow,1727,rotation,clear,1009,6,24,24,240,0,1374,8,0,203,223,443,21,67.67
+0,Market Corner,Rush Hour,Single,1725,pressure,clear,997,8,24,24,240,0,1724,2,0,191,217,431,44,12.0
+0,Market Corner,Rush Hour,Single,1725,rotation,clear,1029,6,24,24,240,0,2300,3,0,171,208,411,260,32.0
+0,Market Corner,Rush Hour,Single,1726,pressure,clear,997,8,24,24,240,0,1646,4,0,190,217,430,0,11.56
+0,Market Corner,Rush Hour,Single,1726,rotation,clear,1132,7,24,24,240,0,2376,4,0,168,206,408,241,34.33
+0,Market Corner,Rush Hour,Single,1727,pressure,clear,997,8,24,24,240,0,1662,4,0,191,217,431,20,11.67
+0,Market Corner,Rush Hour,Single,1727,rotation,clear,1132,7,24,24,240,0,2202,3,0,175,210,415,323,36.33
+1,Park Avenue,Rush Hour,Flow,1725,pressure,clear,1305,14,44,44,440,11,2523,13,0,367,408,862,195,50.0
+1,Park Avenue,Rush Hour,Flow,1725,rotation,clear,1346,8,44,44,440,10,4353,11,0,308,381,798,184,88.22
+1,Park Avenue,Rush Hour,Flow,1726,pressure,clear,1312,13,44,44,440,6,2542,13,0,366,407,836,317,50.0
+1,Park Avenue,Rush Hour,Flow,1726,rotation,clear,1350,8,44,44,440,10,4170,7,0,318,386,808,489,88.22
+1,Park Avenue,Rush Hour,Flow,1727,pressure,clear,1318,9,44,44,440,9,3128,14,0,347,398,832,688,67.22
+1,Park Avenue,Rush Hour,Flow,1727,rotation,clear,1333,8,44,44,440,9,4214,10,0,312,384,797,196,88.22
+1,Park Avenue,Rush Hour,Single,1725,pressure,clear,1402,17,44,45,450,2,3729,9,0,342,403,802,299,20.44
+1,Park Avenue,Rush Hour,Single,1725,rotation,clear,1389,8,44,44,440,0,7660,2,5,210,326,650,1226,88.22
+1,Park Avenue,Rush Hour,Single,1726,pressure,clear,1402,19,44,44,440,2,3152,9,0,348,400,798,545,20.44
+1,Park Avenue,Rush Hour,Single,1726,rotation,clear,1492,9,44,44,440,0,7815,3,6,209,325,649,1287,88.22
+1,Park Avenue,Rush Hour,Single,1727,pressure,clear,1338,19,44,44,440,2,3472,9,1,339,395,789,392,20.44
+1,Park Avenue,Rush Hour,Single,1727,rotation,clear,1389,8,44,44,440,0,7606,3,5,212,329,652,1583,88.22
+2,Bakery District,Rush Hour,Flow,1725,pressure,clear,2199,30,70,70,700,30,10232,10,11,424,555,1274,4303,90.56
+2,Bakery District,Rush Hour,Flow,1725,rotation,clear,2530,15,70,70,700,33,15378,5,13,371,506,1236,5170,94.67
+2,Bakery District,Rush Hour,Flow,1726,pressure,clear,1974,22,70,70,700,31,8483,8,3,452,589,1307,1507,60.0
+2,Bakery District,Rush Hour,Flow,1726,rotation,clear,2345,14,70,70,700,31,13391,4,16,352,503,1207,4433,84.67
+2,Bakery District,Rush Hour,Flow,1727,pressure,clear,2071,25,70,70,700,29,10997,8,13,383,543,1228,3152,69.22
+2,Bakery District,Rush Hour,Flow,1727,rotation,clear,2548,15,70,70,700,39,15674,6,12,393,509,1288,8555,84.67
+2,Bakery District,Rush Hour,Single,1725,pressure,clear,2600,44,70,70,700,10,22947,2,36,200,362,950,8325,67.78
+2,Bakery District,Rush Hour,Single,1725,rotation,overload,213,2,70,0,0,0,0,0,0,0,0,0,2617,100.0
+2,Bakery District,Rush Hour,Single,1726,pressure,clear,2517,41,70,70,700,11,24546,2,37,157,340,912,7710,77.78
+2,Bakery District,Rush Hour,Single,1726,rotation,overload,213,2,70,0,0,0,0,0,0,0,0,0,2617,100.0
+2,Bakery District,Rush Hour,Single,1727,pressure,clear,2463,41,70,70,700,9,23164,3,32,199,371,944,5223,68.89
+2,Bakery District,Rush Hour,Single,1727,rotation,overload,213,2,70,0,0,0,0,0,0,0,0,0,2617,100.0
+3,Downtown,Rush Hour,Flow,1725,pressure,clear,4689,48,200,200,2000,56,28037,9,6,1166,1631,3446,3799,73.22
+3,Downtown,Rush Hour,Flow,1725,rotation,clear,4762,27,200,200,2000,62,40286,7,38,816,1419,3126,4383,85.56
+3,Downtown,Rush Hour,Flow,1726,pressure,clear,4594,58,200,200,2000,46,31180,13,29,1064,1570,3294,5190,72.22
+3,Downtown,Rush Hour,Flow,1726,rotation,clear,4501,26,200,200,2000,56,39399,5,34,824,1437,3104,3412,85.56
+3,Downtown,Rush Hour,Flow,1727,pressure,clear,4552,53,200,200,2000,61,28954,8,7,1137,1617,3442,3730,73.78
+3,Downtown,Rush Hour,Flow,1727,rotation,clear,4627,26,200,200,2000,76,37437,7,36,879,1466,3259,4316,85.56
+3,Downtown,Rush Hour,Single,1725,pressure,clear,5290,103,200,200,2000,33,52728,5,92,571,1217,2736,4672,59.44
+3,Downtown,Rush Hour,Single,1725,rotation,overload,225,2,200,0,0,0,0,0,0,0,0,0,2789,100.0
+3,Downtown,Rush Hour,Single,1726,pressure,clear,5053,101,200,200,2000,40,53452,3,98,504,1210,2704,5039,52.56
+3,Downtown,Rush Hour,Single,1726,rotation,overload,225,2,200,0,0,0,0,0,0,0,0,0,2804,100.0
+3,Downtown,Rush Hour,Single,1727,pressure,clear,4940,105,200,200,2000,34,47273,1,57,654,1306,2824,4705,67.78
+3,Downtown,Rush Hour,Single,1727,rotation,overload,225,2,200,0,0,0,0,0,0,0,0,0,2800,100.0
+4,Harbor Drawbridge,Rush Hour,Flow,1725,pressure,clear,3194,22,70,70,700,16,8113,15,6,477,588,1257,2309,93.11
+4,Harbor Drawbridge,Rush Hour,Flow,1725,rotation,overload,3403,19,70,52,520,13,12910,4,18,219,329,804,6442,100.0
+4,Harbor Drawbridge,Rush Hour,Flow,1726,pressure,clear,3558,27,70,70,700,14,11061,14,11,424,541,1194,3560,98.44
+4,Harbor Drawbridge,Rush Hour,Flow,1726,rotation,overload,1070,6,70,16,160,4,1387,4,0,120,141,300,3654,100.0
+4,Harbor Drawbridge,Rush Hour,Flow,1727,pressure,overload,3330,27,70,69,690,19,8926,17,8,441,567,1226,3806,100.0
+4,Harbor Drawbridge,Rush Hour,Flow,1727,rotation,overload,1022,6,70,15,150,4,1533,2,0,106,129,276,3620,100.0
+4,Harbor Drawbridge,Rush Hour,Single,1725,pressure,clear,3414,31,70,70,700,8,12924,9,15,388,509,1128,3161,75.56
+4,Harbor Drawbridge,Rush Hour,Single,1725,rotation,overload,2067,10,70,27,270,0,8161,1,9,86,150,356,6237,100.0
+4,Harbor Drawbridge,Rush Hour,Single,1726,pressure,clear,3525,37,70,70,700,8,13315,17,17,429,504,1169,2710,81.83
+4,Harbor Drawbridge,Rush Hour,Single,1726,rotation,overload,2061,10,70,28,280,0,9211,0,11,77,145,357,5290,100.0
+4,Harbor Drawbridge,Rush Hour,Single,1727,pressure,clear,3215,29,70,70,700,6,12692,7,13,388,521,1118,1342,82.04
+4,Harbor Drawbridge,Rush Hour,Single,1727,rotation,overload,1051,5,70,14,140,0,2362,0,0,67,107,207,4751,100.0
+5,Rail Yard,Rush Hour,Flow,1725,pressure,clear,3128,41,90,90,900,40,12411,10,11,552,731,1652,2566,76.8
+5,Rail Yard,Rush Hour,Flow,1725,rotation,overload,2304,13,90,55,550,26,10809,4,14,275,386,955,3940,100.0
+5,Rail Yard,Rush Hour,Flow,1726,pressure,overload,2095,25,90,52,520,27,5328,11,5,372,449,1027,4204,100.0
+5,Rail Yard,Rush Hour,Flow,1726,rotation,overload,1047,6,90,20,200,13,1994,3,1,139,172,404,4329,100.0
+5,Rail Yard,Rush Hour,Flow,1727,pressure,clear,3040,31,90,90,900,42,11814,11,13,575,739,1685,1852,60.44
+5,Rail Yard,Rush Hour,Flow,1727,rotation,overload,1053,6,90,20,200,13,1975,3,1,140,173,405,4213,100.0
+5,Rail Yard,Rush Hour,Single,1725,pressure,clear,3363,45,90,90,900,31,17773,5,23,421,645,1476,3362,57.44
+5,Rail Yard,Rush Hour,Single,1725,rotation,overload,1065,5,90,14,140,0,3768,0,4,33,86,173,8421,100.0
+5,Rail Yard,Rush Hour,Single,1726,pressure,clear,3359,49,90,90,900,31,16659,7,20,435,662,1490,3529,53.44
+5,Rail Yard,Rush Hour,Single,1726,rotation,overload,1004,6,90,14,140,0,3768,0,4,33,86,173,6941,100.0
+5,Rail Yard,Rush Hour,Single,1727,pressure,clear,3311,50,90,91,910,32,16174,5,19,487,683,1557,4678,88.2
+5,Rail Yard,Rush Hour,Single,1727,rotation,overload,1008,5,90,14,140,0,3768,0,4,33,86,173,7165,100.0
+6,Hilltop Circle,Rush Hour,Flow,1725,pressure,clear,3543,28,100,100,1000,16,18435,22,18,495,729,1575,3013,72.11
+6,Hilltop Circle,Rush Hour,Flow,1725,rotation,overload,1614,9,100,37,370,4,10879,6,18,149,210,539,2516,100.0
+6,Hilltop Circle,Rush Hour,Flow,1726,pressure,clear,4061,33,100,100,1000,16,23094,12,28,425,667,1505,3393,75.11
+6,Hilltop Circle,Rush Hour,Flow,1726,rotation,overload,1601,9,100,36,360,4,9262,5,17,140,218,520,3949,100.0
+6,Hilltop Circle,Rush Hour,Flow,1727,pressure,clear,3425,28,100,100,1000,21,15235,18,8,534,785,1639,1769,71.67
+6,Hilltop Circle,Rush Hour,Flow,1727,rotation,overload,2149,12,100,46,460,5,12071,10,19,204,284,689,7337,100.0
+6,Hilltop Circle,Rush Hour,Single,1725,pressure,clear,4272,38,100,100,1000,0,28940,16,34,400,603,1400,3990,61.22
+6,Hilltop Circle,Rush Hour,Single,1725,rotation,overload,213,1,100,0,0,0,0,0,0,0,0,0,2383,100.0
+6,Hilltop Circle,Rush Hour,Single,1726,pressure,clear,4012,37,100,100,1000,0,23160,18,29,516,688,1516,5687,81.11
+6,Hilltop Circle,Rush Hour,Single,1726,rotation,overload,213,1,100,0,0,0,0,0,0,0,0,0,2383,100.0
+6,Hilltop Circle,Rush Hour,Single,1727,pressure,clear,3941,33,100,100,1000,0,23309,18,33,489,668,1489,6921,66.67
+6,Hilltop Circle,Rush Hour,Single,1727,rotation,overload,213,1,100,0,0,0,0,0,0,0,0,0,2383,100.0
+7,Coastal Loop,Rush Hour,Flow,1725,pressure,horizon,9000,101,0,417,4170,93,91435,7,115,1443,2857,6078,4191,73.78
+7,Coastal Loop,Rush Hour,Flow,1725,rotation,overload,2820,16,0,103,1030,41,18130,3,13,488,774,1723,5199,100.0
+7,Coastal Loop,Rush Hour,Flow,1726,pressure,horizon,9000,102,0,419,4190,106,86362,12,93,1594,2945,6314,4615,74.78
+7,Coastal Loop,Rush Hour,Flow,1726,rotation,horizon,9000,50,0,415,4150,118,95153,6,114,1331,2769,6071,3847,87.67
+7,Coastal Loop,Rush Hour,Flow,1727,pressure,horizon,9000,103,0,413,4130,88,91542,9,93,1401,2789,5971,4987,74.67
+7,Coastal Loop,Rush Hour,Flow,1727,rotation,horizon,9000,50,0,416,4160,127,91272,9,101,1436,2836,6231,3623,87.67
+7,Coastal Loop,Rush Hour,Single,1725,pressure,horizon,9000,196,0,380,3800,16,97865,1,117,812,2355,4692,4086,53.22
+7,Coastal Loop,Rush Hour,Single,1725,rotation,overload,225,2,0,0,0,0,0,0,0,0,0,0,3004,100.0
+7,Coastal Loop,Rush Hour,Single,1726,pressure,horizon,9000,189,0,376,3760,28,98608,3,135,827,2304,4727,4708,66.67
+7,Coastal Loop,Rush Hour,Single,1726,rotation,overload,225,2,0,0,0,0,0,0,0,0,0,0,3040,100.0
+7,Coastal Loop,Rush Hour,Single,1727,pressure,horizon,9000,171,0,362,3620,55,105229,2,188,680,2049,4575,5365,75.89
+7,Coastal Loop,Rush Hour,Single,1727,rotation,overload,225,2,0,0,0,0,0,0,0,0,0,0,3036,100.0
+8,Old Town,Rush Hour,Flow,1725,pressure,clear,1997,17,72,72,720,0,7832,23,9,489,611,1209,1554,68.44
+8,Old Town,Rush Hour,Flow,1725,rotation,clear,1952,11,72,72,720,0,8764,19,5,455,597,1175,1572,80.11
+8,Old Town,Rush Hour,Flow,1726,pressure,clear,1957,19,72,72,720,0,7384,22,6,503,615,1223,1680,69.78
+8,Old Town,Rush Hour,Flow,1726,rotation,clear,1909,11,72,72,720,0,7744,16,1,483,612,1203,2188,80.11
+8,Old Town,Rush Hour,Flow,1727,pressure,clear,1874,17,72,72,720,0,6681,21,7,532,633,1252,1092,66.78
+8,Old Town,Rush Hour,Flow,1727,rotation,clear,1806,11,72,72,720,0,8552,14,3,457,599,1177,613,80.11
+8,Old Town,Rush Hour,Single,1725,pressure,clear,2015,36,72,72,720,2,9129,11,10,463,594,1193,2120,40.78
+8,Old Town,Rush Hour,Single,1725,rotation,overload,216,2,72,0,0,0,0,0,0,0,0,0,2493,100.0
+8,Old Town,Rush Hour,Single,1726,pressure,clear,2035,30,72,72,720,2,10578,15,11,473,570,1203,3263,51.11
+8,Old Town,Rush Hour,Single,1726,rotation,overload,216,2,72,0,0,0,0,0,0,0,0,0,2493,100.0
+8,Old Town,Rush Hour,Single,1727,pressure,clear,2003,35,72,72,720,2,9538,14,12,472,583,1202,2485,31.11
+8,Old Town,Rush Hour,Single,1727,rotation,overload,216,2,72,0,0,0,0,0,0,0,0,0,2493,100.0
+9,Garden Bend,Rush Hour,Flow,1725,pressure,clear,2622,19,84,84,840,4,7991,20,7,607,731,1467,965,74.22
+9,Garden Bend,Rush Hour,Flow,1725,rotation,clear,2661,15,84,84,840,0,9346,14,0,557,715,1397,729,88.22
+9,Garden Bend,Rush Hour,Flow,1726,pressure,clear,2787,20,84,84,840,4,8826,17,6,584,722,1444,1791,70.67
+9,Garden Bend,Rush Hour,Flow,1726,rotation,clear,2854,16,84,84,840,0,10815,9,0,515,695,1355,1795,88.22
+9,Garden Bend,Rush Hour,Flow,1727,pressure,clear,2622,22,84,84,840,12,9531,18,5,567,713,1467,1503,72.11
+9,Garden Bend,Rush Hour,Flow,1727,rotation,clear,2583,15,84,84,840,1,9726,14,4,553,707,1398,977,88.22
+9,Garden Bend,Rush Hour,Single,1725,pressure,clear,2642,21,84,84,840,5,10063,11,4,536,706,1401,1229,25.89
+9,Garden Bend,Rush Hour,Single,1725,rotation,clear,2798,16,84,84,840,0,13746,3,10,417,643,1257,1375,88.22
+9,Garden Bend,Rush Hour,Single,1726,pressure,clear,2800,31,84,84,840,15,10278,6,1,530,702,1445,1043,25.67
+9,Garden Bend,Rush Hour,Single,1726,rotation,overload,1799,10,84,49,490,0,7387,2,4,264,384,754,2458,100.0
+9,Garden Bend,Rush Hour,Single,1727,pressure,clear,2687,29,84,84,840,18,11290,4,2,499,685,1429,1097,26.67
+9,Garden Bend,Rush Hour,Single,1727,rotation,overload,2671,15,84,75,750,0,12473,0,7,371,576,1121,3446,100.0
+10,Crescent Circle,Rush Hour,Flow,1725,pressure,clear,3117,32,110,110,1100,4,17598,27,20,663,846,1783,4020,68.56
+10,Crescent Circle,Rush Hour,Flow,1725,rotation,overload,396,3,110,7,70,0,1276,0,0,28,49,98,2145,100.0
+10,Crescent Circle,Rush Hour,Flow,1726,pressure,clear,3185,31,110,110,1100,1,16699,23,19,668,861,1773,3790,64.44
+10,Crescent Circle,Rush Hour,Flow,1726,rotation,overload,396,3,110,7,70,0,1276,0,0,28,49,98,2154,100.0
+10,Crescent Circle,Rush Hour,Flow,1727,pressure,clear,3044,26,110,110,1100,5,14903,27,17,679,888,1804,3522,73.56
+10,Crescent Circle,Rush Hour,Flow,1727,rotation,overload,396,3,110,7,70,0,1276,0,0,28,49,98,2141,100.0
+10,Crescent Circle,Rush Hour,Single,1725,pressure,clear,3194,41,110,110,1100,0,20609,17,23,632,813,1732,5724,37.22
+10,Crescent Circle,Rush Hour,Single,1725,rotation,overload,221,2,110,0,0,0,0,0,0,0,0,0,2243,100.0
+10,Crescent Circle,Rush Hour,Single,1726,pressure,clear,3308,47,110,110,1100,4,23220,18,28,584,776,1704,4572,50.0
+10,Crescent Circle,Rush Hour,Single,1726,rotation,overload,221,2,110,0,0,0,0,0,0,0,0,0,2243,100.0
+10,Crescent Circle,Rush Hour,Single,1727,pressure,clear,3128,46,110,110,1100,2,18643,20,17,653,843,1763,5520,47.11
+10,Crescent Circle,Rush Hour,Single,1727,rotation,overload,221,2,110,0,0,0,0,0,0,0,0,0,2243,100.0
+11,Terminal Loop,Rush Hour,Flow,1725,pressure,clear,3631,37,72,72,720,7,4691,19,0,587,664,1342,305,65.14
+11,Terminal Loop,Rush Hour,Flow,1725,rotation,clear,3770,21,72,72,720,30,5471,19,0,559,652,1429,366,86.11
+11,Terminal Loop,Rush Hour,Flow,1726,pressure,clear,3717,39,72,72,720,8,5137,24,0,569,655,1329,646,74.44
+11,Terminal Loop,Rush Hour,Flow,1726,rotation,clear,3778,21,72,72,720,22,4912,19,0,581,663,1411,424,74.31
+11,Terminal Loop,Rush Hour,Flow,1727,pressure,clear,3584,38,72,72,720,13,3637,31,0,615,675,1400,177,59.72
+11,Terminal Loop,Rush Hour,Flow,1727,rotation,clear,3721,21,72,72,720,26,4053,23,0,604,672,1454,401,85.42
+11,Terminal Loop,Rush Hour,Single,1725,pressure,clear,4075,58,72,72,720,3,10618,8,6,399,577,1134,1549,54.72
+11,Terminal Loop,Rush Hour,Single,1725,rotation,overload,1002,6,72,14,140,7,725,3,0,118,130,293,1097,100.0
+11,Terminal Loop,Rush Hour,Single,1726,pressure,clear,4084,59,72,72,720,4,8334,8,2,478,610,1218,1178,53.06
+11,Terminal Loop,Rush Hour,Single,1726,rotation,overload,1010,6,72,14,140,7,726,3,0,118,130,293,1262,100.0
+11,Terminal Loop,Rush Hour,Single,1727,pressure,clear,3717,52,72,72,720,2,7423,10,2,499,623,1229,2022,83.75
+11,Terminal Loop,Rush Hour,Single,1727,rotation,overload,1025,6,72,14,140,7,717,3,0,118,130,293,1400,100.0
+12,Skyway Exit,Rush Hour,Flow,1725,pressure,clear,2608,35,72,72,720,13,3128,31,0,631,687,1416,860,63.47
+12,Skyway Exit,Rush Hour,Flow,1725,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,1455,100.0
+12,Skyway Exit,Rush Hour,Flow,1726,pressure,clear,2569,34,72,72,720,11,2951,35,0,634,684,1409,116,64.17
+12,Skyway Exit,Rush Hour,Flow,1726,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,1455,100.0
+12,Skyway Exit,Rush Hour,Flow,1727,pressure,clear,2570,38,72,72,720,13,2748,31,0,645,688,1430,528,44.31
+12,Skyway Exit,Rush Hour,Flow,1727,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,1455,100.0
+12,Skyway Exit,Rush Hour,Single,1725,pressure,clear,2633,40,72,72,720,14,5043,30,5,577,655,1367,481,61.67
+12,Skyway Exit,Rush Hour,Single,1725,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,1455,100.0
+12,Skyway Exit,Rush Hour,Single,1726,pressure,clear,2696,40,72,72,720,13,5840,28,6,552,641,1337,794,67.92
+12,Skyway Exit,Rush Hour,Single,1726,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,1455,100.0
+12,Skyway Exit,Rush Hour,Single,1727,pressure,clear,2694,43,72,72,720,12,4784,30,5,589,656,1369,243,31.25
+12,Skyway Exit,Rush Hour,Single,1727,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,1455,100.0
+13,Garage Rush,Rush Hour,Flow,1725,pressure,clear,2612,26,72,72,720,16,5153,23,0,569,658,1369,307,73.33
+13,Garage Rush,Rush Hour,Flow,1725,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,735,100.0
+13,Garage Rush,Rush Hour,Flow,1726,pressure,clear,2589,24,72,72,720,9,4195,19,0,603,676,1368,306,37.36
+13,Garage Rush,Rush Hour,Flow,1726,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,735,100.0
+13,Garage Rush,Rush Hour,Flow,1727,pressure,clear,2630,24,72,72,720,16,3439,28,0,626,684,1426,445,78.47
+13,Garage Rush,Rush Hour,Flow,1727,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,735,100.0
+13,Garage Rush,Rush Hour,Single,1725,pressure,clear,2659,33,72,72,720,10,7479,11,3,504,625,1274,541,36.39
+13,Garage Rush,Rush Hour,Single,1725,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,780,100.0
+13,Garage Rush,Rush Hour,Single,1726,pressure,clear,2643,33,72,72,720,17,6398,12,1,535,640,1340,1003,38.06
+13,Garage Rush,Rush Hour,Single,1726,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,780,100.0
+13,Garage Rush,Rush Hour,Single,1727,pressure,clear,2672,38,72,72,720,12,5090,15,0,577,662,1357,652,31.25
+13,Garage Rush,Rush Hour,Single,1727,rotation,overload,180,1,72,0,0,0,0,0,0,0,0,0,780,100.0
+14,Highway Merge,Rush Hour,Flow,1725,pressure,clear,4128,38,72,72,720,13,11223,19,13,490,577,1275,140,68.47
+14,Highway Merge,Rush Hour,Flow,1725,rotation,clear,4116,23,72,72,720,12,12443,15,14,452,557,1232,134,75.0
+14,Highway Merge,Rush Hour,Flow,1726,pressure,clear,3987,35,72,72,720,13,11643,17,14,478,567,1263,134,49.76
+14,Highway Merge,Rush Hour,Flow,1726,rotation,clear,4039,23,72,72,720,6,13112,16,15,426,546,1176,152,75.0
+14,Highway Merge,Rush Hour,Flow,1727,pressure,clear,4128,44,72,72,720,10,13017,11,15,457,556,1227,162,66.53
+14,Highway Merge,Rush Hour,Flow,1727,rotation,clear,4060,23,72,72,720,9,13441,15,15,446,545,1211,162,75.0
+14,Highway Merge,Rush Hour,Single,1725,pressure,clear,4175,49,72,72,720,10,12031,7,13,458,564,1228,116,54.05
+14,Highway Merge,Rush Hour,Single,1725,rotation,clear,4423,25,72,72,720,4,17496,3,20,334,488,1074,599,75.0
+14,Highway Merge,Rush Hour,Single,1726,pressure,clear,4057,46,72,72,720,12,13364,8,13,427,546,1207,184,49.76
+14,Highway Merge,Rush Hour,Single,1726,rotation,clear,4243,24,72,72,720,3,17820,2,18,318,483,1053,617,75.0
+14,Highway Merge,Rush Hour,Single,1727,pressure,clear,4102,43,72,72,720,9,14164,12,16,421,533,1186,151,65.43
+14,Highway Merge,Rush Hour,Single,1727,rotation,clear,4269,24,72,72,720,3,18873,2,19,319,467,1054,621,75.0
+15,Tram Avenue,Rush Hour,Flow,1725,pressure,clear,3006,40,84,84,840,45,6544,17,1,651,759,1716,705,60.83
+15,Tram Avenue,Rush Hour,Flow,1725,rotation,overload,180,1,84,0,0,0,0,0,0,0,0,0,745,100.0
+15,Tram Avenue,Rush Hour,Flow,1726,pressure,clear,3094,43,84,84,840,43,8080,11,3,608,740,1663,589,72.22
+15,Tram Avenue,Rush Hour,Flow,1726,rotation,overload,180,1,84,0,0,0,0,0,0,0,0,0,745,100.0
+15,Tram Avenue,Rush Hour,Flow,1727,pressure,clear,3056,39,84,84,840,53,6726,22,2,644,755,1749,1085,65.28
+15,Tram Avenue,Rush Hour,Flow,1727,rotation,overload,180,1,84,0,0,0,0,0,0,0,0,0,745,100.0
+15,Tram Avenue,Rush Hour,Single,1725,pressure,clear,3275,53,84,84,840,36,10908,12,10,517,691,1537,2558,56.18
+15,Tram Avenue,Rush Hour,Single,1725,rotation,overload,1046,6,84,18,180,0,4794,0,6,46,107,226,3397,100.0
+15,Tram Avenue,Rush Hour,Single,1726,pressure,clear,3130,48,84,84,840,34,13142,11,16,476,652,1486,1289,75.07
+15,Tram Avenue,Rush Hour,Single,1726,rotation,overload,1009,6,84,18,180,0,4794,0,6,45,108,225,2950,100.0
+15,Tram Avenue,Rush Hour,Single,1727,pressure,clear,3199,57,84,84,840,43,10911,12,10,527,686,1582,1420,73.75
+15,Tram Avenue,Rush Hour,Single,1727,rotation,overload,1018,6,84,17,170,0,4586,0,6,42,100,212,3117,100.0
+16,Incident Response,Rush Hour,Flow,1725,pressure,clear,2679,33,72,72,720,19,6060,20,4,553,641,1368,902,75.28
+16,Incident Response,Rush Hour,Flow,1725,rotation,overload,180,1,72,4,40,0,10,1,0,40,40,80,735,100.0
+16,Incident Response,Rush Hour,Flow,1726,pressure,clear,2660,32,72,72,720,13,5993,18,6,561,641,1346,941,77.08
+16,Incident Response,Rush Hour,Flow,1726,rotation,overload,180,1,72,4,40,0,10,1,0,40,40,80,735,100.0
+16,Incident Response,Rush Hour,Flow,1727,pressure,clear,2663,32,72,72,720,22,5812,16,1,553,648,1383,252,68.47
+16,Incident Response,Rush Hour,Flow,1727,rotation,overload,180,1,72,4,40,0,10,1,0,40,40,80,735,100.0
+16,Incident Response,Rush Hour,Single,1725,pressure,clear,2749,40,72,72,720,17,8991,12,8,495,596,1300,2249,71.32
+16,Incident Response,Rush Hour,Single,1725,rotation,overload,2028,12,72,40,400,0,8832,4,12,168,268,568,5632,100.0
+16,Incident Response,Rush Hour,Single,1726,pressure,clear,2687,39,72,72,720,14,8895,12,9,481,595,1271,1101,86.03
+16,Incident Response,Rush Hour,Single,1726,rotation,overload,2087,12,72,43,430,0,9417,5,15,180,289,610,3823,100.0
+16,Incident Response,Rush Hour,Single,1727,pressure,clear,2730,42,72,72,720,18,8508,6,6,469,602,1279,827,48.61
+16,Incident Response,Rush Hour,Single,1727,rotation,overload,2025,12,72,42,420,0,9335,2,12,172,283,592,5203,100.0
+17,Express Exit,Rush Hour,Flow,1725,pressure,clear,3239,33,72,72,720,3,4835,29,3,578,658,1313,230,40.14
+17,Express Exit,Rush Hour,Flow,1725,rotation,clear,3247,19,72,72,720,6,4713,28,1,585,660,1335,268,75.0
+17,Express Exit,Rush Hour,Flow,1726,pressure,clear,3198,41,72,72,720,5,4601,31,2,591,665,1336,77,67.36
+17,Express Exit,Rush Hour,Flow,1726,rotation,clear,3221,18,72,72,720,2,5221,23,1,568,651,1298,196,75.0
+17,Express Exit,Rush Hour,Flow,1727,pressure,clear,3167,43,72,72,720,5,4371,36,3,597,664,1342,15,50.69
+17,Express Exit,Rush Hour,Flow,1727,rotation,clear,3291,19,72,72,720,2,4966,30,1,575,655,1305,354,75.0
+17,Express Exit,Rush Hour,Single,1725,pressure,clear,3293,51,72,72,720,4,6438,19,4,538,635,1278,577,26.11
+17,Express Exit,Rush Hour,Single,1725,rotation,overload,688,4,72,10,100,1,1955,2,3,42,69,147,2015,100.0
+17,Express Exit,Rush Hour,Single,1726,pressure,clear,3183,54,72,72,720,4,6393,27,5,541,635,1281,703,35.42
+17,Express Exit,Rush Hour,Single,1726,rotation,overload,240,2,72,1,10,0,180,0,0,4,7,14,1349,100.0
+17,Express Exit,Rush Hour,Single,1727,pressure,clear,3195,54,72,72,720,5,6175,26,5,546,637,1291,132,26.39
+17,Express Exit,Rush Hour,Single,1727,rotation,overload,1247,7,72,21,210,1,4680,1,9,73,139,288,2546,100.0
+18,Spiral Terrace,Rush Hour,Flow,1725,pressure,clear,2621,33,100,100,1000,4,5003,36,1,861,942,1881,565,62.5
+18,Spiral Terrace,Rush Hour,Flow,1725,rotation,overload,180,1,100,0,0,0,0,0,0,0,0,0,2535,100.0
+18,Spiral Terrace,Rush Hour,Flow,1726,pressure,clear,2660,31,100,100,1000,3,4819,41,0,865,943,1880,918,62.5
+18,Spiral Terrace,Rush Hour,Flow,1726,rotation,overload,180,1,100,0,0,0,0,0,0,0,0,0,2535,100.0
+18,Spiral Terrace,Rush Hour,Flow,1727,pressure,clear,2645,31,100,100,1000,3,4462,39,0,875,950,1890,517,62.5
+18,Spiral Terrace,Rush Hour,Flow,1727,rotation,overload,180,1,100,0,0,0,0,0,0,0,0,0,2535,100.0
+18,Spiral Terrace,Rush Hour,Single,1725,pressure,clear,2842,58,100,100,1000,0,10332,22,9,703,863,1703,3696,46.11
+18,Spiral Terrace,Rush Hour,Single,1725,rotation,overload,180,1,100,0,0,0,0,0,0,0,0,0,2567,100.0
+18,Spiral Terrace,Rush Hour,Single,1726,pressure,clear,2717,54,100,100,1000,1,10563,22,9,710,865,1715,2912,44.31
+18,Spiral Terrace,Rush Hour,Single,1726,rotation,overload,180,1,100,0,0,0,0,0,0,0,0,0,2567,100.0
+18,Spiral Terrace,Rush Hour,Single,1727,pressure,clear,2668,55,100,100,1000,0,10331,21,6,706,866,1706,1810,42.5
+18,Spiral Terrace,Rush Hour,Single,1727,rotation,overload,180,1,100,0,0,0,0,0,0,0,0,0,2567,100.0
+19,Maple Street,Rush Hour,Flow,1725,pressure,clear,1817,13,48,48,480,0,3558,18,2,376,435,856,263,60.0
+19,Maple Street,Rush Hour,Flow,1725,rotation,clear,1817,11,48,48,480,0,3440,16,0,376,431,856,263,80.0
+19,Maple Street,Rush Hour,Flow,1726,pressure,clear,1806,12,48,48,480,0,3436,19,1,382,438,862,54,62.22
+19,Maple Street,Rush Hour,Flow,1726,rotation,clear,1818,11,48,48,480,0,3980,13,0,356,425,836,199,80.0
+19,Maple Street,Rush Hour,Flow,1727,pressure,clear,1782,12,48,48,480,0,4118,14,1,361,428,841,142,60.0
+19,Maple Street,Rush Hour,Flow,1727,rotation,clear,1792,10,48,48,480,0,4176,14,0,351,422,831,121,80.0
+19,Maple Street,Rush Hour,Single,1725,pressure,clear,1893,21,48,48,480,0,6241,11,4,298,395,778,997,15.33
+19,Maple Street,Rush Hour,Single,1725,rotation,overload,1538,7,48,30,300,0,8329,2,15,100,169,400,4925,100.0
+19,Maple Street,Rush Hour,Single,1726,pressure,clear,1928,22,48,48,480,0,7792,9,10,267,371,747,460,22.67
+19,Maple Street,Rush Hour,Single,1726,rotation,overload,2220,10,48,43,430,0,15023,2,24,112,204,542,6260,100.0
+19,Maple Street,Rush Hour,Single,1727,pressure,clear,1978,22,48,48,480,0,7134,12,6,286,380,766,689,19.89
+19,Maple Street,Rush Hour,Single,1727,rotation,overload,1162,5,48,22,220,0,5608,1,10,85,129,305,4680,100.0
+20,Station Square,Rush Hour,Flow,1725,pressure,clear,3473,35,72,72,720,27,6217,20,1,539,639,1394,770,60.0
+20,Station Square,Rush Hour,Flow,1725,rotation,clear,3464,20,72,72,720,18,7214,11,4,507,627,1317,549,80.0
+20,Station Square,Rush Hour,Flow,1726,pressure,clear,3392,33,72,72,720,25,5808,17,2,561,648,1406,487,60.0
+20,Station Square,Rush Hour,Flow,1726,rotation,clear,3515,20,72,72,720,17,7010,14,3,511,626,1316,787,80.0
+20,Station Square,Rush Hour,Flow,1727,pressure,clear,3471,38,72,72,720,26,5783,21,3,559,646,1409,634,60.0
+20,Station Square,Rush Hour,Flow,1727,rotation,clear,3428,20,72,72,720,22,7575,12,6,492,618,1322,651,80.0
+20,Station Square,Rush Hour,Single,1725,pressure,clear,3542,55,72,72,720,16,9956,10,8,443,585,1243,965,21.33
+20,Station Square,Rush Hour,Single,1725,rotation,overload,674,4,72,11,110,0,239,2,0,104,108,214,5180,100.0
+20,Station Square,Rush Hour,Single,1726,pressure,clear,3515,58,72,72,720,21,9770,11,5,450,586,1275,1110,21.56
+20,Station Square,Rush Hour,Single,1726,rotation,overload,674,4,72,11,110,0,239,2,0,104,108,214,5258,100.0
+20,Station Square,Rush Hour,Single,1727,pressure,clear,3515,59,72,72,720,16,11722,12,10,419,559,1219,786,30.44
+20,Station Square,Rush Hour,Single,1727,rotation,overload,674,4,72,11,110,0,239,2,0,104,108,214,5280,100.0

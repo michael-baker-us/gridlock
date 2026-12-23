@@ -3,6 +3,11 @@ extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
 const TUNING_VERSION := 21
+const SCORE_VERSION := 2
+const CLEAR_POINTS := 10
+const MAX_WAIT_BONUS := 10
+const WAIT_POINT_TICKS := 30
+const NONSTOP_POINTS := 5
 const START_DELAY := 180
 # One point per stopped space per playable tick. Five spaces fill the
 # meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
@@ -276,6 +281,7 @@ class Vehicle:
 	var granted := false
 	var scored := false
 	var stopped_between := false
+	var stopped_ticks := 0
 	var previous_stops := 0
 	var transferred_stops := 0
 	var service := 0
@@ -348,6 +354,10 @@ var director: ArrivalDirector
 var seed_value: int
 var tick := 0
 var score := 0
+var wait_points := 0
+var nonstop_points := 0
+var cleared_wait_ticks := 0
+var wait_capped := 0
 var cleared := 0
 var nonstop := 0
 var started := false
@@ -1299,6 +1309,40 @@ func _move() -> void:
 				car.speed = 0.0
 			leader = car
 
+static func short_wait_bonus(stopped_ticks: int) -> int:
+	return maxi(0, MAX_WAIT_BONUS - int(stopped_ticks / WAIT_POINT_TICKS))
+
+func _score_trip(car: Vehicle, crossing: int) -> void:
+	if car.scored:
+		return
+	car.scored = true
+	if car.service != 0:
+		return
+	var stops := segment_count(car.lane) + car.previous_stops - car.transferred_stops
+	var rolling := stops >= 2 and not car.stopped_between
+	var wait_bonus := short_wait_bonus(car.stopped_ticks)
+	var nonstop_bonus := NONSTOP_POINTS if rolling else 0
+	var value := CLEAR_POINTS + wait_bonus + nonstop_bonus
+	cleared += 1
+	score += value
+	wait_points += wait_bonus
+	nonstop_points += nonstop_bonus
+	cleared_wait_ticks += car.stopped_ticks
+	wait_capped += int(wait_bonus == 0)
+	nonstop += int(rolling)
+	events.append({"kind": "score", "value": value, "vehicle": car.id,
+		"crossing": crossing, "lane": car.lane, "stops": stops, "nonstop": rolling,
+		"base": CLEAR_POINTS, "wait_bonus": wait_bonus, "nonstop_bonus": nonstop_bonus,
+		"stopped_ticks": car.stopped_ticks})
+
+func remaining_wait_ticks() -> int:
+	var total := 0
+	for lane in lanes:
+		for car: Vehicle in lane:
+			if not car.scored and car.service == 0:
+				total += car.stopped_ticks
+	return total
+
 func _clear() -> void:
 	if multi_lane():
 		_clear_compatible()
@@ -1332,8 +1376,8 @@ func _clear() -> void:
 				car.segment += 1
 				car.granted = false
 				if car.segment == segment_count(car.lane):
-					car.scored = true
 					if car.service != 0:
+						car.scored = true
 						if car.service == 1:
 							escort_cleared = not car.stopped_between
 							events.append({"kind": "escort", "crossing": crossing, "vehicle": car.id, "nonstop": escort_cleared})
@@ -1349,12 +1393,7 @@ func _clear() -> void:
 								tow_rescues += 1
 								events.append({"kind": "tow", "crossing": closure.crossing, "vehicle": car.id})
 						continue
-					cleared += 1
-					score += 10
-					var rolling := segment_count(car.lane) + car.previous_stops >= 2 and not car.stopped_between
-					if rolling:
-						nonstop += 1
-					events.append({"kind": "score", "value": 10, "vehicle": car.id, "crossing": crossing, "lane": car.lane, "stops": segment_count(car.lane), "nonstop": rolling})
+					_score_trip(car, crossing)
 		if owner.cars.is_empty():
 			owners[crossing] = null
 	for lane in range(lane_count()):
@@ -1389,14 +1428,7 @@ func _clear_compatible() -> void:
 					car.segment += 1
 				car.granted = false
 				if car.segment == segment_count(car.lane):
-					car.scored = true
-					cleared += 1
-					score += 10
-					var stops := segment_count(car.lane) + car.previous_stops - car.transferred_stops
-					var rolling := stops >= 2 and not car.stopped_between
-					if rolling:
-						nonstop += 1
-					events.append({"kind": "score", "value": 10, "vehicle": car.id, "crossing": crossing, "lane": car.lane, "stops": stops, "nonstop": rolling})
+					_score_trip(car, crossing)
 			if not owner.cars.is_empty():
 				remaining.append(owner)
 		owners[crossing] = null if remaining.is_empty() else remaining.pop_front()
@@ -1582,6 +1614,8 @@ func step() -> void:
 	_clear()
 	for lane in lanes:
 		for car: Vehicle in lane:
+			if car.stalled and car.segment >= 0 and not car.scored and car.service == 0:
+				car.stopped_ticks += 1
 			if (car.segment >= 1 or car.previous_stops > 0) and not car.scored and car.stalled:
 				car.stopped_between = true
 	_advance_gate()

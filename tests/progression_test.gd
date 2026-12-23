@@ -131,7 +131,7 @@ func _run() -> void:
 		check(game.model.completed and game.model.cleared >= game.model.goal(), "Level %d genuinely completed by directional touch events" % (level + 1))
 		if not game.model.completed:
 			break
-		check(game.level_available(destination) and game.next_destination() == destination and game.records.has_clear(level) and game._bests_for(0, flow)[level] == game.model.score, "Completion saves the board and makes its actual successor available")
+		check(game.level_available(destination) and game.next_destination() == destination and game.records.has_clear(level) and game.records.best(level, 0, flow) == game.model.score, "Completion saves the board and makes its actual successor available")
 		completed_scores.append(game.model.score)
 		print("Completed level %d: %d cars, %.2f simulated seconds, %d retries" % [level + 1, game.model.cleared, game.model.tick * Traffic.DT, retries])
 		swipe(Traffic.NORTH)
@@ -161,12 +161,13 @@ func _run() -> void:
 					if pressure.max() > 0:
 						var before: int = game.model.tick
 						var snapshot: Array = game.model.pressure.duplicate(true)
+						var wait_before: int = game.model.remaining_wait_ticks()
 						var finger := Vector2(65, game.hud.size.y * 0.6)
 						touch(finger, true)
 						game._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 						for idle in range(180):
 							game._physics_process(Traffic.DT)
-						check(game.model.tick == before and game.model.pressure == snapshot and game.suspended, "Backgrounding freezes real queue congestion")
+						check(game.model.tick == before and game.model.pressure == snapshot and game.model.remaining_wait_ticks() == wait_before and game.suspended, "Backgrounding freezes real queue congestion")
 						game._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 						game.set_process(false)
 						game.set_physics_process(false)
@@ -200,8 +201,8 @@ func _run() -> void:
 		var seed_before: int = game.model.seed_value
 		swipe(Traffic.NORTH)
 		check(game.model.failed_lane < 0 and game.model.started and game.model.seed_value != seed_before and game.model.score == 0 and game.level == Traffic.ORIGINAL_LEVEL_COUNT - 1, "One up swipe retries the same level immediately")
-		check(game.level_bests[Traffic.ORIGINAL_LEVEL_COUNT - 1] >= finished_score, "Retry preserves the endless best")
-	var expected_bests: Array[int] = game._bests_for(0, flow).duplicate()
+		check(game.records.best(Traffic.ORIGINAL_LEVEL_COUNT - 1, 0, false) >= finished_score, "Retry preserves the endless best")
+	var expected_bests: Dictionary = game.records.score_bests.duplicate()
 	var expected_access: Array[int] = game.available_levels.duplicate()
 	expected_access.sort()
 	game._suspend()
@@ -209,7 +210,7 @@ func _run() -> void:
 	await process_frame
 	launch()
 	await process_frame
-	check(game.level == 7 and game.available_levels == expected_access and expected_access.size() == Traffic.LEVEL_COUNT and game._bests_for(0, flow) == expected_bests, "Relaunch preserves all unlocks and per-level records")
+	check(game.level == 7 and game.available_levels == expected_access and expected_access.size() == Traffic.LEVEL_COUNT and game.records.score_bests == expected_bests, "Relaunch preserves all unlocks and per-level records")
 	check(not game.sound_enabled and not game.haptics_enabled and game.reduced_motion, "Offline settings persist across relaunch")
 	check(not game.model.started and game.model.score == 0, "Relaunch starts a fresh still board")
 	check(game.learned_roundabout and game.learned_multi, "Learned swipe cues persist across relaunch")

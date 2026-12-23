@@ -74,7 +74,7 @@ func green_convoys() -> void:
 					grants += event.cars
 		check(spawned >= 5 and not stopped, "Open green keeps arrivals moving through every stop on level %d" % (level + 1))
 		check(grants == spawned * run.segment_count(lane) and run.commands.size() == 1, "One green grants each stop once per car")
-		check(run.score == spawned * 10 and run.owners.count(null) == run.crossing_count(), "Convoy scores once per vehicle and releases every crossing")
+		check(run.cleared == spawned and run.score == spawned * (20 + (5 if run.segment_count(lane) >= 2 else 0)) and run.owners.count(null) == run.crossing_count(), "Convoy scores once per vehicle and releases every crossing")
 
 	# Switch just after a new car joins a moving reservation. A third car
 	# farther back must wait for another green, even as the first two clear.
@@ -239,7 +239,7 @@ func nonstop_rules() -> void:
 			advance(run, 190)
 			run.swipe(Traffic.NORTH)
 		advance(run, 500)
-		check(run.cleared == 1 and run.score == 10 and run.nonstop == int(flow), "Three-stop van scores once, nonstop only if rolling")
+		check(run.cleared == 1 and run.score == 10 + Traffic.short_wait_bonus(van.stopped_ticks) + 5 * int(flow) and run.nonstop == int(flow), "Three-stop van scores once, nonstop only if rolling")
 	var single := Traffic.new(1725, 0, 0, true)
 	quiet(single)
 	single.lanes[1].clear()
@@ -261,7 +261,49 @@ func nonstop_rules() -> void:
 	simultaneous.cleared = simultaneous.goal() - 1
 	simultaneous.score = simultaneous.cleared * 10
 	simultaneous.step()
-	check(simultaneous.completed and simultaneous.cleared == simultaneous.goal() + 1 and simultaneous.nonstop == 1, "Winning tick counts simultaneous finishes exactly once")
+	check(simultaneous.completed and simultaneous.cleared == simultaneous.goal() + 1 and simultaneous.nonstop == 1 and simultaneous.score == (simultaneous.goal() - 1) * 10 + 45, "Winning tick counts simultaneous finishes exactly once")
+
+func scoring_boundaries() -> void:
+	for sample in [[0, 10], [29, 10], [30, 9], [120, 6], [299, 1], [300, 0], [600, 0]]:
+		check(Traffic.short_wait_bonus(sample[0]) == sample[1], "Half-second decay boundary %d" % sample[0])
+	var run := Traffic.new(1725, 1, 0, true)
+	quiet(run)
+	for cars in run.lanes:
+		cars.clear()
+	var car := run._add_vehicle(0, 1, run.stop_for(0))
+	advance(run, 30)
+	check(car.stopped_ticks == 0, "Countdown does not consume wait points")
+	run.started = true
+	advance(run, 15)
+	advance(run, 15)
+	check(car.stopped_ticks == 30 and run.score == 0, "Accumulated stops cost one point before any score is banked")
+	run.swipe(Traffic.NORTH)
+	advance(run, 600)
+	var score_events := run.take_events().filter(func(event): return event.kind == "score")
+	check(score_events.size() == 1 and run.score == 24 and run.wait_points == 9 and run.nonstop_points == 5, "Initial wait and Nonstop bonuses are independent")
+	if score_events.size() == 1:
+		var event: Dictionary = score_events[0]
+		check(event.value == 24 and event.stopped_ticks == 30 and event.base == 10 and event.wait_bonus == 9 and event.nonstop_bonus == 5, "Score event reconciles to the trip ledger")
+	run._score_trip(car, 1)
+	check(run.score == 24 and run.take_events().is_empty(), "Repeated final clearance cannot bank points twice")
+
+	var split := Traffic.new(1725, 1, 0, false)
+	quiet(split)
+	for cars in split.lanes:
+		cars.clear()
+	var delayed := split._add_vehicle(0, 1, split.stop_for(0))
+	split.started = true
+	advance(split, 15)
+	split.swipe(Traffic.NORTH)
+	for frame in range(500):
+		if delayed.stopped_ticks >= 30:
+			break
+		split.step()
+	check(delayed.segment == 1 and delayed.stopped_between and delayed.stopped_ticks == 30, "Two short stops accumulate one half-second of waiting")
+	split.swipe(Traffic.NORTH)
+	advance(split, 500)
+	check(delayed.scored and split.score == 19 and split.nonstop == 0, "A pause between crossings costs Nonstop and decays the wait bonus")
+
 
 func timed_gate_pressure() -> void:
 	for level in [4, 5]:
@@ -289,7 +331,7 @@ func timed_gate_pressure() -> void:
 					run.swipe(Traffic.NORTH)
 				check(van.granted and run.pressure[0][1] == 0, "A real grant after reopening clears the pressure")
 				advance(run, 240)
-				check(van.scored and run.score == 10, "The waiting vehicle safely clears and scores once")
+				check(van.scored and run.cleared == 1 and run.score == 10 + Traffic.short_wait_bonus(van.stopped_ticks) and van.stopped_ticks >= 300, "The waiting vehicle safely clears and scores once")
 				var missed := Traffic.new(89, level, difficulty, flow)
 				quiet(missed)
 				for cars in missed.lanes:
@@ -308,6 +350,7 @@ func timed_gate_pressure() -> void:
 func _initialize() -> void:
 	green_phases()
 	nonstop_rules()
+	scoring_boundaries()
 	green_arrivals()
 	green_convoys()
 	continuous_flow_rules()
@@ -398,7 +441,7 @@ func _initialize() -> void:
 	check(dual.commands.size() == 1 and dual.owners[0] != null and dual.owners[1] != null, "One recorded command, two reservations")
 	check(dual.swipe(Traffic.NORTH) == 0 and dual.swipe(Traffic.EAST) == 0, "Occupied crossings reject conflicting and repeat swipes")
 	advance(dual, 300)
-	check(dual.score == 40 and dual.owners[0] == null and dual.owners[1] == null, "Each vehicle scores once after rear clearance")
+	check(dual.cleared == 4 and dual.score == 10 * dual.cleared + dual.wait_points + dual.nonstop_points and dual.owners[0] == null and dual.owners[1] == null, "Each vehicle scores once after rear clearance")
 	var entering := Traffic.new(42, 1)
 	quiet(entering)
 	entering.lanes[1].clear()
@@ -416,10 +459,10 @@ func _initialize() -> void:
 	check(linked.owners[0].cars.size() == 2 and linked.owners[1].cars.size() == 3, "Distinct groups reserve safely")
 	check(linked.occupancy(0, 1) == Traffic.CAPACITY, "Linked releases track cars in both groups")
 	advance(linked, 240)
-	check(linked.score == 30 and linked.occupancy(0, 1) == 2, "Only final clearance scores")
+	check(linked.cleared == 3 and linked.score == 10 * linked.cleared + linked.wait_points + linked.nonstop_points and linked.occupancy(0, 1) == 2, "Only final clearance scores")
 	check(linked.swipe(Traffic.NORTH) == 1, "Last group moves on next gesture")
 	advance(linked, 240)
-	check(linked.score == 50 and linked.cleared == 5, "All linked cars score exactly once")
+	check(linked.cleared == 5 and linked.score == 10 * linked.cleared + linked.wait_points + linked.nonstop_points, "All linked cars score exactly once")
 	var circle := Traffic.new(51, 2)
 	quiet(circle)
 	circle.lanes[0].clear()
@@ -437,13 +480,13 @@ func _initialize() -> void:
 		circle.step()
 		if circle.owners[3] == null:
 			break
-	check(circle.owners[3] == null and circle.score == 20, "Only the cleared group scores at the circle")
+	check(circle.owners[3] == null and circle.cleared == 2 and circle.score == 10 * circle.cleared + circle.wait_points + circle.nonstop_points, "Only the cleared group scores at the circle")
 	check(circle.swipe(Traffic.SOUTH) == 1 and circle.owners[3].lane == 3, "South traffic receives the next safe reservation")
 	advance(circle, 250)
-	check(circle.score == 30 and circle.owners[3] == null, "Second incoming direction circulates and scores exactly once")
+	check(circle.cleared == 3 and circle.score == 10 * circle.cleared + circle.wait_points + circle.nonstop_points and circle.owners[3] == null, "Second incoming direction circulates and scores exactly once")
 	check(circle.swipe(Traffic.EAST) == 1, "Remaining eastbound car clears on a later swipe")
 	advance(circle, 250)
-	check(circle.score == 40 and circle.cleared == 4, "Every vehicle scores once across the linked curved route")
+	check(circle.cleared == 4 and circle.score == 10 * circle.cleared + circle.wait_points + circle.nonstop_points, "Every vehicle scores once across the linked curved route")
 	var circle_jam := Traffic.new(52, 2)
 	quiet(circle_jam)
 	circle_jam.lanes[0].clear()
@@ -454,7 +497,7 @@ func _initialize() -> void:
 	check(circle_jam.warning[1][1] == Traffic.WARNING_TICKS and circle_jam.failed_lane < 0, "A full roundabout approach gives time for relief")
 	check(circle_jam.swipe(Traffic.EAST) == 1, "The circle can release a backed-up approach")
 	advance(circle_jam, 300)
-	check(circle_jam.score == 30 and circle_jam.warning[1][1] == 0, "Clearing the approach removes congestion and scores")
+	check(circle_jam.cleared == 3 and circle_jam.score == 10 * circle_jam.cleared + circle_jam.wait_points + circle_jam.nonstop_points and circle_jam.warning[1][1] == 0, "Clearing the approach removes congestion and scores")
 	# Verify the same physical circulation direction across every rotary,
 	# including the northbound and westbound approaches in Hilltop Circle.
 	for level in [2, 6, 10]:
@@ -489,10 +532,10 @@ func _initialize() -> void:
 	advance(hill_rotary, 210)
 	check(hill_rotary.swipe(Traffic.WEST) == 1 and hill_rotary.swipe(Traffic.NORTH) == 0, "Westbound traffic has exclusive access to Hilltop rotary")
 	advance(hill_rotary, 300)
-	check(hill_rotary.score == 20 and hill_rotary.owners[hill_rotary.roundabout] == null, "Westbound traffic clears in the common circulation direction")
+	check(hill_rotary.cleared == 2 and hill_rotary.score == 10 * hill_rotary.cleared + hill_rotary.wait_points + hill_rotary.nonstop_points and hill_rotary.owners[hill_rotary.roundabout] == null, "Westbound traffic clears in the common circulation direction")
 	check(hill_rotary.swipe(Traffic.NORTH) == 1, "Northbound traffic can follow after the westbound group")
 	advance(hill_rotary, 300)
-	check(hill_rotary.score == 50 and hill_rotary.owners[hill_rotary.roundabout] == null, "Both Hilltop approaches clear safely and score once")
+	check(hill_rotary.cleared == 5 and hill_rotary.score == 10 * hill_rotary.cleared + hill_rotary.wait_points + hill_rotary.nonstop_points and hill_rotary.owners[hill_rotary.roundabout] == null, "Both Hilltop approaches clear safely and score once")
 	var grid := Traffic.new(44, 3)
 	quiet(grid)
 	for direction in range(Traffic.DIRECTIONS.size()):
@@ -515,7 +558,7 @@ func _initialize() -> void:
 	check(jam.swipe(Traffic.SOUTH) == 0 and jam.pressure[1][0] == before_reject, "Unrelated gestures cannot erase pressure")
 	check(jam.swipe(Traffic.EAST) == 1 and jam.pressure[1][0] == 0, "Serving a full approach relieves its pressure immediately")
 	advance(jam, 300)
-	check(jam.failed_lane < 0 and jam.warning[1][0] == 0 and jam.score == 60, "Late relief removes pressure and scores")
+	check(jam.failed_lane < 0 and jam.warning[1][0] == 0 and jam.cleared == 6 and jam.score == 10 * jam.cleared + jam.wait_points + jam.nonstop_points, "Late relief removes pressure and scores")
 	# Catch a recoverable blockage and a full deadlock on the same swipe trace.
 	var partial := Traffic.new(1725, 3)
 	var deadlock := Traffic.new(1725, 3)

@@ -94,20 +94,25 @@ func _run() -> void:
 	touch(same, false, 0, true)
 	check(game.model.completed, "Canceled replay leaves result")
 	tap(same)
-	check(game.model.seed_value == 1725 and game.run_seed == next_seed and not game.model.started and game.starting_nonstop == first_nonstop, "Replay restores same seed and prior mastery")
+	check(game.replay_result.get("score", 0) == first_score and game.model.seed_value == 1725 and game.run_seed == next_seed and not game.model.started and game.starting_nonstop == first_nonstop, "Replay restores same seed and prior mastery")
 	game.mastery_enabled = false
 	run_to_end()
 	check(game.model.completed and game.model.score == first_score and game.model.nonstop == first_nonstop and game.model.tick == tick and game.model.commands == commands, "Hidden feedback changes no simulation outcome")
 	game.mastery_enabled = true
-	var before: Array[int] = game.level_bests.duplicate()
+	var before: Dictionary = game.records.score_bests.duplicate()
 	var ordinary_seed: int = game.model.seed_value
 	tap(game.hud.result_daily_rect().get_center())
 	check(not game.daily_date.is_empty() and game.difficulty == 0 and game.run_seed == next_seed, "Daily starts separately")
 	var date: String = game.daily_date
 	var daily_seed: int = game.model.seed_value
+	var unfinished := Traffic.new(daily_seed, game.level, 0, false)
+	unfinished.cleared = unfinished.goal() - 1
+	unfinished.score = unfinished.cleared * 25
+	game.records.record_daily(date, unfinished)
+	check(game.records.daily_best(date, false) == 0 and not game.records.daily_cleared(date, false), "Unfinished daily cannot set a best or earn a stamp")
 	run_to_end()
 	check(game.model.completed and game.records.daily_cleared(date, false) and game.records.daily_best(date, false) > 0 and game.records.daily_nonstop(date, false) >= 0, "Daily completion earns date and mastery records")
-	check(game.level_bests == before and game.level_available(2) and not game.level_available(5) and game.records.daily_best(date, true) == 0, "Daily records and flow scores stay independent")
+	check(game.records.score_bests == before and game.level_available(2) and not game.level_available(5) and game.records.daily_best(date, true) == 0, "Daily records and flow scores stay independent")
 	var expected_stamps: int = game.records.stamp_count()
 	swipe(game.hud.replay_rect().get_center(), Vector2.UP * 40)
 	check(game.model.seed_value == daily_seed and game.model.commands.size() == 1 and not game.daily_date.is_empty(), "Up swipe on daily replay starts exactly once")

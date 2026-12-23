@@ -435,20 +435,27 @@ func _draw_scoreboard(width: float) -> void:
 	elif model.difficulty != ArrivalDirector.Difficulty.NORMAL:
 		title += " · " + ("Busy" if model.difficulty == ArrivalDirector.Difficulty.BUSY else "Rush")
 	fit_label(Vector2(27, safe_top + 24), title, 15, width - 182, CREAM)
+	var gain := ""
+	if game.score_pulse > 0 and not game.reduced_motion:
+		gain = "  +%d" % game.score_gain
+		if game.mastery_enabled and game.score_nonstop_gain > 0 and width >= 390:
+			gain += " · %d Nonstop" % game.score_nonstop_gain
 	if model.goal() > 0:
-		fit_label(Vector2(27, safe_top + 63), "%d / %d cars" % [mini(model.cleared, model.goal()), model.goal()], 30, width - 169, CREAM)
-		fit_label(Vector2(27, safe_top + 82), game.condition_summary(), 12, width - 180, Color("#c8d8cb"))
+		fit_label(Vector2(27, safe_top + 49), "%d / %d cars" % [model.cleared, model.goal()], 25, width - 169, CREAM)
+		fit_label(Vector2(27, safe_top + 69), "%d pts%s" % [model.score, gain], 16, width - 169, MINT)
 		var bar_width := width - 54.0
-		panel(Rect2(27, safe_top + 87, bar_width, 7), Color("#446463"), 4)
+		panel(Rect2(27, safe_top + 90, bar_width, 7), Color("#446463"), 4)
 		var progress := clampf(float(model.cleared) / model.goal(), 0, 1)
 		if progress > 0:
-			panel(Rect2(27, safe_top + 87, bar_width * progress, 7), MINT, 4)
+			panel(Rect2(27, safe_top + 90, bar_width * progress, 7), MINT, 4)
 	else:
-		label(Vector2(27, safe_top + 63), str(model.score), 34, CREAM, false, true)
-		fit_label(Vector2(27, safe_top + 93), "BEST %d  ·  %s" % [game.best, game.condition_summary()], 13, width - 50, MINT)
+		fit_label(Vector2(27, safe_top + 49), "%d pts" % model.score, 29, width - 169, CREAM)
+		fit_label(Vector2(27, safe_top + 69), "Best %d%s" % [game.best, gain], 15, width - 169, MINT)
+	fit_label(Vector2(27, safe_top + 85), game.condition_summary(), 12, width - 180, Color("#c8d8cb"))
 	if model.continuous_flow:
 		var light_status: String = "Choose green" if model.green_direction < 0 else "Green " + Traffic.phase_name(model.green_direction)
-		fit_label(Vector2(width - 80, safe_top + 83), light_status, 12, 132, MINT, true)
+		fit_label(Vector2(width - 80, safe_top + 85), light_status, 12, 132, MINT, true)
+
 
 func _draw_controls() -> void:
 	panel(pause_rect(), Color("#446463"), 14)
@@ -635,41 +642,57 @@ func _draw_direction_hint(width: float, height: float) -> void:
 func _draw_result(width: float) -> void:
 	var model: Traffic = game.model
 	draw_rect(Rect2(Vector2.ZERO, size), Color(INK, 0.25))
-	var rect := Rect2(14, safe_top, width - 28, 166)
+	var rect := Rect2(14, safe_top, width - 28, 218)
 	card(rect, INK, 21)
 	var title := "Neighborhood clear!" if model.completed else ("Queue overload" if model.overloaded else "Gridlock!")
-	fit_label(Vector2(27, safe_top + 31), title, 22, width - 174, MINT if model.completed else RED.lightened(0.2))
-	label(Vector2(27, safe_top + 58), Traffic.LEVEL_NAMES[model.level], 14, CREAM)
-	var progress := "%d points" % model.score if model.goal() == 0 else "%d / %d cars" % [mini(model.cleared, model.goal()), model.goal()]
-	if not model.completed and model.goal() > 0:
-		progress += " · %d short" % maxi(0, model.goal() - model.cleared)
-	fit_label(Vector2(width / 2, safe_top + 94), progress, 26, width - 50, CREAM, true)
-	var detail := "Best %d points" % game.best
-	if model.score > game.starting_best:
-		detail = "New best · %d points" % model.score
+	fit_label(Vector2(27, safe_top + 28), title, 22, width - 174, MINT if model.completed else RED.lightened(0.2))
+	fit_label(Vector2(27, safe_top + 49), Traffic.LEVEL_NAMES[model.level], 14, width - 174, CREAM)
+	fit_label(Vector2(width / 2, safe_top + 98), "%d points" % model.score, 31, width - 50, CREAM, true)
+	var progress := "%d cars cleared" % model.cleared
+	if model.goal() > 0:
+		progress = "%d / %d cars" % [model.cleared, model.goal()] if model.cleared <= model.goal() else "%d cars · Target %d" % [model.cleared, model.goal()]
+		if not model.completed:
+			progress += " · %d short" % maxi(0, model.goal() - model.cleared)
+	fit_label(Vector2(width / 2, safe_top + 121), progress, 16, width - 50, CREAM, true)
+	var detail := "Best %d points" % game.best if game.best > 0 else "First completed drive sets your best"
+	if (model.completed or model.goal() == 0) and model.score > game.starting_best:
+		detail = "First record!" if game.starting_best == 0 else "New best +%d" % (model.score - game.starting_best)
 	elif model.goal() == 0:
-		detail = "%d more cars to beat %d" % [maxi(1, (game.starting_best - model.score) / 10 + 1), game.starting_best]
+		detail = "%d points to beat your best" % maxi(1, game.starting_best - model.score + 1)
+	elif model.completed and model.score == game.starting_best:
+		detail = "Matched your best"
+	var breakdown := "%d car pts · %d short wait · %d Nonstop" % [model.cleared * Traffic.CLEAR_POINTS, model.wait_points, model.nonstop_points]
 	if model.completed:
-		if model.level == Traffic.INCIDENT and (model.tow_rescues > 0 or model.escort_cleared):
-			detail = "%d earlier reopenings" % model.tow_rescues if model.tow_rescues > 0 else "Police escort nonstop"
-		elif game.shows_mastery():
-			var prior: int = game.starting_nonstop
-			detail = "%d cars nonstop" % model.nonstop
-			if prior >= 0:
-				detail += " · " + ("New best! Was %d" % prior if model.nonstop > prior else "Best %d" % prior)
-			elif model.nonstop == 0:
-				detail += " · Open the next crossing sooner"
-		elif not game.daily_date.is_empty():
-			detail = "Daily stamp earned"
-		elif game.starting_clear == false:
-			detail = "Landmark earned"
-		elif game.best_batch > 1:
-			detail = "Best move · %d crossings at once" % game.best_batch
-		fit_label(Vector2(width / 2, safe_top + 129), detail, 17, width - 50, MINT, true)
-		var footer: String = "%d points · Best %d" % [model.score, game.best] if game.daily_date.is_empty() else "Daily stamp earned · " + game.daily_date
-		label(Vector2(width / 2, safe_top + 151), footer, 13, CREAM, true)
-		if model.level in [0, 2] and game.daily_date.is_empty():
-			landmark(Vector2(width - 48, safe_top + 96), model.level, true)
+		if not game.replay_result.is_empty() and model.score <= game.starting_best and model.score != game.replay_result.score:
+			detail += " · Replay %+d" % (model.score - game.replay_result.score)
+		fit_label(Vector2(width / 2, safe_top + 141), detail, 16, width - 50, MINT, true)
+		fit_label(Vector2(width / 2, safe_top + 163), breakdown, 13, width - 50, CREAM, true)
+		var advice := "Shorter waits earn more."
+		if model.crossing_count() > 1 and game.mastery_enabled:
+			advice += " Nonstop earns +5."
+		var previous: Dictionary = game.replay_result
+		if not previous.is_empty():
+			if previous.cleared == model.cleared and previous.wait_ticks > model.cleared_wait_ticks:
+				advice = "%.1f seconds less waiting this replay" % ((previous.wait_ticks - model.cleared_wait_ticks) / 60.0)
+			elif model.nonstop > previous.nonstop and game.mastery_enabled:
+				advice = "%d more Nonstop trips this replay" % (model.nonstop - previous.nonstop)
+			elif model.score != previous.score:
+				advice = "%+d points vs last replay" % (model.score - previous.score)
+			else:
+				advice = "Try switching sooner to reduce waits."
+		fit_label(Vector2(width / 2, safe_top + 184), advice, 13, width - 50, MINT, true)
+		var reward := ""
+		if not game.daily_date.is_empty():
+			reward = "Daily stamp earned · " + game.daily_date
+		elif not game.starting_clear:
+			reward = "Landmark earned"
+		elif model.tow_rescues > 0:
+			reward = "%d earlier reopenings" % model.tow_rescues
+		elif model.escort_cleared:
+			reward = "Police escort nonstop"
+		elif game.mastery_enabled and model.nonstop > 0:
+			reward = "%d Nonstop trips · Best %d" % [model.nonstop, maxi(game.starting_nonstop, model.nonstop)]
+		fit_label(Vector2(width / 2, safe_top + 205), reward, 13, width - 50, CREAM, true)
 	else:
 		for crossing in range(model.crossing_count()):
 			if model.blocked_crossings[crossing]:
@@ -684,10 +707,11 @@ func _draw_result(width: float) -> void:
 					advice = "Closed queue filled · hold traffic upstream"
 			elif model.automatic_crossing(model.roads[model.failed_lane].crossings[model.failed_segment]):
 				advice = "Exit queue filled · clear the road ahead"
-			fit_label(Vector2(width / 2, safe_top + 123), advice, 15, width - 50, AMBER, true)
+			fit_label(Vector2(width / 2, safe_top + 148), advice, 15, width - 50, AMBER, true)
 		else:
-			fit_label(Vector2(width / 2, safe_top + 123), "%d of %d blocked · No direction can move" % [model.blocked_count(), model.crossing_count()], 15, width - 50, AMBER, true)
-		fit_label(Vector2(width / 2, safe_top + 151), detail, 14, width - 50, MINT, true)
+			fit_label(Vector2(width / 2, safe_top + 148), "%d of %d blocked · No direction can move" % [model.blocked_count(), model.crossing_count()], 15, width - 50, AMBER, true)
+		fit_label(Vector2(width / 2, safe_top + 172), breakdown, 13, width - 50, CREAM, true)
+		fit_label(Vector2(width / 2, safe_top + 196), detail, 14, width - 50, MINT, true)
 	button(replay_rect(), "Replay same traffic")
 	if game.level_available(1):
 		button(result_daily_rect(), "Today's drive" if game.daily_date.is_empty() else "Return to town")
@@ -799,9 +823,11 @@ func _draw_pause(width: float, height: float) -> void:
 			elif game.level == index:
 				detail += " · Current"
 			if available:
-				var record: int = game._bests_for(game.difficulty, game.continuous_flow)[index]
+				var record: int = game.records.best(index, game.difficulty, game.continuous_flow)
 				if record > 0:
 					detail += " · Best %d" % record
+				elif game._bests_for(game.difficulty, game.continuous_flow)[index] > 0:
+					detail += " · Classic %d" % game._bests_for(game.difficulty, game.continuous_flow)[index]
 			fit_label(row.position + Vector2(72, 50), detail, 13, row.size.x - 80, MINT if available else CREAM, false, false)
 		var daily := menu_row(505, 112)
 		panel(daily, Color("#446463"), 18)
@@ -811,7 +837,9 @@ func _draw_pause(width: float, height: float) -> void:
 			fit_label(daily.position + Vector2(16, 54), Traffic.LEVEL_NAMES[entry.level], 23, daily.size.x - 32)
 			var stamp := "%d cars · Best %d" % [Traffic.GOALS[entry.level], game.records.daily_best(game.browsed_date, game.continuous_flow)]
 			if game.records.daily_cleared(game.browsed_date, game.continuous_flow):
-				stamp = "Stamp earned · %d nonstop best" % game.records.daily_nonstop(game.browsed_date, game.continuous_flow)
+				stamp = "Stamp earned · Best %d pts" % game.records.daily_best(game.browsed_date, game.continuous_flow)
+				if game.records.daily_best(game.browsed_date, game.continuous_flow) == 0:
+					stamp = "Stamp earned · Classic %d pts" % game.records.classic_daily_best(game.browsed_date, game.continuous_flow)
 			label(daily.position + Vector2(16, 83), stamp, 14, CREAM)
 		else:
 			label(daily.position + Vector2(16, 43), "Today's drive", 20, CREAM, false, true)
@@ -823,15 +851,18 @@ func _draw_pause(width: float, height: float) -> void:
 		landmark(Vector2(center, top + 105), game.level, game.records.has_clear(game.level))
 		fit_label(Vector2(center, top + 162), Traffic.LEVEL_NAMES[game.level], 25, box.size.x - 34, CREAM, true)
 		label(Vector2(center, top + 192), "%s · %s" % [ArrivalDirector.DIFFICULTY_NAMES[game.difficulty], "Continuous Flow" if game.continuous_flow else "Single release"], 15, MINT, true)
-		label(Vector2(center, top + 219), "Best %d points" % game.best, 16, CREAM, true)
+		label(Vector2(center, top + 219), "Best %d points" % game.best if game.best > 0 else "Set your first points record", 16, CREAM, true)
+		if game.classic_best() > 0:
+			label(Vector2(center, top + 240), "Classic record %d" % game.classic_best(), 13, CREAM, true)
 		button(menu_row(256), "Neighborhoods" if game.daily_date.is_empty() else "Return to town")
 		button(menu_row(320), "Settings")
 		button(menu_row(384), "Time & weather")
 		if game.daily_date.is_empty() and game.level_available(1):
 			button(menu_row(448), "Today's drive")
 		label(Vector2(center, top + 538), game.condition_summary(), 15, CREAM, true)
-		if game.shows_mastery() and game.starting_nonstop >= 0:
-			label(Vector2(center, top + 568), "Nonstop best   %d" % game.starting_nonstop, 16, MINT, true)
-		if game.shows_mastery():
-			fit_label(Vector2(center, top + 596), "Keep cars rolling after their first crossing.", 14, box.size.x - 34, CREAM, true, false)
+		fit_label(Vector2(center, top + 568), "10 pts per car · up to 10 for short waits", 14, box.size.x - 34, CREAM, true)
+		fit_label(Vector2(center, top + 591), "Lose 1 bonus point every 0.5s stopped", 14, box.size.x - 34, CREAM, true)
+		if game.model.crossing_count() > 1 and game.mastery_enabled:
+			fit_label(Vector2(center, top + 615), "+5 for staying in motion between crossings", 14, box.size.x - 34, MINT, true)
+
 		button(resume_rect(), "Resume", true)

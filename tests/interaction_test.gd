@@ -105,29 +105,30 @@ func _run() -> void:
 		game._resume()
 		swipe(Vector2(65, game.hud.size.y * 0.6), Vector2.RIGHT * 40)
 		check(game.model.green_direction == Traffic.EAST and game.model.commands.size() == 1, "Thumb swipe selects the green light")
-		game.model.score = 40
-		game.model.cleared = 4
+		game.model.started = true
+		game.model.cleared = game.model.goal()
+		game.model.score = game.model.cleared * 20
 		game._physics_process(Traffic.DT)
 		game._suspend()
-		var flow_score: int = game.flow_level_bests[2]
+		var flow_score: int = game.records.best(2, 0, true)
 		var previous_light: int = game.model.green_direction
 		var previous_tick: int = game.model.tick
 		for frame in range(60):
 			game._physics_process(Traffic.DT)
 		check(game.model.tick == previous_tick and game.model.green_direction == previous_light, "Pause freezes the selected light and traffic")
 		game.continuous_flow = false
-		game.flow_level_bests.fill(0)
+		game.records.score_bests.clear()
 		game._load()
-		check(game.continuous_flow and game.flow_level_bests[2] == flow_score, "Flow mode and its best scores persist")
+		check(game.continuous_flow and game.records.best(2, 0, true) == flow_score, "Flow mode and its best scores persist")
 		settings()
 		tap(game.hud.flow_rect(0).get_center())
 		apply_settings()
-		check(not game.continuous_flow and not game.model.continuous_flow and game.model.green_direction < 0 and game.best == game.level_bests[2], "Turning off continuous flow restores the separate single-release record")
+		check(not game.continuous_flow and not game.model.continuous_flow and game.model.green_direction < 0 and game.best == game.records.best(2, 0, false), "Turning off continuous flow restores the separate single-release record")
 		game._resume()
 		game._unlock_level(2)
-		game.level_bests[2] = 300
-		game.busy_bests[2] = 10
-		game.rush_hour_bests[2] = 20
+		game.records.score_bests[DriveRecords.key(2, 0, false)] = 700
+		game.records.score_bests[DriveRecords.key(2, 1, false)] = 1060
+		game.records.score_bests[DriveRecords.key(2, 2, false)] = 1400
 		fresh(2)
 		swipe(Vector2(65, game.hud.size.y * 0.6), Vector2.RIGHT * 40)
 		game._suspend()
@@ -137,7 +138,7 @@ func _run() -> void:
 		touch(busy, 0, false)
 		apply_settings()
 		check(game.difficulty == ArrivalDirector.Difficulty.BUSY and game.model.difficulty == game.difficulty and game.suspended and not game.model.started and game.model.commands.is_empty(), "Changing traffic difficulty restarts the same board while paused")
-		check(game.best == 10 and game.model.goal() == 53, "Busy has its own best and higher target")
+		check(game.best == 1060 and game.model.goal() == 53, "Busy has its own best and higher target")
 		var current_seed: int = game.model.seed_value
 		settings()
 		touch(busy, 0, true)
@@ -145,27 +146,32 @@ func _run() -> void:
 		apply_settings()
 		check(game.model.seed_value == current_seed, "Selecting the current difficulty keeps the run")
 		game._resume()
-		game.model.score = 30
-		game.model.cleared = 3
+		game.model.started = true
+		game.model.score = 1100
+		game.model.cleared = 52
 		game._physics_process(Traffic.DT)
-		check(game.busy_bests[2] == 30 and game.level_bests[2] == 300, "New best is stored within its difficulty")
+		check(game.records.best(2, 1, false) == 1060, "Unfinished finite drive cannot replace a completed record")
+		game.model.cleared = game.model.goal()
+		game.model.score = 1110
+		game._physics_process(Traffic.DT)
+		check(game.records.best(2, 1, false) == 1110 and game.records.best(2, 0, false) == 700, "Completed best is stored within its difficulty")
 		game._suspend()
 		settings()
 		var rush: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.RUSH_HOUR).get_center()
 		touch(rush, 0, true)
 		touch(rush, 0, false)
 		apply_settings()
-		check(game.model.goal() == 70 and game.best == 20 and game.suspended, "Rush Hour doubles the finite target and has its own record")
+		check(game.model.goal() == 70 and game.best == 1400 and game.suspended, "Rush Hour doubles the finite target and has its own record")
 		game.difficulty = ArrivalDirector.Difficulty.NORMAL
-		game.busy_bests.fill(0)
+		game.records.score_bests.clear()
 		game._load()
-		check(game.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.busy_bests[2] == 30 and game.level_bests[2] == 300 and game.rush_hour_bests[2] == 20, "Difficulty and separate best scores survive loading")
+		check(game.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.records.best(2, 1, false) == 1110 and game.records.best(2, 0, false) == 700 and game.records.best(2, 2, false) == 1400, "Difficulty and separate best scores survive loading")
 		settings()
 		var normal: Vector2 = game.hud.difficulty_rect(ArrivalDirector.Difficulty.NORMAL).get_center()
 		touch(normal, 0, true)
 		touch(normal, 0, false)
 		apply_settings()
-		check(game.model.difficulty == ArrivalDirector.Difficulty.NORMAL and game.best == 300 and game.model.goal() == 35, "Returning to Normal restores its target and record")
+		check(game.model.difficulty == ArrivalDirector.Difficulty.NORMAL and game.best == 700 and game.model.goal() == 35, "Returning to Normal restores its target and record")
 		game._resume()
 		for heading in range(4):
 			for index in range(100):
@@ -272,7 +278,7 @@ func _run() -> void:
 	game.model.cleared = game.model.goal()
 	game.model.score = game.model.cleared * 10
 	game._physics_process(Traffic.DT)
-	check(game.model.completed and game.level_available(1) and not game.level_available(2) and game.rush_hour_bests[0] >= 240, "Rush Hour completion unlocks the next original level and saves its record")
+	check(game.model.completed and game.level_available(1) and not game.level_available(2) and game.records.best(0, 2, game.continuous_flow) >= 240, "Rush Hour completion unlocks the next original level and saves its record")
 	swipe(a, Vector2.UP * 40)
 	check(game.level == 1 and game.model.difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and game.model.goal() == 44, "Next level keeps the selected difficulty")
 	var config := ConfigFile.new()

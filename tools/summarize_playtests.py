@@ -89,11 +89,11 @@ def main():
         for difficulty, flow in {mode(run) for run in starts + ends}:
             matching = [run for run in ends if mode(run) == (difficulty, flow)]
             beginnings = [run for run in starts if mode(run) == (difficulty, flow)]
-            groups[(header["layout"], header["tuning"], difficulty, flow, str(header.get("mastery_visible", "unknown")))].append((beginnings, matching, header.get("schema", 0)))
+            groups[(header["layout"], header["tuning"], difficulty, flow, str(header.get("mastery_visible", "unknown")), header.get("score_version", 1))].append((beginnings, matching, header.get("schema", 0)))
     if not groups:
         print("No playtest sessions found.")
         return
-    for (layout, tuning, difficulty, flow, mastery), sessions in sorted(groups.items()):
+    for (layout, tuning, difficulty, flow, mastery, score_version), sessions in sorted(groups.items()):
         runs = [run for _, ends, _ in sessions for run in ends]
         losses = [run for run in runs if run["reason"] == "loss"]
         first_runs = [run for run in runs if run["run"] == 1]
@@ -107,7 +107,7 @@ def main():
         rejected = sum(run["rejected"] for run in runs)
         name = {0: "Normal", 1: "Busy", 2: "Rush Hour"}.get(difficulty, str(difficulty))
         control = "Continuous flow" if flow else "Single release"
-        print(f"\n{layout.title()} · tuning {tuning} · {name} · {control} · mastery {mastery}")
+        print(f"\n{layout.title()} · tuning {tuning} · {name} · {control} · mastery {mastery} · scoring v{score_version}")
         print(f"  Sessions {len(sessions)} · runs {starts} · losses {len(losses)} · incomplete {starts - len(runs)}")
         known = [(beginnings, endings) for beginnings, endings, schema in sessions if schema >= 5]
         if any(schema < 5 for _, _, schema in sessions):
@@ -127,6 +127,13 @@ def main():
             print(f"  Completed-run median score {median(run['score'] for run in losses):g}")
             print(f"  Completed-run median survival {median(run['tick'] / 60 for run in losses):.2f}s")
             print(f"  Losses by street {dict(Counter(run['failed_lane'] for run in losses))}")
+        wins = [run for run in runs if run["reason"] == "complete"]
+        if wins:
+            print(f"  Winning-run median score {median(run['score'] for run in wins):g}")
+        scored = [run for run in runs if "wait_points" in run]
+        if scored:
+            print(f"  Wait bonus {sum(run['wait_points'] for run in scored)} · Nonstop bonus {sum(run['nonstop_points'] for run in scored)}")
+            print(f"  Cleared stopped seconds {sum(run['cleared_wait_ticks'] for run in scored) / 60:.1f} · capped trips {sum(run['wait_capped'] for run in scored)} · unfinished stopped seconds {sum(run['remaining_wait_ticks'] for run in scored) / 60:.1f}")
         if runs and tuning >= 5:
             print(f"  Levels completed {sum(run['reason'] == 'complete' for run in runs)}")
             print(f"  Crossings released {sum(run.get('crossing_releases', 0) for run in runs)} · multi-crossing swipes {sum(run.get('multi_swipes', 0) for run in runs)}")

@@ -26,6 +26,9 @@ var learned_roundabout := false
 var save_dirty := false
 var last_save_ms := 0
 var score_gain := 0
+var score_nonstop_gain := 0
+var previous_result: Dictionary = {}
+var replay_result: Dictionary = {}
 var score_pulse := 0.0
 var last_haptic_ms := -1000
 var sound_enabled := true
@@ -229,7 +232,10 @@ func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 	model = next_model
 	weather_clock = 0.0
 	_update_precipitation()
-	best = _bests_for(difficulty, continuous_flow)[level] if daily_date.is_empty() else records.daily_best(daily_date, continuous_flow)
+	best = records.best(level, difficulty, continuous_flow) if daily_date.is_empty() else records.daily_best(daily_date, continuous_flow)
+	if previous_result.get("key", []) != _result_key():
+		previous_result.clear()
+	replay_result = previous_result.duplicate()
 	starting_best = best
 	starting_nonstop = records.nonstop_best(level, difficulty, continuous_flow) if daily_date.is_empty() else records.daily_nonstop(daily_date, continuous_flow)
 	starting_clear = records.has_clear(level) if daily_date.is_empty() else records.daily_cleared(daily_date, continuous_flow)
@@ -243,6 +249,7 @@ func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 	last_batch = 0
 	batch_pulse = 0.0
 	score_gain = 0
+	score_nonstop_gain = 0
 	score_pulse = 0.0
 	town.sync(model, 1.0, reduced_motion)
 	resetting = false
@@ -252,6 +259,12 @@ func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 		playtest.begin_run(model, reason, daily_date)
 		if suspended:
 			playtest.mark(model, "pause")
+
+func _result_key() -> Array:
+	return [model.level, model.seed_value, model.difficulty, model.continuous_flow, daily_date, Traffic.SCORE_VERSION]
+
+func classic_best() -> int:
+	return _bests_for(difficulty, continuous_flow)[level] if daily_date.is_empty() else records.classic_daily_best(daily_date, continuous_flow)
 
 func _bests_for(mode: int, flow: bool = false) -> Array[int]:
 	if flow:
@@ -353,7 +366,7 @@ func _update_safe_area() -> void:
 		if precipitation_material != null:
 			precipitation_material.set_shader_parameter("viewport_size", viewport_size)
 		var terminal := model != null and (model.completed or model.failed_lane >= 0)
-		town.fit_board(viewport_size, hud.safe_top + (181.0 if terminal else 116.0), hud.safe_bottom + (138.0 if terminal else 84.0))
+		town.fit_board(viewport_size, hud.safe_top + (233.0 if terminal else 116.0), hud.safe_bottom + (138.0 if terminal else 84.0))
 		hud.queue_redraw()
 
 func _physics_process(_delta: float) -> void:
@@ -407,14 +420,20 @@ func _physics_process(_delta: float) -> void:
 			_cue("loss")
 			hud.queue_redraw()
 		elif kind == "score":
-			score_gain = score_gain + int(event.value) if score_pulse > 0 else int(event.value)
-			score_pulse = 1.0
-			if shows_mastery() and event.get("nonstop", false):
+			if score_pulse <= 0:
+				score_gain = 0
+				score_nonstop_gain = 0
+				score_pulse = 0.5
+			score_gain += int(event.value)
+			score_nonstop_gain += int(event.get("nonstop", false))
+			if mastery_enabled and event.get("nonstop", false):
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "nonstop"
 				if feedback_time <= 0 or (not feedback_warning and last_batch <= 1):
 					_show_feedback("Nonstop through %d" % event.stops, -1, false, event.crossing)
 		elif kind == "complete":
+			previous_result = {"key": _result_key(), "score": model.score, "cleared": model.cleared,
+				"wait_ticks": model.cleared_wait_ticks, "wait_points": model.wait_points, "nonstop": model.nonstop}
 			if daily_date.is_empty():
 				records.record_clear(model)
 				_unlock_level(LevelRoute.track_neighbor(level, 1))
@@ -430,10 +449,10 @@ func _physics_process(_delta: float) -> void:
 			committed = true
 			if playtest != null:
 				playtest.end_run(model, kind)
-	if model.score > best:
+	if (model.completed or model.goal() == 0) and model.score > best:
 		best = model.score
 		if daily_date.is_empty():
-			_bests_for(difficulty, continuous_flow)[level] = best
+			records.record_score(model)
 		else:
 			records.record_daily(daily_date, model)
 		if model.goal() == 0 and best > starting_best and not celebrated_best:
@@ -469,7 +488,7 @@ func _process(delta: float) -> void:
 	for crossing in range(model.crossing_count()):
 		animating = animating or ring_pulses[crossing] > 0
 		ring_pulses[crossing] = maxf(0.0, ring_pulses[crossing] - delta * 3.0)
-	score_pulse = maxf(0.0, score_pulse - delta * 1.8)
+	score_pulse = maxf(0.0, score_pulse - delta)
 	batch_pulse = maxf(0.0, batch_pulse - delta * 1.65)
 	var running := model.started and model.failed_lane < 0 and not model.completed
 	if precipitation.visible and not reduced_motion and model.failed_lane < 0 and not model.completed:

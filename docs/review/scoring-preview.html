@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridlock · Scoring preview</title>
+<style>
+@font-face{font-family:Nunito;src:url(../../assets/Nunito-Bold.ttf);font-weight:600 750;font-display:swap}
+@font-face{font-family:Nunito;src:url(../../assets/Nunito-Black.ttf);font-weight:800 950;font-display:swap}
+:root{--ink:#203d40;--mint:#b4f0bf;--leaf:#20664d;--line:#d7e0d7;--cream:#fffaf0;--amber:#ffd180}
+*{box-sizing:border-box}
+body{margin:0;background:#ecf0e6;color:var(--ink);font:700 16px/1.4 Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:960px;margin:auto;padding:clamp(16px,4vw,44px)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.1;letter-spacing:-.03em;margin:.2em 0 .35em}
+h2{font-size:22px;line-height:1.2;font-weight:900}
+header{margin-bottom:24px}
+header p{max-width:62ch}
+small{font-size:13px}
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;color:var(--leaf);font-size:13px;font-weight:900}
+.grid{display:grid;grid-template-columns: minmax(0, .9fr) minmax(0,1.1fr);gap:18px}
+section{padding:clamp(18px,3vw,28px);background:white;border-radius:22px;box-shadow:0 4px #17333113}
+.trip{background:var(--ink);color:var(--cream)}
+.total{display:flex;align-items:baseline;gap:8px;color:var(--mint);margin:14px 0}
+.total output{font-size:72px;font-weight:900;line-height:1}
+.total span{font-size:24px}
+.flex{display:flex;justify-content:space-between;gap:8px;align-items:center}
+input{accent-color:var(--mint);cursor:pointer}
+input[type=range]{width:100%;height:38px;margin:0}
+.check{display:flex;align-items:center;gap:9px;margin:10px 0 16px;cursor:pointer;min-height:44px}
+.check input{width:23px;height:23px;flex-shrink:0;margin:0}
+.breakdown{border-top:1px solid #58716c;padding-top:12px;line-height:1.85}
+.breakdown b{color:var(--mint)}
+.trip p{color:#d2e3db;font-size:14px;margin-top:12px}
+select{font:inherit;color:inherit;border:1px solid #aabdb5;padding:9px 8px;border-radius:10px;background:white;width:100%;margin:7px 0;min-height:44px}
+select:focus-visible,input:focus-visible{outline:3px solid #dc9132;outline-offset:3px}
+.run{margin-top:18px}
+.run strong{font-size:21px;font-weight:900}
+.track{background:#edf1ec;border-radius:6px;display:flex;height:15px;margin:5px 0;overflow:hidden}
+.base{background:#486767}.quick{background:#6bc992}.rolling{background:#efb558}
+.key{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;font-size:13px}
+.key i{width:11px;height:11px;display:inline-block;border-radius:3px;margin-right:4px}
+#gap{padding-top:14px;border-top:1px solid var(--line);margin-top:16px;color:var(--leaf)}
+footer{font-size:14px;margin-top:21px;max-width:78ch}
+a{color:var(--leaf)}
+@media(max-width:760px){.grid{grid-template-columns:1fr}main{max-width:520px}.total output{font-size:56px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Gridlock · Scoring preview</div>
+<h1>What’s a smooth trip worth?</h1>
+<p>Every car earns 10 points. Short waits can earn 10 more. A Nonstop trip earns another 5.</p>
+</header>
+<div class="grid">
+<section class="trip" aria-labelledby="single">
+<h2 id="single">Try one trip</h2>
+<div class="total" aria-live="polite"><output id="total" for="wait flow">21</output><span>points</span></div>
+<label class="flex" for="wait">Total time stopped <output id="seconds" for="wait">2.0 s</output></label>
+<input id="wait" type="range" min="0" max="8" value="2" step="0.5">
+<div class="flex"><small>0 s</small><small>8 s</small></div>
+<label class="check"><input type="checkbox" id="flow" checked>Nonstop through two or more crossings</label>
+<div class="breakdown">
+<div class="flex">Car cleared <b>+10</b></div>
+<div class="flex">Short wait <b id="bonus">+6</b></div>
+<div class="flex">Nonstop <b id="extra">+5</b></div>
+</div>
+<p>The wait bonus drops by one point every half second stopped. It reaches zero after five seconds.</p>
+<p>A car can wait at the first light and still earn Nonstop by staying in motion between crossings.</p>
+</section>
+<section aria-labelledby="paired">
+<h2 id="paired">Compare two runs</h2>
+<select id="board" aria-label="Neighborhood"></select>
+<small id="context"></small>
+<select id="rule" aria-label="Scoring rule">
+<option value="combined">Short wait + Nonstop</option>
+<option value="wait">Short wait only</option>
+<option value="nonstop">Nonstop only</option>
+<option value="current">Current · 10 per car</option>
+</select>
+<div id="runs"></div>
+<div class="key"><span><i class="base"></i>Cleared</span><span><i class="quick"></i>Short wait</span><span><i class="rolling"></i>Nonstop</span></div>
+<p id="gap" aria-live="polite"></p>
+</section>
+</div>
+<footer>Each pair uses the same seed on Normal in Continuous Flow. The first driver rotates greens every three seconds. The second checks traffic every 0.75 seconds. Wait times sum the stopped time of all cleared cars. <a href="scoring-1.19.csv">View the simulation data</a></footer>
+</main>
+<script>
+const pairs = [
+  {board:"Park Avenue",seed:1725,cars:22,rotation:[1607,171,7],pressure:[494,206,4]},
+  {board:"Market Corner",seed:1725,cars:12,rotation:[497,107,0],pressure:[347,110,0]},
+  {board:"Bakery District",seed:1726,cars:35,rotation:[2394,279,31],pressure:[1937,295,23]},
+  {board:"Maple Street",seed:1725,cars:24,rotation:[1863,184,0],pressure:[1296,203,0]},
+  {board:"Station Square",seed:1726,cars:36,rotation:[2945,272,14],pressure:[1361,325,19]},
+  {board:"Harbor Drawbridge",seed:1725,cars:35,rotation:[3739,253,11],pressure:[2154,292,9]},
+  {board:"Downtown",seed:1725,cars:100,rotation:[10170,706,62],pressure:[4460,881,54]}
+];
+const el = id => document.getElementById(id);
+function updateTrip() {
+  const seconds = Number(el("wait").value);
+  const bonus = Math.max(0, 10 - Math.floor(seconds * 2));
+  const extra = el("flow").checked ? 5 : 0;
+  el("seconds").textContent = seconds.toFixed(1) + " s";
+  el("bonus").textContent = "+" + bonus;
+  el("extra").textContent = "+" + extra;
+  el("total").textContent = 10 + bonus + extra;
+}
+function updatePair() {
+  const pair = pairs[Number(el("board").value)];
+  const rule = el("rule").value;
+  const rows = [pair.rotation, pair.pressure].map(([ticks,shortWait,count],i) => {
+    const base = 10 * pair.cars;
+    const quick = ["combined","wait"].includes(rule) ? shortWait : 0;
+    const rolling = ["combined","nonstop"].includes(rule) ? count * 5 : 0;
+    const total = base + quick + rolling;
+    const name = i ? "Pressure-aware" : "Fixed rotation";
+    const bars = [base,quick,rolling].map((points,j) =>
+      '<span class="' + ["base","quick","rolling"][j] + '" style="width:' + points * 100 / (25 * pair.cars) + '%"></span>').join("");
+    const html = '<div class="run"><div class="flex">' + name + '<strong>' + total + ' pts</strong></div>' +
+      '<div class="track" aria-hidden="true">' + bars + '</div><small>' + (ticks/60).toFixed(1) +
+      ' s stopped · ' + count + ' Nonstop</small><br><small>' + base + ' + ' + quick + ' + ' + rolling + ' points</small></div>';
+    return {total,html,name};
+  });
+  el("context").textContent = pair.cars + " cars each · Seed " + pair.seed;
+  el("runs").innerHTML = rows.map(row => row.html).join("");
+  const diff = rows[1].total - rows[0].total;
+  el("gap").textContent = diff ? rows[diff > 0 ? 1 : 0].name + " leads by " + Math.abs(diff) + (Math.abs(diff) === 1 ? " point." : " points.") : "Both runs tie at " + rows[0].total + " points.";
+}
+pairs.forEach((pair,i) => el("board").add(new Option(pair.board,i)));
+el("board").addEventListener("change",updatePair);
+el("rule").addEventListener("change",updatePair);
+el("wait").addEventListener("input",updateTrip);
+el("flow").addEventListener("change",updateTrip);
+updateTrip();
+updatePair();
+</script>
+</body>
+</html>

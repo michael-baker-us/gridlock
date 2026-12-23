@@ -1,4 +1,6 @@
-# Gridlock 1.19.0
+# Gridlock 1.20.0
+
+Version 1.20.0 (build 33, traffic tuning 21, scoring version 2) adds variable per-trip points, a short-wait bonus and a Nonstop bonus. Results include a score breakdown and same-traffic comparisons. Classic records remain available and finite records require successful completion. See the [scoring implementation and balance results](SOL_SCORING_PLAN.md). All 756 study traces and awards matched the 1.19 baseline and scoring predictions. Both full campaigns passed. Local WebKit and Chromium completed Market Corner with 234 and 233 points respectively, and both displayed their saved records after reload.
 
 Version 1.19.0 (build 32, tuning 21) adds Maple Street and Station Square in a new Lanes chapter. Opposing through lanes share a green and the two dedicated turns at Station Square use separate reservations. Turning traffic enters a shared physical through queue. The player can drain a blocked exit while the other turn continues.
 
@@ -80,7 +82,7 @@ The current build implements global directional traffic control in twenty-one or
 
 ## Artifacts
 
-The generated release directory is `build/release-1.19.0/`.
+The generated release directory is `build/release-1.20.0/`.
 
 | File | Purpose |
 | --- | --- |

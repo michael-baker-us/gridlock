@@ -134,6 +134,7 @@ func _run() -> void:
 	game._load()
 	check(game.level == 3 and game.level_available(4) and game.level_available(5) and game.level_available(7), "Old Downtown score preserves Harbor and earns its new endless successor")
 	check(game.records.clears == {"5": true} and game.records.nonstop_best(2, 0, true) == 12, "Existing clear and mastery records survive")
+	check(game.records.best(3, 0, false) == 0 and game.records.daily_best("2026-12-22", true) == 0 and game.records.classic_daily_best("2026-12-22", true) == 350, "Classic scores remain archived and new records begin empty")
 	check(game.today_drive("2026-12-22") == day, "Previously scheduled daily stays pinned to its board, seed and records")
 	game._save()
 	game._load()

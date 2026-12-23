@@ -2,6 +2,7 @@ class_name DriveRecords
 extends RefCounted
 ## Local progression alongside the existing score arrays.
 const SCHEDULE_VERSION := 1
+var score_bests: Dictionary = {}
 var clears: Dictionary = {}
 var nonstop_bests: Dictionary = {}
 var days: Dictionary = {}
@@ -14,7 +15,15 @@ func load_from(config: ConfigFile) -> void:
 		var value: Variant = config.get_value("drives", name, {})
 		set(name, value.duplicate(true) if value is Dictionary else {})
 
+	score_bests.clear()
+	if config.get_value("drives", "score_version", 1) == Traffic.SCORE_VERSION:
+		var stored: Variant = config.get_value("drives", "score_bests", {})
+		if stored is Dictionary:
+			score_bests = stored.duplicate(true)
+
 func save_to(config: ConfigFile) -> void:
+	config.set_value("drives", "score_version", Traffic.SCORE_VERSION)
+	config.set_value("drives", "score_bests", score_bests)
 	config.set_value("drives", "version", 1)
 	config.set_value("drives", "clears", clears)
 	config.set_value("drives", "nonstop_bests", nonstop_bests)
@@ -27,9 +36,18 @@ func nonstop_best(level: int, difficulty: int, flow: bool) -> int:
 	var value: Variant = nonstop_bests.get(key(level, difficulty, flow), -1)
 	return maxi(-1, value) if value is int else -1
 
+func best(level: int, difficulty: int, flow: bool) -> int:
+	var value: Variant = score_bests.get(key(level, difficulty, flow), 0)
+	return maxi(0, value) if value is int else 0
+
+func record_score(model: Traffic) -> void:
+	if model.completed or model.goal() == 0:
+		var record := key(model.level, model.difficulty, model.continuous_flow)
+		score_bests[record] = maxi(best(model.level, model.difficulty, model.continuous_flow), model.score)
+
 func record_clear(model: Traffic) -> void:
 	clears[str(model.level)] = true
-	if model.has_nonstop():
+	if model.has_nonstop() or model.nonstop > 0:
 		var record := key(model.level, model.difficulty, model.continuous_flow)
 		nonstop_bests[record] = maxi(nonstop_best(model.level, model.difficulty, model.continuous_flow), model.nonstop)
 
@@ -53,6 +71,11 @@ func day(date: String, park_available: bool, bakery_available: bool) -> Dictiona
 
 func daily_best(date: String, flow: bool) -> int:
 	var entry: Variant = days.get(date, {})
+	var value: Variant = entry.get("flow_score_v2" if flow else "score_v2", 0) if entry is Dictionary else 0
+	return maxi(0, value) if value is int else 0
+
+func classic_daily_best(date: String, flow: bool) -> int:
+	var entry: Variant = days.get(date, {})
 	var value: Variant = entry.get("flow_score" if flow else "score", 0) if entry is Dictionary else 0
 	return maxi(0, value) if value is int else 0
 
@@ -67,8 +90,8 @@ func daily_nonstop(date: String, flow: bool) -> int:
 
 func record_daily(date: String, model: Traffic) -> void:
 	var entry: Dictionary = days[date]
-	entry["flow_score" if model.continuous_flow else "score"] = maxi(daily_best(date, model.continuous_flow), model.score)
 	if model.completed:
+		entry["flow_score_v2" if model.continuous_flow else "score_v2"] = maxi(daily_best(date, model.continuous_flow), model.score)
 		entry["flow_clear" if model.continuous_flow else "clear"] = true
 		entry["flow_nonstop" if model.continuous_flow else "nonstop"] = maxi(daily_nonstop(date, model.continuous_flow), model.nonstop)
 
