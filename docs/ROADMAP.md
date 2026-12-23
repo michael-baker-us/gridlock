@@ -1,5 +1,13 @@
 # Roadmap
 
+## Version 1.28 iPhone controls and HUD
+
+The [iPhone interface update](SOL_UI_OVERHAUL_PLAN.md#iphone-controls-in-128) adds press depth, interruptible transitions, a fixed tab row and a goal meter within the existing score display. The [animation preview](review/ui/controls.gif) uses frames from the running game.
+
+The source, Web and macOS packs passed the 34 rendered motion checks. The project also passed layout (396,482 checks across five portrait sizes), navigation (84), interaction (1,037), World Tour map (128,999 over 243 routes), landmark previews (151), special integration (54), level routes (297), rewards (32) and conditions (5,669). The Web pack passed right-thumb, left-thumb and projected swipe checks on all 69 road levels with a fresh Continuous Flow profile. Each test tracks an eligible car so that an empty receiving lane cannot invalidate the check.
+
+WebKit and Chromium passed touch checks at 390 × 844 and 320 × 568, including dismissing the menu, restoring a city on reload and saving a motion override. Web, macOS and unsigned iOS builds succeeded. On a physical iPhone, check the native haptic cue, touch latency, reach, safe areas and sustained frame times. Browser emulation and desktop rendering leave these questions open.
+
 ## Version 1.27 3D World Tour
 
 The [map](SOL_WORLD_TOUR_PLAN.md#3d-world-tour-in-1270) now has raised terrain and a floating, rotatable [landmark island for each stop](review/world/islands.png). The source project, Web pack and macOS pack each passed 128,999 map checks on 243 routes across five portrait sizes. A separate rendered fixture passed 151 checks in each build, covering 48 distinct island previews, rotation by button and drag, reduced motion, scene cleanup and isolation from traffic. The two exported packs also passed all 48 in-game landmark checks.

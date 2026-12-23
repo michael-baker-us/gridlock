@@ -47,11 +47,14 @@ func show_preview(hud: Control, game: Node3D, height: float, spin: Rect2) -> voi
 		hud.add_child(preview)
 		preview.create(game.town)
 	preview.display(game.town, selected, preview_bounds, game.reduced_motion)
-	hud.draw_texture_rect(preview.sky_color, Rect2(0,0,hud.size.x,height), false)
+	hud.draw_texture_rect(preview.sky_color, Rect2(0,0,hud.size.x,height+24), false)
 	hud.draw_texture_rect(preview.get_texture(), preview_bounds, false)
 	if spin.has_area():
 		var at := spin.get_center()
-		hud.draw_circle(at,19, YELLOW if game.tap_action=="map_spin" else PAPER,true,-1,true)
+		var spin_depth: float = game.hud.motion.pressure("map_spin")
+		hud.draw_circle(at+Vector2.DOWN*2,19,INK,true,-1,true)
+		if not game.reduced_motion: at.y += roundf(3*spin_depth)-1
+		hud.draw_circle(at,18,YELLOW if spin_depth>0.4 else PAPER,true,-1,true)
 		hud.draw_arc(at,10,0.25,TAU-0.6,32,INK,2.5,true)
 		hud.draw_polyline(PackedVector2Array([at+Vector2(9,-12),at+Vector2(9,-5),at+Vector2(2,-5)]),INK,2.5,true)
 		if game.focus_action=="map_spin": hud.draw_circle(at,21,INK,false,2,true)
@@ -266,7 +269,12 @@ func draw(hud: Control, game: Node3D) -> void:
 		var radius := 14.0 if grouped else (11.0 if chosen else 9.0)
 		var color := YELLOW if chosen else (MINT if cleared==boards.size() else CORAL)
 		var ink := PAPER if color==CORAL else INK
-		if game.tap_action==marker.action: radius -= 2.0
+		var depth: float = game.hud.motion.pressure(marker.action)
+		if game.reduced_motion:
+			if depth>0: color = color.darkened(0.2)
+		else:
+			radius -= 2.0*depth
+			at.y += roundf(depth*2.0)
 		if game.focus_action==marker.action:
 			hud.draw_circle(at,radius+5,INK,false,2,true)
 		# Enamel badges with a small point, rim and offset shadow.

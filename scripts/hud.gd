@@ -1,26 +1,20 @@
 class_name StreetHUD
-extends Control
+extends StreetCanvas
 
-const INK := StreetLayout.INK
-const CREAM := StreetLayout.PAPER
-const MINT := Color("#adf7be")
 const AMBER := Color("#ffcb77")
 const RED := Color("#e76653")
 var game: Node3D
-const TYPEFACE := preload("res://assets/Nunito-Bold.ttf")
-const HEAVY_TYPEFACE := preload("res://assets/Nunito-Black.ttf")
-var font: Font = TYPEFACE
-var bold: Font = HEAVY_TYPEFACE
-var styles: Dictionary = {}
 var safe_top := 20.0
 var safe_bottom := 20.0
 var menus: StreetMenus
+var motion := StreetMotion.new()
 var readout_rect := Rect2()
 var notice_rect := Rect2()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	motion.setup(self, game)
 	menus = StreetMenus.new(self, game)
 
 func screen(lane: int, progress: float) -> Vector2:
@@ -57,25 +51,6 @@ func road_offset(lane: int, progress: float = INF) -> float:
 	var edge: Vector2 = game.town.camera.unproject_position(world_point + travel.cross(Vector3.UP).normalized() * Traffic.CROSS_HALF)
 	return absf((edge - screen(lane, at)).dot(road_normal(lane, progress))) + 5.0
 
-func panel(rect: Rect2, color: Color, radius: int = 16) -> void:
-	var key := Vector4(color.r, color.g, color.b, color.a)
-	var cache_key := str(key) + ":" + str(radius)
-	if not styles.has(cache_key):
-		var style := StyleBoxFlat.new()
-		style.bg_color = color
-		style.set_corner_radius_all(radius)
-		styles[cache_key] = style
-	draw_style_box(styles[cache_key], rect)
-
-func label(at: Vector2, value: String, size_px: int, color: Color = INK, centered: bool = false, heavy: bool = false) -> void:
-	var face := bold if heavy else font
-	var offset := face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x / 2.0 if centered else 0.0
-	draw_string(face, at - Vector2(offset, 0), value, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color)
-
-func card(rect: Rect2, color: Color, radius: int = 18) -> void:
-	panel(Rect2(rect.position + Vector2(0, 4), rect.size), Color(INK, 0.22), radius)
-	panel(rect, color, radius)
-
 func direction_arrow(at: Vector2, direction: Vector2, color: Color, scale_factor: float = 1.0) -> void:
 	var normal := Vector2(-direction.y, direction.x)
 	var tip := at + direction * 9.0 * scale_factor
@@ -96,17 +71,12 @@ func menu_action_at(at: Vector2) -> String:
 func page_levels(page: int) -> Array:
 	return LevelRoute.page_levels(page)
 
-func fit_label(at: Vector2, value: String, font_size: int, max_width: float, color: Color = CREAM, centered: bool = false, heavy: bool = true) -> void:
-	var face := bold if heavy else font
-	while font_size > 11 and face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
-		font_size -= 1
-	label(at, value, font_size, color, centered, heavy)
-
 func _draw() -> void:
 	if game == null or game.model == null or game.town == null:
 		return
 	readout_rect = Rect2()
 	notice_rect = Rect2()
+	menus.sync_layers()
 	if game.special != null:
 		_draw_special()
 		return
@@ -162,7 +132,7 @@ func _draw() -> void:
 			if model.blocked_crossings[crossing]:
 				_draw_blocked_crossing(crossing, RED)
 	if game.suspended or game.is_terminal() or game.at_title:
-		menus.draw()
+		menus.draw_backdrop()
 		return
 	_draw_feedback()
 	_draw_scoreboard(size.x)
@@ -333,9 +303,18 @@ func _readout(primary: String, secondary: String, axis: int = -1, urgent: bool =
 	var divider := 17.0 if not secondary.is_empty() else 0.0
 	var width := minf(max_width, maxf(229.0 if car else 212.0, 24 + icon_width + primary_width + divider + secondary_width + axis_width))
 	readout_rect = Rect2(left, top, width, StreetLayout.HEADER_HEIGHT)
-	panel(readout_rect, INK, 5)
+	panel(Rect2(readout_rect.position+Vector2(0,2),readout_rect.size),Color(INK,0.30),11)
+	panel(readout_rect, INK, 11)
+	# The goal meter lives inside the counter and never takes swipe input.
+	if car and game.model.goal()>0:
+		var left_edge := readout_rect.position+Vector2(12,readout_rect.size.y-3)
+		var track := readout_rect.size.x-24
+		var fraction := clampf(float(game.model.cleared)/game.model.goal(),0,1)
+		draw_line(left_edge,left_edge+Vector2.RIGHT*track,Color("#426065"),2)
+		if fraction>0:
+			draw_line(left_edge,left_edge+Vector2.RIGHT*track*fraction,StreetLayout.YELLOW,2)
 	var x := left + 12
-	var center_y := readout_rect.get_center().y
+	var center_y := readout_rect.get_center().y - (1 if car else 0)
 	if car:
 		var at := Vector2(x + 9, center_y)
 		draw_colored_polygon(PackedVector2Array([at+Vector2(-10,7),at+Vector2(-10,-1),at+Vector2(-6,-8),at+Vector2(6,-8),at+Vector2(10,-1),at+Vector2(10,7)]), StreetLayout.YELLOW)
@@ -369,16 +348,22 @@ func _draw_scoreboard(_width: float) -> void:
 		_readout("%d pts" % model.score, "", axis)
 	if game.score_pulse > 0 and not game.reduced_motion:
 		var text := "+%d" % game.score_gain
-		var at := readout_rect.position + Vector2(10, readout_rect.size.y + 17)
+		var at := readout_rect.position + Vector2(10, readout_rect.size.y + 17 + roundf(8*game.score_pulse))
 		var gain_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		panel(Rect2(at - Vector2(5,14),Vector2(gain_width+10,20)), INK,4)
 		label(at, text, 14, MINT)
 
 func _draw_controls() -> void:
 	var center := pause_rect().get_center()
-	draw_circle(center, 18, StreetLayout.MUTED if game.tap_action == "pause" else INK)
-	for x in [-4, 4]:
-		draw_line(center + Vector2(x, -7), center + Vector2(x, 7), CREAM, 3.5, true)
+	var pressure := motion.pressure("pause")
+	var travel := 0.0 if game.reduced_motion else roundf(3.0*pressure)
+	draw_circle(center+Vector2.DOWN,19,INK,true,-1,true)
+	draw_circle(center+Vector2.DOWN,17,Color("#cb7623"),true,-1,true)
+	center.y += travel - 2
+	draw_circle(center,16.5,Color("#eba235") if pressure>0.45 else StreetLayout.YELLOW,true,-1,true)
+	draw_arc(center,15,PI*1.16,PI*1.84,16,Color("#ffe4a1"),1.5,true)
+	for x in [-4,4]:
+		panel(Rect2(center+Vector2(x-2,-7),Vector2(4,14)),INK,1)
 	if game.focus_action == "pause":
 		draw_arc(center, 21, 0, TAU, 32, CREAM, 2, true)
 
@@ -393,7 +378,10 @@ func _message(text: String, tint: Color = CREAM, detail: String = "") -> void:
 	var width := minf(size.x - 28, maxf(bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x) + 28)
 	var height := StreetLayout.MESSAGE_HEIGHT if detail.is_empty() else 54.0
 	notice_rect = Rect2((size.x - width) / 2, size.y - safe_bottom - height - 7, width, height)
-	panel(notice_rect, INK, 4)
+	panel(Rect2(notice_rect.position+Vector2.DOWN*2,notice_rect.size), Color(INK,0.24),10)
+	panel(notice_rect, INK, 10)
+	if tint==AMBER:
+		panel(Rect2(notice_rect.position+Vector2(4,8),Vector2(4,height-16)),AMBER,2)
 	fit_label(notice_rect.get_center() + Vector2(0, 5 if detail.is_empty() else -5), text, 16, width-16, tint, true)
 	if not detail.is_empty():
 		fit_label(notice_rect.get_center() + Vector2(0, 15), detail, 14, width-16, CREAM, true, false)
@@ -592,47 +580,6 @@ func _draw_direction_hint(_width: float, _height: float) -> void:
 		title = "Clear exit · swipe " + (Traffic.phase_name(hint.direction) if model.continuous_flow else Traffic.NAMES[hint.direction])
 	_message(title, AMBER if urgent else CREAM)
 
-func landmark(at: Vector2, index: int, earned: bool) -> void:
-	# Small original landmark silhouettes derived from each town's theme.
-	var colors := [Color("#d98167"), Color("#70aaa8"), Color("#8bbabb"), Color("#91b2ca"), Color("#e6aa69"), Color("#b3a498"), Color("#87aa85"), Color("#69c7ca"), Color("#dcb88b"), Color("#94bc78"), Color("#9acac0")]
-	var tint: Color = colors[index % colors.size()]
-	panel(Rect2(at - Vector2(25, 25), Vector2(50, 50)), Color("#294a4c"), 12)
-	if index == 2 or index == 6 or index == 10:
-		draw_circle(at, 17, tint)
-		draw_circle(at, 10, Color("#446463"))
-		draw_circle(at, 5, CREAM)
-	elif index == 3:
-		for i in range(3):
-			draw_rect(Rect2(at + Vector2(-17 + i * 12, -18 + i * 5), Vector2(10, 34 - i * 5)), tint.lightened(i * 0.15))
-	elif index in [4, 5, 7, 9]:
-		draw_rect(Rect2(at - Vector2(19, 9), Vector2(38, 18)), tint)
-		for offset in [-11, 0, 11]:
-			draw_line(at + Vector2(offset, -16), at + Vector2(offset, 16), CREAM, 3, true)
-	else:
-		draw_rect(Rect2(at - Vector2(16, 5), Vector2(32, 22)), tint)
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-20, -5), at + Vector2(0, -20), at + Vector2(20, -5)]), CREAM)
-		draw_rect(Rect2(at + Vector2(-5, 4), Vector2(10, 13)), Color("#446463"))
-	if earned:
-		draw_circle(at + Vector2(19, 19), 10, MINT)
-		var stamp := at + Vector2(19, 19)
-		draw_polyline(PackedVector2Array([stamp + Vector2(-5, 0), stamp + Vector2(-1, 4), stamp + Vector2(6, -5)]), INK, 2.5, true)
-
-func special_icon(at: Vector2, index: int) -> void:
-	panel(Rect2(at - Vector2(29, 29), Vector2(58, 58)), Color("#294a4c"), 12)
-	var tint := [Color("#70bac9"), Color("#e8b066"), Color("#acd5d5")][index] as Color
-	if index == 0:
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-17, -12), at + Vector2(17, -12), at + Vector2(17, 11), at + Vector2(0, 21), at + Vector2(-17, 11)]), tint)
-		draw_rect(Rect2(at + Vector2(-10, -9), Vector2(20, 17)), CREAM)
-		draw_line(at + Vector2(0, -21), at + Vector2(0, -10), CREAM, 3)
-	elif index == 1:
-		panel(Rect2(at - Vector2(15, 20), Vector2(30, 39)), tint, 6)
-		draw_rect(Rect2(at - Vector2(10, 14), Vector2(20, 10)), INK)
-		for x in [-8, 8]:
-			draw_circle(at + Vector2(x, 10), 4, CREAM)
-			draw_line(at + Vector2(x, 20), at + Vector2(x * 2, 27), CREAM, 2)
-	else:
-		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -24), at + Vector2(5, -10), at + Vector2(23, 5), at + Vector2(23, 11), at + Vector2(5, 4), at + Vector2(4, 16), at + Vector2(10, 22), at + Vector2(0, 19), at + Vector2(-10, 22), at + Vector2(-4, 16), at + Vector2(-5, 4), at + Vector2(-23, 11), at + Vector2(-23, 5), at + Vector2(-5, -10)]), tint)
-
 func _special_legend(shift: SpecialShift) -> String:
 	match shift.key:
 		"canal": return "Up lift · Down lower"
@@ -643,7 +590,7 @@ func _draw_special() -> void:
 	var shift: SpecialShift = game.special
 	var index := SpecialShift.KEYS.find(shift.key)
 	if game.suspended or shift.terminal():
-		menus.draw()
+		menus.draw_backdrop()
 		return
 	var remaining := maxf(0, (shift.deadline - shift.tick) / 60.0)
 	_readout("%.1fs" % remaining, "%d / %d %s" % [shift.cleared, shift.units.size(), shift.noun()], -1, remaining < 10)

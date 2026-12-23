@@ -320,8 +320,13 @@ func _bests_for(mode: int, flow: bool = false) -> Array[int]:
 
 func _load() -> void:
 	var config := ConfigFile.new()
-	if config.load(save_path) != OK:
-		return
+	# Read the browser preference only until a player has saved a choice.
+	var loaded := config.load(save_path)==OK
+	if OS.has_feature("web") and not config.has_section_key("settings","reduced_motion"):
+		var browser := JavaScriptBridge.get_interface("window")
+		if browser != null:
+			reduced_motion = bool(browser.matchMedia("(prefers-reduced-motion: reduce)").matches)
+	if not loaded: return
 	for flow in [false, true]:
 		var keys: Array = FLOW_BEST_KEYS if flow else BEST_KEYS
 		for mode in range(keys.size()):
@@ -338,7 +343,7 @@ func _load() -> void:
 	level = selected if selected is int and level_available(selected) else 0
 	var stored_sound: Variant = config.get_value("settings", "sound", true)
 	var stored_haptics: Variant = config.get_value("settings", "haptics", true)
-	var stored_motion: Variant = config.get_value("settings", "reduced_motion", false)
+	var stored_motion: Variant = config.get_value("settings", "reduced_motion", reduced_motion)
 	var stored_difficulty: Variant = config.get_value("settings", "difficulty", ArrivalDirector.Difficulty.NORMAL)
 	var stored_flow: Variant = config.get_value("settings", "continuous_flow", true)
 	var stored_time: Variant = config.get_value("settings", "time_of_day", TownConditions.TimeOfDay.AUTO)
@@ -537,7 +542,10 @@ func _change_conditions() -> void:
 	hud.queue_redraw()
 
 func _process(delta: float) -> void:
-	if resetting or model == null or not window_active or suspended or at_title:
+	if resetting or model == null or not window_active:
+		return
+	if suspended or at_title:
+		Engine.max_fps = 60 if finger != -2 or hud.motion.animating() else 30
 		return
 	if special != null:
 		if not special.terminal() and precipitation.visible and not reduced_motion:
@@ -546,7 +554,7 @@ func _process(delta: float) -> void:
 		special_town.sync_shift(Engine.get_physics_interpolation_fraction())
 		hud.queue_redraw()
 		return
-	var animating := score_pulse > 0 or batch_pulse > 0 or feedback_time > 0
+	var animating := score_pulse > 0 or batch_pulse > 0 or feedback_time > 0 or hud.motion.animating()
 	feedback_time = maxf(0, feedback_time - delta)
 	if feedback_time > 0 and not feedback_warning:
 		if model.urgent_queue().x >= 0 or model.blocked_count() > 0 or (model.gate_kind != 0 and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180)):
@@ -658,7 +666,6 @@ func _exit_tree() -> void:
 		playtest.close()
 
 func _resume() -> void:
-	hud.menus.tour_map.release_scenes()
 	suspended = false
 	menu = "pause"
 	pending_difficulty = special.difficulty if special != null else difficulty
@@ -849,6 +856,7 @@ func _finish_settings() -> void:
 
 func _menu_action(action: String) -> void:
 	focus_action = ""
+	if action in ["sound","haptics"]: hud.motion.switch(action)
 	if action == "dismiss":
 		_dismiss_menu()
 	elif action == "run_tab":
@@ -932,7 +940,8 @@ func _menu_action(action: String) -> void:
 						_select_level(index)
 	hud.queue_redraw()
 
-func _cancel_touch() -> void:
+func _cancel_touch(confirmed := false) -> void:
+	if hud and hud.motion: hud.motion.release(confirmed)
 	if suspended: Engine.max_fps = 30
 	finger = -2
 	preview_direction = -1
@@ -950,6 +959,7 @@ func _cancel_touch() -> void:
 
 func _begin(at: Vector2, id: int) -> void:
 	if finger != -2:
+		hud.motion.release()
 		tap_action = ""
 		menu_gesture_cancelled = true
 		menu_drag_offset = 0.0
@@ -967,8 +977,10 @@ func _begin(at: Vector2, id: int) -> void:
 	menu_gesture_cancelled = false
 	menu_drag_offset = 0.0
 	menu_dismiss_drag = false
+	hud.motion.begin()
 	tap_action = hud.menu_action_at(at)
-	touch_started_map = hud.menus.map_visible() and hud.menus.tour_map.bounds.has_point(at)
+	hud.motion.press(tap_action)
+	touch_started_map = hud.menus.map_visible() and hud.menus.tour_map.bounds.has_point(at-hud.motion.input_offset())
 	if touch_started_map:
 		map_drag_center = hud.menus.tour_map.center
 	elif hud.menus.map_visible() and hud.menus.tour_map.preview_bounds.has_point(at):
@@ -984,7 +996,8 @@ func _drag(at: Vector2, id: int) -> void:
 	if finger != id:
 		return
 	var movement := at - origin
-	if movement.length() >= 12.0:
+	if movement.length() >= 12.0 and not tap_action.is_empty():
+		hud.motion.release()
 		tap_action = ""
 	if touch_preview and not menu_dismiss_drag and not menu_gesture_cancelled and hud.menus.tour_map.preview:
 		if touch_moved or (absf(movement.x)>=12 and absf(movement.x)>absf(movement.y)):
@@ -1113,8 +1126,15 @@ func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
 			_dismiss_menu()
 			return
 	if not cancelled and not action.is_empty() and origin.distance_to(at) < 12.0 and hud.menu_action_at(at) == action:
-		_cancel_touch()
+		_cancel_touch(true)
 		_menu_action(action)
+		# One small selection cue on native touch devices. Keep the road's
+		# existing haptic interval and avoid buzzing on dismissals and drags.
+		if id>=0 and OS.has_feature("mobile") and not OS.has_feature("web") and haptics_enabled and action!="dismiss":
+			var now := Time.get_ticks_msec()
+			if now-last_haptic_ms>=70:
+				Input.vibrate_handheld(10,0.25)
+				last_haptic_ms = now
 		return
 	if playtest != null and special == null and not committed and not touch_started_suspended and not suspended:
 		var outcome := "cancelled" if cancelled else ("wrong_direction" if touch_moved else "short")
@@ -1136,8 +1156,8 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		_drag(event.position, event.index)
 	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-		if event.pressed and finger == -2 and hud.menus.map_visible() and hud.menus.tour_map.bounds.has_point(event.position):
-			hud.menus.tour_map.zoom_at(2.0 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.5,event.position)
+		if event.pressed and finger == -2 and hud.menus.map_visible() and hud.menus.tour_map.bounds.has_point(event.position-hud.motion.offset()):
+			hud.menus.tour_map.zoom_at(2.0 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.5,event.position-hud.motion.offset())
 			focus_action = ""
 			hud.queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -1166,6 +1186,8 @@ func _input(event: InputEvent) -> void:
 				focus_action = options[posmod(index + (-1 if event.shift_pressed else 1), options.size())]
 				hud.queue_redraw()
 		elif event.keycode in [KEY_ENTER, KEY_SPACE] and not focus_action.is_empty():
+			hud.motion.press(focus_action)
+			hud.motion.release(true)
 			_menu_action(focus_action)
 		elif event.keycode in [KEY_ENTER, KEY_SPACE] and at_title and not suspended:
 			_menu_action("play")

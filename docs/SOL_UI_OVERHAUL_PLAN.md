@@ -1,5 +1,26 @@
 # Gridlock · Interface overhaul for Sol
 
+## iPhone controls in 1.28
+
+![Gridlock running at portrait phone size, showing the title, an active drive and Pause](review/ui/iphone.png)
+
+[Watch the button press, tab change and pull to dismiss](review/ui/controls.gif). The clip holds a few frames to make each interaction easier to see.
+
+### What changed and why
+
+- **Show the press immediately.** The raised face, icon and label sink together while the base and hit area stay put. An interrupted tap releases the face without activating it. The design uses Apple's [button guidance](https://developer.apple.com/design/human-interface-guidelines/buttons) for a distinct pressed state and a 44 × 44 point target. Confirmed native taps can also give a small [haptic cue](https://developer.apple.com/design/human-interface-guidelines/playing-haptics) when Haptics is on.
+- **Keep the road visible.** The car count, points, active axis and a thin progress bar share the existing 229 × 38 canvas area. The separate yellow Pause button stays clear of the top inset. The bottom stays available for swipes. Pause shows the score comparison and control reminders when the driver can read them. This follows Apple's [guidance for game interfaces and safe areas](https://developer.apple.com/videos/play/wwdc2024/10085/).
+- **Keep the thumb in one place.** Following Apple's [sheet guidance](https://developer.apple.com/design/human-interface-guidelines/sheets), the tabs share one bottom sheet. Switching a tab moves the selection marker and keeps the footer anchored. A short pull settles back. A longer pull closes the menu. The map captures pans inside its bounds so exploring a city never dismisses the menu.
+- **Let the player control movement.** [Motion](https://developer.apple.com/design/human-interface-guidelines/motion) ties each response to a gesture. Following Apple's [accessibility guidance](https://developer.apple.com/design/human-interface-guidelines/accessibility), **Settings → Reduced motion** keeps the press tint and makes transitions instant. The web build reads the browser's reduced motion preference when no value is saved. Native players choose it in Settings. A tap outside the sheet or on the footer works without dragging.
+
+### Timing and checks
+
+These timings are Gridlock tuning choices. Touch-down immediately applies part of the press and takes 55 ms to reach full depth. A confirmed tap holds for 26 ms and releases over 95 ms. The sheet opens in 210 ms and closes or settles in 130 ms. The tab marker moves in 150 ms. The title enters in 140 ms and leaves in 100 ms. Traffic and new input never wait for a transition.
+
+Run `godot --path . --fixed-fps 60 --script tests/ui_motion_test.gd` with a display. The fixture checks intermediate frames, tapping a moving target, reversing a transition, cancellations, reduced motion and separation from road commands. Add `-- --frames` to capture every other frame. On physical iPhones, check touch response, thumb reach near the home indicator and the strength of the native haptic cue.
+
+## Original design study
+
 **Design proposal · 23 December 2026 · based on 1.21.0 (`b3c0092`)**
 
 **Make the town the title screen. Let the first swipe change the lights.** Once traffic moves, leave a small counter at upper left, Pause at upper right and the entire lower edge available to the thumb. When a queue is in trouble, mark that queue and say what will help. On pause, give the thumb one large Resume button.

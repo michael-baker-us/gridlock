@@ -47,7 +47,7 @@ func validate_targets() -> void:
 	var targets: Dictionary = game.hud.menus.actions
 	for label in map._labels:
 		check(map.bounds.encloses(label.rect), "City name fits the map")
-		var action: String = game.hud.menu_action_at(label.rect.get_center())
+		var action: String = game.hud.menu_action_at(label.rect.get_center()+game.hud.motion.offset())
 		if game.hud.menus.map_visible():
 			check(action == label.action, "City name selects the matching pin")
 		else:

@@ -8,6 +8,8 @@ const YELLOW := StreetLayout.YELLOW
 const MUTED := StreetLayout.MUTED
 const DIVIDER := StreetLayout.DIVIDER
 var hud: Control
+var paint: StreetCanvas
+var motion: StreetMotion
 var game: Node3D
 var actions: Dictionary = {}
 var rows: Array[Dictionary] = []
@@ -30,6 +32,9 @@ var tour_map := TourMap.new()
 func _init(owner: Control, controller: Node3D) -> void:
 	hud = owner
 	game = controller
+	motion = hud.motion
+	motion.sheet.draw.connect(draw_sheet)
+	motion.title.draw.connect(draw_title)
 
 func add_row(items: Array, height: float = 0.0) -> void:
 	rows.append({"items": items, "height": height if height > 0 else row_height})
@@ -76,7 +81,7 @@ func build_tabs() -> void:
 		tab.style = "tab_selected" if tab.action == current_tab() else "tab"
 
 func layout() -> void:
-	if not map_visible(): tour_map.release_scenes()
+	if not map_visible() and overlay_visible(): tour_map.release_scenes()
 	actions.clear()
 	rows.clear()
 	tabs.clear()
@@ -167,38 +172,43 @@ func row_rects(y: float, row: Dictionary) -> Array[Rect2]:
 
 func layout_title() -> void:
 	var w := minf(hud.size.x - 48.0, 440.0)
-	var dock := Rect2((hud.size.x - w) / 2, hud.size.y - hud.safe_bottom - row_height - 6, w, row_height)
+	var dock_height := maxf(68, row_height)
+	var dock := Rect2((hud.size.x - w) / 2, hud.size.y - hud.safe_bottom - dock_height - 6, w, dock_height)
 	var labels := ["neighborhoods", "specials", "settings"]
 	for i in range(3):
 		actions[labels[i]] = Rect2(dock.position + Vector2(i * w / 3, 0), Vector2(w / 3, dock.size.y))
 	var width := minf(w, 290.0)
-	actions["play"] = Rect2((hud.size.x - width) / 2, dock.position.y - 88, width, 70)
+	actions["play"] = Rect2((hud.size.x - width) / 2, dock.position.y - 86, width, 74)
 
 func pause() -> void:
 	eyebrow = "READY" if game.at_title else "PAUSED"
 	title = board_title()
 	subtitle = mode_summary()
+	var stats := item("", "", "", "stats")
 	if game.special != null:
-		note("%d / %d %s · %d pts · %.1fs" % [game.special.cleared, game.special.units.size(), game.special.noun(), game.special.score, maxf(0, (game.special.deadline - game.special.tick) / 60.0)], 36)
-		note(hud._special_legend(game.special), 36)
-		note(SpecialShift.LESSONS[SpecialShift.KEYS.find(game.special.key)], 36)
-		note("Dispatch every vehicle before time expires.", 36)
-		add_row([item("special_return", "Return to town", "›"), item("sound", "Sound " + ("on" if game.sound_enabled else "off"))])
-		add_row([item("conditions", "Time & weather", "›")])
+		var shift: SpecialShift = game.special
+		stats.values = [["CLEARED","%d / %d"%[shift.cleared,shift.units.size()]],["POINTS",str(shift.score)],["TIME","%.1fs"%maxf(0,(shift.deadline-shift.tick)/60.0)]]
+		add_row([stats],66)
+		note(hud._special_legend(shift),36)
+		note(SpecialShift.LESSONS[SpecialShift.KEYS.find(shift.key)],36)
+		add_row([item("special_return","Return to town","›"),item("sound","Sound "+("on" if game.sound_enabled else "off"))])
+		add_row([item("conditions","Time & weather","›")])
 	else:
-		note("%d pts · Best %d" % [game.model.score, game.best] if game.best > 0 else "%d pts" % game.model.score, 36)
+		var model: Traffic = game.model
+		var progress := "%d / %d"%[model.cleared,model.goal()] if model.goal()>0 else str(model.cleared)
+		stats.values = [["CARS",progress],["POINTS",str(model.score)],["BEST",str(game.best)]]
+		add_row([stats],66)
 		if game.continuous_flow:
-			note("Up/down · vertical green", 30)
-			note("Left/right · horizontal green", 30)
+			add_row([item("","Up / down","Vertical green","axis",0),item("","Left / right","Horizontal green","axis",1)],58)
 		else:
-			note("Swipe to send traffic in that direction.", 36)
-		note("Clear queues before their bars fill.", 36)
+			note("Swipe to send traffic in that direction.",42)
+		note("Clear queues before their bars fill.",36)
 		if game.daily_date.is_empty():
-			note("10 pts per car · short waits and Nonstop add points.", 36)
-		add_row([item("sound", "Sound " + ("on" if game.sound_enabled else "off")), item("conditions", "Time & weather", "›")])
+			note("Short waits and nonstop runs earn more points.",36)
+		add_row([item("sound","Sound "+("on" if game.sound_enabled else "off")), item("conditions","Time & weather","›")])
 		if not game.daily_date.is_empty():
 			add_row([item("leave_daily", "Return to town", "›")])
-	note("Tap the town or swipe down to close.", 28)
+	note("Tap the town or swipe down to close.",30)
 	if not game.at_title:
 		primary("resume", "Resume")
 
@@ -230,7 +240,8 @@ func levels() -> void:
 	var entry: Dictionary = game.records.days.get(game.browsed_date, {})
 	var daily_note := "Clear Market Corner"
 	if daily_ready and not entry.is_empty():
-		daily_note = "%s · %s · Best %d" % [game.browsed_date, Traffic.LEVEL_NAMES[entry.level], game.records.daily_best(game.browsed_date, game.continuous_flow)]
+		var best_today: int = game.records.daily_best(game.browsed_date, game.continuous_flow)
+		daily_note = ("Best %d pts"%best_today) if best_today>0 else Traffic.LEVEL_NAMES[entry.level]
 	add_row([item("daily" if daily_ready else "", "Today's drive", daily_note, "stack"), item("world_map", "World Tour", "Explore map", "stack")])
 
 func map_visible() -> bool:
@@ -380,8 +391,11 @@ func result() -> void:
 
 func action_at(at: Vector2) -> String:
 	layout()
+	var spin: Rect2 = actions.get("map_spin", Rect2())
+	if spin.has_point(at): return "map_spin"
+	at -= motion.input_offset()
 	for action in actions:
-		if actions[action].has_point(at):
+		if action!="map_spin" and actions[action].has_point(at):
 			return action
 	if map_visible() and tour_map.bounds.has_point(at):
 		return tour_map.label_at(at)
@@ -391,29 +405,45 @@ func action_at(at: Vector2) -> String:
 
 func rect_for(action: String) -> Rect2:
 	layout()
-	return actions.get(action, Rect2())
+	var rect: Rect2 = actions.get(action, Rect2())
+	if action!="map_spin" and rect.has_area(): rect.position += motion.offset()
+	return rect
 
-func draw() -> void:
-	layout()
-	if game.at_title and not game.suspended:
-		draw_title()
-		return
+func sync_layers() -> void:
+	var open := overlay_visible()
+	if open or game.at_title or game.is_terminal(): layout()
+	motion.show_layers(open, game.at_title and not open, box.size.y, game.menu_drag_offset)
+	if not open and not motion.sheet.visible: tour_map.release_scenes()
+	if motion.sheet.visible and not map_visible() and box.size.y>0:
+		var fraction := 1.0-clampf(motion.sheet.position.y/box.size.y,0,1)
+		hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(INK,0.32*fraction))
+	if open:
+		for i in range(tabs.size()):
+			if tabs[i].style=="tab_selected": motion.select_tab(tab_bounds[i])
+		motion.sheet.queue_redraw()
+	elif game.at_title:
+		motion.title.queue_redraw()
+
+func draw_backdrop() -> void:
+	if game.at_title and not game.suspended: return
 	if inspection:
+		paint = hud
 		draw_item(actions.show_result, item("show_result", "Results", "", "primary"))
 		return
-	var drag_offset: float = game.menu_drag_offset
-	hud.draw_rect(Rect2(Vector2.ZERO, hud.size), Color(INK, 0.29 * (1.0 - clampf(drag_offset / box.size.y, 0, 1))))
 	if map_visible():
 		tour_map.show_preview(hud, game, box.position.y, actions.get("map_spin",Rect2()))
-	hud.draw_set_transform(Vector2(0, drag_offset))
-	hud.draw_rect(box, PAPER)
-	hud.draw_rect(Rect2(box.position, Vector2(box.size.x, 5)), INK)
-	for i in range(5):
-		var at := box.position + Vector2(box.size.x - 75 + i * 10, 0)
-		hud.draw_colored_polygon(PackedVector2Array([at, at + Vector2(6, 0), at + Vector2(3, 5), at + Vector2(-3, 5)]), YELLOW)
-	# A grab handle indicates downward dismissal. The visible world also
-	# dismisses the sheet with a tap.
-	hud.panel(Rect2(box.get_center().x - 20, box.position.y + 11, 40, 4), MUTED, 2)
+
+func draw_sheet() -> void:
+	if not overlay_visible(): return
+	paint = motion.sheet
+	paint.panel(box.grow_individual(0,5,0,28), Color(INK,0.21), 26)
+	paint.panel(box.grow_individual(0,0,0,28), PAPER, 24)
+	paint.panel(Rect2(box.get_center().x-21,box.position.y+9,42,5),Color("#92a49e"),3)
+	var rail: Rect2 = tab_bounds.front().merge(tab_bounds.back())
+	paint.panel(rail.grow_individual(3,-3,3,-3),Color("#e6e4d5"),12)
+	var tab_face := motion.indicator.grow_individual(1,-6,1,-7)
+	paint.panel(Rect2(tab_face.position+Vector2.DOWN*2,tab_face.size),Color("#b6b9aa"),9)
+	paint.panel(tab_face,Color.WHITE,9)
 	for i in range(tabs.size()):
 		draw_item(tab_bounds[i], tabs[i])
 	var x := box.position.x + 24.0
@@ -428,7 +458,7 @@ func draw() -> void:
 	scaled_label(Vector2(x, heading_top + 72 * text_scale), subtitle, 16, title_width, MUTED, false, false)
 	var y := heading_top + header_height()
 	if map_visible():
-		tour_map.draw(hud,game)
+		tour_map.draw(paint,game)
 		y = tour_map.bounds.end.y + 2
 	for row in rows:
 		var rects := row_rects(y, row)
@@ -436,91 +466,139 @@ func draw() -> void:
 			draw_item(rects[i], row.items[i])
 		y += float(row.height)
 	draw_item(footer_bounds, footer)
-	hud.draw_set_transform(Vector2.ZERO)
 
 func draw_title() -> void:
+	if not game.at_title or game.suspended: return
+	paint = motion.title
 	var w := minf(hud.size.x - 36.0, 440)
 	var h := w * LOGO.get_height() / LOGO.get_width()
-	hud.draw_texture_rect(LOGO, Rect2((hud.size.x - w) / 2, hud.safe_top + 34, w, h), false)
+	paint.draw_texture_rect(LOGO, Rect2((hud.size.x - w) / 2, hud.safe_top + 34, w, h), false)
 	var goal: int = game.model.goal()
 	draw_item(actions.play, item("play", "Swipe to play", "%s · %s" % [board_title(), "%d cars" % goal if goal > 0 else "Endless"], "primary"))
-	var dock: Rect2 = actions.neighborhoods.merge(actions.settings)
-	hud.panel(dock, INK, 8)
-	for action in ["neighborhoods", "specials", "settings"]:
-		var rect: Rect2 = actions[action]
-		var name: String = {"neighborhoods": "Levels", "specials": "Specials", "settings": "Settings"}[action]
-		if action != "neighborhoods":
-			hud.draw_line(rect.position + Vector2(0, 12), rect.position + Vector2(0, rect.size.y - 12), Color("#53676c"), 1)
-		if game.tap_action == action:
-			hud.panel(rect.grow(-3), MUTED, 5)
-		scaled_label(rect.get_center() + Vector2(0, 6), name, 17, rect.size.x - 8, PAPER, true)
+	for key in ["neighborhoods","specials","settings"]:
+		var rect: Rect2 = actions[key]
+		var name: String = {"neighborhoods":"Levels","specials":"Specials","settings":"Settings"}[key]
+		var face := paint.keycap(rect.grow_individual(-3,0,-3,0),Color("#21464e"),Color("#0c222a"),motion.pressure(key),5,true,game.reduced_motion)
+		paint.dock_icon(face.get_center()+Vector2(0,-10),key)
+		scaled_label(face.get_center()+Vector2(0,21), name, 16, face.size.x-6, PAPER, true)
+		if game.focus_action==key: paint.draw_rect(rect.grow(-2),YELLOW,false,2)
+
+func _button(rect: Rect2, key: String, fill := Color("#fffefa"), travel := 3.0) -> Rect2:
+	var face := rect.grow_individual(0,-3,0,-4)
+	if key.is_empty():
+		paint.panel(face,Color("#ede9da"),8)
+		return face
+	var side := Color("#98aba8") if fill!=INK else Color("#091b22")
+	return paint.keycap(face,fill,side,motion.pressure(key),travel,false,game.reduced_motion)
+
+func _toggle(face: Rect2, key: String) -> void:
+	var on: bool = game.sound_enabled if key=="sound" else game.haptics_enabled
+	var pos := Vector2(face.end.x-26,face.get_center().y)
+	paint.panel(Rect2(pos-Vector2(17,10),Vector2(34,20)),Color("#087258") if on else Color("#687775"),10)
+	var slide := motion.switch_left if motion.switch_key==key and not game.reduced_motion else 0.0
+	paint.draw_circle(pos+Vector2((7 if on else -7)*(1-2*slide),0),7,Color.WHITE,true,-1,true)
 
 func draw_item(rect: Rect2, data: Dictionary) -> void:
 	var center := rect.get_center()
-	var pressed: bool = not data.action.is_empty() and game.tap_action == data.action
+	var depth := motion.pressure(data.action)
 	var focused: bool = not data.action.is_empty() and game.focus_action == data.action
 	var tint := INK if not data.action.is_empty() else MUTED
 	match data.style:
 		"tab", "tab_selected":
 			var active: bool = data.style == "tab_selected"
-			if pressed:
-				hud.panel(rect.grow(-3), DIVIDER, 4)
-			hud.draw_line(Vector2(rect.position.x, rect.end.y - 2), Vector2(rect.end.x, rect.end.y - 2), INK if active else DIVIDER, 4 if active else 1)
-			scaled_label(center + Vector2(0, 6), data.name, 16, rect.size.x - 4, INK if active else MUTED, true)
+			if depth>0.4: paint.panel(rect.grow_individual(0,-6,0,-7),Color("#ffdd8b"),9)
+			var offset := 0.0 if game.reduced_motion else roundf(depth*2)
+			scaled_label(center+Vector2(0,5+offset),data.name,16,rect.size.x-3,INK if active else MUTED,true)
 		"score":
-			scaled_label(rect.position + Vector2(0, rect.size.y / 2 + 14), data.name, 40, rect.size.x, INK)
+			paint.panel(rect.grow_individual(0,-1,0,-2),INK,11)
+			scaled_label(Vector2(rect.position.x+15,center.y+11),data.name,33,rect.size.x-30,YELLOW)
 		"primary":
-			hud.panel(rect.grow(-2), INK, 9)
-			var face := Rect2(rect.position + Vector2(5, 5 if pressed else 1), rect.size - Vector2(10, 9))
-			hud.panel(face, YELLOW, 6)
-			scaled_label(center + Vector2(0, 6 if data.detail.is_empty() else -3), data.name, 22, rect.size.x - 26, INK, true)
+			var face := paint.keycap(rect.grow(-1),YELLOW,Color("#e08a23"),depth,6,true,game.reduced_motion)
+			center = face.get_center()
+			var pad := 29.0 if data.action=="play" else 10.0
+			if data.action=="play":
+				for side in [-1,1]:
+					paint.chevron(center+Vector2(side*(face.size.x/2-20),0),side,Color("#aa5d18"),3)
+			scaled_label(center+Vector2(0,7 if data.detail.is_empty() else -1),data.name,22,face.size.x-2*pad,INK,true)
 			if not data.detail.is_empty():
-				scaled_label(center + Vector2(0, 19), data.detail, 15, rect.size.x - 26, INK, true, false)
+				scaled_label(center+Vector2(0,18),data.detail,15,face.size.x-2*pad,INK,true,false)
 		"map_tool":
-			if pressed: hud.panel(rect.grow(-3), DIVIDER, 6)
+			center = _button(rect.grow_individual(-1,-1,-1,-1),data.action).get_center()
 			var tool_tint := DIVIDER if data.action.is_empty() else INK
 			if data.action=="map_world":
 				scaled_label(center+Vector2(0,5),data.name,16,rect.size.x-2,tool_tint,true)
 			else:
 				var step := int(data.name=="›")-int(data.name=="‹")
 				if step==0:
-					hud.draw_line(center-Vector2(8,0),center+Vector2(8,0),tool_tint,3,true)
-					if data.name=="+": hud.draw_line(center-Vector2(0,8),center+Vector2(0,8),tool_tint,3,true)
+					paint.draw_line(center-Vector2(8,0),center+Vector2(8,0),tool_tint,3,true)
+					if data.name=="+": paint.draw_line(center-Vector2(0,8),center+Vector2(0,8),tool_tint,3,true)
 				else:
-					hud.draw_polyline(PackedVector2Array([center+Vector2(-4*step,-8),center+Vector2(4*step,0),center+Vector2(-4*step,8)]),tool_tint,3,true)
+					paint.draw_polyline(PackedVector2Array([center+Vector2(-4*step,-8),center+Vector2(4*step,0),center+Vector2(-4*step,8)]),tool_tint,3,true)
 		"choice", "selected":
-			hud.panel(rect.grow(-3), INK if data.style == "selected" else (Color("#d0cbbd") if pressed else Color("#e9e5d5")), 5)
 			var chosen: bool = data.style == "selected"
-			if chosen:
-				var mark := rect.position + Vector2(11, rect.size.y / 2)
-				hud.draw_polyline(PackedVector2Array([mark + Vector2(-3, 0), mark + Vector2(0, 4), mark + Vector2(6, -5)]), PAPER, 2.0, true)
-			scaled_label(center + Vector2(7 if chosen else 0, 6), data.name, 16, rect.size.x - (24 if chosen else 10), PAPER if chosen else tint, true)
+			var face := _button(rect,data.action,INK if chosen else Color("#fffefa"))
+			center = face.get_center()
+			if data.name in ["‹","›"]:
+				paint.chevron(center,1 if data.name=="›" else -1,DIVIDER if data.action.is_empty() else INK,3)
+			else:
+				if chosen:
+					var mark := Vector2(face.position.x+12,center.y)
+					paint.draw_polyline(PackedVector2Array([mark+Vector2(-4,0),mark+Vector2(0,4),mark+Vector2(7,-5)]),StreetCanvas.MINT,2.5,true)
+				scaled_label(center+Vector2(8 if chosen else 0,5),data.name,16,face.size.x-(25 if chosen else 7),PAPER if chosen else tint,true)
 		"note":
-			scaled_label(rect.position + Vector2(0, rect.size.y / 2 + 6), data.name, 16, rect.size.x, MUTED, false, false)
+			scaled_label(Vector2(rect.position.x,center.y+5),data.name,16,rect.size.x,MUTED,false,false)
+		"stats":
+			paint.panel(rect.grow_individual(0,-1,0,-5),INK,11)
+			var values: Array = data.values
+			var w := rect.size.x/values.size()
+			for i in range(values.size()):
+				var x := rect.position.x+(i+0.5)*w
+				if i>0: paint.draw_line(Vector2(x-w/2,center.y-19),Vector2(x-w/2,center.y+15),Color("#48646a"),1)
+				scaled_label(Vector2(x,center.y-8),values[i][0],12,w-10,StreetCanvas.MINT,true)
+				scaled_label(Vector2(x,center.y+14),values[i][1],22,w-10,PAPER,true)
+		"axis":
+			var face := rect.grow_individual(0,-3,0,-4)
+			paint.panel(face, Color("#d9f0d9"),9)
+			var arrow := Vector2(face.position.x+22,center.y)
+			var dir := Vector2.UP if data.icon==0 else Vector2.RIGHT
+			for sign_value in [-1,1]:
+				var tip: Vector2 = arrow+dir*11*sign_value
+				var base: Vector2 = tip-dir*6*sign_value
+				paint.draw_polyline(PackedVector2Array([base+dir.orthogonal()*5,tip,base-dir.orthogonal()*5]),INK,2.5,true)
+			paint.draw_line(arrow-dir*11,arrow+dir*11,INK,2.5,true)
+			scaled_label(Vector2(arrow.x+19,center.y-3),data.name,16,rect.size.x-46,INK)
+			scaled_label(Vector2(arrow.x+19,center.y+14),data.detail,14,rect.size.x-46,MUTED,false,false)
 		"level", "special", "stack":
-			hud.draw_line(rect.position, Vector2(rect.end.x, rect.position.y), DIVIDER, 1)
-			if pressed:
-				hud.draw_rect(rect, Color("#e6e0cc"))
-			var offset := 0.0
-			if data.icon >= 0:
-				if data.style == "level":
-					hud.landmark(Vector2(rect.position.x + 25, center.y), data.icon, game.records.has_clear(data.icon))
+			var current: bool = data.style=="level" and data.icon==game.level
+			var face := _button(rect,data.action,Color("#dcf3e0") if current else Color("#fffefa"))
+			center = face.get_center()
+			var x := face.position.x+10
+			var right := face.end.x-9
+			if data.icon>=0:
+				if data.style=="level":
+					paint.landmark(Vector2(face.position.x+29,center.y), data.icon, game.records.has_clear(data.icon))
 				else:
-					hud.special_icon(Vector2(rect.position.x + 29, center.y), data.icon)
-				offset = 68.0
-			scaled_label(Vector2(rect.position.x + offset, center.y - 4), data.name, 19, rect.size.x - offset, tint)
-			scaled_label(Vector2(rect.position.x + offset, center.y + 17), data.detail, 14, rect.size.x - offset, MUTED, false, false)
+					paint.special_icon(Vector2(face.position.x+34,center.y), data.icon)
+				x += 55 if data.style=="level" else 63
+				right -= 18
+				var mark := Vector2(face.end.x-18,center.y)
+				if data.action.is_empty():
+					paint.draw_arc(mark-Vector2(0,2),4,PI,TAU,12,MUTED,2,true)
+					paint.panel(Rect2(mark-Vector2(6,2),Vector2(12,10)),MUTED,2)
+				else:
+					paint.chevron(mark,1,MUTED)
+			var stack: bool = data.style=="stack"
+			scaled_label(Vector2(x,center.y-2),data.name,16 if stack else 19,right-x,tint)
+			scaled_label(Vector2(x,center.y+15 if stack else center.y+17),data.detail,14,right-x,MUTED,false,false)
 		_:
-			hud.draw_line(rect.position, Vector2(rect.end.x, rect.position.y), DIVIDER, 1)
-			if pressed:
-				hud.draw_rect(rect, Color("#e6e0cc"))
-			var detail_width: float = hud.font.get_string_size(data.detail, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(14 * text_scale)).x if not data.detail.is_empty() else 0.0
-			detail_width = minf(detail_width, rect.size.x * 0.54)
-			scaled_label(rect.position + Vector2(0, rect.size.y / 2 + 6), data.name, 17, rect.size.x - detail_width - 5, tint)
-			if detail_width > 0:
-				scaled_label(Vector2(rect.end.x - detail_width, center.y + 5), data.detail, 14, detail_width, MUTED, false, false)
+			var face := _button(rect,data.action)
+			var toggle: bool = data.action in ["sound","haptics"]
+			var width := face.size.x - (53 if toggle else (31 if data.detail=="›" else 16))
+			scaled_label(Vector2(face.position.x+9 if toggle or not data.detail.is_empty() else face.get_center().x,face.get_center().y+5),data.name,16,width,tint,not toggle and data.detail.is_empty())
+			if toggle: _toggle(face,data.action)
+			elif data.detail=="›": paint.chevron(Vector2(face.end.x-14,face.get_center().y),1,MUTED)
 	if focused:
-		hud.draw_rect(rect.grow(-2), Color("#2166ad"), false, 2)
+		paint.draw_rect(rect.grow(-2), Color("#2166ad"), false, 2)
 
 func scaled_label(at: Vector2, value: String, font_size: int, max_width: float, tint: Color, centered: bool = false, heavy: bool = true) -> void:
-	hud.fit_label(at, value, roundi(font_size * text_scale), max_width, tint, centered, heavy)
+	paint.fit_label(at, value, roundi(font_size * text_scale), max_width, tint, centered, heavy)

@@ -39,7 +39,8 @@ func swipe(at: Vector2, direction: Vector2) -> void:
 func _run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
 	game.direct_run = true
-	game.save_path = "user://gridlock-global-smoke.cfg"
+	var path := "user://gridlock-smoke-%d.cfg" % OS.get_process_id()
+	game.save_path = path
 	root.add_child(game)
 	await process_frame
 	root.grab_focus()
@@ -63,7 +64,26 @@ func _run() -> void:
 				var normal: Vector2 = game.hud.road_normal(lane, progress)
 				var shoulder: float = game.hud.road_offset(lane, progress)
 				check(visible.has_point(tail + normal * shoulder) and visible.has_point(tail - normal * shoulder), "Level %d approach fits view" % (level + 1))
-		var heading := Traffic.EAST if level == 1 else Traffic.NORTH
+		var heading := -1
+		# Receiver lanes can start empty and rotated streets can start on
+		# either axis. Track a lead car eligible for the gesture we send.
+		var lead: Traffic.Vehicle
+		var order := [Traffic.NORTH, Traffic.EAST, Traffic.SOUTH, Traffic.WEST]
+		if level == 1:
+			order = [Traffic.EAST, Traffic.NORTH, Traffic.SOUTH, Traffic.WEST]
+		for candidate in order:
+			for crossing in range(game.model.crossing_count()):
+				var cars: Array = game.model.swipe_candidates(crossing, candidate)
+				if not cars.is_empty():
+					heading = candidate
+					lead = cars.front()
+					break
+			if lead != null:
+				break
+		check(lead != null, "Level %d has a playable opening" % (level + 1))
+		if lead == null:
+			continue
+		var stop: float = game.model.stop_for(lead.lane, lead.segment)
 		var direction: Vector2 = game.hud.travel_direction(heading) if OS.get_cmdline_user_args().has("--projected-smoke") else game.CARDINALS[heading]
 		await swipe(at, direction)
 		check(game.model.started and game.model.commands.size() == 1, "Swipe starts level %d" % (level + 1))
@@ -72,7 +92,7 @@ func _run() -> void:
 		for i in range(45):
 			foreground()
 			await physics_frame
-		check(game.model.lanes[0].front().front > game.model.stop_for(0) or level == 1, "Traffic visibly moves")
+		check(lead.front > stop, "Traffic visibly moves on level %d" % (level + 1))
 		game._suspend()
 		var before: int = game.model.tick
 		for i in range(8):
@@ -82,9 +102,10 @@ func _run() -> void:
 		game.model.failed_lane = 0
 		game.model.failed_segment = 0
 		await swipe(at, Vector2.UP)
-		check(game.model.failed_lane < 0 and game.model.started and game.model.commands.size() == 1, "Swipe retries level")
+		check(game.model.failed_lane < 0 and game.model.started and game.model.commands.size() == 1, "Swipe retries level %d" % (level + 1))
 	game.queue_free()
 	game = null
 	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Playable smoke: %d failures" % failures)
 	call_deferred("quit", 1 if failures else 0)

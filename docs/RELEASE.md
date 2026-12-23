@@ -1,4 +1,8 @@
-# Gridlock 1.27.0
+# Gridlock 1.28.0
+
+## iPhone controls and HUD
+
+Build 42 adds [raised controls and a sliding menu](SOL_UI_OVERHAUL_PLAN.md#iphone-controls-in-128), a progress strip inside the driving HUD and a compact pause summary. Reduced motion keeps touch feedback and skips the transitions. The web build uses the browser preference for a new profile. The local Web pack is 23,854,492 bytes. Traffic, scoring and existing records are unchanged.
 
 ## 3D World Tour
 
