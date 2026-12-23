@@ -1,6 +1,6 @@
 # Gridlock 1.22.0
 
-Open Pause → Neighborhoods → **Specials** for Canal Steps (boat locks), Pine Pass (railway passing loops) and Beacon Field (runway scheduling). Each shift uses one dispatch per swipe, a finite manifest, its own difficulty and score records. Return to town restores the road drive where you left it.
+Open **Specials** from the title or Levels for Canal Steps (boat locks), Pine Pass (railway passing loops) and Beacon Field (runway scheduling). Each shift uses one dispatch per swipe, a finite manifest, its own difficulty and score records. Return to town restores the road drive where you left it.
 
 
 Version 1.19 adds Maple Street and Station Square. Two-way roads and paired turn lanes introduce simultaneous compatible traffic movements, with independent exit queues. Find them in the Lanes chapter. [Two-lane road plan](docs/SOL_TWO_LANE_ROADS_PLAN.md).
@@ -9,7 +9,7 @@ A portrait arcade traffic game set in an original, colorful isometric-style town
 
 ## Play
 
-Open Pause → Neighborhoods to browse Basics, Lanes, Roads, Timing, Pressure and Finals. Market Corner, Old Town and the ten newer routes are available immediately. Each neighborhood has its own score and replay.
+Open **Levels** from the title or Pause to browse Basics, Lanes, Roads, Timing, Pressure and Finals. Market Corner, Old Town and the ten newer routes are available immediately. Each neighborhood has its own score and replay.
 
 Open `build/release-1.22.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.22.0/Gridlock-macOS.zip`.
 

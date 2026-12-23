@@ -39,6 +39,8 @@ func run() -> void:
 	check(game.at_title and not game.model.started, "Cold launch waits for input")
 	var seed: int = game.model.seed_value
 	var delay: int = game.model.start_delay
+	var camera_size: float = game.town.camera.size
+	var camera_position: Vector3 = game.town.camera.position
 	for i in range(3600):
 		game._physics_process(Traffic.DT)
 	check(game.model.tick == 0 and game.model.start_delay == delay and game.model.commands.is_empty(), "Idle title never enters traffic")
@@ -50,6 +52,7 @@ func run() -> void:
 	tap("back")
 	tap("back")
 	check(game.at_title and not game.suspended and game.model.seed_value == seed, "Back returns to same title")
+	check(game.town.camera.size == camera_size and game.town.camera.position == camera_position, "Title menus do not change camera fit")
 	game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	check(game.at_title and not game.suspended, "Focus return preserves title")
@@ -64,6 +67,7 @@ func run() -> void:
 	var old_tick: int = game.model.tick
 	tap("pause")
 	check(game.suspended, "Confirmed Pause")
+	check(game.town.camera.size == camera_size and game.town.camera.position == camera_position, "Pause keeps camera fit")
 	var before: int = game.model.commands.size()
 	tap("sound")
 	check(game.sound_enabled and game.model.commands.size() == before, "Mute preference changes without traffic")
@@ -91,6 +95,7 @@ func run() -> void:
 	tap("pause")
 	tap("special_return")
 	check(game.special == null and game.suspended and game.model.tick == old_tick, "Return restores frozen road")
+	check(game.town.camera.size == camera_size and game.town.camera.position == camera_position, "Returning from a shift restores the road fit")
 	tap("neighborhoods")
 	game.browsed_date = "2026-12-20"
 	game.today_drive(game.browsed_date)

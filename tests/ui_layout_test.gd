@@ -20,7 +20,7 @@ func check_page(description: String) -> void:
 	for action in actions:
 		var rect: Rect2 = actions[action]
 		check(safe.grow(0.5).encloses(rect), "%s: %s fits" % [description, action])
-		check(rect.size.y >= StreetLayout.touch_size(root) - 0.5, "%s: %s touch height" % [description, action])
+		check(minf(rect.size.x, rect.size.y) >= StreetLayout.touch_size(root) - 0.5, "%s: %s touch dimensions" % [description, action])
 		for other in actions:
 			if other != action:
 				check(not rect.intersects(actions[other]), "%s: separate targets %s/%s" % [description, action, other])

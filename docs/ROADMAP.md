@@ -2,7 +2,7 @@
 
 ## Version 1.22 interface overhaul
 
-The approved [UI overhaul](SOL_UI_OVERHAUL_PLAN.md) is implemented. The title waits for the player, driving keeps a compact counter, and the bottom sheet navigation exposes levels, specials, settings and recovery. First-touch dispatch, tap confirmation, same-seed replay and the paused road state are verified. The expanded automated layout and navigation fixtures pass across 21 road boards and three special shifts. The native and web releases use the same UI and simulation. Physical iPhone interaction and human comprehension testing remain open.
+The approved [UI overhaul](SOL_UI_OVERHAUL_PLAN.md) is implemented. The title waits for the player, driving keeps a compact counter, and the bottom sheet navigation exposes levels, specials, settings and recovery. First-touch dispatch, tap confirmation, same-seed replay and the paused road state are verified. The 49,520 layout and 58 navigation checks pass across 21 road boards, three special shifts and five portrait sizes. Source and hosted-package integration checks pass. All 126 policy comparisons pass, with 2,386 of 2,400 informed finite clears. All 1,260 endurance runs validated 3,826,745 ticks. The native and web releases use the same UI and simulation. Physical iPhone interaction and human comprehension testing remain open.
 
 ## Development history through version 1.3.1
 
@@ -57,14 +57,14 @@ Version 1.8.0 adds three traffic difficulties with scaled finite clearance targe
 | --- | --- | --- |
 | Game design and content | Twenty-one original neighborhoods, global one-thumb directional traffic, compatible two-lane movements, timed obstacles, rotaries, raised decks and selective long curved links | Implemented |
 | Layout preservation | Version 1.7.0 matched all eleven 1.6.0 model layouts and runs. Version 1.7.1 changes the shared rotary circulation direction while preserving the layouts and controls. | Verified |
-| Traffic safety and scoring | 1,399 traffic, 66 new-route and 29 two-lane checks, 756 matched scoring simulations and 3,826,745 endurance ticks across 1,260 runs in 1.20.0 | Automated pass |
+| Traffic safety and scoring | 1,399 traffic, 66 new-route and 29 two-lane checks, 756 matched scoring simulations and 3,826,745 endurance ticks across 1,260 runs in 1.22.0 | Automated pass |
 | Progression | 286 campaign checks across both controls, 297 route and save migration checks, all 20 finite boards cleared in chapter order, Coastal Loop gridlock and retry, daily and persisted progress | Automated pass |
-| Persistence and input | 939 interaction, 32 reward and 1,324 playtest checks, including score migration, same-traffic replay, daily score isolation, stamps and one-thumb directions | Automated pass |
-| Skill and decision depth | All 126 policy groups passed in 1.20.0 with 2,386/2,400 informed finite clears. Holding one axis or direction failed in all 126 additional scoring stress trials. | Automated comparison, human difficulty pending |
+| Persistence and input | 941 interaction, 32 reward and 1,324 playtest checks, including score migration, same-traffic replay, daily score isolation, stamps and one-thumb directions | Automated pass |
+| Skill and decision depth | All 126 policy groups passed in 1.22.0 with 2,386/2,400 informed finite clears. Holding one axis or direction failed in all 126 additional scoring stress trials. | Automated comparison, human difficulty pending |
 | Atmosphere and feedback | 1,733 condition and 20,901 scenery checks pass. Scoring and results captured at compact and standard portrait widths with day, snow and night. | Verified |
-| Release packaging | Twenty-one baked road neighborhoods and three special shifts, signed local Mac app and ZIP, unsigned iPhone device build and Web package for 1.21.0 | Local build complete |
-| GitHub Pages deployment | Version 1.21.0 confirmed live at [Gridlock](https://michael-baker-us.github.io/gridlock/) on 22 December 2026 from commit `b677a0b`, [workflow 51230148978](https://github.com/michael-baker-us/gridlock/actions/runs/51230148978) | Verified |
-| Browser play | Local and live WebKit and Chromium cleared all three special shifts and restored completed scores after reload. The live pack passed the 54 special integration checks. | Automated pass, physical iPhone Safari pending |
+| Release packaging | Twenty-one baked road neighborhoods and three special shifts, signed local Mac app and ZIP, unsigned iPhone device build and Web package for 1.22.0 | Local build complete |
+| GitHub Pages deployment | Version 1.22.0 confirmed live at [Gridlock](https://michael-baker-us.github.io/gridlock/) on 23 December 2026 from commit `fa41581`, [workflow 51347728231](https://github.com/michael-baker-us/gridlock/actions/runs/51347728231) | Verified |
+| Browser play | Local and live WebKit and Chromium cleared Market Corner, restored records, and entered and returned from every shift in 1.22. The hosted pack passed 55 navigation and 54 special integration checks. The prior release also completed all three shifts in both browsers. | Automated pass, physical iPhone Safari pending |
 | Sustained renderer | 900.003 seconds in single-release mode at 97.22% below 18 ms, and 900.006 seconds on version 1.10.0 Continuous Flow at 95.90% below 18 ms. Both exercised progression into Coastal Loop. The 1.13.0 Night/Rain Downtown regression measured 60 seconds with 99.28% below 18 ms and p95 of 17.14 ms. | Desktop passes, current 15-minute run pending |
 | Human comprehension | At least 8/10 first-time players swipe unaided within five seconds and predict affected direction and groups | Requires observed participants |
 | Human anticipation | Players recognize the pressure bars, recover endangered queues and distinguish overload from gridlock | Requires observed participants |

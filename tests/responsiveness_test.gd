@@ -29,6 +29,15 @@ func p95(samples: PackedFloat64Array) -> float:
 	samples.sort()
 	return samples[ceili(samples.size() * 0.95) - 1]
 
+func restore_fixture_focus() -> void:
+	# A desktop focus change suspends the app intentionally. Restore the test
+	# window's active state before sampling synthetic gameplay input.
+	game.window_active = true
+	game.set_process(true)
+	game.set_physics_process(true)
+	if game.suspended:
+		game._resume()
+
 func _run() -> void:
 	if DisplayServer.get_name() == "headless":
 		push_error("Responsiveness test needs a rendered window")
@@ -46,11 +55,13 @@ func _run() -> void:
 	game.sound_enabled = false
 	game.haptics_enabled = false
 	for trial in range(50):
+		restore_fixture_focus()
 		game._reset()
 		var size: Vector2 = game.hud.size
 		var x := 65.0 if trial % 2 == 0 else size.x - 65.0
 		var start := Vector2(x, size.y - game.hud.safe_bottom - 110)
 		await RenderingServer.frame_post_draw
+		restore_fixture_focus()
 		var down_at := Time.get_ticks_usec()
 		touch(start, true)
 		await RenderingServer.frame_post_draw
@@ -70,9 +81,11 @@ func _run() -> void:
 		await process_frame
 	# Model loss fixture exercises the genuine retry gesture and first motion.
 	for trial in range(10):
+		restore_fixture_focus()
 		game.model.failed_lane = 1
 		game.hud.queue_redraw()
 		await RenderingServer.frame_post_draw
+		restore_fixture_focus()
 		var start: Vector2 = game.hud.action_rect("advance").get_center()
 		touch(start, true)
 		await RenderingServer.frame_post_draw
@@ -102,7 +115,9 @@ func _run() -> void:
 		"viewport": str(root.get_visible_rect().size),
 		"note": "Synthetic events to renderer callback on macOS, excluding hardware touch and screen scanout."
 	}
-	var path := ProjectSettings.globalize_path("res://build/release-1.16.0/verification/responsiveness.json")
+	var directory := ProjectSettings.globalize_path("res://build/release-%s/verification" % ProjectSettings.get_setting("application/config/version"))
+	DirAccess.make_dir_recursive_absolute(directory)
+	var path := directory.path_join("responsiveness.json")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify(report, "\t"))

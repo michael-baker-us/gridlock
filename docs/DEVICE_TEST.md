@@ -12,7 +12,7 @@ Open `build/release-1.16.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Swipe left or right during the previous phase | Both horizontal directions turn green. Previously committed traffic clears before conflicting traffic enters. |
 | Swipe up once on Old Town in Continuous Flow | Watch the same cars pass all three open crossings. Later arrivals follow without stopping for the car in front to finish crossing. |
 | Swipe once on Park Avenue when both rightbound queues are ready | Both crossings pulse and the compact HUD updates as vehicles clear. |
-| Complete Park Avenue, then tap Replay same traffic | The same layout and opening traffic appear with a new countdown and previous nonstop record. |
+| Complete Park Avenue, then tap Same traffic | The same layout and opening traffic appear with a new countdown and previous nonstop record. |
 | Open Settings, stage another mode and cancel | Returning to play resumes the same queues. Confirming changes starts a fresh board. |
 | Play Today's drive twice, then return to the town | Daily traffic repeats and ordinary progression remains intact. |
 | Reload after switching control mode | Continuous Flow stays selected and its best scores remain independent of the single-release mode. |
