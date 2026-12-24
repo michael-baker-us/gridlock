@@ -40,8 +40,6 @@ var save_dirty := false
 var last_save_ms := 0
 const AWARD_SECONDS := 0.72
 var awards := {}
-var rush_notice := 0.0
-var streak_notice := 0.0
 var previous_result: Dictionary = {}
 var replay_result: Dictionary = {}
 var score_pulse := 0.0
@@ -121,7 +119,6 @@ var ordinary_level := 0
 var ordinary_difficulty := 0
 var suspended_road := {}
 var loss_hold := 0.0
-var first_visit := false
 var last_grant_phase := -1
 var phase_crossings := {}
 const ROAD_STATE := [
@@ -129,9 +126,9 @@ const ROAD_STATE := [
 	"level", "difficulty", "continuous_flow", "model", "town", "at_title", "inspect_result",
 	"best", "starting_best", "starting_clear", "starting_nonstop", "celebrated_best",
 	"previous_result", "replay_result", "weather_clock", "ring_pulses", "ring_kinds",
-	"last_batch", "best_batch", "batch_pulse", "score_pulse", "awards", "streak_notice",
-	"rush_notice", "feedback_time", "feedback_text", "feedback_direction",
-	"feedback_warning", "feedback_crossing", "first_visit", "last_grant_phase", "phase_crossings"
+	"last_batch", "best_batch", "batch_pulse", "score_pulse", "awards",
+	"feedback_time", "feedback_text", "feedback_direction",
+	"feedback_warning", "feedback_crossing", "last_grant_phase", "phase_crossings"
 ]
 var browsed_date := ""
 var menu := "pause"
@@ -339,7 +336,6 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	starting_best = best
 	starting_nonstop = records.nonstop_best(level, difficulty, continuous_flow) if daily_date.is_empty() else records.daily_nonstop(daily_date, continuous_flow)
 	starting_clear = records.has_clear(level) if daily_date.is_empty() else records.daily_cleared(daily_date, continuous_flow)
-	first_visit = not records.has_clear(level)
 	loss_hold = 0.0
 	last_grant_phase = -1
 	phase_crossings.clear()
@@ -353,8 +349,6 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	last_batch = 0
 	batch_pulse = 0.0
 	awards.clear()
-	rush_notice = 0.0
-	streak_notice = 0.0
 	score_pulse = 0.0
 	_local_business_hours()
 	town.sync(model, 1.0, reduced_motion)
@@ -553,18 +547,11 @@ func _physics_process(_delta: float) -> void:
 	if slow_ticks > 0:
 		slow_ticks -= 1
 		if slow_ticks%2: return
-	var rushing := model.final_rush()
 	var first_max := model.longest_streak < Traffic.CARS_PER_TIER * (Traffic.MAX_MULTIPLIER - 1)
-	var first_tier := model.longest_streak < Traffic.CARS_PER_TIER
 	model.step()
 	film.capture(model)
 	if first_max and model.multiplier() == Traffic.MAX_MULTIPLIER:
 		_cue("bonus")
-		streak_notice = 1.5
-	if first_tier and model.multiplier() > 1:
-		streak_notice = 1.5
-	if not rushing and model.final_rush():
-		rush_notice = 1.8
 	if not model.started and model.start_delay % 60 == 0:
 		hud.queue_redraw()
 	var terminal := false
@@ -647,7 +634,7 @@ func _physics_process(_delta: float) -> void:
 				awards[event.crossing] = award
 			award.points += event.value
 			if event.get("broken", false):
-				award.stop = event.stopped_ticks
+				award.broken = true
 				award.erase("anchor")
 				award.time = AWARD_SECONDS
 			award.boosted = award.boosted or event.multiplier > 1
@@ -799,8 +786,6 @@ func _process(delta: float) -> void:
 		awards[crossing].time -= delta
 		if awards[crossing].time <= 0:
 			awards.erase(crossing)
-	rush_notice = maxf(0, rush_notice - delta)
-	streak_notice = maxf(0, streak_notice - delta)
 	score_pulse = maxf(0.0, score_pulse - delta)
 	batch_pulse = maxf(0.0, batch_pulse - delta * 1.65)
 	var running := model.started and model.failed_lane < 0 and not model.completed

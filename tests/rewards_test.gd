@@ -1,6 +1,18 @@
 extends SceneTree
 ## Exercise the player-facing paths using real input and isolated saves.
 
+# Capture the text the HUD actually draws, including badges outside the banner.
+class RecordingHUD extends StreetHUD:
+	var labels: Array[String] = []
+
+	func _draw() -> void:
+		labels.clear()
+		super._draw()
+
+	func label(at: Vector2, value: String, size_px: int, color: Color = INK, centered: bool = false, heavy: bool = false) -> void:
+		labels.append(value)
+		super.label(at, value, size_px, color, centered, heavy)
+
 var game: Node3D
 var checks := 0
 var failures := 0
@@ -62,7 +74,7 @@ func _run() -> void:
 	game.level = 1
 	game._reset("launch", 1725)
 	game._attempt(Traffic.EAST, "test")
-	check(game.hud.direction_hint().title == "2 crossings", "Shared swipe feedback is visible")
+	check(game.last_batch == 2, "Shared swipe releases two crossings")
 	var snapshot: Traffic = game.model
 	game._suspend()
 	tap(game.hud.action_rect("special_settings" if game.special != null else "settings").get_center())
@@ -143,24 +155,40 @@ func _run() -> void:
 	game.level = 4
 	game._reset("test", 1725)
 	game._attempt(Traffic.SOUTH, "test")
-	check(game.hud.direction_hint().title == "No road that way", "Opening countdown preserves rejected swipe explanation")
-	game.model.started = true
-	check(game.hud.direction_hint().title == "No road that way", "Unavailable direction has muted visual explanation")
-	game.model.pressure[0][0] = game.model.queue_limit - 1
-	check(game.hud.direction_hint().has("queue"), "Urgent warning outranks transient feedback")
-	for level in [4, 5]:
+	check(game.feedback_warning and game.feedback_text == "No road that way", "Opening countdown preserves rejected swipe feedback")
+	game.suspended = false
+	game.at_title = false
+	var hud := RecordingHUD.new()
+	hud.game = game
+	game.hud.get_parent().add_child(hud)
+	await process_frame
+	await process_frame
+	check(hud.labels.has("No road that way"), "Opening guidance appears before traffic starts")
+	for level in [4, 5, Traffic.TRAM, 23]:
 		game.level = level
 		game._reset("test", 1725)
-		game.model.started = true
-		game.model.tick = game.model.gate_due - 120
-		var hint: Dictionary = game.hud.direction_hint()
-		check(hint.title.ends_with("2s") and hint.direction == -1, "The timed obstacle shows an advance countdown")
-		game.model.gate_state = Traffic.CLOSED
-		game.model.gate_started = game.model.tick
-		game.model.pressure[0][1] = ceili(game.model.pressure_limit(0, 1) * Traffic.CRITICAL_FRACTION)
-		hint = game.hud.direction_hint()
-		check(hint.title.ends_with("%ds" % (game.model.gate_duration / 60)) and hint.direction == -1 and hint.queue == Vector2i(0, 1), "A critical gate queue shows its reopening countdown and highlights the affected stop")
-		check(hint.detail.contains("hold traffic upstream"), "The gate warning explains the player's available action")
+		var model: Traffic = game.model
+		model.started = true
+		for state in [Traffic.OPEN, Traffic.DRAINING, Traffic.CLOSED]:
+			if model.gate_kind != 0:
+				model.tick = model.gate_due - 120
+				model.gate_state = state
+				model.gate_started = model.tick
+				if state == Traffic.CLOSED:
+					model.pressure[0][1] = ceili(model.pressure_limit(0, 1) * Traffic.CRITICAL_FRACTION)
+					check(model.urgent_queue() == Vector2i(0, 1), "Closed gate retains a critical queue")
+			else:
+				var gate := model.local_gates[0]
+				model.tick = gate.due - 120
+				gate.state = state
+				gate.started = model.tick
+				gate.deadline = gate.started + gate.duration
+			hud.queue_redraw()
+			await process_frame
+			var expected := ["0/%d" % model.goal(), "0 pts", "1×"]
+			if model.gate_kind != 0 and state == Traffic.CLOSED:
+				expected.push_front("!")
+			check(hud.labels == expected, "Level %d gate %d keeps the scoreboard and critical marker without announcements, got %s" % [level, state, hud.labels])
 	game._save()
 	game.queue_free()
 	await process_frame

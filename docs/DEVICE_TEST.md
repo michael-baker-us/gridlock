@@ -1,18 +1,18 @@
 # iPhone device acceptance
 
-Open `build/release-1.38.1/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.38.2/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
 | Open Arcade, finish Barcelona in Endless, pause and return | The new city slides in with score and streak intact. The original road resumes unchanged. Repeat with Reduced motion. |
 | Lose a mission in Safari, play Watch, then Share → Save PNG | Replay can be dismissed with a tap. Check the image in Downloads for legibility and a clean crop. On native iOS verify access to the exported file in Documents. |
-| Compare warning, surge and priority cues on a small phone | Warning labels remain legible and do not conceal a queue, pedestrian or gate. Check heat, frame rate and touch latency during repeated tours. |
+| Compare warning, surge and priority cues on a small phone | Check that the road stays free of event text and that pressure bars and queue rings remain visible. Check heat, frame rate and touch latency during repeated tours. |
 | Enable Live from Barcelona, browse quickly to Tokyo and start immediately | Both clock and scene match the selected destination. Check again in Safari and native iOS. No GPS prompt appears. |
 | Disable Queue overload and restart, then reopen the game | The switch stays off. A full curb bar stays playable. A real gridlock still ends the drive. Re-enable and restart to verify the ordinary loss. |
 | Switch Live off and on with the weather service unreachable | Your previous settings return. Starting and pausing still work, and no late reply replaces a manual choice. |
 | Start a Tour daily from Pause, leave it and try a Special | Each real stop uses its own weather. Fictional settings do not replace the Tour preference. |
 | Play Busy and Rush Hour and reverse during amber | The committed axis goes green first. A single queued change follows. Repeating the committed axis cancels that change. |
-| Pause Tokyo during WALK, open Tour → Cards and play today’s city, background the app, then return | The original camera, vehicles, pressure, score, signal and crossing countdown remain frozen until Resume. Repeat from title and results. |
+| Pause Tokyo while pedestrians are crossing, open Tour → Cards and play today’s city, background the app, then return | The original camera, vehicles, pressure, score, signal and crossing phase remain frozen until Resume. Repeat from title and results. |
 | Earn Local and Gold, switch control modes, relaunch and skip one calendar day | Visit and Local persist, Gold follows the mode, missed days do not remove earlier stamps. |
 | Test with the ringer silent, then toggle Sound in Safari and native | Record mute, resumption after interruptions and visual cues for saved queues and broken streaks. |
 | Change time of day and weather on a busy level | Preview updates immediately. Resume preserves the exact queue and light state. Paint, headlights and pressure warnings remain readable in night rain and snow. |
@@ -31,10 +31,10 @@ Open `build/release-1.38.1/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |
 | Swipe left, right, then up while the city is sliding | Each sideways swipe changes one stop. The title stays fixed. Up starts the selected city with its camera centered. The next horizontal swipe directs traffic. |
 | Try a short horizontal drag, then browse with Reduced motion on | The short drag returns to the original city. Reduced motion switches immediately on release. |
-| Leave the title untouched, then tap Swipe up to play | The title waits. Tapping sends the same single upward command as swiping up. A directional warning precedes Queue Overload and the failed road remains highlighted. |
-| Follow the warning before the curb bar fills | The swipe releases the indicated queue and clears its bar. Unserved queues retain their progress. |
-| Watch a waiting queue at an occupied crossing or a closed gate | Single-release pressure holds while the crossing is occupied. In Continuous Flow, the opposing red queue builds pressure while the selected green direction is moving. Physical spillback pauses pressure at ordinary occupied crossings. Draining and closed gates charge stopped traffic in both modes, show closing and reopening countdowns, and can cause Queue Overload. Pausing freezes the countdown and bars. |
-| Cause spillback into one Downtown junction | Amber corner markers and a recoverable blockage count appear. A clearing swipe drains the downstream block. |
+| Leave the title untouched, then tap Swipe up to play | The title waits. Tapping sends the same single upward command as swiping up. A ring highlights the urgent queue before Queue Overload and the failed road remains highlighted. |
+| Serve the highlighted queue before the curb bar fills | The swipe releases the indicated queue and clears its bar. Unserved queues retain their progress. |
+| Watch a waiting queue at an occupied crossing or a closed gate | Single-release pressure holds while the crossing is occupied. In Continuous Flow, the opposing red queue builds pressure while the selected green direction is moving. Physical spillback pauses pressure at ordinary occupied crossings. Draining and closed gates charge stopped traffic in both modes and can cause Queue Overload. Pausing freezes the gate and bars. |
+| Cause spillback into one Downtown junction | Amber corner markers appear around the blockage. A clearing swipe drains the downstream block. |
 | Cause all Downtown intersections to block and settle | All four intersections are marked red, the result explains that no swipe can clear traffic, and the board freezes. |
 | Wait at Harbor Drawbridge and Rail Yard | Crossing arms and moving scenery show the temporary closure, queues build safely, closure time pauses in background and the road reopens automatically. |
 | Swipe through Hilltop Circle | Vehicles climb the curved ramp, meet the elevated street and circulate counterclockwise around the rotary from both entrances. |

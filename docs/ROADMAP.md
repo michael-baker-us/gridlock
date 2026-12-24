@@ -1,5 +1,11 @@
 # Roadmap
 
+## Version 1.38.2 · Quieter crossings
+
+Build 54 removes automatic in-play announcements and obstacle badges. [Phone-sized captures](RELEASE.md#crossings-during-play) show the train, drawbridge and Tokyo crossing. Traffic timing, pressure and scoring rules are unchanged.
+
+The release suite passed from source and the exported Web pack. The HUD fixture records drawn text for approach, draining and closed phases on four boards, including critical queue markers at the railway and bridge. WebKit and Chromium passed the local touch flow through a Tokyo mission, replay and return. Physical iPhone readability and player recognition of the crossing cues remain open.
+
 ## Version 1.38.1 · Active roads and recovery
 
 Build 53 adds [arrows for the selected roads](RELEASE.md#active-roads-and-traffic-recovery), faster partial drainage for a well-timed release and shorter crash holds. It also corrects the Rotterdam bridge and Monte Carlo race counters. Tests found that opposing queues could trap both connectors with a free junction elsewhere. Rotterdam, Lagos and Harderwijk now reserve a space beyond the crossing. All 1,260 drives across those three cities finished before the simulation limit.

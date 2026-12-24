@@ -1,4 +1,12 @@
-# Gridlock 1.38.1
+# Gridlock 1.38.2
+
+## Crossings during play
+
+Build 54 removes event banners and road labels. The gate arms, passing vehicles and pedestrians show when a crossing is occupied. Queue warnings, point gains and the selected light remain visible. These captures show the game at 390 × 844.
+
+| Rail Yard | Harbor Drawbridge | Tokyo |
+| --- | --- | --- |
+| ![Freight train passing](review/ui/rail-yard.png) | ![Boat under the raised bridge](review/ui/drawbridge.png) | ![Pedestrians in the scramble](review/ui/scramble.png) |
 
 ## Active roads and traffic recovery
 

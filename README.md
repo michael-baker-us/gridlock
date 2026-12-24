@@ -1,6 +1,6 @@
-# Gridlock World Tour 1.38.1
+# Gridlock World Tour 1.38.2
 
-[Play Gridlock World Tour](https://michael-baker-us.github.io/gridlock/?v=1.38.1) · [See all 48 districts and driving tips](docs/WORLD_TOUR_REVIEW.md)
+[Play Gridlock World Tour](https://michael-baker-us.github.io/gridlock/?v=1.38.2) · [See all 48 districts and driving tips](docs/WORLD_TOUR_REVIEW.md)
 
 Keep traffic moving through 48 destinations with one thumb. Start in Barcelona, time the lifting bridges in Chicago or thread through Mae Klong’s railway market. One swipe turns both directions of a road axis green across the entire board.
 
@@ -8,11 +8,11 @@ Keep traffic moving through 48 destinations with one thumb. Start in Barcelona, 
 
 ## World Tour
 
-**New in 1.38.1** · Follow the mint arrows on the active roads. A timely release can clear a backup faster. [Balance and verification](docs/ROADMAP.md)
+**New in 1.38.2** · Watch the traffic, gate arms and queue rings. Event banners and floating road labels are gone. [Balance and verification](docs/ROADMAP.md)
 
 **Tour Arcade** · Open **Arcade** from the title or pause menu to play Endless Tour, eight city missions, a weekly route or a seasonal challenge. Finish cities to stamp your passport and unlock six regional vehicles. [Read the tracked plan and balance results](docs/TOUR_ARCADE_PLAN.md).
 
-Emergency vehicles have a + marker. On Busy and Rush Hour, their queues charge faster after one second stopped until the bar turns critical. Keep them and marked buses below five seconds stopped to earn 75 points. Watch for school stops, deliveries, bursts of arrivals and incidents on crowded approaches.
+An amber ring above a priority vehicle shrinks as it waits. On Busy and Rush Hour, their queues charge faster after one second stopped until the bar turns critical. Keep them and marked buses below five seconds stopped to earn 75 points. Watch for school stops, deliveries, bursts of arrivals and incidents on crowded approaches.
 
 After a Tour loss, tap **Watch** to review the last five seconds. Tap **Share → Save PNG** to keep a result card. The top five and personal records live on this device, with separate scores for Queue overload and Gridlock only.
 
@@ -34,7 +34,7 @@ Tap **Tour map** on the title or **Tour** in Pause or Results. All 48 stops are 
 
 [Explore the 3D map](docs/SOL_WORLD_TOUR_PLAN.md#3d-world-tour-in-1270) · [See all 48 islands](docs/review/world/islands.png)
 
-[Watch the Tokyo crossing](docs/review/world/tokyo-walk.gif). **Walk in** counts down to the signal change. **Clearing** lets the last cars leave. During **Walk**, serve the other streets while people cross. Queues still build and a held green resumes when everyone reaches the sidewalk.
+[At the Tokyo crossing](docs/review/ui/scramble.png), the last cars leave before pedestrians step into the road. Serve the other streets while people cross. Queues still build and a held green resumes when everyone reaches the sidewalk.
 
 ## Bonus
 
@@ -44,16 +44,16 @@ Choose **Bonus → Specials** for the boat locks at Canal Steps, railway passing
 
 ## Play
 
-Open `build/release-1.38.1/macos/Gridlock.app` on this Mac or use the archive `build/release-1.38.1/Gridlock-macOS.zip`.
+Open `build/release-1.38.2/macos/Gridlock.app` on this Mac or use the archive `build/release-1.38.2/Gridlock-macOS.zip`.
 
 - Swipe up from the title or tap the yellow button to send the first upward command. During play, swipe up, down, left or right to direct traffic. Swipes along the projected road axes also work.
-- Watch the bars along the curbs. The more cars waiting, the faster a bar fills. A prompt highlights the urgent queue early in World Tour and at halfway on Bonus roads. With **Queue overload** on (the default), a full bar ends the run. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the closing countdown and hold traffic upstream when the gate queue is filling.
+- Watch the bars along the curbs. The more cars waiting, the faster a bar fills. A ring highlights the urgent queue early in World Tour and at halfway on Bonus roads. With **Queue overload** on (the default), a full bar ends the run. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the crossing and hold traffic upstream when the gate queue is filling.
 - Each ready group traveling on the selected phase advances with the same gesture. Mint arrows appear on the green axis and disappear during amber. In Single release, only the last direction flashes. Queue warnings stay visible on every road. Occupied intersections hold their reservations until cars clear. Amber brackets warn when a release may overfill the next block.
 - **Continuous Flow** is the default. Swipe up or down to turn both vertical directions green. Swipe left or right to turn both horizontal directions green. Cars entering in either green direction flow automatically through successive intersections. They wait for active crossing traffic, backups or closed gates, then resume while green. Use Settings to select Single release for independent directional swipes. The control preferences and existing records persist locally.
 - In Maple Street, opposite lanes travel together. At Station Square, swipe up or down in Continuous Flow to send both turn lanes. If the right exit holds traffic, switch to horizontal to make room at the second light.
 - In Bakery District, Hilltop Circle and Crescent Circle, send eligible queues around the controlled roundabouts. Harbor Drawbridge raises for ferries and Rail Yard temporarily closes two crossings for passing trains. Both reopen automatically. Gate approaches have a larger fixed pressure budget to account for the scheduled interruption.
 - Swipe up after a clear to continue the Tour. If you finish the last stop with gaps, the game offers the first missed stop. In Bonus, clear the car target to unlock the next neighborhood in its track. If you jump ahead and the next board is locked, the result offers a playable prerequisite. Existing scores and unlocked neighborhoods carry forward.
-- Later levels introduce rotating traffic bursts. Full queues have amber curb marks. A backed-up intersection gets amber corner markers and a clearing hint when one is available. Gridlock occurs only when every intersection is physically blocked and no swipe or moving vehicle can clear traffic. Swipe up after either loss to retry, or after a clear to enter the next level.
+- Later levels introduce rotating traffic bursts. Full queues have amber curb marks. A backed-up intersection gets amber corner markers. Gridlock occurs only when every intersection is physically blocked and no swipe or moving vehicle can clear traffic. Swipe up after either loss to retry, or after a clear to enter the next level.
 - Open **Time & weather** from Run or Settings to preview and apply Morning, Day, Sunset, Night, Clear, Overcast, Rain, Snow or Fog to any neighborhood. Select Auto independently for varied conditions on each new run. Choices save locally and apply to the current traffic immediately.
 - Tap Pause, then **Sound** to mute or unmute. Switch between Run, Tour, Bonus and Settings in the same sheet. Tap the town outside the sheet or swipe down on the sheet to resume. Select an unlocked level directly from its row, with records and stamps shown alongside each neighborhood. Open **Settings** to choose controls, traffic density, sound, haptics and reduced motion. Confirm traffic-control changes with **Restart with changes**.
 - Choose Normal, Busy (1.5× base demand) or Rush Hour (2× base demand) in Settings. Busier modes start with more waiting cars and have larger clearance targets. On World Tour, switching axes in Continuous Flow takes 0.25s on Busy and 0.55s on Rush Hour. The amber ring always finishes. An early switch queues one change. Reselect the committed direction to cancel that queued change. The first green is immediate. Confirming a difficulty change restarts the current level. The game remembers the selected mode and each mode has its own best scores.
@@ -157,14 +157,14 @@ The [release screenshots](docs/TOUR_1_34.md) use the exported Web pack. See [Pla
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.38.1/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.38.2/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.38.1/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.38.2/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default; add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.38.1/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.38.1/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.38.2/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.38.2/verification/stress-repeat.json"
 ```
 
 ## Design
