@@ -1,5 +1,13 @@
 # Roadmap
 
+## Version 1.38 · Tour Arcade
+
+Build 52 implements the [World Tour arcade plan](TOUR_ARCADE_PLAN.md). The [288-run comparison](review/gridlock-1.38-balance.csv) covers both Continuous Flow policies on all 48 cities at all three difficulties. Both policies clear Normal on this seed. On Rush Hour the traffic-aware driver finishes 37 cities, with six overloads and five gridlocks. The fixed timer finishes 31, with thirteen overloads and four gridlocks.
+
+The 207 Arcade assertions include all eight missions, the Endless transition and return, replay isolation, calendar boundaries, local records and street activity. The release suites passed on source and the Web pack. The exported layout fixture passed 680,621 checks at five portrait sizes. Chromium and WebKit opened the passport, played Tokyo, replayed a loss, downloaded a PNG and entered Endless at 390×844. Native macOS verification and the unsigned Xcode build passed.
+
+Still open · [Physical iPhone acceptance](DEVICE_TEST.md), including the native file destination, and player sessions to assess warning clarity, difficulty and replay value. The full multi-seed policy and endurance sweeps are separate from the release suite.
+
 ## Version 1.37 · Optional Queue overload
 
 Build 51 adds [Gridlock only](GAME_DESIGN.md#gridlock-only--137) to the existing [Settings sheet](review/ui/gridlock-only.png). Queue overload remains on by default. With it off, full queues stay urgent and the only road loss is a fully blocked network.

@@ -207,11 +207,12 @@ func run() -> void:
 	game.hud.menus.layout()
 	var m: Traffic = game.model
 	var parts := [["CARS", str(m.cleared * Traffic.CLEAR_POINTS)], ["SHORT WAIT", str(m.wait_points)], ["NONSTOP", str(m.nonstop_points)], ["STREAK", str(m.streak_points)]]
+	if m.city.points>0: parts.append(["CITY",str(m.city.points)])
 	var shown: Array = []
 	for row in game.hud.menus.rows:
 		for data in row.items:
 			if data.style == "stats": shown = data.values
-	check(shown == parts, "All four score components match the simulation")
+	check(shown == parts, "All score components match the simulation")
 	var total := 0
 	for pair in shown: total += int(pair[1])
 	check(total > 0 and total == m.score, "Inline awards sum to the score")

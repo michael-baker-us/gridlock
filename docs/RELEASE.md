@@ -1,4 +1,8 @@
-# Gridlock 1.37.0
+# Gridlock 1.38.0
+
+## Tour Arcade
+
+Build 52 uses traffic tuning 26 and scoring version 4. The [implementation tracker](TOUR_ARCADE_PLAN.md) covers the changes, balance sample and outstanding device checks. The release suite runs the Arcade fixture from source and against the exported pack. The local leaderboard and image export need no backend. Score version 3 remains available as a previous record. Existing city clears count toward the passport.
 
 ## Optional Queue overload
 

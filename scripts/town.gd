@@ -63,6 +63,9 @@ var departing: Array[CarVisual] = []
 var exit_paths: Array[Curve3D] = []
 var camera: Camera3D
 var board: Traffic
+const CityLife = preload("res://scripts/streetscapes/city_life.gd")
+var activity: CityLife
+var reflections: MultiMeshInstance3D
 var ground_color := GRASS
 var pavement_color := PAVING
 var tree_colors: Array[Color] = [Color("#4d995d"), Color("#6bb66a"), Color("#75b970")]
@@ -278,6 +281,10 @@ func _ready() -> void:
 	_build_exit_paths()
 	_make_vehicle_shadows()
 	_make_atmosphere()
+	if not board.tour.is_empty():
+		activity = CityLife.new()
+		activity.build(self)
+	reflections = _glow_batch(48,Color(0.75,0.88,1.0,0.29))
 	set_conditions(time_of_day, weather)
 	camera.current = true
 
@@ -2502,6 +2509,17 @@ func _update_vehicle_shadows() -> void:
 func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	var node: CarVisual
 	var livery := [] if board.tour.is_empty() else TourFleet.vehicle(board.tour.name,car.units,car.id)
+	match car.role:
+		"ambulance": livery = ["shuttle" if car.units==2 else "wagon","fff9e8","ec3d39"]
+		"fire": livery = ["shuttle" if car.units==2 else "wagon","dd3930","ffe3ae"]
+		"school": livery = ["bus","ffc125","2a3237"]
+		"double": livery = ["double","e33836","ffe4bb"]
+		"delivery": livery = ["shuttle","c47e4e","f3d5ab"]
+		"taxi": livery = ["cab","ffd322","20694c"]
+		_:
+			if car.units==1 and car.id%5==1 and board.city.regional_ride!="":
+				livery = DriveRecords.Passport.LIVERIES[DriveRecords.Passport.RIDES.find(board.city.regional_ride)]
+	var beacon := car.service==1 or car.role in ["ambulance","fire"]
 	if not pool[car.units].is_empty():
 		node = pool[car.units].pop_back()
 		node.visible = true
@@ -2513,7 +2531,7 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		node.add_child(node.rig)
 		node.solid = _mesh(node.rig, Vector3.ZERO, _vehicle_mesh(car.units, car.tint, car.speed < 0.2,livery), active_vehicle_material)
 	node.solid.material_override = active_vehicle_material
-	if car.service == 1 and node.police_marker == null:
+	if beacon and node.police_marker == null:
 		node.police_marker = Node3D.new()
 		node.rig.add_child(node.police_marker)
 		box(node.police_marker, Vector3(0, 0.66, 0), Vector3(0.42, 0.10, 0.18), Color("#f4efda"))
@@ -2527,7 +2545,7 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		boom.rotation.x = -0.25
 		box(node.tow_marker, Vector3(0, 0.66, 0.54), Vector3(0.08, 0.30, 0.08), Color("#d8dde0"))
 	if node.police_marker != null:
-		node.police_marker.visible = car.service == 1
+		node.police_marker.visible = beacon
 	if node.tow_marker != null:
 		node.tow_marker.visible = car.service == 2
 	node.lane = car.lane
@@ -2547,6 +2565,12 @@ func _set_brake(node: CarVisual, stopped: bool) -> void:
 	node.solid.mesh = _vehicle_mesh(node.units, node.tint, stopped,node.livery)
 
 func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: float = 0.0) -> void:
+	if activity: activity.sync(self,model,reduced_motion)
+	if weather==TownConditions.Weather.SNOW:
+		atmosphere_material.set_shader_parameter("snow",0.26+0.74*smoothstep(0.0,2700.0,model.tick))
+	if time_of_day==TownConditions.TimeOfDay.SUNSET:
+		atmosphere_material.set_shader_parameter("lamps",0.22+0.68*smoothstep(0.0,2400.0,model.tick))
+	var reflections_used := 0
 	_sync_gate(model, reduced_motion)
 	var live: Dictionary = {}
 	for lane in range(model.lane_count()):
@@ -2565,6 +2589,11 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 				var heading := model.heading_at(lane, progress)
 				node.rotation.y = atan2(-heading.x, -heading.z)
 				node.rotation.x = asin(heading.y)
+			if weather==TownConditions.Weather.RAIN and reflections_used<48:
+				var shine := node.position + Vector3.DOWN*0.003 + Vector3(0.15,0,0.18)
+				var basis := Basis(Vector3.UP,node.rotation.y)*Basis.from_scale(Vector3(0.75,1.0,car.length+0.84))
+				reflections.multimesh.set_instance_transform(reflections_used,Transform3D(basis,shine))
+				reflections_used += 1
 			var stopped := car.speed < 0.2
 			if node.stopped != stopped:
 				node.stopped = stopped
@@ -2573,6 +2602,7 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 			node.pitch = lerpf(node.pitch, pitch, 0.24)
 			node.rig.rotation.x = 0.0 if reduced_motion else node.pitch
 			node.last_speed = car.speed
+	reflections.multimesh.visible_instance_count = reflections_used
 	for id in vehicles.keys():
 		if not live.has(id):
 			var node: CarVisual = vehicles[id]

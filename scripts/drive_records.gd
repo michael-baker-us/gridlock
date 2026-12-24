@@ -2,6 +2,10 @@ class_name DriveRecords
 extends RefCounted
 ## Local progression alongside the existing score arrays.
 const SCHEDULE_VERSION := 1
+const Passport = preload("res://scripts/passport.gd")
+var book := Passport.new()
+var queue_overload := true
+var score_bests_v3 := {}
 var score_bests_v2: Dictionary = {}
 var score_bests: Dictionary = {}
 var special_bests: Dictionary = {}
@@ -48,11 +52,18 @@ func next_task(board: int, mode: int, flow: bool, unvisited: bool) -> int:
 static func key(level: int, difficulty: int, flow: bool) -> String:
 	return "%d/%d/%d" % [level, difficulty, int(flow)]
 
+func scoped(level: int, difficulty: int, flow: bool) -> String:
+	return key(level,difficulty,flow) + ("" if queue_overload else "/grid")
+
+func daily_field(field: String, flow: bool) -> String:
+	return ("flow_" if flow else "") + field + ("" if queue_overload else "_grid")
+
 func load_from(config: ConfigFile) -> void:
-	for name in ["clears", "nonstop_bests", "days", "score_bests_v2", "skills", "efficiency"]:
+	for name in ["clears", "nonstop_bests", "days", "score_bests_v3", "score_bests_v2", "skills", "efficiency"]:
 		var value: Variant = config.get_value("drives", name, {})
 		set(name, value.duplicate(true) if value is Dictionary else {})
 
+	book.load_from(config,clears)
 	special_bests.clear()
 	if config.get_value("drives", "special_version", 0) == SpecialShift.RULES_VERSION:
 		var special_records: Variant = config.get_value("drives", "special_bests", {})
@@ -64,14 +75,19 @@ func load_from(config: ConfigFile) -> void:
 	if stored is Dictionary:
 		if version == Traffic.SCORE_VERSION:
 			score_bests = stored.duplicate(true)
+		elif version == 3:
+			score_bests_v3 = stored.duplicate(true)
 		elif version == 2:
 			score_bests_v2 = stored.duplicate(true)
 
 func previous_best(level: int, difficulty: int, flow: bool) -> int:
-	var value: Variant = score_bests_v2.get(key(level, difficulty, flow), 0)
+	var old := key(level,difficulty,flow)
+	var value: Variant = score_bests_v3.get(old,score_bests_v2.get(old,0))
 	return maxi(0, value) if value is int else 0
 
 func save_to(config: ConfigFile) -> void:
+	book.save_to(config)
+	config.set_value("drives","score_bests_v3",score_bests_v3)
 	config.set_value("drives", "special_version", SpecialShift.RULES_VERSION)
 	config.set_value("drives", "special_bests", special_bests)
 	config.set_value("drives", "score_version", Traffic.SCORE_VERSION)
@@ -88,23 +104,25 @@ func has_clear(level: int) -> bool:
 	return clears.get(str(level), false) == true
 
 func nonstop_best(level: int, difficulty: int, flow: bool) -> int:
-	var value: Variant = nonstop_bests.get(key(level, difficulty, flow), -1)
+	var value: Variant = nonstop_bests.get(scoped(level, difficulty, flow), -1)
 	return maxi(-1, value) if value is int else -1
 
 func best(level: int, difficulty: int, flow: bool) -> int:
-	var value: Variant = score_bests.get(key(level, difficulty, flow), 0)
+	var value: Variant = score_bests.get(scoped(level, difficulty, flow), 0)
 	return maxi(0, value) if value is int else 0
 
 func record_score(model: Traffic) -> void:
 	if model.completed or model.goal() == 0:
-		var record := key(model.level, model.difficulty, model.continuous_flow)
+		queue_overload = model.queue_overload
+		var record := scoped(model.level, model.difficulty, model.continuous_flow)
 		score_bests[record] = maxi(best(model.level, model.difficulty, model.continuous_flow), model.score)
 
 func record_clear(model: Traffic) -> void:
 	clears[str(model.level)] = true
 	if model.completed and skill_met(model): skills[str(model.level)] = true
 	if model.has_nonstop() or model.nonstop > 0:
-		var record := key(model.level, model.difficulty, model.continuous_flow)
+		queue_overload = model.queue_overload
+		var record := scoped(model.level, model.difficulty, model.continuous_flow)
 		nonstop_bests[record] = maxi(nonstop_best(model.level, model.difficulty, model.continuous_flow), model.nonstop)
 
 func day(date: String, park_available: bool, bakery_available: bool) -> Dictionary:
@@ -147,41 +165,42 @@ func tour_week(date: String) -> Array[bool]:
 
 func daily_best(date: String, flow: bool) -> int:
 	var entry: Variant = days.get(date, {})
-	var value: Variant = entry.get("flow_score_v3" if flow else "score_v3", 0) if entry is Dictionary else 0
+	var value: Variant = entry.get(daily_field("score_v4",flow), 0) if entry is Dictionary else 0
 	return maxi(0, value) if value is int else 0
 
 func classic_daily_best(date: String, flow: bool) -> int:
 	var entry: Variant = days.get(date, {})
 	if not entry is Dictionary:
 		return 0
-	var value: Variant = entry.get("flow_score_v2" if flow else "score_v2", 0)
+	var value: Variant = entry.get("flow_score_v3" if flow else "score_v3",entry.get("flow_score_v2" if flow else "score_v2",0))
 	if not value is int or value <= 0:
 		value = entry.get("flow_score" if flow else "score", 0)
 	return maxi(0, value) if value is int else 0
 
 func daily_cleared(date: String, flow: bool) -> bool:
 	var entry: Variant = days.get(date, {})
-	return entry is Dictionary and entry.get("flow_clear" if flow else "clear", false) == true
+	return entry is Dictionary and entry.get(daily_field("clear",flow), false) == true
 
 func daily_nonstop(date: String, flow: bool) -> int:
 	var entry: Variant = days.get(date, {})
-	var value: Variant = entry.get("flow_nonstop" if flow else "nonstop", -1) if entry is Dictionary else -1
+	var value: Variant = entry.get(daily_field("nonstop",flow), -1) if entry is Dictionary else -1
 	return maxi(-1, value) if value is int else -1
 
 func record_daily(date: String, model: Traffic) -> void:
+	queue_overload = model.queue_overload
 	var entry: Dictionary = days[date]
 	if model.completed:
 		if skill_met(model): entry["skill"] = true
-		entry["flow_score_v3" if model.continuous_flow else "score_v3"] = maxi(daily_best(date, model.continuous_flow), model.score)
-		entry["flow_clear" if model.continuous_flow else "clear"] = true
-		entry["flow_nonstop" if model.continuous_flow else "nonstop"] = maxi(daily_nonstop(date, model.continuous_flow), model.nonstop)
+		entry[daily_field("score_v4",model.continuous_flow)] = maxi(daily_best(date, model.continuous_flow), model.score)
+		entry[daily_field("clear",model.continuous_flow)] = true
+		entry[daily_field("nonstop",model.continuous_flow)] = maxi(daily_nonstop(date, model.continuous_flow), model.nonstop)
 
 func stamp_count() -> int:
 	var count := 0
 	for stamp in days:
 		if str(stamp).begins_with("tour/"): continue
 		var entry: Variant = days[stamp]
-		if entry is Dictionary and (entry.get("clear", false) == true or entry.get("flow_clear", false) == true):
+		if entry is Dictionary and (entry.get("clear", false) == true or entry.get("flow_clear", false) == true or entry.get("clear_grid",false)==true or entry.get("flow_clear_grid",false)==true):
 			count += 1
 	return count
 

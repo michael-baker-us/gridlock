@@ -1,0 +1,182 @@
+extends RefCounted
+## A separate deterministic clock for city events. No draws from the arrival
+## stream, no vehicle teleporting, no special grants through occupied junctions.
+const MISSIONS := {
+	21: ["Green wave", "60s with no gap over 6s", 60],
+	23: ["Scramble", "Move cars between 5 walks", 5],
+	25: ["River watch", "Move cars through 4 lift cycles", 4],
+	32: ["Étoile", "12 quick rotary passages", 12],
+	34: ["Canal run", "3 openings without red queues", 3],
+	44: ["Race day", "Clear 28 cars in a 45s window", 28],
+	57: ["First response", "3 rescues under 5s stopped", 3],
+	64: ["Top deck", "3 buses under 5s stopped", 3],
+}
+const ROLES := ["ambulance","school","fire","delivery"]
+const STAGES := ["Flowing","Congested","Critical","Gridlock"]
+var mode := ""
+var leg := 0
+var stage := 0
+var peak := 0
+var safe_since := 0
+var last_block := -1
+var recoveries := 0
+var biggest := 0
+var points := 0
+var priority := 0
+var chain := {}
+var milestone := 0
+var last_trip := -1
+var flow_start := -1
+var gate_trips := 0
+var cycles := 0
+var incident_lane := -1
+var incident_until := 0
+var incident_ready := 0
+var role_index := 0
+var role_due := 30
+var surge_due := 420
+var surge_lane := -1
+var surge_left := 0
+var surge_start := -9999
+var surge_count := 0
+var surge_name := ""
+var next_extra := 0
+var regional_ride := ""
+
+func setup(m, kind: String, index: int) -> void:
+	mode = kind
+	leg = index
+	surge_due += posmod(m.seed_value * 17, 180)
+	if m.level == 49 or m.level == 58: surge_due = 180
+	if mode == "mission" and m.level == 34:
+		var gate := Traffic.LocalGate.new(2, 480, 190)
+		gate.kind = "bridge"
+		m.local_gates.append(gate)
+
+func assign(m, car) -> void:
+	if m.tick < role_due: return
+	var role: String = ROLES[posmod(m.seed_value + role_index, 4)]
+	if mode == "mission" and m.level in [57,64]:
+		role = "double" if m.level == 64 else ("ambulance" if role_index%2 == 0 else "fire")
+	elif m.level == 64 and role_index%2 == 0:
+		role = "double"
+	elif m.level == 57 and role_index%2 == 0:
+		role = "ambulance"
+	# Long vehicles stay on routes designed to take them.
+	if role in ["double","school","delivery"]:
+		if car.lane == m.hook_lane or m.roads[car.lane].receiver >= 0: return
+		for i in range(m.segment_count(car.lane)):
+			if m.capacity_for(car.lane,i) < 2: return
+		car.units = 2
+	car.role = role
+	role_index += 1
+	role_due = m.tick + (315 if mode == "mission" else 420)
+
+func advance(m) -> void:
+	for cars in m.lanes:
+		for car in cars:
+			if car.role in ["school","delivery"] and car.segment == 0 and car.hold_until == 0 and car.front >= m.stop_for(car.lane)-0.08:
+				car.hold_until = m.tick + (90 if car.role == "school" else 135)
+				m.events.append({"kind":"curb","lane":car.lane,"crossing":m.roads[car.lane].crossings[0],"role":car.role})
+	if m.tick >= surge_due and surge_left == 0:
+		var choices := []
+		for lane in range(m.lane_count()):
+			if m.lane_enabled(lane) and not m.is_receiver(lane) and lane != m.hook_lane:
+				choices.append(lane)
+		if choices.is_empty(): return
+		var pick: int = posmod(m.seed_value + m.tick / 17, choices.size())
+		surge_lane = choices[pick]
+		surge_name = "Offices out" if pick%2 == 0 else "Market rush"
+		if m.tour.water != null or m.level in [33,34,64]: surge_name = "Ferry in"
+		if m.level in [49,58]:
+			surge_lane = m.tour.waves[0]
+			surge_name = "Train in" if m.level == 49 else "Full time"
+		surge_start = m.tick
+		surge_count += 1
+		next_extra = m.tick + 150
+		surge_due = m.tick + 1080 + posmod(m.seed_value,240)
+		surge_left = 2 + m.difficulty + mini(leg,2)
+		m.events.append({"kind":"surge","lane":surge_lane,"crossing":m.roads[surge_lane].crossings[0]})
+	if surge_left > 0 and m.tick >= next_extra:
+		if not m.lane_enabled(surge_lane) or m.tick - surge_start > 600:
+			surge_left = 0
+		elif m._spawn_incoming(surge_lane,1):
+			if m.level == 49:
+				var taxi = m.lanes[surge_lane].back()
+				if taxi.role == "": taxi.role = "taxi"
+			surge_left -= 1
+			next_extra = m.tick + 45
+
+func holds(car, tick: int) -> bool:
+	if car.segment != 0: return false
+	if car.lane == incident_lane and tick < incident_until: return true
+	return car.role in ["school","delivery"] and (car.hold_until == 0 or tick < car.hold_until)
+
+func bonus(m, amount: int, crossing: int, label: String) -> void:
+	points += amount
+	m.score += amount
+	m.events.append({"kind":"city_bonus","value":amount,"crossing":crossing,"label":label})
+
+func passage(m, car, crossing: int) -> void:
+	if mode == "mission" and m.level == 32 and crossing == m.roundabout and car.stopped_ticks < 180:
+		milestone += 1
+
+func trip(m, car, crossing: int) -> void:
+	if car.role in ["ambulance","fire","double"] and car.stopped_ticks < 300:
+		priority += 1
+		bonus(m,75,crossing,"On time" if car.role == "double" else "Rescue")
+	if last_trip < 0 or m.tick-last_trip > 360: flow_start = m.tick
+	last_trip = m.tick
+	for key in chain.keys():
+		if m.tick-chain[key] > 60: chain.erase(key)
+	if not chain.has(crossing) and not chain.is_empty():
+		var previous: int = chain.keys().back()
+		m.events.append({"kind":"link","from":previous,"crossing":crossing,"count":chain.size()+1})
+		if chain.size() >= 2: bonus(m,10,crossing,"Chain")
+	chain.erase(crossing)
+	chain[crossing] = m.tick
+
+func mission_won(m) -> bool:
+	if mode != "mission": return false
+	match m.level:
+		21:
+			if last_trip < 0 or m.tick-last_trip > 360: flow_start = -1
+			milestone = 0 if flow_start < 0 else (m.tick-flow_start)/60
+		23,25:
+			var count := 0
+			for gate in m.local_gates: count += gate.cycle
+			if count > cycles:
+				cycles = count
+				if m.cleared > gate_trips: milestone += 1
+				gate_trips = m.cleared
+		34: milestone = mini(m.safe_closures,m.local_gates[0].cycle)
+		44:
+			if m.tick%2700 == 1: gate_trips = m.cleared
+			milestone = m.cleared-gate_trips
+		57,64: milestone = priority
+	return milestone >= MISSIONS[m.level][2]
+
+func monitor(m) -> void:
+	var blocked: int = m.blocked_count()
+	var worst := 0.0
+	var lane := -1
+	for i in range(m.lane_count()):
+		for s in range(m.segment_count(i)):
+			var load: float = m.queue_pressure(i,s)
+			worst = maxf(worst,load)
+			if s == 0 and load >= 0.85 and m.local_gate(m.roads[i].crossings[0]) == null:
+				lane = i
+	if lane >= 0 and m.tick >= incident_ready and blocked == 0:
+		incident_lane = lane
+		incident_until = m.tick+90
+		incident_ready = m.tick+1200
+		m.events.append({"kind":"incident","lane":lane,"crossing":m.roads[lane].crossings[0]})
+	stage = 3 if m.failed_lane >= 0 and not m.overloaded else (2 if blocked > 0 or worst >= 0.75 else (1 if worst >= 0.2 or m.spillback else 0))
+	if blocked > 0:
+		peak = maxi(peak,blocked)
+		safe_since = m.tick
+	elif peak > 0 and stage < 2 and m.failed_lane < 0 and m.tick-safe_since >= 45:
+		recoveries += 1
+		biggest = maxi(biggest,peak)
+		bonus(m,50*peak,last_block,"Recovery")
+		peak = 0

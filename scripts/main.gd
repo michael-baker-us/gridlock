@@ -97,6 +97,21 @@ var touch_started_result := false
 var touch_moved := false
 var requested_level := -1
 var records := DriveRecords.new()
+const Passport = DriveRecords.Passport
+const Replay = preload("res://scripts/tour_replay.gd")
+var film := Replay.new()
+var arcade := {}
+var carry := 0
+var total_cars := 0
+var total_nonstop := 0
+var recovery_best := 0
+var leg := 0
+var slow_ticks := 0
+var highlights := []
+var pullback := 0.0
+var card_status := ""
+var passport_page := 0
+var mission_page := 0
 var starting_nonstop := -1
 var starting_clear := false
 var mastery_enabled := true
@@ -110,6 +125,7 @@ var first_visit := false
 var last_grant_phase := -1
 var phase_crossings := {}
 const ROAD_STATE := [
+	"film", "highlights", "slow_ticks", "pullback",
 	"level", "difficulty", "continuous_flow", "model", "town", "at_title", "inspect_result",
 	"best", "starting_best", "starting_clear", "starting_nonstop", "celebrated_best",
 	"previous_result", "replay_result", "weather_clock", "ring_pulses", "ring_kinds",
@@ -276,7 +292,19 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 		seed = int(records.days[daily_date]["seed"])
 	elif seed_override < 0:
 		run_seed += 1
-	var next_model := Traffic.new(seed, level, difficulty, continuous_flow, queue_overload)
+	var kind: String = arcade.get("kind","")
+	if not arcade.is_empty(): seed = int(arcade.seed)+leg*3571
+	var next_model := Traffic.new(seed, level, difficulty, continuous_flow, queue_overload and kind!="endless",kind,leg)
+	next_model.city.regional_ride = records.book.ride(level)
+	if kind == "endless" and leg > 0:
+		next_model.streak = model.streak
+		next_model.longest_streak = model.longest_streak
+	film = Replay.new()
+	highlights = []
+	slow_ticks = 0
+	pullback = 0.0
+	card_status = ""
+	records.queue_overload = next_model.queue_overload
 	var conditions := _conditions_for(seed)
 	var selected_time := conditions.x
 	var selected_weather := conditions.y
@@ -305,6 +333,9 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	if previous_result.get("key", []) != _result_key():
 		previous_result.clear()
 	replay_result = previous_result.duplicate()
+	if not arcade.is_empty():
+		var ranks: Array = records.book.ranks.get(Passport.ladder(model,arcade.id),[])
+		best = 0 if ranks.is_empty() else ranks[0][0]
 	starting_best = best
 	starting_nonstop = records.nonstop_best(level, difficulty, continuous_flow) if daily_date.is_empty() else records.daily_nonstop(daily_date, continuous_flow)
 	starting_clear = records.has_clear(level) if daily_date.is_empty() else records.daily_cleared(daily_date, continuous_flow)
@@ -325,6 +356,7 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	rush_notice = 0.0
 	streak_notice = 0.0
 	score_pulse = 0.0
+	_local_business_hours()
 	town.sync(model, 1.0, reduced_motion)
 	resetting = false
 	live.select(level if using_live() else -1, at_title)
@@ -336,7 +368,7 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 			playtest.mark(model, "pause")
 
 func _result_key() -> Array:
-	return [model.level, model.seed_value, model.difficulty, model.continuous_flow, model.queue_overload, daily_date, Traffic.SCORE_VERSION]
+	return [model.level, model.seed_value, model.difficulty, model.continuous_flow, model.queue_overload, contest_id(), Traffic.SCORE_VERSION]
 
 func classic_best() -> int:
 	if not daily_date.is_empty():
@@ -444,7 +476,7 @@ func _save() -> void:
 	config.set_value("player", "route_version", LevelRoute.SAVE_VERSION)
 	config.set_value("player", "available_levels", available_levels)
 	records.save_to(config)
-	var current := level if daily_date.is_empty() else ordinary_level
+	var current := level if not detour() else ordinary_level
 	if WorldTour.contains(current):
 		tour_stop = current
 	else:
@@ -458,7 +490,7 @@ func _save() -> void:
 	config.set_value("settings", "sound", sound_enabled)
 	config.set_value("settings", "haptics", haptics_enabled)
 	config.set_value("settings", "reduced_motion", reduced_motion)
-	config.set_value("settings", "difficulty", difficulty if daily_date.is_empty() else ordinary_difficulty)
+	config.set_value("settings", "difficulty", difficulty if not detour() else ordinary_difficulty)
 	config.set_value("settings", "continuous_flow", continuous_flow)
 	config.set_value("settings", "queue_overload", queue_overload)
 	config.set_value("settings", "live_city", live_enabled)
@@ -517,10 +549,15 @@ func _physics_process(_delta: float) -> void:
 		var direction := stress.command(model)
 		if direction >= 0:
 			_attempt(direction, "stress")
+	if is_terminal(): return
+	if slow_ticks > 0:
+		slow_ticks -= 1
+		if slow_ticks%2: return
 	var rushing := model.final_rush()
 	var first_max := model.longest_streak < Traffic.CARS_PER_TIER * (Traffic.MAX_MULTIPLIER - 1)
 	var first_tier := model.longest_streak < Traffic.CARS_PER_TIER
 	model.step()
+	film.capture(model)
 	if first_max and model.multiplier() == Traffic.MAX_MULTIPLIER:
 		_cue("bonus")
 		streak_notice = 1.5
@@ -537,6 +574,15 @@ func _physics_process(_delta: float) -> void:
 			stress.record_event(model, event)
 		if playtest != null:
 			playtest.event(model, event)
+		if kind == "link" or kind == "city_bonus" or (kind == "release" and not event.following and event.tick-event.requested <= 36):
+			var fx: Dictionary = event.duplicate()
+			fx.left = 1.1 if kind == "city_bonus" else 0.55
+			highlights.append(fx)
+			if highlights.size()>12: highlights.pop_front()
+			if kind == "city_bonus" and event.label != "Chain":
+				_cue("bonus")
+				score_pulse = 0.24
+				if event.label == "Recovery" and not reduced_motion: slow_ticks = 36
 		if kind == "warning" or kind == "backup" or kind == "gate_warning" or kind == "queue_alert":
 			_feedback("warning", int(event.crossing))
 		elif kind == "release":
@@ -589,6 +635,7 @@ func _physics_process(_delta: float) -> void:
 			else:
 				ring_pulses.fill(1.0)
 				ring_kinds.fill("loss")
+				if not reduced_motion: pullback = town.camera.size
 			_cue("loss")
 			hud.queue_redraw()
 		elif kind == "score":
@@ -611,7 +658,11 @@ func _physics_process(_delta: float) -> void:
 				if feedback_time <= 0 or (not feedback_warning and last_batch <= 1 and feedback_text != "Queue saved"):
 					_show_feedback("Nonstop through %d" % event.stops, -1, false, event.crossing)
 		elif kind == "complete":
-			if daily_date.is_empty():
+			if not arcade.is_empty():
+				if arcade.kind == "endless":
+					_next_leg()
+					return
+			elif daily_date.is_empty():
 				records.record_clear(model)
 				_unlock_level(LevelRoute.track_neighbor(level, 1))
 				Town.prefetch_scenery(next_destination())
@@ -621,16 +672,19 @@ func _physics_process(_delta: float) -> void:
 			if sound_enabled:
 				audio.play_cue("bonus", 3)
 		if kind == "loss" or kind == "complete":
+			records.book.finish(model,contest_id(),total_score(),total_cars+model.cleared,maxi(recovery_best,model.city.biggest),today())
+			if not arcade.is_empty(): best = maxi(best,total_score()) if model.completed or arcade.kind=="endless" else best
+			save_dirty = true
 			previous_result = {"key": _result_key(), "score": model.score, "cleared": model.cleared,
 				"completed": model.completed, "wait_ticks": model.cleared_wait_ticks,
 				"wait_points": model.wait_points, "nonstop": model.nonstop,
-				"nonstop_points": model.nonstop_points, "streak_points": model.streak_points}
+				"nonstop_points": model.nonstop_points, "streak_points": model.streak_points, "city_points":model.city.points}
 			terminal = true
 			_update_safe_area()
 			committed = true
 			if playtest != null:
 				playtest.end_run(model, kind)
-	if (model.completed or model.goal() == 0) and model.score > best:
+	if arcade.is_empty() and (model.completed or model.goal() == 0) and model.score > best:
 		best = model.score
 		if daily_date.is_empty():
 			records.record_score(model)
@@ -667,11 +721,19 @@ func _refresh_conditions() -> void:
 	live.select(level if using_live() else -1)
 	_apply_conditions()
 
+func _local_business_hours() -> void:
+	if town.activity == null: return
+	var now := int(Time.get_unix_time_from_system())
+	var sample := live.sample_for(level,now) if using_live() else {}
+	town.activity.local_hour = -1 if sample.is_empty() else int(LiveConditions.clock_at(sample,now).left(2))
+
 func _apply_conditions() -> void:
 	if resetting or town == null or model == null or special != null: return
+	_local_business_hours()
 	var choice := _conditions_for(model.seed_value)
 	if town.time_of_day != choice.x or town.weather != choice.y:
 		town.set_conditions(choice.x, choice.y)
+		town.sync(model,1.0,reduced_motion)
 		_update_precipitation()
 	hud.queue_redraw()
 
@@ -713,7 +775,15 @@ func _process(delta: float) -> void:
 		special_town.sync_shift(Engine.get_physics_interpolation_fraction())
 		hud.queue_redraw()
 		return
+	if film.view != null:
+		if film.update(town,delta,reduced_motion): _stop_replay()
+		hud.queue_redraw()
+		return
+	for fx in highlights: fx.left -= delta
+	while not highlights.is_empty() and highlights.front().left <= 0: highlights.pop_front()
 	if loss_hold > 0.0:
+		if pullback > 0:
+			town.camera.size = pullback * (1.0+0.12*smoothstep(0.0,0.85,0.85-loss_hold))
 		loss_hold = maxf(0.0, loss_hold - delta)
 		hud.queue_redraw()
 	var animating := score_pulse > 0 or batch_pulse > 0 or feedback_time > 0 or hud.motion.animating()
@@ -920,6 +990,91 @@ func today_drive(date: String = "") -> Dictionary:
 		save_dirty = true
 	return entry
 
+func detour() -> bool:
+	return not daily_date.is_empty() or not arcade.is_empty()
+
+func contest_id() -> String:
+	return arcade.get("id",daily_date)
+
+func total_score() -> int:
+	return carry + model.score
+
+func _start_arcade(kind: String, board := 21) -> void:
+	if detour() or special != null: return
+	if save_dirty: _save()
+	ordinary_level = level
+	ordinary_difficulty = difficulty
+	_park_road()
+	town = null
+	at_title = false
+	if kind in ["week","season"]:
+		arcade = Passport.challenge(browsed_date,kind)
+	elif kind == "mission":
+		arcade = {"kind":kind,"level":board,"seed":13001+board,"title":Traffic.City.MISSIONS[board][0],"id":"mission/%d"%board}
+	else:
+		arcade = {"kind":"endless","level":21,"seed":randi_range(1,99999999),"title":"Endless","id":"endless"}
+	_restart_arcade(false)
+	_resume()
+
+func _restart_arcade(fresh: bool) -> void:
+	if fresh and arcade.kind == "endless": arcade.seed = randi_range(1,99999999)
+	carry = 0
+	total_cars = 0
+	total_nonstop = 0
+	recovery_best = 0
+	leg = 0
+	level = arcade.level
+	_reset("arcade",arcade.seed)
+
+func _next_leg() -> void:
+	records.book.stamps[str(level)] = true
+	carry += model.score
+	total_cars += model.cleared
+	total_nonstop += model.nonstop
+	recovery_best = maxi(recovery_best,model.city.biggest)
+	leg += 1
+	level = Passport.destination(arcade.seed,leg)
+	save_dirty = true
+	_reset("next_city",arcade.seed,1)
+	_show_feedback("Stop %d · %s"%[leg+1,Traffic.LEVEL_NAMES[level]],-1)
+
+func _leave_arcade() -> void:
+	if arcade.is_empty(): return
+	hud.motion.finish_browse()
+	remove_child(town)
+	town.queue_free()
+	arcade = {}
+	carry = 0
+	total_cars = 0
+	total_nonstop = 0
+	recovery_best = 0
+	leg = 0
+	records.queue_overload = queue_overload
+	_restore_road()
+
+func _stop_replay() -> void:
+	film.view = null
+	town.clear_vehicles()
+	town.sync(model,1.0,reduced_motion)
+	inspect_result = false
+	hud.queue_redraw()
+
+func _save_card() -> void:
+	var picture := get_viewport().get_texture().get_image()
+	if picture == null: return
+	var region: Rect2 = hud.menus.export_bounds
+	var ratio := Vector2(picture.get_size()) / hud.size
+	picture = picture.get_region(Rect2i(region.position*ratio,region.size*ratio))
+	var name := "Gridlock-%d-%d.png"%[level,total_score()]
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(picture.save_png_to_buffer(),name,"image/png")
+		card_status = "Download requested"
+	else:
+		var folder := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+		if folder.is_empty() or OS.has_feature("ios"): folder = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+		var error := picture.save_png(folder.path_join(name))
+		card_status = "Saved to "+folder.get_file() if error == OK else "Save failed · take a screenshot"
+
 func _park_road() -> void:
 	hud.motion.finish_browse()
 	for field in ROAD_STATE:
@@ -946,7 +1101,7 @@ func _restore_road() -> void:
 	_save()
 
 func _start_daily(tour := false) -> void:
-	if not daily_date.is_empty() or special != null:
+	if detour() or special != null:
 		return
 	if save_dirty: _save()
 	var date := browsed_date if suspended and not browsed_date.is_empty() else today()
@@ -996,7 +1151,7 @@ func _browse_title(step: int) -> void:
 		hud.motion.return_town()
 
 func _select_level(index: int, title_step := 0) -> void:
-	if not level_available(index) or not daily_date.is_empty():
+	if not level_available(index) or detour():
 		return
 	if index != level or is_terminal():
 		level = index
@@ -1008,7 +1163,7 @@ func settings_changed() -> bool:
 	return pending_difficulty != difficulty or pending_flow != continuous_flow or pending_overload != queue_overload
 
 func _apply_settings() -> void:
-	if settings_changed() and daily_date.is_empty():
+	if settings_changed() and not detour():
 		var reason := "overload_change"
 		if pending_difficulty != difficulty:
 			reason = "difficulty_change"
@@ -1091,11 +1246,33 @@ func _finish_settings() -> void:
 func _menu_action(action: String) -> void:
 	focus_action = ""
 	if action in ["sound","haptics","live_city"]: hud.motion.switch(action)
-	if action in ["previous_stop", "next_stop"]:
+	if action in ["arcade","passport","rankings","card","missions"]:
+		if action=="arcade":
+			card_status = ""
+			passport_page = maxi(0,Passport.region(level))*3
+			mission_page = maxi(0,Traffic.City.MISSIONS.keys().find(level))/4
+		_open_menu(action)
+	elif action.begins_with("region_"):
+		passport_page = int(action.trim_prefix("region_"))
+	elif action=="mission_page":
+		mission_page = 1-mission_page
+	elif action.begins_with("mission_"):
+		_start_arcade("mission",int(action.trim_prefix("mission_")))
+	elif action in ["endless","week","season"]:
+		_start_arcade(action)
+	elif action=="leave_arcade": _leave_arcade()
+	elif action=="save_card" and menu=="card": _save_card()
+	elif action=="watch" and not film.frames.is_empty():
+		_resume()
+		inspect_result = true
+		town.clear_vehicles()
+		film.begin(model)
+		film.update(town,0,reduced_motion)
+	elif action in ["previous_stop", "next_stop"]:
 		_browse_title(1 if action == "next_stop" else -1)
 	elif action == "dismiss":
 		_dismiss_menu()
-	elif action == "run_tab":
+	elif action in ["run_tab","card_back"]:
 		_open_menu("pause")
 	elif action == "play" and at_title:
 		_resume()
@@ -1179,7 +1356,8 @@ func _menu_action(action: String) -> void:
 			"leave_daily": _leave_daily()
 			"same_seed":
 				if is_terminal():
-					_reset("same_seed", model.seed_value)
+					if not arcade.is_empty(): _restart_arcade(false)
+					else: _reset("same_seed", model.seed_value)
 					_resume()
 			_:
 				if action.begins_with("time_"):
@@ -1228,6 +1406,9 @@ func _cancel_touch(confirmed := false) -> void:
 	tap_action = ""
 
 func _begin(at: Vector2, id: int) -> void:
+	if film.view != null:
+		_stop_replay()
+		return
 	if finger != -2:
 		hud.motion.release()
 		tap_action = ""
@@ -1340,6 +1521,9 @@ func _direction_for_swipe(direction: Vector2) -> int:
 	return best_direction
 
 func _attempt(direction: int, source: String) -> void:
+	if film.view != null:
+		_stop_replay()
+		return
 	if at_title:
 		hud.motion.finish_browse()
 		at_title = false
@@ -1351,15 +1535,18 @@ func _attempt(direction: int, source: String) -> void:
 	if model.failed_lane >= 0 or model.completed:
 		if direction != Traffic.NORTH:
 			return
-		var reason := "retry_loss"
-		if model.completed:
-			reason = "replay_clear"
-			var destination := next_destination() if daily_date.is_empty() else -1
-			if destination >= 0:
-				level = destination
-				reason = "advance"
-				save_dirty = true
-		_reset(reason)
+		if not arcade.is_empty():
+			_restart_arcade(true)
+		else:
+			var reason := "retry_loss"
+			if model.completed:
+				reason = "replay_clear"
+				var destination := next_destination() if daily_date.is_empty() else -1
+				if destination >= 0:
+					level = destination
+					reason = "advance"
+					save_dirty = true
+			_reset(reason)
 	var ready: Array[int] = []
 	var lane_grants := 0
 	for crossing in range(model.crossing_count()):

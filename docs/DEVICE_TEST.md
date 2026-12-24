@@ -1,9 +1,12 @@
 # iPhone device acceptance
 
-Open `build/release-1.37.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.38.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
+| Open Arcade, finish Barcelona in Endless, pause and return | The new city slides in with score and streak intact. The original road resumes unchanged. Repeat with Reduced motion. |
+| Lose a mission in Safari, play Watch, then Share → Save PNG | Replay can be dismissed with a tap. Check the image in Downloads for legibility and a clean crop. On native iOS verify access to the exported file in Documents. |
+| Compare warning, surge and priority cues on a small phone | Warning labels remain legible and do not conceal a queue, pedestrian or gate. Check heat, frame rate and touch latency during repeated tours. |
 | Enable Live from Barcelona, browse quickly to Tokyo and start immediately | Both clock and scene match the selected destination. Check again in Safari and native iOS. No GPS prompt appears. |
 | Disable Queue overload and restart, then reopen the game | The switch stays off. A full curb bar stays playable. A real gridlock still ends the drive. Re-enable and restart to verify the ordinary loss. |
 | Switch Live off and on with the weather service unreachable | Your previous settings return. Starting and pausing still work, and no late reply replaces a manual choice. |

@@ -2,8 +2,10 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 25
-const SCORE_VERSION := 3
+const TUNING_VERSION := 26
+const SCORE_VERSION := 4
+const City = preload("res://scripts/tour_play.gd")
+var city := City.new()
 const QUICK_TICKS := 120
 const CARS_PER_TIER := 3
 const MAX_MULTIPLIER := 4
@@ -301,6 +303,8 @@ class Vehicle:
 	var previous_stops := 0
 	var origin_lane := -1
 	var transferred_stops := 0
+	var role := ""
+	var hold_until := 0
 	var service := 0
 	var service_cycle := -1
 	var destination := 0
@@ -412,7 +416,7 @@ var events: Array[Dictionary] = []
 var commands: Array[Vector2i] = []
 var _next_id := 1
 
-func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalDirector.Difficulty.NORMAL, keep_flowing: bool = false, fail_on_overload: bool = true) -> void:
+func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalDirector.Difficulty.NORMAL, keep_flowing: bool = false, fail_on_overload: bool = true, mode := "", leg := 0) -> void:
 	seed_value = run_seed
 	level = clampi(board, 0, LEVEL_COUNT - 1)
 	difficulty = clampi(traffic_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR)
@@ -433,6 +437,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		if level in [55, 56, 66]:
 			queue_limit += 450
 		_build_tour_layout()
+		city.setup(self,mode,leg)
 	else:
 		_build_layout()
 	director = ArrivalDirector.new(run_seed, roads.size(), level, difficulty)
@@ -943,6 +948,8 @@ func crossing_count() -> int:
 	return centers.size()
 
 func goal() -> int:
+	if city.mode == "mission": return 0
+	if city.mode == "endless": return 24 + mini(16,city.leg*2)
 	return roundi(GOALS[level] * ArrivalDirector.TRAFFIC_RATES[difficulty])
 
 func stop_for(lane: int, segment: int = 0) -> float:
@@ -1085,6 +1092,7 @@ func _spawn_incoming(lane: int, units: int) -> bool:
 			return false
 	var car := _add_vehicle(lane, units, front)
 	car.segment = INCOMING_SEGMENT
+	if not tour.is_empty(): city.assign(self,car)
 	car.speed = car.max_speed
 	if level == INCIDENT and lane == 1:
 		if not escort_sent:
@@ -1352,6 +1360,7 @@ func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Veh
 	for car: Vehicle in lanes[lane]:
 		if car.segment != segment or car.granted:
 			continue
+		if city.holds(car,tick): break
 		# Admit a waiting convoy together when the tunnel changes ends.
 		# The lead must still be close and the whole group must fit beyond it.
 		var convoy := crossing == shared_crossing and not result.is_empty()
@@ -1666,7 +1675,7 @@ func multiplier() -> int:
 	return mini(MAX_MULTIPLIER, 1 + streak / CARS_PER_TIER)
 
 func final_rush() -> bool:
-	return not tour.is_empty() and cleared * 3 >= goal() * 2
+	return not tour.is_empty() and goal() > 0 and cleared * 3 >= goal() * 2
 
 func _score_trip(car: Vehicle, crossing: int) -> void:
 	if car.scored:
@@ -1698,6 +1707,7 @@ func _score_trip(car: Vehicle, crossing: int) -> void:
 	score += value
 	wait_points += wait_bonus
 	nonstop_points += nonstop_bonus
+	if not tour.is_empty(): city.trip(self,car,crossing)
 	cleared_wait_ticks += car.stopped_ticks
 	wait_capped += int(wait_bonus == 0)
 	nonstop += int(rolling)
@@ -1784,6 +1794,7 @@ func _clear_compatible() -> void:
 				if car.rear < finish:
 					break
 				owner.cars.pop_front()
+				city.passage(self,car,crossing)
 				var road := roads[car.lane]
 				if road.receiver >= 0 and (tour.is_empty() or car.segment == road.crossings.size()-1):
 					lanes[car.lane].erase(car)
@@ -1855,6 +1866,7 @@ func _schedule(lane: int) -> void:
 	var delay := arrival.x
 	# Tighten regular arrivals for the final third. Authored gate clocks,
 	# convoy schedules and vehicles already on the road stay intact.
+	if city.mode == "endless": delay = roundi(delay * maxf(0.64,1.0-city.leg*0.04))
 	if final_rush():
 		delay = maxi(1, roundi(delay * 0.84))
 	if tour.has("conversion") and conversion_state == CLOSED and lane in tour.conversion.alternate:
@@ -1930,12 +1942,15 @@ func _pressure() -> void:
 				_record_exit_hold(lane, segment)
 			var waiting := 0
 			var stopped := 0
+			var priority_wait := false
 			var outside := 0
 			for car: Vehicle in lanes[lane]:
 				if car.segment == segment and not car.granted:
 					waiting += car.units
 					if car.stalled:
 						stopped += car.units
+						if car.role in ["ambulance","fire"] and car.stopped_ticks >= 60:
+							priority_wait = true
 				elif segment == 0 and car.segment == INCOMING_SEGMENT and car.stalled and outside == 0:
 					outside = car.units
 			var capacity := capacity_for(lane, segment)
@@ -1962,6 +1977,10 @@ func _pressure() -> void:
 			# the swipe direction but only a real grant clears this meter.
 			var before: int = pressure[lane][segment]
 			var load := mini(stopped + outside, CAPACITY)
+			# A delayed response tightens the queue budget on higher settings.
+			# A red crossing or gate still obeys the ordinary pressure rules.
+			if priority_wait and difficulty>0 and before < limit * CRITICAL_FRACTION and not gate_blocked(crossing,lane):
+				load += 8
 			pressure[lane][segment] = mini(before + load, limit)
 			# Full bars still drive spillback and warnings in gridlock-only play.
 			if queue_overload and pressure[lane][segment] >= limit:
@@ -2006,6 +2025,7 @@ func _check_gridlock() -> void:
 		var previously_blocked := blocked_crossings[crossing]
 		blocked_crossings[crossing] = crossing_stall[crossing] == BLOCKED_CONFIRM_TICKS
 		if blocked_crossings[crossing] and not previously_blocked:
+			city.last_block = crossing
 			events.append({"kind": "backup", "crossing": crossing, "lane": owner.lane, "blocked_count": blocked_count()})
 	# Every junction must be physically occupied by stopped traffic. Even if
 	# all are currently reserved, a moving or movable car can still resolve
@@ -2025,10 +2045,10 @@ func _check_gridlock() -> void:
 			return
 	deadlock_ticks += 1
 	if deadlock_ticks >= DEADLOCK_CONFIRM_TICKS:
-		var owner := owners[0]
+		var owner := owners[maxi(0,city.last_block)]
 		failed_lane = owner.lane
 		failed_segment = owner.segment
-		events.append({"kind": "loss", "reason": "gridlock", "lane": failed_lane, "segment": failed_segment, "crossing": 0, "blocked_count": crossing_count()})
+		events.append({"kind": "loss", "reason": "gridlock", "lane": failed_lane, "segment": failed_segment, "crossing": maxi(0,city.last_block), "blocked_count": crossing_count()})
 
 func step() -> void:
 	if completed or failed_lane >= 0:
@@ -2051,10 +2071,11 @@ func step() -> void:
 				car.stopped_between = true
 	_advance_gate()
 	_advance_local_gates()
-	if goal() > 0 and cleared >= goal():
+	if city.mission_won(self) or (goal() > 0 and cleared >= goal() and (city.mode != "season" or quick_trips >= 15)):
 		completed = true
 		events.append({"kind": "complete", "level": level})
 		return
+	if not tour.is_empty(): city.advance(self)
 	_arrivals()
 	if continuous_flow and green_direction >= 0 and not changing_phase():
 		_grant_groups(green_direction, true)
@@ -2063,6 +2084,7 @@ func step() -> void:
 	_pressure()
 	if failed_lane < 0:
 		_check_gridlock()
+	if not tour.is_empty(): city.monitor(self)
 
 func take_events() -> Array[Dictionary]:
 	var result := events

@@ -28,7 +28,7 @@ func curved_overlap(run: Traffic, a: Traffic.Vehicle, b: Traffic.Vehicle) -> boo
 	return true
 
 func validate(run: Traffic) -> String:
-	if run.score != 10 * run.cleared + run.wait_points + run.nonstop_points + run.streak_points or run.wait_points < 0 or run.wait_points > 10 * run.cleared or run.nonstop_points != 5 * run.nonstop or run.nonstop > run.cleared:
+	if run.score != 10 * run.cleared + run.wait_points + run.nonstop_points + run.streak_points + run.city.points or run.wait_points < 0 or run.wait_points > 10 * run.cleared or run.nonstop_points != 5 * run.nonstop or run.nonstop > run.cleared:
 		return "Score does not match cleared vehicles"
 	for lane in range(run.lane_count()):
 		if run.occupancy(lane) > run.capacity_for(lane):

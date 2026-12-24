@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-SUITES = ("streak", "spillback", "world_tour", "tour_home", "tour_map", "tour_progress",
+SUITES = ("tour_arcade", "streak", "spillback", "world_tour", "tour_home", "tour_map", "tour_progress",
           "interaction", "ui_navigation", "live_conditions", "rewards", "progression", "special_integration")
 
 

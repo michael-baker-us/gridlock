@@ -52,6 +52,10 @@ func run() -> void:
 		game.at_title = true
 		game.suspended = false
 		check_page("Title %s" % resolution)
+		for page in ["arcade","missions","passport","rankings","card"]:
+			game._menu_action(page)
+			check_page(page + " %s" % resolution)
+		game._resume()
 		game.at_title = false
 		for level in range(Traffic.LEVEL_COUNT):
 			game.suspended = false

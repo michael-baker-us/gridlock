@@ -313,7 +313,7 @@ func _transit(kind: String) -> void:
 			_beam(Vector3(side*2,0.41,0.61),Vector3(0,deck,0.61),0.16,CHARCOAL)
 	_box(0,deck-0.15,0,5.95,0.18,1.54,CHARCOAL)
 	for s in [-1,1]: _box(0,deck,s*0.51,5.95,0.12,0.1,SILVER)
-	var parts := 1 if kind in ["HeritageTram","CarRapide"] else 2
+	var parts := 0 if kind=="GreenRail" else (1 if kind in ["HeritageTram","CarRapide"] else 2)
 	for i in range(parts):
 		var x := 0.0 if parts==1 else (i-0.5)*2.74
 		var w := 3.48 if parts==1 else 2.58
