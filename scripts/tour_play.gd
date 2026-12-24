@@ -11,6 +11,69 @@ const MISSIONS := {
 	57: ["First response", "3 rescues under 5s stopped", 3],
 	64: ["Top deck", "3 buses under 5s stopped", 3],
 }
+# Trial goals use actual trips, with one counter per side of a paired goal.
+const TRIALS := {
+	18: ["Spiral climb", "Bring 6 cars up both decks", 6],
+	66: ["Diamond", "6 pairs across the crossover", 6],
+	68: ["Twin circles", "8 finishes at each rotary", 8],
+	55: ["Tunnel relay", "6 trips each way through the bore", 6],
+	13: ["Garage rush", "Release 10 cars from the garage", 10],
+	14: ["Toll plaza", "Merge 6 from each toll lane", 6],
+	38: ["Tidal lane", "6 trips on the reversed lane", 6],
+	7: ["Coastal ring", "Guide 6 cars around the island", 6],
+}
+const SURVIVAL_STEPS := [1800, 3600, 7200, 10800, 18000]
+const DEMAND := [1.0, 0.90, 0.80, 0.70, 0.58, 0.46]
+var tier := 0
+var trial_counts := [0,0]
+var seasonal_color := -1
+var splits: Array[int] = []
+# Paired gates, short rotary queues and steep/merging bottlenecks
+# already set the service rhythm. Do not stack a second peak on them.
+var commuter := false
+var commute_axis := 0
+var next_commute := 0
+var next_school := false
+var toll_ready := [0,0]
+
+func trial_trip(m, car, crossing: int) -> void:
+	var lane: int = car.origin_lane
+	match m.level:
+		7: milestone += int(lane == 0)
+		13: milestone += int(lane == 1)
+		18: milestone += int(lane == 0)
+		38: milestone += int(lane == 3)
+		68:
+			if crossing in [1,3]:
+				trial_counts[int(crossing == 3)] += 1
+				milestone = mini(trial_counts[0],trial_counts[1])
+		14,55,66:
+			if lane < 2:
+				trial_counts[lane] += 1
+				milestone = mini(trial_counts[0],trial_counts[1])
+
+func gap(m, lane: int, base: int) -> int:
+	if mode == "survival":
+		base = roundi(base * DEMAND[tier])
+	if not commuter or m.tick < 240 or mode in ["mission","trial"] or m.roads[lane].receiver >= 0:
+		return maxi(1,base)
+	# Inbound and outbound platoons switch emphasis at independent seed offsets.
+	var vertical: bool = m.direction_at(lane,0) in [Traffic.NORTH, Traffic.SOUTH]
+	var heavy := vertical == (commute_axis == 0)
+	var ratio: float = [0.86,0.76,0.62][m.difficulty] if heavy else [1.16,1.29,1.48][m.difficulty]
+	return maxi(1,roundi(base * ratio))
+
+func clock(m) -> void:
+	if m.tick >= next_commute:
+		commute_axis = 1 - commute_axis
+		next_commute = m.tick + 450 + posmod(m.seed_value*13 + m.tick*7, 240)
+	if mode == "survival" and tier < SURVIVAL_STEPS.size() and m.tick >= SURVIVAL_STEPS[tier]:
+		tier += 1
+		if tier >= 2: surge_due = mini(surge_due,m.tick+90)
+		if tier >= 3: role_due = m.tick + 1
+	# Bound samples even for a Gridlock-only game that runs indefinitely.
+	if m.tick % 60 == 0 and splits.size() < 600: splits.append(m.cleared)
+
 const ROLES := ["ambulance","school","fire","delivery"]
 const STAGES := ["Flowing","Congested","Critical","Gridlock"]
 var mode := ""
@@ -46,6 +109,9 @@ var regional_ride := ""
 func setup(m, kind: String, index: int) -> void:
 	mode = kind
 	leg = index
+	commuter = not m.tour.is_empty() and m.local_gates.size() < 2 and m.roundabout < 0 and m.level not in [39,42,50,53]
+	commute_axis = posmod(m.seed_value,2)
+	next_commute = 480 + posmod(m.seed_value*23,240)
 	surge_due += posmod(m.seed_value * 17, 180)
 	if m.level == 49 or m.level == 58: surge_due = 180
 	if mode == "mission" and m.level == 34:
@@ -54,9 +120,13 @@ func setup(m, kind: String, index: int) -> void:
 		m.local_gates.append(gate)
 
 func assign(m, car) -> void:
-	if m.tick < role_due: return
+	if m.tick < role_due and not (next_school and car.lane == surge_lane and m.tick >= next_extra): return
 	var role: String = ROLES[posmod(m.seed_value + role_index, 4)]
-	if mode == "mission" and m.level in [57,64]:
+	if mode == "survival" and tier >= 3 and role_index%2 == 0:
+		role = "ambulance" if role_index%4 == 0 else "fire"
+	elif next_school and car.lane == surge_lane:
+		role = "school"
+	elif mode == "mission" and m.level in [57,64]:
 		role = "double" if m.level == 64 else ("ambulance" if role_index%2 == 0 else "fire")
 	elif m.level == 64 and role_index%2 == 0:
 		role = "double"
@@ -68,9 +138,10 @@ func assign(m, car) -> void:
 		for i in range(m.segment_count(car.lane)):
 			if m.capacity_for(car.lane,i) < 2: return
 		car.units = 2
+	if role == "school": next_school = false
 	car.role = role
 	role_index += 1
-	role_due = m.tick + (315 if mode == "mission" else 420)
+	role_due = m.tick + (315 if mode == "mission" else 420 - tier*42)
 
 func advance(m) -> void:
 	for cars in m.lanes:
@@ -91,11 +162,16 @@ func advance(m) -> void:
 		if m.level in [49,58]:
 			surge_lane = m.tour.waves[0]
 			surge_name = "Train in" if m.level == 49 else "Full time"
+		next_school = false
+		if commuter and mode not in ["mission","trial"] and not m.tour.has("pulse") and m.tour.water == null and (m.seed_value+surge_count)%4 == 0 and m.roads[surge_lane].receiver < 0:
+			surge_name = "School out"
+			next_school = true
+			role_due = mini(role_due,m.tick+150)
 		surge_start = m.tick
 		surge_count += 1
 		next_extra = m.tick + 150
-		surge_due = m.tick + 1080 + posmod(m.seed_value,240)
-		surge_left = 2 + int(m.difficulty > 0) + mini(leg,2)
+		surge_due = m.tick + 1080 + posmod(m.seed_value,240) - tier*105
+		surge_left = 2 + int(m.difficulty > 0) + (mini(leg,2) if mode=="endless" else tier/2)
 		m.events.append({"kind":"surge","lane":surge_lane,"crossing":m.roads[surge_lane].crossings[0]})
 	if surge_left > 0 and m.tick >= next_extra:
 		if not m.lane_enabled(surge_lane) or m.tick - surge_start > 600:
@@ -140,6 +216,7 @@ func trip(m, car, crossing: int) -> void:
 	chain[crossing] = m.tick
 
 func mission_won(m) -> bool:
+	if mode == "trial": return milestone >= TRIALS[m.level][2]
 	if mode != "mission": return false
 	match m.level:
 		21:

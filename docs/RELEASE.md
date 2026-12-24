@@ -1,4 +1,14 @@
-# Gridlock 1.38.2
+# Gridlock 1.40.0
+
+## World Tour · Build 55
+
+[Gameplay guide and screenshots](WORLD_TOUR_ROADMAP.md) · [Balance and regression checks](ROADMAP.md)
+
+Godot 4.7.2 built the single-threaded Compatibility Web export, the Mobile macOS app and the unsigned iOS Xcode project. Xcode compiled the Release build. The iOS exporter warned that the boot splash fullsize property was absent while writing the launch storyboard. Check its appearance on first device launch. The local Mac code signature and ZIP integrity checks passed. Generated native artifacts are in `build/release-1.40.0/`. The local Web pack is 30,265,500 bytes.
+
+The rendered Compatibility tests on Apple M3 at 390 × 844 measured synthetic p95 of 33.21 ms from touch-down to frame callback, 19.09 ms from grant to frame and 18.72 ms from retry to motion. These figures exclude hardware input and display scanout. No physical iPhone measurements were collected.
+
+The [two-minute packaged Mac run](review/gridlock-1.40.0-stress.json) began in Barcelona on Normal with Continuous Flow and seed 1725. At 390 × 844 on Apple M3 it averaged 59.95 fps. The 95th percentile was 17.50 ms and the longest interval was 48.84 ms. 98.60% of intervals were below 18 ms, meeting the 95% target for this short run. The earlier 15-minute test covered a longer route. Sustained performance on an iPhone remains unmeasured.
 
 ## Crossings during play
 

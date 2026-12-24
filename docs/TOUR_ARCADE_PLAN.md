@@ -16,7 +16,7 @@ Keep swiping as the only driving control. Ship in the existing offline game and 
 
 ## How to play
 
-Open **Arcade** from the title or pause menu. Select Endless Tour, City missions, the weekly city or the seasonal challenge. Each run parks the previous road. Return to road restores it. Tap Watch after a Tour loss to inspect the buildup, or Share to save a PNG without posting anything.
+Open **Arcade** from the title or pause menu. Select City Survival, Endless Tour, City missions, Network trials, the weekly rally or the seasonal challenge. Each run parks the previous road. Return to road restores it. Tap Watch after a Tour loss to inspect the buildup, or Share to save a PNG without posting anything.
 
 | Mission | Clear condition |
 | --- | --- |
@@ -29,9 +29,13 @@ Open **Arcade** from the title or pause menu. Select Endless Tour, City missions
 | New York | Escort three ambulances or fire engines with less than five seconds stopped each. |
 | London | Prioritize three double-deckers with less than five seconds stopped each. |
 
-The Dutch canal mission uses Rotterdam, the existing Dutch bridge stage. No new city was added. The weekly featured route changes on Monday. Three-month seasonal challenges rotate on the local calendar in December, March, June and September. They require a city clear and at least 15 trips under two seconds stopped. The date and seed stay fixed on retry.
+The Dutch canal mission uses Rotterdam, the existing Dutch bridge stage. No new city was added. The five-city weekly rally changes on Monday. Continue a started rally or retry the same seed to keep its original route. Three-month seasonal challenges rotate on the local calendar in December, March, June and September. They require a city clear and at least 15 trips under two seconds stopped. The date and seed stay fixed on retry.
 
 Stamps depict each destination's road network. Collect a full region to unlock its vehicle in local traffic. Previous clears count. Competitive results stay on this device. The top five use the active route, difficulty, controls and loss rule. The three personal records track the longest quick convoy, largest simultaneous blockage recovered and most cars moved in one run.
+
+## Build 55
+
+[World Tour roadmap](WORLD_TOUR_ROADMAP.md) tracks the new modes, medals, title and traffic changes. The calendar follows the device date at launch. Seasonal finishes unlock Frost, Blossom, Citrus or Copper. Cycle unlocked colors and the original palette in Passport.
 
 ## Verification for build 53
 

@@ -1,5 +1,19 @@
 # Game design
 
+## World Tour · 1.40.0
+
+Traffic tuning 28 keeps scoring version 4. The live title runs a disposable traffic model. The first swipe uses the untouched opening model. Reduced motion suppresses the demo and moving score trails. The counter can ease toward a running score, but awards, saves and terminal totals always use the simulation value.
+
+**Demand.** From tick 240, eligible Tour cities bias regular arrivals toward one axis. The busy axis changes after an initial 8–12 seconds and then every 7.5–11.5 seconds. The seed and simulation ticks determine those intervals. Weather and local time only affect presentation. Paired gates, rotaries and the bottlenecks on boards 39, 42, 50 and 53 keep their own cadence. Missions and trials retain their scripted arrival gaps.
+
+On Rush Hour with Continuous Flow, after tick 360, a busy-axis red queue with load at least three adds five pressure units per tick below critical. Phase transitions, local gates and held exits skip this extra charge. A closed gate still charges its usual pressure budget. Disabling Queue overload keeps all warnings and spillback. Gridlock still requires a whole network that cannot move.
+
+**City Survival.** Stay in the selected city without a quota. At 0, 30, 60, 120, 180 and 300 seconds the regular arrival gaps scale to 100%, 90%, 80%, 70%, 58% and 46%. Later tiers shorten the gaps between bursts, introduce more priority traffic and bring forward eligible gate cycles. Paired closures preserve their spacing. Pausing stops the simulation clock. The longest run wins, with points breaking ties. Gridlock-only runs can last indefinitely on recoverable roads and have separate records.
+
+**Mastery.** On a city clear, keep each medal independently across visits. Earn them for a six-car streak, at least 60% quick trips and one on-time priority trip. For the best regular Tour score, store one cleared-car count per simulated second up to ten minutes. A marker compares progress against that run with the same difficulty, control mode and loss setting. The marker never creates traffic. Older records without samples remain valid.
+
+**Arcade.** The [roadmap](WORLD_TOUR_ROADMAP.md) lists the eight trial win conditions. Count final rear clearance once per trip. A toll feeder waits 28 ticks for a car or 48 for a long vehicle before competing for the merge. Two rotaries have independent reservations. The weekly rally carries points through five cities, with a fresh board per stop. Only completing stop five earns the weekly badge. Retry preserves the original week, route and seed. Seasonal wins grant a selectable cosmetic color. All competition stays on this device.
+
 ## Road feedback and recovery · 1.38.1
 
 Mint arrows appear only after a command. Continuous Flow follows the actual green on both sides of the selected axis. Arrows go dark during amber and return when the new phase opens. Single release shows just the accepted heading for 45 ticks. A physically blocked intersection, closed gate or inactive lane hides its arrows. Queue warnings still work on every approach. Watch uses the recorded phase and last command.

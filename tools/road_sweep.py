@@ -16,11 +16,13 @@ DIFFICULTIES = ("Normal", "Busy", "Rush Hour")
 SCRIPT = ROOT / "tests/road_sweep.gd"
 
 
-def jobs(roads):
+def jobs(roads, tour_rush=False):
     for flow in (0, 1):
         for difficulty in range(len(DIFFICULTIES)):
             for board in roads:
                 for policy in POLICIES:
+                    if tour_rush and (board < 21 or not flow or difficulty != 2 or policy != "smart"):
+                        continue
                     for index in range(10 if policy == "endurance" else 20):
                         seed = board + index * len(roads) if policy == "endurance" else 1725 + index
                         yield (policy, flow, difficulty, board, seed)
@@ -44,10 +46,10 @@ def collect(directory):
     return results
 
 
-def summarize(roads, results, report):
+def summarize(roads, results, report, tour_rush=False):
     groups = defaultdict(list)
     errors = []
-    for job in jobs(roads):
+    for job in jobs(roads, tour_rush):
         row = results[job]
         if row[13]:
             errors.append(f"{job}, tick {row[6]}: {row[13]}")
@@ -82,6 +84,8 @@ def summarize(roads, results, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default="godot")
+    parser.add_argument("--tour-rush", action="store_true",
+                        help="Run only the 20 pressure-aware seeds per Tour city in Rush Hour Continuous Flow")
     parser.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
     parser.add_argument("--output", type=Path, default=ROOT / "build/road-sweep")
     args = parser.parse_args()
@@ -92,6 +96,8 @@ def main():
     for source in files + sorted((ROOT / "scripts").rglob("*.gd")):
         signature.update(source.read_bytes())
     folder = args.output.resolve() / signature.hexdigest()[:16]
+    if args.tour_rush:
+        folder = folder / "tour-rush"
     folder.mkdir(parents=True, exist_ok=True)
     cmd = [args.godot, "--headless", "--path", str(ROOT), "--script", str(SCRIPT), "--"]
     catalog = folder / "roads.csv"
@@ -101,7 +107,7 @@ def main():
     if not roads or set(roads) != set(range(len(roads))):
         raise ValueError("Invalid road catalog")
     completed = collect(folder)
-    pending = [job for job in jobs(roads) if job not in completed]
+    pending = [job for job in jobs(roads, args.tour_rush) if job not in completed]
     print(f"{len(pending)} jobs remaining in {folder}", flush=True)
 
     def worker(index):
@@ -117,7 +123,7 @@ def main():
         list(pool.map(worker, range(min(args.workers, len(pending)))))
     results = collect(folder)
     report = folder / "summary.csv"
-    errors = summarize(roads, results, report)
+    errors = summarize(roads, results, report, args.tour_rush)
     print(f"{len(results)} runs, {len(errors)} failures. Report saved to {report}")
     for error in errors:
         print(error, file=sys.stderr)

@@ -85,6 +85,9 @@ func _draw() -> void:
 	if game.special != null:
 		_draw_special()
 		return
+	if game.at_title:
+		menus.draw_backdrop()
+		return
 	var model: Traffic = game.model
 	for lane in range(model.lane_count()):
 		if not model.lane_enabled(lane):
@@ -108,7 +111,7 @@ func _draw() -> void:
 	_draw_feedback()
 	_draw_awards()
 	_draw_scoreboard(size.x)
-	if not model.tour.is_empty(): _city_status(model)
+	if not model.tour.is_empty() or model.city.mode == "trial": _city_status(model)
 	_draw_road_cues()
 	if game.finger != -2 and not game.committed and game.preview_direction < 0:
 		draw_arc(game.origin, 13, 0, TAU, 24, Color(CREAM, 0.48), 2, true)
@@ -200,7 +203,7 @@ func _draw_pressure(lane: int, segment: int, pressure: float) -> void:
 func _draw_blocked_crossing(crossing: int, tint: Color) -> void:
 	var center: Vector3 = game.model.centers[crossing] + Vector3(0, 0.10, 0)
 	var camera: Camera3D = game.town.camera
-	if crossing == game.model.roundabout:
+	if game.model.is_circle(crossing):
 		var radius: float = junction(crossing).distance_to(camera.unproject_position(center + Vector3.RIGHT * Traffic.ROUNDABOUT_EDGE))
 		draw_arc(junction(crossing), radius, 0, TAU, 48, Color(INK, 0.8), 6, true)
 		draw_arc(junction(crossing), radius, 0, TAU, 48, tint, 3, true)
@@ -380,7 +383,7 @@ func _draw_scoreboard(_width: float) -> void:
 	_header(253 + axis_width)
 	var left := readout_rect.position.x
 	var y := readout_rect.get_center().y
-	var pulse := 0 if game.reduced_motion else roundi(3.0 * game.score_pulse / 0.24)
+	var pulse := 0 if game.reduced_motion else roundi(3.0 * sin(PI * game.score_pulse / 0.24))
 	var usable := readout_rect.size.x - axis_width - 52
 	var divider := left + roundf(usable * 0.54)
 	var at := Vector2(left+18,y-1)
@@ -397,12 +400,35 @@ func _draw_scoreboard(_width: float) -> void:
 		var fraction := clampf(float(model.cleared)/model.goal(),0,1)
 		if fraction > 0:
 			draw_line(start,start+Vector2.RIGHT*length*fraction,StreetLayout.YELLOW,3)
+		var split := model.tick/60-1
+		if split >= 0 and split < game.ghost.size() and game.ghost[split] is int:
+			var mark := start + Vector2.RIGHT*length*clampf(float(game.ghost[split])/model.goal(),0,1)
+			draw_circle(mark,4,INK)
+			draw_circle(mark,3,MINT,false,1.5,true)
 		if not model.tour.is_empty():
 			draw_line(start+Vector2(length*2/3,-2),start+Vector2(length*2/3,2),CREAM,2)
 	draw_line(Vector2(divider,y-10),Vector2(divider,y+10),Color("#547078"),1)
 	var badge := Rect2(left+usable+3,y-15,43,30)
 	var score_color := StreetLayout.YELLOW if model.multiplier() > 1 else MINT
-	fit_label(Vector2((divider+badge.position.x)/2,y+7), "%d pts" % game.total_score(),20+pulse,badge.position.x-divider-8,score_color,true)
+	if not game.reduced_motion:
+		var destination := Vector2((divider+badge.position.x)/2,y+16)
+		for crossing in game.awards:
+			var award: Dictionary = game.awards[crossing]
+			if not award.has("anchor") or award.time > 0.37: continue
+			var t := smoothstep(0,0.37,0.37-award.time)
+			var start: Vector2 = junction(crossing)+award.anchor
+			var point := start.lerp(destination,t) + Vector2(26*sin(t*PI),0)
+			draw_circle(point,4,INK)
+			draw_circle(point,2.6,StreetLayout.YELLOW if award.boosted else MINT)
+	fit_label(Vector2((divider+badge.position.x)/2,y+7), "%d pts" % (game.total_score() if game.reduced_motion else roundi(game.score_display)),20+pulse,badge.position.x-divider-8,score_color,true)
+	if game.record_pulse > 0:
+		var t: float = 1.0-game.record_pulse/0.85
+		for i in 8:
+			var center := Vector2((divider+badge.position.x)/2,y)
+			var ray := Vector2.RIGHT.rotated(i*TAU/8)
+			var distance := 1.0 if game.reduced_motion else t
+			var point := center+ray*Vector2(45,20)*distance
+			draw_line(point,point+ray*5,Color(StreetLayout.YELLOW,1-t),3,true)
 	panel(badge,score_color,8)
 	label(badge.get_center()+Vector2(0,4),"%d×" % model.multiplier(),18,INK,true,true)
 	for i in range(Traffic.CARS_PER_TIER):
@@ -475,7 +501,7 @@ func _draw_wave(lane: int) -> void:
 	var along := road_direction(lane, entry)
 	var side := road_normal(lane, entry)
 	var start := screen(lane, entry) + side * (road_offset(lane, entry) + 10)
-	var count := mini(3, model.wave_size(lane))
+	var count := mini(3, model.city.surge_left if model.city.surge_left > 0 else model.wave_size(lane))
 	for index in range(count):
 		var at := start - along * (index * 13)
 		var box := Rect2(at - Vector2(7, 7), Vector2(14, 14))
@@ -507,7 +533,9 @@ func _draw_road_cues() -> void:
 		draw_arc(at, 17, 0, TAU, 30, RED.lightened(0.2) if critical else AMBER, 2.5, true)
 	elif game.feedback_time > 0 and game.feedback_warning and game.feedback_crossing >= 0:
 		draw_arc(junction(game.feedback_crossing), 16, 0, TAU, 24, AMBER, 3, true)
-	if not model.tour.is_empty():
+	if model.city.surge_left > 0 and model.city.surge_lane >= 0:
+		_draw_wave(model.city.surge_lane)
+	elif not model.tour.is_empty():
 		for lane in model.tour.waves:
 			if model.due[lane] - model.tick <= 120 and model.wave_counts[lane] % model.wave_size(lane) == 0:
 				_draw_wave(lane)
@@ -617,6 +645,9 @@ func _city_feedback(m: Traffic) -> void:
 		if fx.left <= 0: continue
 		var at := junction(fx.crossing)
 		if fx.kind == "city_bonus":
+			if fx.label == "Recovery" and not game.reduced_motion:
+				var recovery := 1.0 - float(fx.left)/1.1
+				draw_arc(at,20+recovery*55,0,TAU,36,Color(MINT,1-recovery),3,true)
 			at.y -= 34 if game.reduced_motion else 28+(1.1-fx.left)*20
 			var badge := Rect2(at-Vector2(26,10),Vector2(52,20))
 			badge.position.x = clampf(badge.position.x,6,size.x-58)
@@ -653,7 +684,16 @@ func _city_feedback(m: Traffic) -> void:
 func _city_status(m: Traffic) -> void:
 	var city := m.city
 	var text: String
-	if city.mode == "mission":
+	if city.mode == "survival":
+		text = DriveRecords.Passport.clock(m.tick) + "  ·  %d/6"%(city.tier+1)
+	elif city.mode == "trial":
+		var target: int = Traffic.City.TRIALS[m.level][2]
+		text = "%d / %d"%[city.milestone,target]
+		if m.level in [14,55,66,68]:
+			text = "%d/%d  ·  %d/%d"%[mini(city.trial_counts[0],target),target,mini(city.trial_counts[1],target),target]
+	elif city.mode == "week":
+		text = "%d / 5  ·  %s"%[game.leg+1,m.tour.name]
+	elif city.mode == "mission":
 		var spec: Array = Traffic.City.MISSIONS[m.level]
 		text = "%s  %d/%d"%[spec[0],city.milestone,spec[2]]
 		if m.level==44: text += "  ·  %ds"%ceili((2700-m.tick%2700)/60.0)

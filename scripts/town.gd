@@ -52,12 +52,17 @@ class CarVisual:
 	var lane := 0
 	var exit_offset := 0.0
 	var length := 0.72
+	var last_frame := 0
 	var police_marker: Node3D
 	var tow_marker: Node3D
 
 var materials: Dictionary = {}
 var meshes: Dictionary = {}
 var vehicles: Dictionary = {}
+var frame_id := 0
+var active_cars: Array[CarVisual] = []
+var retired_ids: Array[int] = []
+var toll_arms: Array[Node3D] = []
 var pool: Dictionary = {1: [], 2: []}
 var departing: Array[CarVisual] = []
 var exit_paths: Array[Curve3D] = []
@@ -258,7 +263,7 @@ func _ready() -> void:
 	camera.look_at(CAMERA_TARGET)
 	_prepare_scenery_bounds()
 
-	if not force_procedural:
+	if not force_procedural and board.second_circle < 0 and not board.is_coastal_ring():
 		baked_scenery = _load_baked_scenery()
 	if not baked_scenery:
 		_build_landscape()
@@ -266,11 +271,15 @@ func _ready() -> void:
 		if board.level == Traffic.SKYWAY:
 			_build_overpass()
 		elif board.level == Traffic.SPIRAL:
-			_build_spiral_decks()
+			_build_raised_decks([0,3,4], {0:1})
+		elif board.is_coastal_ring():
+			_build_raised_decks([0,2], {0:2,2:1})
 		if board.level == 1:
 			_river_bridge()
 		if board.roundabout >= 0:
-			_roundabout()
+			_roundabout(board.roundabout)
+		if board.second_circle >= 0:
+			_roundabout(board.second_circle)
 		_build_gate_scenery()
 		if not board.tour.is_empty():
 			_build_tour_civil_works()
@@ -282,6 +291,7 @@ func _ready() -> void:
 	add_child(road_arrows)
 	road_arrows.setup(board)
 	_build_gate_visuals()
+	if board.level == Traffic.HIGHWAY and board.city.mode == "trial": _toll_plaza()
 	_build_local_gate_visuals()
 	_build_exit_paths()
 	_make_vehicle_shadows()
@@ -615,7 +625,7 @@ func _uses_roundabout(lane: int) -> bool:
 
 func _roundabout_progress(lane: int) -> float:
 	var road := board.roads[lane]
-	return (board.centers[board.roundabout] - road.origin).dot(Traffic.DIRECTIONS[road.direction])
+	return (board.centers[road.crossings.back()] - road.origin).dot(Traffic.DIRECTIONS[road.direction])
 
 func _street_position(lane: int, progress: float) -> Vector3:
 	return board.world(lane, progress) if board.roads[lane].route != null else board.linear_world(lane, progress)
@@ -693,7 +703,7 @@ func _mark_stops(lane: int) -> void:
 				var dash := box(self, mark + Vector3(0, 0.09, 0), Vector3(0.20, 0.014, 0.045), PAINT)
 				dash.rotation.y = atan2(-tangent.x, -tangent.z)
 				dash.rotation.x = asin(tangent.y)
-		if board.level >= 2 and road.crossings[segment] != board.roundabout and road.crossings[segment] not in board.gate_crossings:
+		if board.level >= 2 and not board.is_circle(road.crossings[segment]) and road.crossings[segment] not in board.gate_crossings:
 			var progress := board.clearance_for(lane, segment) + (0.28 if road.route != null else 0.26)
 			var tangent := board.heading_at(lane, progress)
 			var normal := tangent.cross(Vector3.UP).normalized()
@@ -721,7 +731,7 @@ func _build_shaped_street(lane: int) -> void:
 			var stop := board.stop_for(lane, segment)
 			var clearance := board.clearance_for(lane, segment)
 			var margin := 0.35 if road.crossings[segment] not in board.gate_crossings else 0.0
-			if road.crossings[segment] == board.roundabout:
+			if board.is_circle(road.crossings[segment]):
 				margin = 0.0
 			if cursor < stop - margin:
 				_road_ribbon(lane, cursor, stop - margin, 0.065, side * 0.96, 0.09, CURB)
@@ -768,16 +778,16 @@ func _deck_fascia(lane: int, start: float, end: float) -> void:
 			previous = point
 	_mesh(self, Vector3.ZERO, surface.commit(), _material(Color("#91b2b8") if board.level == Traffic.SPIRAL else Color("#99a5a8")))
 
-func _build_spiral_decks() -> void:
+func _build_raised_decks(lanes: Array[int], ramps: Dictionary) -> void:
 	# The ascending road remains one continuous ribbon from the lower
 	# intersections to the upper pair. Separate elevated cross streets
 	# extend past the viewport just as the streets at ground level do.
-	for lane in [0, 3, 4]:
+	for lane in lanes:
 		var road := board.roads[lane]
 		var limits := _road_limits(lane)
 		var start := limits.x
-		if lane == 0:
-			start = road.clearances[1]
+		if ramps.has(lane):
+			start = road.clearances[ramps[lane]]
 			while board.world(lane, start).y < 0.35:
 				start += 0.15
 		_deck_fascia(lane, start, limits.y)
@@ -859,7 +869,7 @@ func _build_streets() -> void:
 		var horizontal := absf(direction.x) > 0.5
 		var holes: Array[Vector2] = []
 		for segment in range(road.crossings.size()):
-			if road.crossings[segment] == board.roundabout:
+			if board.is_circle(road.crossings[segment]):
 				continue
 			var stop := board.stop_for(lane, segment)
 			var finish := board.clearance_for(lane, segment)
@@ -893,7 +903,7 @@ func _build_streets() -> void:
 				_road_curb(lane, cursor, limits.y, normal * side * 0.96, horizontal)
 		_mark_stops(lane)
 	for crossing in range(board.crossing_count()):
-		if crossing == board.roundabout or crossing in board.gate_crossings or board.automatic_crossing(crossing):
+		if board.is_circle(crossing) or crossing in board.gate_crossings or board.automatic_crossing(crossing):
 			continue
 		var center := board.centers[crossing]
 		# Swept streets already overlap on their real angled footprint.
@@ -1025,6 +1035,26 @@ func _batch_moving_part(root: Node3D) -> void:
 	for part in root.find_children("*", "MeshInstance3D", true, false):
 		parts.append(part)
 	_colored_batch(root, parts)
+
+func _toll_plaza() -> void:
+	for lane in 2:
+		var segment := board.roads[lane].crossings.find(Traffic.MERGE_CROSSING)
+		var stop := board.stop_for(lane,segment)
+		var booth := Node3D.new()
+		add_child(booth)
+		booth.position = board.world(lane,stop+0.10)
+		var tangent := board.heading_at(lane,stop)
+		booth.rotation.y = atan2(-tangent.x,-tangent.z)
+		var side := 1.0 if lane == 0 else -1.0
+		box(booth,Vector3(side*0.85,0.48,0),Vector3(0.42,0.92,0.62),Color("#185165"))
+		box(booth,Vector3(side*0.85,0.68,0),Vector3(0.45,0.25,0.65),Color("#addcd4"))
+		box(booth,Vector3(side*0.85,1.0,0),Vector3(0.60,0.14,0.80),Color("#ffb64b"))
+		var arm := Node3D.new()
+		booth.add_child(arm)
+		arm.position = Vector3(side*0.63,0.39,0.03)
+		for i in 5:
+			box(arm,Vector3(-side*(i+0.5)*0.24,0,0),Vector3(0.24,0.085,0.085),Color("#ee5f45") if i%2 else Color("#fffbed"))
+		toll_arms.append(arm)
 
 func _build_gate_visuals() -> void:
 	if board.gate_kind == 0:
@@ -1515,8 +1545,8 @@ func _sync_gate(model: Traffic, reduced_motion: bool) -> void:
 		var last := model.centers[model.gate_crossings.back()].x
 		passing_vehicle.position = Vector3(lerpf(center.x - 12.0, last + 15.0, passage), 0.14, center.z)
 
-func _roundabout() -> void:
-	var center := board.centers[board.roundabout]
+func _roundabout(crossing: int) -> void:
+	var center := board.centers[crossing]
 	_cylinder(self, center + Vector3(0, 0.01, 0), ROUNDABOUT_RADIUS * board.circle_scale + 0.20, 0.10, pavement_color)
 	_cylinder(self, center + Vector3(0, 0.058, 0), ROUNDABOUT_RADIUS * board.circle_scale, 0.07, ROAD, 32)
 	_cylinder(self, center + Vector3(0, 0.125, 0), 0.92 * board.circle_scale, 0.17, CURB)
@@ -1606,8 +1636,9 @@ func _clear_of_roads(at: Vector3, margin: float) -> bool:
 		return false
 	if board.level == 6 and absf(at.z - TERRACE_EDGE) < margin * 0.65:
 		return false
-	if board.roundabout >= 0 and Vector2(at.x, at.z).distance_to(Vector2(board.centers[board.roundabout].x, board.centers[board.roundabout].z)) < ROUNDABOUT_RADIUS * board.circle_scale + margin * 0.65:
-		return false
+	for circle in [board.roundabout,board.second_circle]:
+		if circle >= 0 and Vector2(at.x, at.z).distance_to(Vector2(board.centers[circle].x, board.centers[circle].z)) < ROUNDABOUT_RADIUS * board.circle_scale + margin * 0.65:
+			return false
 	var planar := Vector2(at.x, at.z)
 	for lane in range(board.lane_count()):
 		var road := board.roads[lane]
@@ -1693,6 +1724,13 @@ func _build_landmarks() -> void:
 			# Sand and ocean occupy a far corner between the extended
 			# coastal streets, leaving the entire road system on dry land.
 			landmark_bounds["beach"] = Rect2(Vector2(6.2, -WORLD_EXTENT), Vector2(WORLD_EXTENT - 6.2, WORLD_EXTENT - 5.0))
+			if board.is_coastal_ring():
+				_fountain_plaza(Vector3(-3.1,0,-3.1))
+				_palm(Vector3(2.2,0,-3.8),1.45)
+				_palm(Vector3(3.4,0,-2.5),1.15)
+				_bench(Vector3(2.3,0,-2.1))
+				_palm(Vector3(-3.5,0,2.4),1.32)
+				_bench(Vector3(-2.6,0,3.6))
 			_coastal_beach()
 		8:
 			var position := Vector3(5.6, 0, -4.5)
@@ -2152,7 +2190,7 @@ func _harbor_crane(position: Vector3) -> void:
 func _add_lamps() -> void:
 	# Lamps are outside the actual curb and use compact voxel fixtures.
 	for crossing in range(board.crossing_count()):
-		if crossing == board.roundabout or crossing in board.gate_crossings or board.automatic_crossing(crossing):
+		if board.is_circle(crossing) or crossing in board.gate_crossings or board.automatic_crossing(crossing):
 			continue
 		if board.multi_lane():
 			var center := board.centers[crossing]
@@ -2432,7 +2470,7 @@ func _update_headlights() -> void:
 	if total > instances.instance_count:
 		instances.instance_count = maxi(total, instances.instance_count * 2)
 	var index := 0
-	for collection in [vehicles.values(), departing]:
+	for collection in [active_cars, departing]:
 		for node: CarVisual in collection:
 			var pool_transform := Transform3D(Basis.from_scale(Vector3(0.88, 1.0, 1.55)), Vector3(0, -0.004, -node.length / 2.0 - 0.47))
 			instances.set_instance_transform(index, node.transform * pool_transform)
@@ -2460,7 +2498,7 @@ func _update_vehicle_shadows() -> void:
 	if total > instances.instance_count:
 		instances.instance_count = maxi(total, instances.instance_count * 2)
 	var index := 0
-	for collection in [vehicles.values(), departing]:
+	for collection in [active_cars, departing]:
 		for node: CarVisual in collection:
 			var local_shadow := Transform3D(Basis.from_scale(Vector3(0.96, 1, node.length + 0.42)), Vector3(0.035, -0.009, 0.045))
 			instances.set_instance_transform(index, node.transform * local_shadow)
@@ -2512,6 +2550,9 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	node.lane = car.lane
 	node.length = car.length
 	node.tint = car.tint
+	if board.city.seasonal_color >= 0 and car.role.is_empty() and car.id%3==0 and car.service==0:
+		node.tint = DriveRecords.Passport.COLORS[board.city.seasonal_color]
+		livery = ["sport" if car.units==1 else "shuttle",node.tint.to_html(false),"fff7da"]
 	node.livery = livery
 	node.exit_offset = 0.0
 	node.rotation = Vector3(0, [0.0, -PI / 2.0, PI / 2.0, PI][board.roads[car.lane].direction], 0)
@@ -2526,7 +2567,9 @@ func _set_brake(node: CarVisual, stopped: bool) -> void:
 	node.solid.mesh = _vehicle_mesh(node.units, node.tint, stopped,node.livery)
 
 func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: float = 0.0) -> void:
-	road_arrows.sync(model)
+	if model.city.mode != "preview": road_arrows.sync(model)
+	if weather in [TownConditions.Weather.OVERCAST,TownConditions.Weather.RAIN] and (model.tick%4 == 0 or reduced_motion):
+		atmosphere_material.set_shader_parameter("drift",0.0 if reduced_motion else float(model.tick)/60.0)
 	if activity: activity.sync(self,model,reduced_motion)
 	if weather==TownConditions.Weather.SNOW:
 		atmosphere_material.set_shader_parameter("snow",0.26+0.74*smoothstep(0.0,2700.0,model.tick))
@@ -2534,13 +2577,19 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 		atmosphere_material.set_shader_parameter("lamps",0.22+0.68*smoothstep(0.0,2400.0,model.tick))
 	var reflections_used := 0
 	_sync_gate(model, reduced_motion)
-	var live: Dictionary = {}
+	frame_id += 1
+	active_cars.clear()
+	for lane in toll_arms.size():
+		var owner := model.owners[Traffic.MERGE_CROSSING]
+		var raised: bool = owner != null and owner.lane == lane
+		toll_arms[lane].rotation.z = (1.45 if lane == 1 else -1.45) if raised else 0.0
 	for lane in range(model.lane_count()):
 		for car: Traffic.Vehicle in model.lanes[lane]:
-			live[car.id] = true
 			if not vehicles.has(car.id):
 				vehicles[car.id] = _vehicle(car)
 			var node: CarVisual = vehicles[car.id]
+			node.last_frame = frame_id
+			active_cars.append(node)
 			if node.lane != lane:
 				node.lane = lane
 				node.rotation = Vector3(0, [0.0, -PI / 2.0, PI / 2.0, PI][model.roads[lane].direction], 0)
@@ -2565,9 +2614,10 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 			node.rig.rotation.x = 0.0 if reduced_motion else node.pitch
 			node.last_speed = car.speed
 	reflections.multimesh.visible_instance_count = reflections_used
-	for id in vehicles.keys():
-		if not live.has(id):
-			var node: CarVisual = vehicles[id]
+	retired_ids.clear()
+	for id in vehicles:
+		var node: CarVisual = vehicles[id]
+		if node.last_frame != frame_id:
 			if delta > 0.0 and model.started:
 				var curve := exit_paths[node.lane]
 				node.exit_offset = curve.get_closest_offset(node.position)
@@ -2575,13 +2625,15 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 				departing.append(node)
 			else:
 				_retire_vehicle(node)
-			vehicles.erase(id)
+			retired_ids.append(id)
+	for id in retired_ids: vehicles.erase(id)
 	if delta > 0.0:
 		_advance_departures(delta)
 	_update_vehicle_shadows()
 	_update_headlights()
 
 func clear_vehicles() -> void:
+	active_cars.clear()
 	for node: CarVisual in vehicles.values():
 		_retire_vehicle(node)
 	for node in departing:

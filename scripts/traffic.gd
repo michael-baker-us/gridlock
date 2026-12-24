@@ -2,10 +2,15 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 27
+const TUNING_VERSION := 28
 const SCORE_VERSION := 4
 const City = preload("res://scripts/tour_play.gd")
 var city := City.new()
+var second_circle := -1
+
+func is_circle(crossing: int) -> bool:
+	return crossing >= 0 and (crossing == roundabout or crossing == second_circle)
+
 const QUICK_TICKS := 120
 const CARS_PER_TIER := 3
 const MAX_MULTIPLIER := 4
@@ -429,6 +434,12 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 	queue_overload = fail_on_overload
 	if WorldTour.contains(level):
 		tour = WorldTour.data(level)
+		if mode == "trial" and level == 68:
+			# Reverse the eastern connector so both rotaries have two
+			# terminal approaches. Keep the ordinary Swindon catalog intact.
+			tour = tour.duplicate(true)
+			tour.roads[3] = ["S", [2,5,3], false]
+			second_circle = 3
 		signal_mode = difficulty
 		circle_direction = 1.0 if tour.left else -1.0
 		circle_scale = 1.45 if tour.feature == "arch" else (1.10 if tour.feature == "stadium" else 1.0)
@@ -461,6 +472,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		_build_tour_layout()
 		city.setup(self,mode,leg)
 	else:
+		if mode == "trial": city.setup(self,mode,leg)
 		_build_layout()
 	director = ArrivalDirector.new(run_seed, roads.size(), level, difficulty)
 	rng.seed = run_seed
@@ -516,7 +528,8 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 
 func _add_road(direction: int, crossings: Array[int], angles: Array[float] = []) -> void:
 	var gate_half := BRIDGE_STOP_HALF if gate_kind == DRAWBRIDGE else RAIL_STOP_HALF
-	var road := Road.new(direction, crossings, centers, roundabout, gate_crossings, gate_half, circle_direction, circle_scale)
+	var circle := second_circle if crossings.back() == second_circle else roundabout
+	var road := Road.new(direction, crossings, centers, circle, gate_crossings, gate_half, circle_direction, circle_scale)
 	if not angles.is_empty():
 		road.shape(centers, roundabout, gate_crossings, gate_half, angles)
 	roads.append(road)
@@ -532,7 +545,18 @@ func _add_slanted_road(direction: int, crossings: Array[int]) -> void:
 	angles.fill(angle)
 	_add_road(direction, crossings, angles)
 
+func is_coastal_ring() -> bool:
+	return level == 7 and city.mode == "trial"
+
 func _build_layout() -> void:
+	if is_coastal_ring():
+		# Follow the coast clockwise, then climb onto a westbound exit
+		# above the inbound lane. The two straight routes share the island.
+		centers = [Vector3(-7,0,0), Vector3(0,0,-7), Vector3(7,0,0), Vector3(0,2.6,7), Vector3.ZERO]
+		_add_turning_road([NORTH,EAST,SOUTH,WEST], [0,1,2,3], {0:3.2,1:3.2,2:3.2})
+		_add_road(EAST, [0,4,2])
+		_add_turning_road([SOUTH,SOUTH,SOUTH], [1,4,3])
+		return
 	const SPACING := 6.9
 	match level:
 		0:
@@ -737,7 +761,7 @@ func _build_tour_layout() -> void:
 				if road.route == null and road.turn == null:
 					road.stops[segment] = road.junction_progress[segment] - maxf(half, road.junction_progress[segment] - road.stops[segment])
 					road.clearances[segment] = road.junction_progress[segment] + maxf(half, road.clearances[segment] - road.junction_progress[segment])
-			if road.route == null and crossing != roundabout and roads.any(func(other: Road) -> bool: return other.divided and crossing in other.crossings):
+			if road.route == null and not is_circle(crossing) and roads.any(func(other: Road) -> bool: return other.divided and crossing in other.crossings):
 				road.stops[segment] = road.junction_progress[segment] - WIDE_STOP
 				road.clearances[segment] = road.junction_progress[segment] + WIDE_STOP
 			if segment > 0:
@@ -894,7 +918,7 @@ func _compatible(crossing: int, lane: int, other: int) -> bool:
 	if not tour.is_empty():
 		if crossing == shared_crossing or tour.get("special","") == "diamond":
 			return false
-		if crossing == roundabout or not roads[lane].divided or not roads[other].divided:
+		if is_circle(crossing) or not roads[lane].divided or not roads[other].divided:
 			return false
 	var segment := roads[lane].crossings.find(crossing)
 	var other_segment := roads[other].crossings.find(crossing)
@@ -970,7 +994,7 @@ func crossing_count() -> int:
 	return centers.size()
 
 func goal() -> int:
-	if city.mode == "mission": return 0
+	if city.mode in ["mission","survival","trial","preview"]: return 0
 	if city.mode == "endless": return 24 + mini(16,city.leg*2)
 	return roundi(GOALS[level] * ArrivalDirector.TRAFFIC_RATES[difficulty])
 
@@ -992,6 +1016,7 @@ func entry_for(lane: int) -> float:
 	return entrance_boundary(lane) - entry_length(lane)
 
 func entry_length(lane: int) -> float:
+	if is_coastal_ring(): return 25.0
 	if tour.is_empty():
 		return ENTRY_LENGTHS[level][lane]
 	# The outer turn on a left-driving divided waterfront is closest
@@ -1001,7 +1026,7 @@ func entry_length(lane: int) -> float:
 	return 24.0
 
 func exit_for(lane: int) -> float:
-	return roads[lane].clearances.back() + (23.0 if multi_lane() else 3.2)
+	return roads[lane].clearances.back() + (23.0 if multi_lane() or is_coastal_ring() else 3.2)
 
 func linear_world(lane: int, progress: float) -> Vector3:
 	var road := roads[lane]
@@ -1200,7 +1225,7 @@ func _advance_local_gates() -> void:
 					var next := (local_gates.find(closure) + 1) % local_gates.size()
 					local_gates[next].due = tick + (180 if next == 1 else 660)
 				else:
-					closure.due = tick + 660
+					closure.due = tick + 660 - city.tier*55
 
 func lane_enabled(lane: int) -> bool:
 	if not tour.has("conversion"):
@@ -1608,11 +1633,23 @@ func _grant_merge() -> void:
 		return
 	var main := _transfer_waiting(0, MERGE_CROSSING)
 	var ramp := _transfer_waiting(1, MERGE_CROSSING)
+	if city.mode == "trial":
+		# Both toll booths can process a payment in parallel. Cars still
+		# need an exclusive merge reservation and space in the receiver.
+		for lane in 2:
+			var waiting := main if lane == 0 else ramp
+			if waiting == null: continue
+			if city.toll_ready[lane] == 0:
+				city.toll_ready[lane] = tick + (28 if waiting.units == 1 else 48)
+			if tick < city.toll_ready[lane]:
+				if lane == 0: main = null
+				else: ramp = null
 	var car: Vehicle = ramp if ramp != null and (main == null or mainline_admissions >= 2) else main
 	if car == null:
 		return
 	if not _receiver_has_space(MERGE_RECEIVER, car):
 		return
+	if city.mode == "trial": city.toll_ready[car.lane] = 0
 	mainline_admissions = mainline_admissions + 1 if car.lane == 0 else 0
 	_reserve_transfer(car, MERGE_CROSSING)
 
@@ -1742,6 +1779,7 @@ func _score_trip(car: Vehicle, crossing: int) -> void:
 	score += value
 	wait_points += wait_bonus
 	nonstop_points += nonstop_bonus
+	if city.mode == "trial": city.trial_trip(self,car,crossing)
 	if not tour.is_empty(): city.trip(self,car,crossing)
 	cleared_wait_ticks += car.stopped_ticks
 	wait_capped += int(wait_bonus == 0)
@@ -1887,6 +1925,7 @@ func _schedule(lane: int) -> void:
 			"stadium": between = 1620 - gap * (count - 1)
 			"station": between = 960
 			"coach": between = 1000
+		between = maxi(180, roundi(between * City.DEMAND[city.tier]))
 		var next_wave := wave_counts[lane] % count == 0
 		due[lane] = tick + (between if next_wave else gap)
 		upcoming[lane] = 2 if next_wave and lane == 2 and tour.get("pulse", "") == "coach" else 1
@@ -1906,6 +1945,7 @@ func _schedule(lane: int) -> void:
 		delay = maxi(1, roundi(delay * 0.84))
 	if tour.has("conversion") and conversion_state == CLOSED and lane in tour.conversion.alternate:
 		delay = maxi(1,roundi(delay*0.78))
+	if not tour.is_empty(): delay = city.gap(self,lane,delay)
 	due[lane] = tick + delay
 	upcoming[lane] = 1 if lane == hook_lane else arrival.y
 
@@ -2026,6 +2066,12 @@ func _pressure() -> void:
 			# A red crossing or gate still obeys the ordinary pressure rules.
 			if priority_wait and difficulty>0 and before < limit * CRITICAL_FRACTION and not gate_blocked(crossing,lane):
 				load += 2
+			# Peak demand on a red commuter approach. Never accelerate a
+			# closed gate, a blocked exit, or a queue already in the red.
+			if difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and continuous_flow and city.commuter and tick > 360 and load >= 3 and before < limit * CRITICAL_FRACTION:
+				var heading := direction_at(lane,segment)
+				if not is_green(heading) and not changing_phase() and local_gate(crossing) == null and exit_held_since[lane][segment] < 0 and Traffic.same_phase(heading,city.commute_axis):
+					load += 5
 			pressure[lane][segment] = mini(before + load, limit)
 			# Full bars still drive spillback and warnings in gridlock-only play.
 			if queue_overload and pressure[lane][segment] >= limit:
@@ -2104,6 +2150,7 @@ func step() -> void:
 			return
 		started = true
 	tick += 1
+	if not tour.is_empty(): city.clock(self)
 	phase.advance(tick, signal_mode)
 	_move()
 	_clear()

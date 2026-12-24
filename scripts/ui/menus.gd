@@ -112,7 +112,7 @@ func layout() -> void:
 	build_tabs()
 	var page: String = game.menu if game.suspended else "pause"
 	match page:
-		"arcade","passport","rankings","missions","card": arcade_page(page)
+		"arcade","passport","rankings","missions","trials","card": arcade_page(page)
 		"tour":
 			if tour_map.cards: postcards()
 			elif tour_map.enabled: map_levels()
@@ -206,14 +206,28 @@ func arcade_page(page: String) -> void:
 	title = "Arcade"
 	subtitle = mode_summary()
 	if page == "arcade":
-		add_row([item("endless","Endless Tour","Carry your streak until gridlock","stack")])
-		add_row([item("missions","City missions","Eight routes with special objectives","stack")])
+		var board: int = game.level if WorldTour.contains(game.level) else game.tour_stop
+		var times: Array = book.ranks.get(Book.ladder(m,"survival/%d"%board),[])
+		var city: String = Traffic.LEVEL_NAMES[board]
+		if not times.is_empty(): city += " · " + Book.clock(times[0][0])
+		add_row([item("survival","City Survival",city,"stack"),item("endless","Endless Tour","Until gridlock","stack")])
+		add_row([item("missions","City missions","8 city goals","stack"),item("trials","Network trials","8 road layouts","stack")])
 		for kind in ["week","season"]:
 			var c := Book.challenge(game.browsed_date,kind)
 			var done: bool = book.badges.has(Book.ladder(m,c.id))
-			var task := "Beat the featured route" if kind=="week" else "Clear the city with 15 quick trips"
+			var task: String = "5 cities · Finish in " + Traffic.LEVEL_NAMES[Book.rally_stop(c.level,4)] if kind=="week" else "15 quick trips · Earn " + Book.PAINTS[Book.season_index(game.browsed_date)]
 			add_row([item(kind,c.title+" · "+Traffic.LEVEL_NAMES[c.level],"Completed" if done else task,"stack")])
 		add_row([item("passport","Passport"),item("rankings","Records")])
+	elif page == "trials":
+		title = "Network trials"
+		subtitle = "Choose a road challenge"
+		chapter_controls = [item("trial_page","%d / 2 ›"%(game.trial_page+1),"","choice")]
+		for index in range(game.trial_page*4,game.trial_page*4+4):
+			var id: int = Traffic.City.TRIALS.keys()[index]
+			var spec: Array = Traffic.City.TRIALS[id]
+			var done: bool = book.badges.has(Book.ladder(m,"trial/%d"%id))
+			add_row([item("trial_%d"%id,spec[0]+(" · Done" if done else ""),spec[1],"stack")],maxf(62,row_height))
+		primary("arcade","Arcade")
 	elif page == "missions":
 		title = "Missions"
 		subtitle = "Select a city to start"
@@ -239,7 +253,10 @@ func arcade_page(page: String) -> void:
 		for id in ids.slice(start,start+4):
 			var earned: bool = book.stamps.has(str(id))
 			add_row([item("level_%d"%id,Traffic.LEVEL_NAMES[id],"Stamped" if earned else "Visit","stamp",id)])
-		note("Regional vehicle unlocked" if book.collected(region)==ids.size() else "Stamp the region to unlock its vehicle")
+		if book.themes.is_empty():
+			note("Medals · 6 streak / 60% quick / 1 priority",42)
+		else:
+			add_row([item("paint","Theme · "+("Original" if book.theme < 0 else Book.PAINTS[book.theme]),"Tap to change","stack")])
 		primary("arcade","Arcade")
 	elif page == "rankings":
 		eyebrow = "ON THIS DEVICE"
@@ -252,13 +269,14 @@ func arcade_page(page: String) -> void:
 		note("Top five · "+game.arcade.get("title",board_title()),35)
 		if ranks.is_empty(): note("Finish a drive to set a record")
 		for i in ranks.size():
-			note("%d    %d pts    ·    %d cars    ·    %s"%[i+1,ranks[i][0],ranks[i][1],ranks[i][2]],35)
+			var value := Book.clock(ranks[i][0]) if m.city.mode == "survival" else "%d pts"%ranks[i][0]
+			note("%d    %s    ·    %d cars    ·    %s"%[i+1,value,ranks[i][1],ranks[i][2]],35)
 		primary("card_back" if game.is_terminal() else "arcade","Results" if game.is_terminal() else "Arcade")
 	elif page == "card":
 		eyebrow = "GRIDLOCK   /   "+game.today()
 		title = board_title()
 		add_row([item("",game.arcade.get("title","Daily" if not game.daily_date.is_empty() else ("World Tour" if not m.tour.is_empty() else "Bonus")),"Clear" if m.completed else ("Stop %d"%(game.leg+1) if m.city.mode=="endless" else "Attempt"),"stamp",m.level)],62)
-		add_row([item("","%d points"%game.total_score(),"","score")],62)
+		add_row([item("",Book.clock(m.tick) if m.city.mode=="survival" else "%d points"%game.total_score(),"","score")],62)
 		var stats := item("","","","stats")
 		stats.values = [["CARS",str(game.total_cars+m.cleared)],["CONVOY",str(m.longest_streak)],["NONSTOP",str(game.total_nonstop+m.nonstop)]]
 		add_row([stats],62)
@@ -308,21 +326,32 @@ func pause() -> void:
 	else:
 		var model: Traffic = game.model
 		var progress := "%d / %d"%[model.cleared,model.goal()] if model.goal()>0 else str(model.cleared)
-		stats.values = [["CARS",progress],["POINTS",str(game.total_score())],["BEST",str(game.best)]]
+		stats.values = [["CARS",progress],["POINTS",str(game.total_score())],["BEST",Book.clock(game.best) if model.city.mode=="survival" else str(game.best)]]
 		add_row([stats],66)
 		if game.continuous_flow:
 			add_row([item("","Up / down","Vertical green","axis",0),item("","Left / right","Horizontal green","axis",1)],58)
 		else:
 			note("Swipe to send traffic in that direction.",42)
 		if not game.arcade.is_empty():
-			note(Traffic.City.MISSIONS[model.level][1] if model.city.mode=="mission" else game.arcade.title,30)
-			note("Priority vehicles earn +75 under 5s stopped",30)
+			match model.city.mode:
+				"trial":
+					note(Traffic.City.TRIALS[model.level][1],30)
+					note("%d / %d"%[model.city.milestone,Traffic.City.TRIALS[model.level][2]],30)
+				"survival":
+					note("City Survival · "+Book.clock(model.tick),30)
+					note("Traffic increases over five minutes",30)
+				"week":
+					note("Weekly rally · %d / 5"%(game.leg+1),30)
+					note("Final city" if game.leg == 4 else "Next · "+Traffic.LEVEL_NAMES[Book.rally_stop(game.arcade.level,game.leg+1)],30)
+				_:
+					note(Traffic.City.MISSIONS[model.level][1] if model.city.mode=="mission" else game.arcade.title,30)
+					note("Priority vehicles earn +75 under 5s stopped",30)
 		elif not model.tour.is_empty():
 			note(model.tour.tip, 27)
 			var progress_local := "%s · %d/%d" % [DriveRecords.goal_text(model.level), model.get(model.tour.skill), model.tour.target]
 			note(progress_local, 27)
 			if game.daily_date.is_empty():
-				if model.difficulty>0: note("Serve + vehicles first · pressure rises faster",27)
+				if model.difficulty>0: note("Serve ringed vehicles before they wait",27)
 				else: note("Gold %d · Quick trips stop under 2s" % DriveRecords.gold(model.level,model.difficulty,model.continuous_flow),27)
 			else:
 				note("Finish to earn today’s stamp", 23)
@@ -565,8 +594,15 @@ func result() -> void:
 		eyebrow = game.arcade.title.to_upper()
 		title = "Complete" if model.completed else ("Queue overload" if model.overloaded else "Gridlock")
 		subtitle = "Stop %d · %s"%[game.leg+1,board_title()] if model.city.mode=="endless" else board_title()
-		add_row([item("","%d points"%game.total_score(),"","score")],58)
-		note("%d cars  ·  Best convoy %d  ·  Best %d"%[game.total_cars+model.cleared,model.longest_streak,game.best])
+		if model.city.mode == "week": subtitle = "City %d / 5 · %s"%[game.leg+1,board_title()]
+		if model.city.mode == "survival":
+			add_row([item("",Book.clock(model.tick),"","score")],58)
+			note("%d cars  ·  %d pts  ·  Best %s"%[model.cleared,model.score,Book.clock(game.best)])
+		else:
+			add_row([item("","%d points"%game.total_score(),"","score")],58)
+			note("%d cars  ·  Best convoy %d  ·  Best %d"%[game.total_cars+model.cleared,model.longest_streak,game.best])
+		if model.city.mode == "trial": note(Traffic.City.TRIALS[model.level][1])
+		if model.city.mode == "season" and model.completed: note("Theme earned · "+Book.PAINTS[int(game.arcade.id.get_slice("/",2))])
 		if model.city.mode=="mission": note(Traffic.City.MISSIONS[model.level][1])
 		add_row([item("rankings","Records"),item("same_seed","Same seed")])
 		add_row([item("leave_arcade","Return to road")])
@@ -588,6 +624,8 @@ func result() -> void:
 		record = "New best +%d" % (model.score - game.starting_best) if game.starting_best > 0 else "First record"
 	if game.starting_best == 0 and game.classic_best() > 0:
 		record += " · Previous rules %d" % game.classic_best()
+	if on_tour and model.completed:
+		record += "  ·  %d/3 medals" % game.records.book.medal_count(model.level)
 	note(record, 28)
 	var breakdown := item("", "", "", "stats")
 	breakdown.values = [["CARS",str(model.cleared*Traffic.CLEAR_POINTS)],["SHORT WAIT",str(model.wait_points)],["NONSTOP",str(model.nonstop_points)],["STREAK",str(model.streak_points)]]
@@ -668,6 +706,28 @@ func draw_backdrop() -> void:
 	if tour_visible():
 		tour_map.show_preview(hud, game, box.position.y, actions.get("map_spin",Rect2()))
 
+# A miniature of the region's actual two-tone reward in the passport.
+func _regional_vehicle(at: Vector2) -> void:
+	var index: int = game.passport_page/3
+	var earned: bool = game.records.book.collected(index) == Book.REGIONS.values()[index].size()
+	var parts: Array = Book.LIVERIES[index]
+	var body := Color(parts[1]) if earned else Color("#c0ccc5")
+	var trim := Color(parts[2]) if earned else Color("#80938e")
+	var wagon := index in [1,3,4]
+	paint.panel(Rect2(at+Vector2(-26,9),Vector2(52,5)),Color(INK,0.18),3)
+	paint.panel(Rect2(at+Vector2(-25,-4),Vector2(50,14)),INK,4)
+	paint.panel(Rect2(at+Vector2(-23,-3),Vector2(46,10)),body,2)
+	paint.panel(Rect2(at+Vector2(-20 if wagon else -15,-13),Vector2(33 if wagon else 28,12)),INK,3)
+	paint.panel(Rect2(at+Vector2(-18 if wagon else -13,-11),Vector2(29 if wagon else 24,8)),Color("#9ed7db"),2)
+	paint.draw_rect(Rect2(at+Vector2(-3,-12),Vector2(3,10)),INK)
+	paint.draw_rect(Rect2(at+Vector2(-22,1),Vector2(44,3)),trim)
+	paint.draw_rect(Rect2(at+Vector2(18,-2),Vector2(5,4)),YELLOW)
+	if index in [2,5]: paint.panel(Rect2(at+Vector2(-6,-17),Vector2(11,5)),trim,1)
+	for side in [-1,1]:
+		var wheel := at+Vector2(15*side,8)
+		paint.draw_circle(wheel,6,INK)
+		paint.draw_circle(wheel,2.5,PAPER)
+
 func draw_sheet() -> void:
 	if not overlay_visible(): return
 	paint = motion.sheet
@@ -689,7 +749,11 @@ func draw_sheet() -> void:
 	for i in range(chapter_controls.size()):
 		draw_item(chapter_bounds[i],chapter_controls[i])
 	scaled_label(Vector2(x, heading_top + 18 * text_scale), eyebrow, 13, title_width, MUTED)
-	scaled_label(Vector2(x, heading_top + 48 * text_scale), title, 28, title_width, Color("#993b27") if title in ["Queue overload", "Gridlock", "Shift ended"] else INK)
+	var name_width := title_width
+	if game.menu == "passport" and game.suspended and title_width > 149:
+		_regional_vehicle(Vector2(x+title_width-30,heading_top+39*text_scale))
+		name_width -= 62
+	scaled_label(Vector2(x, heading_top + 48 * text_scale), title, 28, name_width, Color("#993b27") if title in ["Queue overload", "Gridlock", "Shift ended"] else INK)
 	scaled_label(Vector2(x, heading_top + 72 * text_scale), subtitle, 16, title_width, MUTED, false, false)
 	var y := heading_top + header_height()
 	if map_visible():
@@ -725,7 +789,11 @@ func draw_title() -> void:
 		var face := paint.keycap(box_rect.grow_individual(-3,-5,-3,-5),Color("#21464e"),INK,motion.pressure(action),5,true,game.reduced_motion)
 		paint.chevron(face.get_center(), step, YELLOW, 4)
 		if game.focus_action == action: paint.draw_rect(box_rect.grow(-2), YELLOW, false, 2)
-	draw_item(actions.play, item("play", "Swipe up to play", "%s · %s" % [place, "%d cars" % goal if goal > 0 else "Endless"], "primary"))
+	var target := "%d cars" % goal if goal > 0 else "Endless"
+	if game.best > 0:
+		place = board_title()
+		target = "Best %d" % game.best
+	draw_item(actions.play, item("play", "Swipe up to play", "%s · %s" % [place,target], "primary"))
 	for key in ["tour","arcade","neighborhoods","settings"]:
 		var rect: Rect2 = actions[key]
 		var tint := Color("#086c65") if key=="tour" else Color("#21464e")
@@ -867,7 +935,15 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 			var earned: bool = game.records.book.stamps.has(str(data.icon))
 			draw_stamp(Vector2(face.position.x+27,face.get_center().y),data.icon,earned)
 			scaled_label(Vector2(face.position.x+55,face.get_center().y+6),data.name,18,face.size.x-133,INK)
-			scaled_label(Vector2(face.end.x-72,face.get_center().y+5),data.detail,14,67,MUTED)
+			if earned and data.action.begins_with("level_"):
+				var bits := int(game.records.book.medals.get(str(data.icon),0))
+				for i in 3:
+					var point := Vector2(face.end.x-61+20*i,face.get_center().y)
+					var won := (bits & (1<<i)) != 0
+					paint.draw_circle(point,8,INK if won else Color("#d7ded9"))
+					paint.draw_circle(point,5,YELLOW if won else PAPER)
+			else:
+				scaled_label(Vector2(face.end.x-72,face.get_center().y+5),data.detail,14,67,MUTED)
 		"stats":
 			paint.panel(rect.grow_individual(0,-1,0,-5),INK,11)
 			var values: Array = data.values
@@ -922,6 +998,11 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 					paint.panel(Rect2(mark-Vector2(6,2),Vector2(12,10)),MUTED,2)
 				else:
 					paint.chevron(mark,1,MUTED)
+			if data.action in ["week","season","paint"]:
+				var tint_band: Color = StreetCanvas.MINT if data.action=="week" else Book.COLORS[Book.season_index(game.browsed_date)]
+				if data.action == "paint": tint_band = Book.COLORS[game.records.book.theme] if game.records.book.theme >= 0 else MUTED
+				paint.panel(Rect2(face.position + Vector2(7,7),Vector2(5,face.size.y-14)),tint_band,2)
+				x += 9
 			var stack: bool = data.style=="stack"
 			scaled_label(Vector2(x,center.y-2),data.name,16 if stack else 19,right-x,tint)
 			scaled_label(Vector2(x,center.y+15 if stack else center.y+17),data.detail,14,right-x,MUTED,false,false)

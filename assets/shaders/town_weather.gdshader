@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform float snow = 0.0;
 uniform float wet = 0.0;
 uniform float cloud = 0.0;
+uniform float drift = 0.0;
 uniform float lamps = 0.0;
 uniform bool vehicle = false;
 
@@ -47,6 +48,10 @@ void fragment() {
 
 	float gray = dot(base, vec3(0.299, 0.587, 0.114));
 	base = mix(base, vec3(gray), cloud * 0.12);
+	if (cloud > 0.0 && !vehicle && !marking && !asphalt && !window && !fixture) {
+		float shade = sin(dot(position_world.xz, vec2(0.31, 0.16)) + drift * 0.34);
+		base *= 1.0 - 0.085 * smoothstep(-0.45, 0.8, shade) * upward;
+	}
 	if (snow > 0.0) {
 		// Cleared asphalt, paint and water retain their distinct colors.
 		if (!asphalt && !marking && !water && !window && !fixture && !headlight && !taillight) {
@@ -72,7 +77,8 @@ void fragment() {
 	if (lamps > 0.0) {
 		if (window && !vehicle) {
 			// Vary lit floors and rooms by their original surface color.
-			float warm = 0.38 + 0.50 * smoothstep(-0.55, 0.55, sin(COLOR.r * 91.0 + COLOR.b * 61.0));
+			float room = hash(floor(position_world.xz * 1.3) + floor(position_world.y * 1.8));
+			float warm = (0.45 + room * 0.50) * smoothstep(room * 0.63, room * 0.63 + 0.18, lamps);
 			base = mix(base, vec3(1.0, 0.77, 0.43), lamps * warm);
 			glow = vec3(1.0, 0.75, 0.38);
 			glow_strength = lamps * warm * 0.38;

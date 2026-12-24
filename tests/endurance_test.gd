@@ -11,7 +11,7 @@ func curved_overlap(run: Traffic, a: Traffic.Vehicle, b: Traffic.Vehicle) -> boo
 	var na := ha.cross(Vector3.UP)
 	var nb := hb.cross(Vector3.UP)
 	var difference := run.world(a.lane, pa) - run.world(b.lane, pb)
-	if run.level in [Traffic.SKYWAY, Traffic.SPIRAL] or WorldTour.contains(run.level):
+	if run.level in [Traffic.SKYWAY, Traffic.SPIRAL] or run.is_coastal_ring() or WorldTour.contains(run.level):
 		# The taller van body and vehicle pitch must fit below the deck.
 		if absf(difference.y) >= 0.82 + absf(ha.y) * a.length / 2.0 + absf(hb.y) * b.length / 2.0:
 			return false
@@ -70,9 +70,9 @@ func validate(run: Traffic) -> String:
 				var position := run.world(lane, progress)
 				var heading := run.heading_at(lane, progress)
 				var normal := heading.cross(Vector3.UP)
-				var to_island := run.centers[run.roundabout] - position
+				var to_island := run.centers[road.crossings.back()] - position
 				var nearest := position + heading * clampf(to_island.dot(heading), -car.length / 2.0, car.length / 2.0) + normal * clampf(to_island.dot(normal), -0.335, 0.335)
-				if nearest.distance_to(run.centers[run.roundabout]) < 0.92:
+				if nearest.distance_to(run.centers[road.crossings.back()]) < 0.92:
 					return "Vehicle reaches the roundabout island"
 			preceding = car
 	for crossing in range(run.crossing_count()):
@@ -108,12 +108,43 @@ func validate(run: Traffic) -> String:
 	return ""
 
 func _initialize() -> void:
+	if "--trials-only" in OS.get_cmdline_user_args():
+		quit(0 if run_trials() else 1)
+		return
 	var modes := [true] if "--flow-only" in OS.get_cmdline_user_args() else [false, true]
 	for flow in modes:
 		if not run_mode(flow):
 			quit(1)
 			return
 	quit()
+
+func run_trials() -> bool:
+	var runs := 0
+	var ticks := 0
+	for level in Traffic.City.TRIALS:
+		for flow in [true, false]:
+			for difficulty in ArrivalDirector.DIFFICULTY_NAMES.size():
+				var model := Traffic.new(23001 + level, level, difficulty, flow, true, "trial")
+				for tick in 18000:
+					if tick % 40 == 0:
+						var heading := GapPolicy.choose(model)
+						if heading >= 0:
+							model.swipe(heading)
+					model.step()
+					model.take_events()
+					var issue := validate(model)
+					if not issue.is_empty():
+						push_error("Trial %d flow %s difficulty %d tick %d: %s" % [level, flow, difficulty, tick, issue])
+						return false
+					if model.completed or model.failed_lane >= 0:
+						break
+				if not model.completed:
+					push_error("Trial %d flow %s difficulty %d failed to finish" % [level, flow, difficulty])
+					return false
+				runs += 1
+				ticks += model.tick
+	print("Network trials: %d runs, %d validated ticks" % [runs, ticks])
+	return true
 
 func run_mode(flow: bool) -> bool:
 	var control := "Continuous flow" if flow else "Single release"

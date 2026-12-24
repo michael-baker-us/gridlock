@@ -1,5 +1,33 @@
 # Roadmap
 
+## Version 1.40.0 · Build 55
+
+The [World Tour roadmap](WORLD_TOUR_ROADMAP.md) covers all nine implemented milestones. Open **Arcade** for City Survival, eight Network trials, a weekly rally through five cities and seasonal rewards. The title demonstrates traffic on the selected road. The HUD compares your progress with your best drive and animates points into the score. [Approved rules](GAME_DESIGN.md) describe the new arrival patterns, pressure and records.
+
+### Balance
+
+[Results by city](review/gridlock-1.40.0-rush.csv) cover Continuous Flow on Rush Hour, with Queue overload enabled. The pressure-aware driver checked for a release every 45 ticks. The Web pack exactly reproduced 68 selected drives, including all 19 losses. On seeds 1725–1744 it cleared **941 of 960 drives**, with 16 gridlocks, 3 overloads and no timeouts. Each of the 48 cities met the 18/20 threshold. The two missed clears in Addis Ababa both came from overload. The previous release had 950 clears, 7 gridlocks and 3 overloads on this test.
+
+The direct comparison below uses one seed, 1725, across 48 cities. The fixed driver changes axis every 120 ticks. It still finishes most cities. The larger difference in clears on this seed is evidence for testing with players. It cannot establish the right human difficulty.
+
+| Strategy | Previous clears | Build 55 clears | Previous points | Build 55 points |
+| --- | ---: | ---: | ---: | ---: |
+| Read the queues | 48 | 48 | 90,563 | 90,303 |
+| Change every two seconds | 46 | 43 | 70,568 | 71,680 |
+
+Early tuning stacked extra demand over paired gate closures. A Chicago recovery regression and the seed trials led to keeping the original cadence on paired closures, rotaries, La Paz, Sani Pass, Mae Klong and Banff. All gate queues still accumulate pressure.
+
+### Verification
+
+- All 16 release suites passed from source and the exported Web pack. The roadmap fixture includes 2,881 checks for deterministic input, six Survival tiers, separate title traffic, pause, retry, saved medals, pace data, calendar changes and finishing a complete rally.
+- A targeted 2,898-drive sweep covered all 69 regular roads, both controls and all three difficulties. Per combination it used two seeds for three policies and one endurance run. The 414 endurance runs validated 1,222,789 simulation steps. This is smaller than the previous full 28,980-drive sweep.
+- All eight trials cleared in both controls and all three difficulties. The exported pack validated 128,438 ticks across 48 trial runs. The timed-gate checks covered 720 policy drives and another 356,230 endurance ticks.
+- Traffic, scenery, new routes, divided roads, playtest telemetry, conditions, special vehicles, Tour artwork, Tokyo pedestrians and all three rendered swipe tests passed. The layout suite passed 681,431 checks. The playtest summary test passed.
+- Local Chromium and WebKit at 390 × 844 exercised Survival, Twin Circles, the first rally city, Passport, Tokyo loss and replay, PNG download, return and Endless pause. The [release notes](RELEASE.md) record the build and timing measurements.
+- The two-minute packaged Mac run averaged 59.95 fps with 98.60% of frame intervals below 18 ms. [Timing data](review/gridlock-1.40.0-stress.json)
+
+**Outstanding** · [Physical iPhone and player checks](DEVICE_TEST.md) remain open for sustained heat, actual touch latency, readability, challenge, comfort and repeat play. No connected phone was used.
+
 ## Version 1.38.2 · Quieter crossings
 
 Build 54 removes automatic in-play announcements and obstacle badges. [Phone-sized captures](RELEASE.md#crossings-during-play) show the train, drawbridge and Tokyo crossing. Traffic timing, pressure and scoring rules are unchanged.

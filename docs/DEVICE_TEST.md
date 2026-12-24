@@ -1,9 +1,13 @@
 # iPhone device acceptance
 
-Open `build/release-1.38.2/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.40.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
+| Browse three cities and start with one upward swipe | Each demo stops cleanly. The opening cars, points and light match a fresh start. Repeat with Reduced motion. |
+| Play City Survival through a tier change, suspend and resume | The timer and traffic pause together. Check heat and frame intervals on a busy, rainy night. |
+| Try the Coastal Ring flyover and Twin Circles with either thumb | The lower traffic stays readable. Each rotary advances its own counter. Check visibility near the notch. |
+| Follow the best-drive marker and try a weekly rally retry | Players can explain the marker, see the total after a chain and identify the next city. |
 | Open Arcade, finish Barcelona in Endless, pause and return | The new city slides in with score and streak intact. The original road resumes unchanged. Repeat with Reduced motion. |
 | Lose a mission in Safari, play Watch, then Share → Save PNG | Replay can be dismissed with a tap. Check the image in Downloads for legibility and a clean crop. On native iOS verify access to the exported file in Documents. |
 | Compare warning, surge and priority cues on a small phone | Check that the road stays free of event text and that pressure bars and queue rings remain visible. Check heat, frame rate and touch latency during repeated tours. |
