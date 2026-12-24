@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 30
+const TUNING_VERSION := 31
 const SCORE_VERSION := 4
 const City = preload("res://scripts/tour_play.gd")
 var city := City.new()
@@ -312,6 +312,7 @@ class Vehicle:
 	var origin_lane := -1
 	var transferred_stops := 0
 	var role := ""
+	var local_service := false
 	var hold_until := 0
 	var service := 0
 	var service_cycle := -1
@@ -479,7 +480,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 					queue_limit += 600
 		# Paired demand and timed streets can hold another approach beyond
 		# one green. Preserve room for the turn or closure to clear.
-		short_service_window = level in SHARED_MERGES or tour.circle >= 0 or not tour.gates.is_empty() or level in [34,42] or tour.get("plan","") in ["twin","avenue"]
+		short_service_window = level in SHARED_MERGES or tour.circle >= 0 or not tour.gates.is_empty() or level in [31,34,42] or tour.get("plan","") in ["twin","avenue"]
 		# Long turns, staggered streets and shared tunnels can strand
 		# the second car even with the correct green held continuously.
 		partial_relief = difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and keep_flowing \
@@ -1074,6 +1075,10 @@ func entry_length(lane: int) -> float:
 	if custom_network(): return 28.0
 	if tour.is_empty():
 		return ENTRY_LENGTHS[level][lane]
+	# The extended spans shift the opposite waterfront feeder into
+	# the bottom corner. Leave room for a whole van beyond that crop.
+	if level in [36,75,86] and lane==2:
+		return 32.0
 	# The fourth block shifts the camera toward the outermost quay
 	# feeder. Extend both the physical journey and its asphalt beyond
 	# the tallest portrait crop, including a full van and its shadow.

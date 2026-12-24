@@ -1,4 +1,12 @@
-# Gridlock 1.45.0
+# Gridlock 1.46.0
+
+## Landmark routes · Build 62
+
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.46.0) · [100-stop review and gallery](TOUR_PASSAGES.md) · [Verification](ROADMAP.md)
+
+Follow a car across the Golden Gate at stop 11. Time the moving canal deck and the fixed bridge in Panama City at 59. In Victoria Falls at 80, watch the train at the end of the gorge bridge. Nine fixed bridges use the same reservations and scoring as ordinary streets. The Tour now has 392 control points.
+
+Visitors can take a crossing in nine more cities. Passenger pickups briefly hold one lane at 50 stops. Watch the curb for passengers and the brake lights on the vehicle. The same swipe controls, stamps and score records carry over. Tuning 31 changes traffic timing on older seeds.
 
 ## Streets and arrivals · Build 61
 

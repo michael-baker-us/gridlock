@@ -17,7 +17,7 @@ const MODELS := {
 	"San Francisco": ["CoitTower", 5],
 	"Paris": ["EiffelTower", 7.0],
 	"Seattle": ["SpaceNeedle", 7.0],
-	"Rotterdam": ["Erasmusbrug", 5.0],
+	"Rotterdam": ["Euromast", 5.0],
 	"Dubai": ["AtlantisPalm", 5.0],
 	"Mumbai": ["GatewayOfIndia", 5.0],
 	"Atlantic Road": ["FishingHuts", 3.5],
@@ -102,7 +102,7 @@ const MODELS := {
 	"Tahiti": ["TahitianPeaks", 4.8],
 	"Moscow": ["Basil", 4.8],
 	"Abu Dhabi": ["GrandMosque", 4.8],
-	"Bali": ["SplitGate", 4.8],
+	"Bali": ["MeruTowers", 4.8],
 	"Niagara Falls": ["Horseshoe", 4.8],
 }
 
@@ -146,7 +146,7 @@ func assemble(model: String) -> void:
 		"CoitTower": _coit_tower()
 		"EiffelTower": _eiffel_tower()
 		"SpaceNeedle": _space_needle()
-		"Erasmusbrug": _erasmusbrug()
+		"Euromast": _euromast()
 		"AtlantisPalm": _atlantis_palm()
 		"GatewayOfIndia": _gateway_of_india()
 		"FishingHuts": _fishing_huts()
@@ -192,16 +192,17 @@ func _water_site(art: Streetscape, model: String, height: float) -> Node3D:
 	var frame := town.scenery_focus
 	var basis := town.camera.global_basis
 	var coast := float(art.board.tour.water)
-	var distant := model in ["HarbourBridge","TahitianPeaks","BayKarsts","Morro"]
+	var distant := model in ["TahitianPeaks","BayKarsts","Morro"]
 	var near_side := model in ["OperaHouse","Junks","Lagoon"]
 	var u := -0.237 if distant else (0.212 if near_side else -0.04)
-	var scale := frame.size.x * (0.055 if model in ["Junks","Lagoon","Dhows","Morro"] else 0.066)
+	if model=="FerryWharves": u=-0.224
+	var scale := frame.size.x * (0.055 if model in ["Junks","Lagoon","Dhows","Morro","FerryWharves"] else 0.066)
 	var yaw := -PI/2 if model=="Rialto" else 0.0
 	var size := Vector2(6,4)*scale
 	var depth := 3.0 if model=="Rialto" else 2.0
 	var z := coast-depth*scale-0.05
 	if distant:
-		z -= scale*2.35 if model=="HarbourBridge" else scale*3.4
+		z -= scale*3.4
 	elif model in ["Junks","Dhows"]:
 		z -= 1.4
 	var x := (frame.get_center().x+u*frame.size.x-z*basis.x.z)/basis.x.x
@@ -210,7 +211,7 @@ func _water_site(art: Streetscape, model: String, height: float) -> Node3D:
 	return art.site(model,at,size,height*scale,yaw,true)
 
 func _reserve(art: Streetscape, model: String, height: float, secondary := false) -> Node3D:
-	if art.board.tour.get("plan","")=="quay" and model in ["OperaHouse","HarbourBridge","Rialto","TahitianPeaks","BayKarsts","Morro","Junks","Lagoon","Dhows"]:
+	if art.board.tour.get("plan","")=="quay" and model in ["OperaHouse","FerryWharves","Rialto","TahitianPeaks","BayKarsts","Morro","Junks","Lagoon","Dhows"]:
 		var berth := _water_site(art,model,height)
 		if berth: return berth
 	if model == "BurjAlArab":
@@ -235,12 +236,12 @@ func _reserve(art: Streetscape, model: String, height: float, secondary := false
 	var target := clampf(frame.size.x * 0.079, 0.86, 1.55)
 	var partner := 0.0
 	if secondary:
-		target *= 1.05 if model=="GoldenGate" else 0.76
+		target *= 0.76
 		partner = (art.footprints.front().position.dot(basis.y) - frame.get_center().y) / frame.size.y
 	var candidates: Array[Dictionary] = []
 	for scale_factor: float in [1.0, 0.84, 0.70, 0.55, 0.42, 0.32]:
 		var scale := target * scale_factor
-		if not secondary and art.board.tour.has("walk"):
+		if not secondary and (art.board.tour.has("walk") or town.span_bridge):
 			scale = maxf(scale, frame.size.x*0.051)
 		var rise := height * scale * basis.y.y / frame.size.y
 		for row in range(-14, 15):
@@ -534,18 +535,17 @@ func _sky_tower() -> void:
 func _cntower() -> void:
 	_needle("Toronto")
 
-func _erasmusbrug() -> void:
-	_box(0,0,0,5.98,0.10,3.93,SEA)
-	_box(0,0.6,0,5.98,0.21,1.31,CHARCOAL)
-	for side in [-1,1]:
-		_box(-1,0.1,side*0.52,0.76,0.54,0.45,STONE)
-		var bend := Vector3(-1.48,2.56,side*0.15)
-		var tip := Vector3(-0.64,4.81,0)
-		_beam(Vector3(-1,0.72,side*0.62),bend,0.25,IVORY)
-		_beam(bend,tip,0.24,IVORY)
-		_beam(tip,Vector3(-2.87,0.81,side*0.59),0.065,SILVER)
-		for i in range(8):
-			_beam(tip.lerp(bend,i*0.10),Vector3(2.87-i*0.41,0.81,side*0.59),0.046,IVORY)
+func _euromast() -> void:
+	_terrace(PINE)
+	_drum(0,0.1,0,0.35,2.69,STONE)
+	_drum(0,2.67,0,1.04,0.22,IVORY)
+	_drum(0,2.89,0,1.07,0.47,GLASS)
+	_drum(0,3.36,0,1.12,0.13,IVORY)
+	_drum(0,3.49,0,0.124,1.45,SILVER)
+	_drum(0,4.16,0,0.42,0.29,CHARCOAL)
+	for i in 12:
+		var a := i*TAU/12
+		_box(cos(a)*1.04,2.9,sin(a)*1.04,0.07,0.45,0.07,IVORY)
 
 func _atlantis_palm() -> void:
 	_terrace()

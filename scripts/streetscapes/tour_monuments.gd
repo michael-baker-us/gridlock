@@ -259,14 +259,16 @@ func _sanctuary(model: String) -> void:
 					_oval(x,1.29+h*0.42,z+0.37,0.81,h*0.61,0.47,STONE)
 					_box(x,1.29+h*0.45,z+0.6,0.55,0.08,0.07,CHARCOAL)
 				elif wat: _spire(x,1.26+h,z,0.13,0.51,GOLD)
-		"SplitGate":
-			for side in [-1,1]:
-				for i in 8:
-					var w := 1.87-0.19*i
-					_box((0.57+w*0.5)*side,0.24+0.49*i,0,w,0.5,1.76-0.13*i,BRONZE)
-					_box((0.57+w*0.5)*side,0.59+0.49*i,0,w+0.24,0.17,1.98-0.13*i,CHARCOAL)
-				_drum(1.56*side,0.27,1.42,0.21,1.64,STONE)
-				_taper(1.56*side,1.8,1.42,0.48,0.1,0.32,GOLD)
+		"MeruTowers":
+			for i in range(-1,2):
+				var x := i*1.86
+				var count := 7 if i==0 else 4
+				_box(x,0.16,0,1.34,0.84,1.37,BRICK)
+				_box(x,0.24,0.70,0.63,0.73,0.09,CHARCOAL)
+				for j in count:
+					_box(x,1.0+j*0.46,0,0.74,0.45,0.74,BRONZE)
+					_taper(x,1.13+j*0.46,0,1.06-j*0.088,0.39,0.40,CHARCOAL,4)
+				_drum(x,1.06+count*0.46,0,0.10,0.31,GOLD)
 		"ToriiPath":
 			for i in range(-2,3):
 				for side in [-1,1]: _drum(side*1.44,0.25,i*0.78,0.12,2.7,RED)
@@ -284,36 +286,24 @@ func _sanctuary(model: String) -> void:
 				_box(0,y+0.68,0,5.1-j*0.93,0.28,2.29,CHARCOAL if tint==COPPER else GOLD)
 				_box(0,y+0.96,0,4.23-j,0.24,1.5,CHARCOAL if tint==COPPER else GOLD)
 
+# Only pedestrian spans remain on their own parcels.
 func _span_scene(model: String) -> void:
 	_water()
-	var stone := model in ["Rialto","CharlesBridge"]
-	var tint := IVORY if model=="Rialto" else (STONE if stone else CHARCOAL)
-	var rise := 0.76 if stone else 1.28
+	var tint := IVORY if model=="Rialto" else STONE
 	for i in range(-5,6):
 		var x := 0.51*i
-		var y := rise*(1.0-pow(x/2.95,2))
-		_box(x,y+0.58 if stone else 0.83,0,0.55,0.24,1.4,tint)
+		var y := 0.76*(1.0-pow(x/2.95,2))
+		_box(x,y+0.58,0,0.55,0.24,1.4,tint)
 		for side in [-1,1]:
 			var z: float = side*0.61
-			if stone:
-				_box(x,y+0.79,z,0.19,0.74,0.2,tint)
-				if model=="Rialto": _box(x,y+1.54,z,0.56,0.16,0.38,BRICK)
-			else:
-				var arch := model=="HarbourBridge"
-				var top := 1.08+y if arch else (0.18+y*0.5 if model=="GorgeBridge" else 1.23+absf(x)*0.54)
-				_beam(Vector3(x,0.96,z),Vector3(x,top,z),0.073,tint)
-				_box(x,top,z,0.78,0.18,0.22,tint).rotation.z=atan(-2*rise*x/8.7) if arch else (signf(x)*0.49 if model!="GorgeBridge" else -0.2*x)
-	if model=="GorgeBridge": return
+			_box(x,y+0.79,z,0.19,0.74,0.2,tint)
+			if model=="Rialto": _box(x,y+1.54,z,0.56,0.16,0.38,BRICK)
 	for s in [-1,1]:
 		if model=="Rialto":
 			_box(s*2.49,0.1,0,0.74,0.74,1.86,IVORY)
-		elif model=="CharlesBridge":
+		else:
 			_box(s*2.23,0.11,0,1.28,2.63,1.64,STONE)
 			_spire(s*2.23,2.74,0,0.75,1.06,CHARCOAL)
-		else:
-			for z in [-0.71,0.71]:
-				_box(s*2.25,0.12,z,0.54,2.54,0.48,STONE if model!="AmericasSpan" else SILVER)
-			_box(s*2.25,2.5,0,0.67,0.23,1.96,STONE)
 
 # The concert halls share a podium. Each roof fans out from a high prow
 # into a curved ribbed shell with glazing below the arch.
@@ -390,11 +380,11 @@ func _monument(model: String) -> void:
 	match model:
 		"Colosseum","Forum","Treasury","Siq","GreatWall","Parthenon","Odeon","Carthage","LuxorPylons": _ancient(model)
 		"Kukulkan","SunTerraces","Huaca": _terraced_ruin(model)
-		"TajMahal","GrandMosque","HagiaSophia","Basil","Boudha","WatArun","AngkorWat","Bayon","SplitGate","ToriiPath","PalaceGate","ImperialGate": _sanctuary(model)
+		"TajMahal","GrandMosque","HagiaSophia","Basil","Boudha","WatArun","AngkorWat","Bayon","MeruTowers","ToriiPath","PalaceGate","ImperialGate": _sanctuary(model)
 		"YasakaPagoda": _pagoda(5,BRICK,CHARCOAL)
 		"Chureito": _pagoda(3,RED,BRONZE)
 		"Durbar": _pagoda(3,BRICK,GOLD)
-		"HarbourBridge","Rialto","ChainBridge","GorgeBridge","CharlesBridge","AmericasSpan": _span_scene(model)
+		"Rialto","CharlesBridge": _span_scene(model)
 		"OperaHouse","CanadaPlace","CanalLocks","Earnslaw","Riverboat","Longtails","Dhows","Junks","Feluccas","Lagoon": _harbor(model)
 		"Falls","Iguazu","Horseshoe": _wilderness(model)
 		"Fuji": _wilderness(model)

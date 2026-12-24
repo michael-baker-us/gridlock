@@ -49,6 +49,11 @@ func _initialize() -> void:
 	reversal()
 	whole_board_gate()
 	scramble_clearance()
+	landmark_trips()
+	golden_gate_flow()
+	pickup_single_release()
+	passenger_stops()
+	walking_phases()
 	print("World Tour: %d checks, %d failures" % [checks,failures])
 	quit(int(failures>0))
 
@@ -190,3 +195,139 @@ func service_arrivals(level: int) -> Array[int]:
 				arrivals.append(lane)
 				model.lanes[lane].clear()
 	return arrivals
+
+# Run the real car in Single release. Stop on the bridge, then release
+# the far bank and check the bumper clears before the trip pays out.
+func landmark_trips() -> void:
+	var visited := 0
+	for level in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
+		var city: String = Traffic.LEVEL_NAMES[level]
+		if not Town.TourSpan.LINKS.has(city): continue
+		var spec: Array = Town.TourSpan.LINKS[city]
+		var m := Traffic.new(1725,level,0,false)
+		quiet(m)
+		m.city.surge_due=99999
+		for gate in m.local_gates: gate.due=99999
+		var found := false
+		for lane in m.lane_count():
+			var road := m.roads[lane]
+			var i := road.crossings.find(spec[1])
+			if i<0 or i+1>=road.crossings.size() or road.crossings[i+1]!=spec[2]: continue
+			found=true
+			var car := m._add_vehicle(lane,1,m.stop_for(lane,i))
+			car.segment=i
+			var midpoint := m.centers[spec[1]].lerp(m.centers[spec[2]],0.5)
+			check(m.swipe(m.direction_at(lane,i))==1,city+" enters on the ordinary green")
+			var closest := INF
+			for tick in 550:
+				m.step()
+				closest=minf(closest,m.world(lane,car.front).distance_to(midpoint))
+				if car.segment==i+1 and car.front>=m.stop_for(lane,i+1)-0.01: break
+			check(closest<spec[3]-0.3 and car.segment==i+1 and not car.granted and not car.scored and m.cleared==0,city+" crosses the span and waits for the next swipe")
+			for tick in 850:
+				if car.scored: break
+				if not car.granted: m.swipe(m.direction_at(lane,car.segment))
+				m.step()
+			check(car.scored and m.cleared==1 and car.rear>=m.clearance_for(lane,m.segment_count(lane)-1)-0.001,city+" scores once after the final crossing")
+			break
+		check(found,city+" needs a continuous lane joining the bridge ends")
+		visited+=1
+	check(visited==9,"All nine new spans have a traffic fixture")
+
+func passenger_stops() -> void:
+	var count := 0
+	for level in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
+		var m := Traffic.new(1725,level,0,true)
+		var lane := m.city.boarding_lane
+		if lane<0: continue
+		count+=1
+		quiet(m)
+		m.city.role_due=99999
+		m.city.commuter=false
+		var city: String = m.tour.name
+		for group in 3:
+			m.tick=m.city.surge_due
+			m.city.advance(m)
+			m.tick=m.city.next_extra
+			m.city.advance(m)
+			if m.city.surge_lane==lane: break
+			quiet(m)
+			m.city.surge_left=0
+		if m.lanes[lane].is_empty():
+			check(false,city+" stop must be served by a lead group")
+			continue
+		var car: Traffic.Vehicle=m.lanes[lane][0]
+		check(car.local_service and car.role=="pickup",city+" pickup is a real arriving vehicle")
+		m.city.surge_left=0
+		m.city.surge_due=999999
+		car.front=m.stop_for(lane)
+		car.previous=car.front
+		car.segment=0
+		car.speed=0
+		m.city.advance(m)
+		var deadline := m.tick+m.city.boarding_ticks
+		m.swipe(m.direction_at(lane,0))
+		for tick in m.city.boarding_ticks:
+			check(not car.granted and car.hold_until==deadline,city+" loading happens outside the crossing")
+			m.step()
+		check(car.granted,city+" held green starts the car on its departure tick")
+	check(count==50,"Every designated boarding stop was exercised")
+
+func walking_phases() -> void:
+	var count := 0
+	for level in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
+		var m := Traffic.new(1725,level,0,true)
+		for gate in m.local_gates:
+			if gate.kind!="walk": continue
+			count+=1
+			quiet(m)
+			m.started=true
+			gate.due=1
+			for t in 600:
+				m.step()
+				if gate.state==Traffic.CLOSED: break
+			var lane := 0
+			while gate.crossing not in m.roads[lane].crossings: lane+=1
+			var i := m.roads[lane].crossings.find(gate.crossing)
+			var car := m._add_vehicle(lane,1,m.stop_for(lane,i))
+			car.segment=i
+			m.swipe(m.direction_at(lane,i))
+			for t in gate.duration:
+				check(gate.state==Traffic.CLOSED and not car.granted and m.reservations_at(gate.crossing).is_empty(),m.tour.name+" pedestrians have exclusive use")
+				m.step()
+			check(car.granted and gate.state==Traffic.OPEN,m.tour.name+" resumes the held phase")
+	check(count==10,"All ten walks run through a closure")
+
+func golden_gate_flow() -> void:
+	# Leave the green alone from Lombard to the far bank. A second
+	# vehicle enters after the swipe and must follow without another one.
+	var m := Traffic.new(1725,31,0,true)
+	quiet(m)
+	m.city.surge_due=99999
+	m.city.role_due=99999
+	check(m.crossing_count()==4 and m.roads[0].crossings==[0,2,1,3],"Lombard feeds the Golden Gate directly")
+	m._admit(0,1,true)
+	var first: Traffic.Vehicle=m.lanes[0][0]
+	check(m.swipe(Traffic.SOUTH)==1,"The opposite swipe also opens the northbound span")
+	check(m._spawn_incoming(0,1),"A later car starts on the same descent")
+	var second: Traffic.Vehicle=m.lanes[0][1]
+	var visited: Array[int]=[]
+	for t in 2000:
+		m.step()
+		if second.granted and second.segment not in visited: visited.append(second.segment)
+		if first.segment<3: check(not first.scored,"The descent alone earns no trip")
+		if second.scored: break
+	check(visited==[0,1,2,3] and first.scored and second.scored and m.cleared==2 and m.commands.size()==1,"One held phase serves both full Golden Gate trips")
+
+func pickup_single_release() -> void:
+	var m := Traffic.new(1725,22,0,false)
+	quiet(m)
+	var lane := m.city.boarding_lane
+	var car := m._add_vehicle(lane,1,m.stop_for(lane))
+	car.role="pickup"
+	var direction := m.direction_at(lane,0)
+	m.started=true
+	m.step()
+	check(m.swipe(direction)==0 and not car.granted,"A swipe during boarding cannot reserve the crossing")
+	for tick in m.city.boarding_ticks: m.step()
+	check(not car.granted and m.swipe(direction)==1 and car.granted,"Single release waits for a fresh swipe after boarding")

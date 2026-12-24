@@ -1,0 +1,41 @@
+stop,city,difficulty,control,seed,ticks,clear,points,skill_count,failed_lane,failed_segment,swipe_interval_ticks
+6,Melbourne,Rush Hour,Continuous,1726,3073,true,1399,19,-1,-1,36
+29,Addis Ababa,Rush Hour,Continuous,1726,4102,true,1575,4,-1,-1,36
+31,Port Campbell,Rush Hour,Continuous,1727,3323,true,1574,0,-1,-1,36
+41,Singapore,Rush Hour,Continuous,1726,4647,true,1163,4,-1,-1,36
+58,Venice,Rush Hour,Continuous,1727,5435,true,1612,20,-1,-1,36
+64,Bangkok,Rush Hour,Continuous,1727,3552,true,2018,11,-1,-1,36
+84,Accra,Rush Hour,Continuous,1727,3713,true,1812,4,-1,-1,36
+86,Grand Canyon,Rush Hour,Continuous,1727,3126,true,3139,15,-1,-1,36
+98,Abu Dhabi,Rush Hour,Continuous,1726,3436,true,2505,12,-1,-1,36
+100,Niagara Falls,Rush Hour,Continuous,1726,4351,true,1851,4,-1,-1,36
+6,Melbourne,Rush Hour,Continuous,1726,3317,true,1521,13,-1,-1,40
+29,Addis Ababa,Rush Hour,Continuous,1726,4024,true,1516,1,-1,-1,40
+31,Port Campbell,Rush Hour,Continuous,1727,3267,true,1118,0,-1,-1,40
+41,Singapore,Rush Hour,Continuous,1726,4725,true,1167,7,-1,-1,40
+58,Venice,Rush Hour,Continuous,1727,5225,true,1607,22,-1,-1,40
+64,Bangkok,Rush Hour,Continuous,1727,3682,true,1866,14,-1,-1,40
+84,Accra,Rush Hour,Continuous,1727,3856,true,1858,2,-1,-1,40
+86,Grand Canyon,Rush Hour,Continuous,1727,3136,true,2632,12,-1,-1,40
+98,Abu Dhabi,Rush Hour,Continuous,1726,490,false,190,6,4,0,40
+100,Niagara Falls,Rush Hour,Continuous,1726,4339,true,1982,4,-1,-1,40
+6,Melbourne,Rush Hour,Continuous,1726,2999,true,1256,27,-1,-1,50
+29,Addis Ababa,Rush Hour,Continuous,1726,4206,true,1438,2,-1,-1,50
+31,Port Campbell,Rush Hour,Continuous,1727,3462,true,1524,0,-1,-1,50
+41,Singapore,Rush Hour,Continuous,1726,4931,true,1392,4,-1,-1,50
+58,Venice,Rush Hour,Continuous,1727,5191,true,1701,19,-1,-1,50
+64,Bangkok,Rush Hour,Continuous,1727,3543,true,1998,16,-1,-1,50
+84,Accra,Rush Hour,Continuous,1727,3284,false,1428,2,2,0,50
+86,Grand Canyon,Rush Hour,Continuous,1727,3161,true,2542,12,-1,-1,50
+98,Abu Dhabi,Rush Hour,Continuous,1726,3465,true,2559,12,-1,-1,50
+100,Niagara Falls,Rush Hour,Continuous,1726,4250,true,2032,4,-1,-1,50
+6,Melbourne,Rush Hour,Continuous,1726,2971,true,1370,18,-1,-1,55
+29,Addis Ababa,Rush Hour,Continuous,1726,4146,true,1601,3,-1,-1,55
+31,Port Campbell,Rush Hour,Continuous,1727,3373,true,1391,0,-1,-1,55
+41,Singapore,Rush Hour,Continuous,1726,4786,true,1187,6,-1,-1,55
+58,Venice,Rush Hour,Continuous,1727,5217,true,1597,16,-1,-1,55
+64,Bangkok,Rush Hour,Continuous,1727,3624,true,2059,24,-1,-1,55
+84,Accra,Rush Hour,Continuous,1727,4024,true,1788,4,-1,-1,55
+86,Grand Canyon,Rush Hour,Continuous,1727,3136,true,2623,12,-1,-1,55
+98,Abu Dhabi,Rush Hour,Continuous,1726,3494,true,2638,12,-1,-1,55
+100,Niagara Falls,Rush Hour,Continuous,1726,4418,true,1998,4,-1,-1,55

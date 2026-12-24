@@ -108,9 +108,9 @@ const FLEETS := {
 	"Niagara Falls": ["wagon", "348dac", "fcf4df", "bus", "e14644", "348dac"],
 }
 
-static func vehicle(city: String, units: int, id: int) -> Array:
+static func vehicle(city: String, units: int, id: int, local_service := false) -> Array:
 	var fleet: Array = FLEETS[city]
-	if units==1 and id%3!=1:
+	if units==1 and id%3!=1 and not local_service:
 		return []
 	return fleet.slice(0,3) if units==1 else fleet.slice(3,6)
 

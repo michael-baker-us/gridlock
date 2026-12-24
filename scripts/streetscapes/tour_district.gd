@@ -5,7 +5,7 @@ const PLACES := {
 	"Barcelona":"ArcDeTriomf", "Rio de Janeiro":"Sugarloaf", "Tokyo":"ShibuyaCylinder",
 	"Cape Town":"BoKaap", "Chicago":"ElevatedLoop", "Melbourne":"HeritageTram",
 	"Dunedin":"RailwayStation", "Buenos Aires":"CasaRosada", "Lisbon":"Belem",
-	"Marrakesh":"MedinaGate", "San Francisco":"GoldenGate", "Paris":"Louvre",
+	"Marrakesh":"MedinaGate", "San Francisco":"PaintedLadies", "Paris":"Louvre",
 	"Seattle":"GreatWheel", "Rotterdam":"CubeHouses", "Dubai":"BurjAlArab",
 	"Mumbai":"SuburbanRail", "Atlantic Road":"CoastLight", "Auckland":"Waitemata",
 	"La Paz":"CableStation", "Chongqing":"RafflesCity", "Brusio":"AlpineChurch",
@@ -24,11 +24,11 @@ const PLACES := {
 	"Chichén Itzá": "Cenote",
 	"Machu Picchu": "Urubamba",
 	"Beijing": "ImperialGate",
-	"Sydney": "HarbourBridge",
+	"Sydney": "FerryWharves",
 	"Istanbul": "Galata",
 	"Amsterdam": "Mill",
 	"Venice": "Campanile",
-	"Panama City": "AmericasSpan",
+	"Panama City": "CanalControl",
 	"Vancouver": "CanadaPlace",
 	"Shanghai": "ShanghaiTower",
 	"Seoul": "Namsan",
@@ -40,7 +40,7 @@ const PLACES := {
 	"Berlin": "Fernsehturm",
 	"Prague": "TynChurch",
 	"Vienna": "PraterWheel",
-	"Budapest": "ChainBridge",
+	"Budapest": "FishermansBastion",
 	"Copenhagen": "RoundTower",
 	"Los Angeles": "HillSign",
 	"Las Vegas": "NeonStrip",
@@ -49,7 +49,7 @@ const PLACES := {
 	"Havana": "Morro",
 	"New Orleans": "Riverboat",
 	"Nairobi": "Acacias",
-	"Victoria Falls": "GorgeBridge",
+	"Victoria Falls": "LookoutCafe",
 	"Zanzibar": "Dhows",
 	"Tunis": "Carthage",
 	"Luxor": "Feluccas",
@@ -93,7 +93,45 @@ func build(art: Streetscape) -> void:
 		"Sugarloaf","CableStation": _cable(model=="Sugarloaf")
 		"BoKaap","PaintedSteps","CanalGables","CubeHouses": _houses(model)
 		"CasaRosada","RailwayStation","AlpineChurch","BanffSprings","MountainLodge","OvalPavilion": _hall(model)
-		"GoldenGate","ValleySwingBridge": _span(model=="GoldenGate")
+		"ValleySwingBridge": _span()
+		"PaintedLadies": _houses(model)
+		"CanalControl":
+			_terrace()
+			_box(0,0.16,0,5.29,1.31,1.82,IVORY)
+			_windows(0,0.63,0.93,5.04,9,0.52)
+			for side in [-1,1]:
+				_box(0,1.57,side*0.53,5.58,0.15,1.19,BRICK).rotation.x=side*0.33
+			_box(0,1.5,0,1.89,1.54,1.59,IVORY)
+			_box(0,2.36,0,1.94,0.48,1.65,GLASS)
+			_taper(0,2.97,0,1.42,0.49,0.62,BRICK,4)
+			_clock(0,1.98,0.85,0.28)
+		"FerryWharves":
+			_dock()
+			for i in range(-1,2):
+				var x := i*1.86
+				_box(x,0.14,0,1.28,0.16,3.51,STONE)
+				for side in [-1,1]:
+					for j in range(4):
+						_box(x+side*0.5,0.3,j*0.75-1.0,0.11,0.74,0.11,PINE)
+					_box(x+side*0.32,1.04,0,0.72,0.13,2.83,COPPER).rotation.z=-side*0.43
+				_box(x,0.44,-1.42,1.36,0.28,0.16,GOLD)
+		"FishermansBastion":
+			_terrace()
+			for i in range(-5,6):
+				_box(i*0.49,0.16,0,0.18,1.37,0.66,IVORY)
+			_box(0,1.49,0,5.31,0.29,0.78,STONE)
+			for i in range(-2,3):
+				var h := 1.8 if abs(i)==1 else 2.41
+				_drum(i*1.16,0.15,0.43,0.55,h,IVORY)
+				_taper(i*1.16,h+0.15,0.43,0.67,0.066,1.14,STONE)
+		"LookoutCafe":
+			_terrace(PINE)
+			_box(0,0.26,0,5.25,0.19,3.14,BRICK)
+			for x in range(-2,3):
+				for z in [-1,1]:
+					_box(x,0.42,z,0.13,1.41,0.13,CHARCOAL)
+					_box(x,1.91,z*0.71,1.02,0.16,1.68,STONE).rotation.x=z*0.43
+				_drum(x,0.42,0.73,0.34,0.45,BRICK)
 		"Waitemata","PortHercule","StarFerry","CanalLock","CoastLight","LondonArch","LakeTorii": _waterfront(model)
 		"ElevatedLoop","HeritageTram","SuburbanRail","QueenStreetcar","GreenRail","MarketTrain","CarRapide","TransMilenio": _transit(model)
 		"MenaraKL","ElizabethTower","ShibuyaCylinder","ControlTower": _tower(model)
@@ -243,7 +281,12 @@ func _houses(kind: String) -> void:
 		_box(x,0.23,0,1.06,h+y,2.14,tint)
 		for f in range(2 if not canal else 3): _windows(x,y+0.54+f*0.69,1.09,0.95,2,0.43)
 		_box(x,y+h+0.2,0,1.08,0.11,2.16,IVORY)
-		if canal:
+		if kind=="PaintedLadies":
+			_box(x,0.27,1.25,0.76,h-0.11,0.36,tint)
+			for j in 2: _windows(x,0.54+j*0.69,1.46,0.79,2,0.43)
+			for side in [-1,1]:
+				_box(x+side*0.26,h+0.44,0.21,0.69,0.14,2.48,CHARCOAL).rotation.z=-side*0.61
+		elif canal:
 			for j in range(3): _box(x,h+0.29+j*0.14,1,0.83-j*0.22,0.15,0.24,tint)
 		else:
 			_box(x,0.24,1.36,1.08,0.12+y,0.55,STONE)
@@ -274,33 +317,21 @@ func _hall(kind: String) -> void:
 			_clock(x,2.12,1.28,0.33)
 			_spire(x,2.78,0.41,0.76,1.19 if tall else 0.6,roof)
 
-func _span(golden: bool) -> void:
+func _span() -> void:
 	_box(0,0,0,5.98,0.08,3.95,SEA).set_meta("weather_surface",TownConditions.Surface.WATER)
-	var metal := Color("#e54b27") if golden else CHARCOAL
+	var metal := CHARCOAL
 	for side in [-1,1]:
-		if not golden: _taper(side*2.04,0,0,0.92,0.65,0.99,PINE,7)
+		_taper(side*2.04,0,0,0.92,0.65,0.99,PINE,7)
 		for z in [-0.57,0.57]:
-			_box(side*1.79,0.05,z,0.23,3.67 if golden else 2.18,0.21,metal)
+			_box(side*1.79,0.05,z,0.23,2.18,0.21,metal)
 		for i in range(3):
-			_box(side*1.79,1.53+i*(0.93 if golden else 0.29),0,0.23,0.18,1.21,metal)
+			_box(side*1.79,1.53+i*(0.29),0,0.23,0.18,1.21,metal)
 	_box(0,1.02,0,5.99,0.19,1.14,metal)
-	if golden:
-		_box(0,1.21,0,5.99,0.04,0.94,CHARCOAL)
-		_box(0,1.25,0,5.99,0.025,0.04,GOLD)
-		for side in [-1,1]:
-			_box(side*1.79,0.06,0,0.54,0.27,1.68,STONE)
-			_box(0,1.22,side*0.53,5.95,0.12,0.05,metal)
-			for z in [-0.56,0.56]:
-				_box(side*1.79,3.68,z,0.13,0.17,0.14,metal)
-			for i in 3:
-				var x: float = side*(2.46+i*0.21)
-				_box(x,0.08,0,0.27,0.58+i*0.18,1.72+i*0.58,Color("#a0825b"))
-				_box(x,0.66+i*0.18,0,0.27,0.12,1.72+i*0.58,MOSS)
 	for z in [-0.57,0.57]:
 		var previous := Vector3.ZERO
 		for i in range(17):
 			var x := (i-8)*0.35
-			var h: float = (1.39+pow(minf(absf(x)/1.8,1.0),2)*2.16-maxf(absf(x)-1.8,0.0)*1.98) if golden else (1.3+absf(x)*0.32)
+			var h: float = (1.3+absf(x)*0.32)
 			var pt := Vector3(x,h,z)
 			if i>0: _beam(previous,pt,0.07,metal)
 			_box(x,1.17,z,0.05,h-1.15,0.05,metal)

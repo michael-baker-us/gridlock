@@ -20,7 +20,10 @@ func build(owner: Streetscape) -> void:
 	art = owner
 	town = owner.town
 	board = owner.board
-	if town._has_river():
+	if town.span_bridge:
+		for bank in town.span_bridge.banks:
+			_strip(bank.position.y,bank.end.y,bank.position.x,bank.end.x)
+	elif town._has_river():
 		_strip(-50,town._river_center()-town._river_half())
 		_strip(town._river_center()+town._river_half(),50)
 	elif board.tour.feature=="palm":
@@ -47,7 +50,8 @@ func _arrival_curbs() -> void:
 		var lane: int = lanes[index]
 		if used.has(lane): continue
 		used[lane] = true
-		for distance in [2.7,4.6,1.6,6.4]:
+		var boarding := lane==board.city.boarding_lane
+		for distance in ([0.72,1.14,1.62,2.12] if boarding else [2.7,4.6,1.6,6.4]):
 			var p := board.stop_for(lane)-float(distance)
 			var origin := board.world(lane,p)
 			if absf(origin.y)>0.05: continue
@@ -56,7 +60,7 @@ func _arrival_curbs() -> void:
 			var normal := tangent.cross(Vector3.UP).normalized()
 			var built := false
 			for side in ([-1,1] if board.tour.left else [1,-1]):
-				var at: Vector3 = origin+normal*side*2.09
+				var at: Vector3 = origin+normal*side*(1.78 if boarding else 2.09)
 				if not town._visible_scenery(at): continue
 				var facing: Vector3 = -normal*side
 				var yaw := atan2(facing.x,facing.z)
@@ -65,6 +69,12 @@ func _arrival_curbs() -> void:
 				var stop := art.site("Arrival"+str(lane),at,size,1.08,yaw)
 				if not stop: continue
 				_curb_detail(stop)
+				if boarding:
+					# Align the curb cut to the car, keeping the road paint free.
+					var ink := Color(Town.TourFleet.FLEETS[board.tour.name][1])
+					town.box(stop,Vector3(0,0.075,0.53),Vector3(2.21,0.04,0.11),ink)
+					for j in range(-2,3):
+						town.box(stop,Vector3(0.33*j,0.10,0.52),Vector3(0.14,0.015,0.10),linen)
 				built = true
 				break
 			if built: break
@@ -198,7 +208,7 @@ func _district_paths() -> void:
 			if line.size()>=4: _walk(style if lane==0 else outer,0.92,line)
 	for index in 2:
 		var lot := art.footprints[index]
-		if lot.position.y < -0.2 or lot.role in ["Erasmusbrug","GoldenGate","ChainBridge","ValleySwingBridge","Horseshoe","Iguazu","Falls","CharlesBridge","CanalLocks"]: continue
+		if lot.position.y < -0.2 or lot.role in ["ValleySwingBridge","Horseshoe","Iguazu","Falls","CharlesBridge","CanalLocks"]: continue
 		var door: Vector3 = lot.position+Vector3.BACK.rotated(Vector3.UP,lot.yaw)*(lot.size.y*0.5+0.45)
 		var closest := door
 		var best := INF
@@ -612,8 +622,9 @@ func _walk(style: String,width: float,coords: Array) -> void:
 # visibility constraints as a building. Narrow verges get the low version.
 func _stop(at: Vector3,yaw: float,style: String,i: int,w: float) -> void:
 	# Leave the four waiting areas free of kiosks and static crowds.
-	if board.tour.feature == "shibuya":
-		var offset := at - board.centers[1]
+	for gate in board.local_gates:
+		if gate.kind!="walk": continue
+		var offset := at - board.centers[gate.crossing]
 		if maxf(absf(offset.x), absf(offset.z)) < 3.9:
 			return
 	var kind := style
@@ -779,6 +790,7 @@ func _harbour(coast: float) -> void:
 	for i in range(-16,23):
 		var x := i*1.59
 		if absf(x-gap)<2.2 or feature=="ClockGate": continue
+		if town.span_bridge and town.span_bridge.channel.grow(0.8).has_point(Vector2(x,coast)): continue
 		var base := Vector3(x,0,coast+0.24)
 		if feature=="Capitolio":
 			town.box(town,base+Vector3.UP*0.23,Vector3(1.61,0.51,0.46),linen)
@@ -816,36 +828,6 @@ func _harbour(coast: float) -> void:
 				var at := Vector3(gap,0.1+i*0.24,(coast if side==1 else far)+side*(1.48-0.44*i))
 				town.box(town,at,Vector3(2.67,0.26,0.48),linen)
 	elif feature=="OperaHouse":
-		var pier: Vector3 = companion.position
-		var unit: float = companion.size.x/6
-		for side in [-1,1]:
-			var length := 3.15 if side==1 else 11.2
-			var abutment := pier+Vector3(side*(unit*2.85+length/2),0,0)
-			town.box(town,abutment+Vector3.UP*0.57,Vector3(length,1.14,3.7),Color("#b68c62"))
-			town.box(town,abutment+Vector3.UP*1.29,Vector3(length,0.42,3.41),evergreen)
-			town.box(town,abutment+Vector3.UP*1.56,Vector3(length,0.24,unit*1.39),iron)
-			if side==1:
-				# The road continues into the headland beyond the bridge.
-				for j in 9:
-					var along := 2.78+j*2.25
-					var w := minf(22,3.6+j*3.21)
-					var bank := abutment+Vector3(0,0,-along)
-					town.box(town,bank+Vector3.UP*0.69,Vector3(w,1.53,2.32),evergreen)
-					for s in [-1,1]:
-						var crown := bank+Vector3(s*(w/2-0.47),1.5,0)
-						town._ellipsoid(town,crown,Vector3(1.18,1.65,1.84),town.tree_colors[j%3])
-						if j<2: continue
-						var h := 1.31+posmod(j*3+s,6)*0.48
-						var base := bank+Vector3(s*3.16,1.43,0)
-						town.box(town,base+Vector3.UP*h/2,Vector3(2.71,h,2.16),linen)
-						for k in floori(h/0.56):
-							town.box(town,base+Vector3.UP*(0.36+k*0.56),Vector3(2.77,0.31,2.19),Color("#658ba1"))
-				town.box(town,abutment+Vector3(0,1.56,-10.54),Vector3(2.33,0.24,21.06),iron)
-				for j in 14:
-					town.box(town,abutment+Vector3(0,1.695,-1-j*1.47),Vector3(0.051,0.025,0.82),linen)
-				continue
-			for j in 5:
-				town._ellipsoid(town,abutment+Vector3((j-2)*length/5,1.69,-1.47),Vector3(1.23,1.79,1.36),evergreen)
 		for i in 5:
 			town.box(town,Vector3(gap,0.05+i*0.11,coast+1.5-i*0.46),Vector3(4.9,0.18,0.52),linen)
 	elif feature=="ClockGate":
@@ -938,15 +920,15 @@ func protected_water(owner: Streetscape,at: Vector3,size: Vector2,yaw: float) ->
 func _grounds() -> void:
 	for index in range(2):
 		var lot := art.footprints[index]
-		if lot.position.y < -0.2 or lot.role in ["Erasmusbrug","GoldenGate","ChainBridge","ValleySwingBridge","Horseshoe","Iguazu","Falls","CharlesBridge","CanalLocks"]: continue
+		if lot.position.y < -0.2 or lot.role in ["ValleySwingBridge","Horseshoe","Iguazu","Falls","CharlesBridge","CanalLocks"]: continue
 		var center: Vector3 = lot.position
 		var size: Vector2 = lot.size
 		var yaw: float = lot.yaw
 		var style: String = board.tour.get("walk","garden")
 		match lot.role:
 			"Hummingbird","PampaSpiral","AtlantisPalm","BurjAlArab": continue
-			"GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","GoldenGate","ValleySwingBridge","LondonArch","LakeTorii","CoastLight": style="pier"
-			"MarinaCity","Erasmusbrug","CubeHouses","MASP","RedSteps","CasaRosada","ArcDeTriomf","Obelisco","ShibuyaCylinder","OneTimesSquare","FlindersClocks","StPauls": style="rambla"
+			"GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","ValleySwingBridge","LondonArch","LakeTorii","CoastLight": style="pier"
+			"MarinaCity","Euromast","CubeHouses","MASP","RedSteps","CasaRosada","ArcDeTriomf","Obelisco","ShibuyaCylinder","OneTimesSquare","FlindersClocks","StPauls": style="rambla"
 			"CoitTower","GuanajuatoBasilica","CasinoMonteCarlo","Koutoubia","MedinaGate","BicaFunicular","BoKaap","Louvre","PaintedSteps": style="flowers"
 			"Corcovado","Sugarloaf","TableMountain","KegonFalls","FiordlandFalls","Monserrate","Rockies","RockOfGibraltar","FishingHuts","Illimani","LimestoneCoast","BasothoVillage","ElephantHerd","GiraffeFamily","Giza": style="hike"
 			"HeritageTram","ElevatedLoop","QueenStreetcar","RailwayStation","SuburbanRail","MarketTrain","CarRapide","GreenRail","SwindonWorks","DanfoDepot","OshodiTerminal","LizibaStation","TransMilenio","ControlTower","CableStation": style="platform"

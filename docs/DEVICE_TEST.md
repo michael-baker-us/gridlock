@@ -1,6 +1,8 @@
 # iPhone device acceptance
 
-Open `build/release-1.45.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+On build 62, follow one car down Lombard Street and across the water. Switch axes to queue traffic on the deck and confirm that the towers leave the exit readable. Try the Sydney merge, Times Square crowd and a pickup near the Rio beach. Check the outer incoming road at stops 16, 55 and 66, including in a tall Safari viewport. Switch to reduced motion and confirm that the active crossings and boarding delay are still understandable.
+
+Open `build/release-1.46.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |

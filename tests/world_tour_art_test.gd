@@ -55,9 +55,36 @@ func _run() -> void:
 		if not roles.any(func(role: String) -> bool: return role.begins_with("Arrival")):
 			push_error("Missing curb activity in "+city)
 			failures+=1
-		if city=="San Francisco" and (roles.count("BridgeLanding")!=2 or "Quay" not in roles):
-			push_error("The Golden Gate span needs water and both landings")
-			failures+=1
+		if Town.TourSpan.LINKS.has(city):
+			var bridge := town.span_bridge
+			if bridge==null or bridge.style in roles or not bridge.channel.has_point(Vector2(bridge.center.x,bridge.center.z)):
+				push_error("Missing drivable span or duplicate miniature in "+city)
+				failures+=1
+			var district := Streetscape.new(town)
+			for lot in town.scenery_sites:
+				if lot.position.y>=0 and district._bounds(lot.polygon).intersects(bridge.channel):
+					push_error("Building in the channel in "+city)
+					failures+=1
+		for gate in town.board.local_gates:
+			if gate.kind!="bridge": continue
+			var leaves: Array = town.tour_leaves[gate.crossing]
+			for lane in town.board.lane_count():
+				var road := town.board.roads[lane]
+				var i := road.crossings.find(gate.crossing)
+				if i<0: continue
+				var axis := town.board.world(lane,road.junction_progress[i])
+				var required := absf(axis.x-town.board.centers[gate.crossing].x)+0.72
+				for leaf in leaves:
+					var deck := leaf.get_child(0) as MeshInstance3D
+					if deck==null or deck.get_aabb().size.x*0.5<required:
+						push_error("Lifting deck too narrow for lane %d in %s" % [lane,city])
+						failures+=1
+		var boarding := town.board.city.boarding_lane
+		if boarding>=0:
+			var stop: Dictionary = town.activity.arrivals.get(boarding,{})
+			if stop.is_empty() or stop.position.distance_to(town.board.world(boarding,town.board.stop_for(boarding)-0.51))>2.5:
+				push_error("Passenger stop detached in "+city)
+				failures+=1
 		if city=="New York" and roles.count("BroadwayPlaza")!=2:
 			push_error("Both Broadway pedestrian blocks must stay open")
 			failures+=1
@@ -65,7 +92,7 @@ func _run() -> void:
 			push_error("Missing waterfall channel in "+city)
 			failures+=1
 		for lot in town.scenery_sites.slice(0,2):
-			if lot.role not in ["OperaHouse","HarbourBridge","Rialto","Junks","BayKarsts","Morro","Dhows","TahitianPeaks","Lagoon"]: continue
+			if lot.role not in ["OperaHouse","FerryWharves","Rialto","Junks","BayKarsts","Morro","Dhows","TahitianPeaks","Lagoon"]: continue
 			for corner in lot.polygon:
 				if corner.y>float(game.model.tour.water) or lot.position.y>=0:
 					push_error("Offshore scene moved onto dry land in "+city)

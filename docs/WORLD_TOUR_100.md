@@ -1,10 +1,10 @@
 # 100 stops around the world
 
-[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.45.0) · [All street views and traffic sequences](TOUR_STREETS.md) · [All 100 map previews](review/tour100/islands.png) · [First 48 streetscapes](WORLD_TOUR_REVIEW.md)
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.46.0) · [Current street views and route changes](TOUR_PASSAGES.md) · [All 100 map previews](review/tour100/islands.png) · [First 48 streetscapes](WORLD_TOUR_REVIEW.md)
 
 Start in Barcelona. Swipe left for Rio or right for Niagara Falls, then swipe up to drive. To pick a specific stop, use **Tour map** and tap a cluster to zoom. Tap a pin to preview the island, then the yellow button to select it. **List** follows the order below. All 100 stops are open immediately.
 
-The numbers below are the stops shown in the game. Each control point is a junction, a gated crossing or a staged maneuver. The Tour now has 391 control points, including 185 on the 52 new routes. Streets, nearby monuments and natural features share a compressed arcade layout. For protected sites and pedestrian areas, the playable roads depict nearby approaches. Map pins give approximate locations for the map and Live weather.
+The numbers below are the stops shown in the game. Each control point is a junction, a gated crossing or a staged maneuver. The Tour now has 392 control points, including 185 on the 52 new routes. Streets, nearby monuments and natural features share a compressed arcade layout. For protected sites and pedestrian areas, the playable roads depict nearby approaches. Map pins give approximate locations for the map and Live weather.
 
 ## Where to start
 
@@ -32,7 +32,7 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 | 1 | Barcelona, Spain | Eixample | 6 | Keep both eastbound streets moving |
 | 2 | Rio de Janeiro, Brazil | Copacabana | 3 | Clear the beach before the turn joins |
 | 3 | Tokyo, Japan | Shibuya | 3 | Clear the crossing before WALK |
-| 4 | Cape Town, South Africa | Green Point | 3 | Leave space above the stadium circle |
+| 4 | Cape Town, South Africa | Green Point | 3 | Watch the crowd below the stadium |
 | 5 | Chicago, United States | Main Branch | 6 | Clear the river between bridge lifts |
 | 6 | Melbourne, Australia | Central city | 5 | Stage the hook, then clear its exit |
 
@@ -40,11 +40,11 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 
 | Stop | Destination | District | Controls | Driving tip |
 | ---: | --- | --- | ---: | --- |
-| 7 | Dunedin, New Zealand | The Octagon | 6 | Keep both sides of the arch moving |
+| 7 | Dunedin, New Zealand | The Octagon | 6 | Clear the Octagon before the walk |
 | 8 | Buenos Aires, Argentina | 9 de Julio | 6 | Fit northbound cars between waves |
 | 9 | Lisbon, Portugal | Bica | 4 | Clear the lower street before the hill |
-| 10 | Marrakesh, Morocco | Jemaa el-Fna | 6 | Catch the westbound market wave |
-| 11 | San Francisco, United States | Lombard Street | 3 | Use the middle light on the descent |
+| 10 | Marrakesh, Morocco | Jemaa el-Fna | 6 | Keep the market entrance clear |
+| 11 | San Francisco, United States | Lombard to Golden Gate | 4 | Leave room at the far tower |
 | 12 | Paris, France | Place Charles-de-Gaulle | 3 | Clear the circle before feeding it |
 
 ### Waterfronts
@@ -52,7 +52,7 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 | Stop | Destination | District | Controls | Driving tip |
 | ---: | --- | --- | ---: | --- |
 | 13 | Seattle, United States | Colman Dock | 3 | Catch the ferry wave before the hill |
-| 14 | Rotterdam, Netherlands | Erasmusbrug | 6 | Drain the quay before the next lift |
+| 14 | Rotterdam, Netherlands | Erasmusbrug | 6 | Empty the far quay for the bridge |
 | 15 | Dubai, United Arab Emirates | Palm Jumeirah | 4 | Keep gaps between the four fronds |
 | 16 | Mumbai, India | Bandra–Worli Sea Link | 3 | Alternate the two sea-link queues |
 | 17 | Atlantic Road, Norway | Storseisundet | 3 | Clear the island before the climb |
@@ -95,7 +95,7 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 
 | Stop | Destination | District | Controls | Driving tip |
 | ---: | --- | --- | ---: | --- |
-| 37 | New York, United States | Times Square | 6 | Clear both avenues between waves |
+| 37 | New York, United States | Times Square | 6 | Watch for the Broadway crowd |
 | 38 | Adelaide, Australia | Adelaide Oval | 3 | Use the gap after each stadium wave |
 | 39 | Cairo, Egypt | 6th October Bridge | 6 | Clear the slope down to the river |
 | 40 | Lagos, Nigeria | Oshodi | 6 | Serve side streets between waves |
@@ -117,7 +117,7 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 
 | Stop | Destination | District | Controls | Driving tip |
 | ---: | --- | --- | ---: | --- |
-| 49 | Rome, Italy | Colosseo | 4 | Hold the east green past the Forum |
+| 49 | Rome, Italy | Colosseo | 4 | Keep the Forum corner clear |
 | 50 | Agra, India | Taj Ganj | 3 | Move both avenues before the palace rush |
 | 51 | Petra, Jordan | Wadi Musa | 3 | Drain the canyon bend before the buses |
 | 52 | Chichén Itzá, Mexico | Pisté | 3 | Watch both sides of the temple road |
@@ -128,7 +128,7 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 
 | Stop | Destination | District | Controls | Driving tip |
 | ---: | --- | --- | ---: | --- |
-| 55 | Sydney, Australia | Circular Quay | 3 | Alternate ferry arrivals and quay traffic |
+| 55 | Sydney, Australia | Circular Quay | 3 | Clear the bridge for ferry traffic |
 | 56 | Istanbul, Türkiye | Sultanahmet | 3 | Clear the tram line before it closes |
 | 57 | Amsterdam, Netherlands | Canal Belt | 3 | Time the green between bridge lifts |
 | 58 | Venice, Italy | Piazzale Roma | 4 | Keep the terminal road free |
@@ -151,17 +151,17 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 | Stop | Destination | District | Controls | Driving tip |
 | ---: | --- | --- | ---: | --- |
 | 67 | Athens, Greece | Acropolis | 3 | Feed the hill circle in small groups |
-| 68 | Berlin, Germany | Unter den Linden | 6 | Catch the cross streets on one green |
+| 68 | Berlin, Germany | Unter den Linden | 6 | Watch the promenade crossing |
 | 69 | Prague, Czechia | Malá Strana | 4 | Hold back a wave at the tram tracks |
-| 70 | Vienna, Austria | Ringstrasse | 4 | Let the ring empty after the show |
-| 71 | Budapest, Hungary | Danube banks | 3 | Give both banks time to clear |
+| 70 | Vienna, Austria | Ringstrasse | 4 | Clear the opera exit before curtain |
+| 71 | Budapest, Hungary | Danube banks | 3 | Check both ends of the bridge |
 | 72 | Copenhagen, Denmark | Nyhavn | 4 | Watch the canal before feeding the bridge |
 
 ### City lights
 
 | Stop | Destination | District | Controls | Driving tip |
 | ---: | --- | --- | ---: | --- |
-| 73 | Los Angeles, United States | Hollywood | 6 | Turn both boulevards green together |
+| 73 | Los Angeles, United States | Hollywood | 6 | Watch the Hollywood crossing |
 | 74 | Las Vegas, United States | The Strip | 3 | Leave room for arena traffic |
 | 75 | Washington DC, United States | National Mall | 3 | Empty the circle before the mall crowds |
 | 76 | Mexico City, Mexico | Reforma | 3 | Clear the monument approach first |
@@ -173,7 +173,7 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 | Stop | Destination | District | Controls | Driving tip |
 | ---: | --- | --- | ---: | --- |
 | 79 | Nairobi, Kenya | Uhuru Highway | 4 | Clear both highway crossings in sequence |
-| 80 | Victoria Falls, Zimbabwe | Mosi-oa-Tunya | 3 | Drain the approach before the train |
+| 80 | Victoria Falls, Zimbabwe | Mosi-oa-Tunya | 3 | Clear the gorge before the train |
 | 81 | Zanzibar, Tanzania | Stone Town | 4 | Watch for waves from the dhow port |
 | 82 | Tunis, Tunisia | Sidi Bou Said | 3 | Clear the winding hillside street |
 | 83 | Luxor, Egypt | Temple road | 3 | Keep both temple approaches open |
@@ -185,7 +185,7 @@ The first 48 stops keep their board IDs. Your existing stamps, high scores and e
 | ---: | --- | --- | ---: | --- |
 | 85 | Reykjavík, Iceland | Hallgrímskirkja | 3 | Balance the streets below the church |
 | 86 | Grand Canyon, United States | South Rim | 3 | Make room along the rim road |
-| 87 | Kathmandu, Nepal | Durbar Square | 4 | Split the market and temple rushes |
+| 87 | Kathmandu, Nepal | Durbar Square | 4 | Keep the square entrance clear |
 | 88 | Mount Fuji, Japan | Kawaguchiko | 3 | Release the lake road between trains |
 | 89 | Cappadocia, Türkiye | Göreme | 3 | Hold the climb through the valley |
 | 90 | Queenstown, New Zealand | Lake Wakatipu | 3 | Clear the summit before the next climb |

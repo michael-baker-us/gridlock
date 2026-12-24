@@ -1,5 +1,7 @@
 # A street guide to the 100 World Tour stops
 
+This article records build 61. The [build 62 review](TOUR_PASSAGES.md) shows the playable bridges, working stops and current views of all 100 destinations.
+
 The first two special arrival groups now take a different sequence of lanes at every stop. Watch the curb as a group forms. People gather by the stop, pickup stand or lookout, then cars enter from beyond the screen. Regular traffic, local closures and the space available on each street still affect the timing. The [driving guide](WORLD_TOUR_100.md) covers the objective at each stop.
 
 These are compact arcade portraits. The street names and landmarks identify the setting. Lane sequences, headways and distances are game design choices. The levels do not reproduce measured traffic or exact street maps.

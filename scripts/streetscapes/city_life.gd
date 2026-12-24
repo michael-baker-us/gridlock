@@ -107,14 +107,6 @@ func landmark_life(t: float) -> void:
 		"Riverboat","Earnslaw":
 			for i in 5:
 				prop(Vector3(2.34*sin(t*0.7+i*0.37),0.15,1.62),Vector3(0.32,0.04,0.08),IVORY)
-		"GoldenGate","HarbourBridge","ChainBridge","AmericasSpan":
-			var deck := 1.26 if landmark=="GoldenGate" else 1.08
-			for side in [-1,1]:
-				for i in 2:
-					var x: float = side*(fposmod(t*0.78+3.05*i+side*0.8,6.1)-3.05)
-					var point := Vector3(x,deck+0.1,side*0.24)
-					prop(point,Vector3(0.49,0.18,0.24),GOLD if i else IVORY)
-					prop(point+Vector3.UP*0.12,Vector3(0.28,0.08,0.21),SLATE)
 		"RedSteps":
 			for i in 3:
 				var step := pingpong(t*1.24+i*4.8,9)
@@ -124,7 +116,7 @@ func landmark_life(t: float) -> void:
 				person(parcel*Vector3(2.54*sin(t*0.23+i*0.66),0.23,1.74),i,t)
 			for i in 6:
 				prop(Vector3(2.41*sin(t*0.45+2.4*i),0.11,1.16-i*0.41),Vector3(0.42,0.02,0.07),IVORY)
-		"Chimneys","Andes","RanoKau","RiceFields","CliffPark","Acacias","HillSign","Urubamba","Siq","Cenote","GorgeBridge","GiraffeFamily","MountainLodge","Giza","PampaSpiral","AlpineChurch","BanffSprings","ValleySwingBridge":
+		"Chimneys","Andes","RanoKau","RiceFields","CliffPark","Acacias","HillSign","Urubamba","Siq","Cenote","LookoutCafe","GiraffeFamily","MountainLodge","Giza","PampaSpiral","AlpineChurch","BanffSprings","ValleySwingBridge":
 			for i in 2:
 				var a := t*0.74+i*0.53
 				var bird := Vector3(2.3*cos(a),3.9+0.25*sin(3*a),1.44*sin(a))
@@ -150,6 +142,21 @@ func sync(town: Town, m: Traffic, reduced: bool) -> void:
 	var t := stamp*0.05
 	raining = town.weather == TownConditions.Weather.RAIN
 	landmark_life(t)
+	if town.span_bridge and town.span_bridge.style!="GorgeBridge":
+		# Low launches fit under the deck. The water and the travel axis
+		# both come from the span, including when the scene was baked.
+		var span := town.span_bridge
+		var heading := Vector3.BACK if span.east else Vector3.RIGHT
+		var across := Vector3.RIGHT if span.east else Vector3.BACK
+		var yaw := PI/2 if span.east else 0.0
+		for side in [-1,1]:
+			var u: float = side*(fposmod(t*1.46+27+side*9,54)-27)
+			var keel: Vector3 = span.center+across*side*1.24+heading*u-Vector3.UP*0.44
+			if span.east and m.tour.water!=null and keel.z<float(m.tour.water)+1.3: continue
+			block(keel,Vector3(1.16,0.12,0.41),IVORY,yaw)
+			block(keel+Vector3.UP*0.12,Vector3(0.68,0.14,0.35),GOLD if side==1 else SLATE,yaw)
+			for j in [-1,1]:
+				block(keel-heading*side*0.84+across*j*0.24,Vector3(0.64,0.022,0.06),IVORY,yaw+j*side*0.27)
 	if landmark == "Sugarloaf":
 		# Cross the full shoreline, inside the two rows of sailing boats.
 		for i in 2:
@@ -233,13 +240,14 @@ func sync(town: Town, m: Traffic, reduced: bool) -> void:
 			for side in [-1,1]:
 				block(at+Vector3(-0.15,-0.12,side*0.78),Vector3(0.44,0.18,0.20),SLATE)
 				block(at+Vector3(0,0,side*1.52),Vector3(0.36,0.14,0.14),GOLD)
-	if m.city.surge_left>0 and arrivals.has(m.city.surge_lane):
+	var boarding := _passengers(m,t,reduced)
+	if not boarding and m.city.surge_left>0 and arrivals.has(m.city.surge_lane):
 		var curb: Dictionary = arrivals[m.city.surge_lane]
 		for i in 3:
 			var progress := smoothstep(0.0,1.8,(m.tick-m.city.surge_start)*Traffic.DT-i*0.25) if not reduced else 0.75
 			var at := Vector3(-0.91+i*0.52+progress*0.34,0.096,0.31)
 			person(curb.position+at.rotated(Vector3.UP,curb.yaw),i+1,t)
-	elif m.city.surge_left > 0 and not links.is_empty():
+	elif not boarding and m.city.surge_left > 0 and not links.is_empty():
 		# Choose the paved doorway nearest the actual inbound queue.
 		if last_surge != m.city.surge_start or surge_path < 0:
 			last_surge = m.city.surge_start
@@ -261,3 +269,23 @@ func sync(town: Town, m: Traffic, reduced: bool) -> void:
 			for side in [-1,1]:
 				block(p+Vector3.RIGHT*(0.13*side),Vector3(0.29,0.05,0.11),IVORY,0,side*sin(t*11+i)*0.62)
 	multimesh.visible_instance_count = used
+
+
+# Let waiting people follow the actual service car through congestion.
+# Disappear individually at its door. Never walk into a live lane.
+func _passengers(m: Traffic,t: float,reduced: bool) -> bool:
+	var lane := m.city.boarding_lane
+	if not arrivals.has(lane): return false
+	var curb: Dictionary = arrivals[lane]
+	for car: Traffic.Vehicle in m.lanes[lane]:
+		if car.role!="pickup" or car.segment>0 or (car.hold_until>0 and m.tick>=car.hold_until): continue
+		var elapsed := 0.0 if car.hold_until==0 else 1.0-float(car.hold_until-m.tick)/m.city.boarding_ticks
+		var door := m.world(lane,m.stop_for(lane)-0.51)
+		var side := Vector3.BACK.rotated(Vector3.UP,curb.yaw)
+		for i in 3:
+			var u := clampf(elapsed*3.0-i,0,1) if not reduced else 0.0
+			if u>=1: continue
+			var from: Vector3 = curb.position+Vector3(-0.80+i*0.51,0.10,0.31).rotated(Vector3.UP,curb.yaw)
+			person(from.lerp(door-side*0.65+Vector3.UP*0.09,u),i+1,t)
+		return true
+	return false

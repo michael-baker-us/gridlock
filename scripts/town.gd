@@ -71,6 +71,9 @@ var departing: Array[CarVisual] = []
 var exit_paths: Array[Curve3D] = []
 var camera: Camera3D
 var board: Traffic
+const TourSpan := preload("res://scripts/streetscapes/tour_spans.gd")
+const TourPassages := preload("res://scripts/streetscapes/tour_passages.gd")
+var span_bridge: TourSpan
 const RoadArrows = preload("res://scripts/road_arrows.gd")
 var road_arrows: RoadArrows
 const CityLife = preload("res://scripts/streetscapes/city_life.gd")
@@ -239,6 +242,8 @@ func _shadow(parent: Node3D, position: Vector3, extent: Vector2) -> void:
 	node.scale = Vector3(extent.x, 1, extent.y)
 
 func _ready() -> void:
+	if not board.tour.is_empty() and TourSpan.LINKS.has(board.tour.name):
+		span_bridge = TourSpan.new(self)
 	_set_neighborhood_palette()
 	_make_shadow_material()
 	vertex_material = StandardMaterial3D.new()
@@ -560,6 +565,9 @@ const PALM_MARINA := Rect2(-12.0, 14.8, 7.6, 5.4)
 const PALM_BREAKWATER := Rect2(3.7, -17.2, 9.4, 6.6)
 
 func _build_landscape() -> void:
+	if span_bridge:
+		span_bridge.landscape()
+		return
 	var extent := WORLD_EXTENT if board.tour.is_empty() else 52.0
 	var size := extent * 2.0
 	if not board.tour.is_empty() and board.tour.feature=="palm":
@@ -1305,6 +1313,12 @@ func _build_tour_streets() -> void:
 		elif gate.kind == "herd":
 			box(self, center + Vector3(0, 0.015, 0), Vector3(68, 0.025, 0.95), Color("#b7a27b"))
 
+func _lift_width(crossing: int) -> float:
+	for road in board.roads:
+		if road.divided and crossing in road.crossings:
+			return 2.0*(Traffic.LANE_OFFSET+0.85)
+	return 1.65
+
 func _build_tour_obstacles() -> void:
 	for gate in board.local_gates:
 		var center := board.centers[gate.crossing]
@@ -1358,11 +1372,18 @@ func _build_tour_obstacles() -> void:
 						if i%4==0 and board.tour.feature=="highpark":
 							box(root,pos+Vector3(-0.25,0.34,0),Vector3(0.17,0.44,0.17),Color("#d9a36c"))
 			"bridge":
-				box(root, Vector3(0,-0.30,0), Vector3(1.7,0.22,0.62), Color("#ebe9d0"))
-				box(root, Vector3(0,0.70,0), Vector3(0.045,1.9,0.045), Color("#b8a583"))
-				box(root, Vector3(0.33,0.82,0), Vector3(0.65,1.62,0.06), Color("#f9eed4"))
+				if board.tour.feature=="CanalLocks":
+					box(root,Vector3(0,-0.24,0),Vector3(2.61,0.36,0.82),Color("#2c5867"))
+					box(root,Vector3(-0.91,0.28,0),Vector3(0.47,0.77,0.76),Color("#f0eee4"))
+					box(root,Vector3(-0.91,0.51,0),Vector3(0.5,0.13,0.8),Color("#3d596a"))
+					for i in 3:
+						box(root,Vector3(i*0.57-0.29,0.12,0),Vector3(0.52,0.43,0.69),[Color("#e19842"),Color("#557d8e"),Color("#c55438")][i])
+				else:
+					box(root, Vector3(0,-0.30,0), Vector3(1.7,0.22,0.62), Color("#ebe9d0"))
+					box(root, Vector3(0,0.70,0), Vector3(0.045,1.9,0.045), Color("#b8a583"))
+					box(root, Vector3(0.33,0.82,0), Vector3(0.65,1.62,0.06), Color("#f9eed4"))
 				var leaves: Array[Node3D] = []
-				var width := 3.0 if board.level == 64 else 1.65
+				var width := _lift_width(gate.crossing)
 				for side in [-1,1]:
 					var pivot := Node3D.new()
 					add_child(pivot)
@@ -1452,6 +1473,22 @@ func _sync_tour_obstacles(model: Traffic, reduced_motion: bool) -> void:
 ## Major infrastructure belongs to the landscape itself. Paths crossing at
 ## different heights keep separate occupancy rules and visible deck edges.
 func _build_tour_civil_works() -> void:
+	TourPassages.new().build(self)
+	for gate in board.local_gates:
+		if gate.kind=="walk":
+			var center := board.centers[gate.crossing]
+			# Use the same local axes for stripes, waiting pads and walkers.
+			for diagonal in range(2):
+				var axis := Scramble.diagonal(diagonal)
+				var angle := atan2(-axis.z, axis.x)
+				for i in range(-8,9):
+					var stripe := box(self,center+axis*i*0.29+Vector3.UP*0.108,Vector3(0.15,0.012,0.88),PAINT)
+					stripe.rotation.y = angle
+				for side in [-1,1]:
+					var pad := box(self,center+axis*side*3.36+Vector3.UP*0.05,Vector3(1.72,0.1,0.9),Color("#adb5b2"))
+					pad.rotation.y = angle
+					var strip := box(self,center+axis*side*2.60+Vector3.UP*0.105,Vector3(0.16,0.012,0.88),Color("#efb13a"))
+					strip.rotation.y = angle
 	match str(board.tour.feature):
 		"aqueduct":
 			# The water bridge passes above the real main road, with no
@@ -1515,20 +1552,6 @@ func _build_tour_civil_works() -> void:
 				for i in range(3):
 					var pos:=center+Vector3(side*(2.8+i*0.37),-center.y,side*1.15)
 					box(self,pos+Vector3.UP*0.15,Vector3(0.17,0.30,0.17),Color("#d8a56d"))
-		"shibuya":
-			var center := board.centers[1]
-			# Use the same local axes for stripes, waiting pads and walkers.
-			for diagonal in range(2):
-				var axis := Scramble.diagonal(diagonal)
-				var angle := atan2(-axis.z, axis.x)
-				for i in range(-8,9):
-					var stripe := box(self,center+axis*i*0.29+Vector3.UP*0.108,Vector3(0.15,0.012,0.88),PAINT)
-					stripe.rotation.y = angle
-				for side in [-1,1]:
-					var pad := box(self,center+axis*side*3.36+Vector3.UP*0.05,Vector3(1.72,0.1,0.9),Color("#adb5b2"))
-					pad.rotation.y = angle
-					var strip := box(self,center+axis*side*2.60+Vector3.UP*0.105,Vector3(0.16,0.012,0.88),Color("#efb13a"))
-					strip.rotation.y = angle
 		"tunnel":
 			# Short cutaway through the mountain. The shared tunnel is
 			# visible from both portals and reserves the entire single lane.
@@ -2640,7 +2663,7 @@ func _update_vehicle_lighting() -> void:
 
 func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	var node: CarVisual
-	var livery := [] if board.tour.is_empty() else TourFleet.vehicle(board.tour.name,car.units,car.id)
+	var livery := [] if board.tour.is_empty() else TourFleet.vehicle(board.tour.name,car.units,car.id,car.local_service)
 	match car.role:
 		"ambulance": livery = ["shuttle" if car.units==2 else "wagon","fff9e8","ec3d39"]
 		"fire": livery = ["shuttle" if car.units==2 else "wagon","dd3930","ffe3ae"]
@@ -2649,7 +2672,7 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		"delivery": livery = ["shuttle","c47e4e","f3d5ab"]
 		"taxi": livery = ["cab","ffd322","20694c"]
 		_:
-			if car.units==1 and car.id%5==1 and board.city.regional_ride!="":
+			if not car.local_service and car.units==1 and car.id%5==1 and board.city.regional_ride!="":
 				livery = DriveRecords.Passport.LIVERIES[DriveRecords.Passport.RIDES.find(board.city.regional_ride)]
 	var beacon := car.service==1 or car.role in ["ambulance","fire"]
 	if not pool[car.units].is_empty():

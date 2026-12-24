@@ -48,6 +48,8 @@ func point(x: float, z: float) -> Vector3:
 	return at
 
 func _land(at: Vector3, margin: float = 0.0) -> bool:
+	if town.span_bridge and town.span_bridge.channel.grow(margin).has_point(Vector2(at.x,at.z)):
+		return false
 	if not board.tour.is_empty() and board.tour.feature=="palm" and absf(at.x)+margin>3.95:
 		var on_frond := Town.PALM_BREAKWATER.grow(-margin).has_point(Vector2(at.x,at.z))
 		on_frond = on_frond or Town.PALM_MARINA.grow(-margin).has_point(Vector2(at.x,at.z))
@@ -106,6 +108,14 @@ func _road_clear(at: Vector3, size: Vector2, yaw: float, height: float) -> bool:
 			return false
 	if not board.tour.is_empty():
 		for gate in board.local_gates:
+			if gate.kind=="walk" and height>0.76:
+				var center := board.centers[gate.crossing]
+				for x in [-1,1]:
+					for z in [-1,1]:
+						var corner := center+Vector3(x*2.41,0,z*2.41)
+						var local := (corner-at).rotated(Vector3.UP,-yaw)
+						if absf(local.x)<half.x+0.79 and absf(local.z)<half.y+0.79:
+							return false
 			if gate.kind in ["train", "tram", "plane", "herd"]:
 				var z := board.centers[gate.crossing].z
 				var bounds := _bounds(_corners(at, size, yaw))
@@ -140,6 +150,8 @@ func conflicts(at: Vector3, size: Vector2, yaw: float, height: float) -> PackedS
 		reasons.append("road")
 	if _occludes_queue(at, size, yaw, height):
 		reasons.append("queue")
+	if town.span_bridge and town.span_bridge.channel.intersects(bounds):
+		reasons.append("river")
 	if town._has_river() and bounds.position.y < town._river_center() + town._river_half() and bounds.end.y > town._river_center() - town._river_half():
 		reasons.append("river")
 	for p in poly:

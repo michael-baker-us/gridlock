@@ -1,16 +1,18 @@
-# Gridlock World Tour 1.45.0
+# Gridlock World Tour 1.46.0
 
-**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.45.0)** · [All 100 destinations and driving tips](docs/WORLD_TOUR_100.md) · [Release notes](docs/RELEASE.md)
+**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.46.0)** · [All 100 destinations and driving tips](docs/WORLD_TOUR_100.md) · [Release notes](docs/RELEASE.md)
 
 Keep traffic moving with one thumb. A single swipe gives one axis the green at every intersection. Hold a green long enough to clear a busy street, then switch before the queues on the other roads fill up.
 
-**Every stop has its own traffic pattern.** Watch the theater pickups on the cross streets of Times Square, space out a convoy on Lombard Street, or clear the ferry connections along Sydney’s waterfront. People gathering near a curb can give you a few seconds of warning. [Compare the old and new streets and see all 100 stops](docs/TOUR_STREETS.md).
+**Drive the Golden Gate at stop 11.** Hold a vertical green and the same cars wind down Lombard Street, cross the bay and wait for space on the far side. Try a two-way merge on Sydney Harbour Bridge at stop 55 or watch the Broadway crowd take the crossing in Times Square at stop 37.
 
 <p align="center">
-  <img src="docs/review/streets/37-after.jpg" width="32%" alt="Times Square with two pedestrian plazas, One Times Square and the red steps">
-  <img src="docs/review/streets/11-after.jpg" width="32%" alt="Lombard Street, Coit Tower and the Golden Gate Bridge">
-  <img src="docs/review/streets/55-after.jpg" width="32%" alt="Sydney Opera House and the Harbour Bridge on the same harbor">
+  <img src="docs/review/passages/11.jpg" width="32%" alt="Cars crossing the Golden Gate after descending Lombard Street">
+  <img src="docs/review/passages/55.jpg" width="32%" alt="Traffic merging onto Sydney Harbour Bridge beside the Opera House">
+  <img src="docs/review/passages/37.jpg" width="32%" alt="Pedestrians crossing Broadway between both Times Square plazas">
 </p>
+
+Nine new bridges carry traffic, ten intersections have pedestrian phases and 50 destinations have passenger pickups. When a vehicle stops at a painted curb, watch the people board. A held green sends the car on its way as soon as the stop ends and the junction is clear. [See every stop and its gameplay changes](docs/TOUR_PASSAGES.md).
 
 **Explore 100 stops.** Drive beside the Colosseum, climb toward Machu Picchu or time the bridge at Niagara Falls. From Barcelona, swipe right once to jump to stop 100. For the six Wonders routes, choose **Tour map → List → Transit → Wonders** from Barcelona. [Browse all 17 collections](docs/WORLD_TOUR_100.md).
 
@@ -157,7 +159,7 @@ The workflow downloads and caches the pinned Godot 4.7.2 editor and matching sin
 
 Gridlock uses typed GDScript, original 3D geometry and bundled audio. Native builds use Godot’s Mobile renderer. Open `project.godot` with Godot 4.7.2 stable and press F5 to play from source. Ordinary gameplay works offline.
 
-Build 61 includes 100 World Tour stops, 21 Bonus roads and three Specials. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
+Build 62 includes 100 World Tour stops, 21 Bonus roads and three Specials. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
 
 Run `python3 tools/road_sweep.py --workers 4` after importing the project to run the policy and endurance checks together. The suite stores each seed under `build/road-sweep/`. Repeat the same command to resume an interrupted run. Changing the engine or game scripts starts a fresh set of results.
 
@@ -215,16 +217,16 @@ The script saves 20 full frames and a brightness CSV under `user://district-stud
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.45.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.46.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-On macOS, open `build/release-1.45.0/macos/Gridlock.app` or extract `build/release-1.45.0/Gridlock-macOS.zip`.
+On macOS, open `build/release-1.46.0/macos/Gridlock.app` or extract `build/release-1.46.0/Gridlock-macOS.zip`.
 
-For iPhone, open `build/release-1.45.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.46.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default. Add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.45.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.45.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.46.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.46.0/verification/stress-repeat.json"
 ```
 
 ## Design

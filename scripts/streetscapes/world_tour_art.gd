@@ -234,6 +234,8 @@ func _broadway() -> void:
 				town.box(lot,Vector3(-1.43,0.19,z),Vector3(0.09,0.27,0.09),STEEL)
 		town.box(lot,Vector3(-0.84,0.16,1.04*sign_value),Vector3(0.24,0.21,2.08),STEEL).rotation.y=-0.49*sign_value
 		for j in 3:
+			# The inside corner now belongs to the walk queue.
+			if j==0: continue
 			var at := Vector3(0.51-0.27*j,0.1,(-1.46+j*1.42)*sign_value)
 			var red := Color("#da3646")
 			town._cylinder(lot,at+Vector3.UP*0.27,0.28,0.07,red,8)
@@ -597,9 +599,6 @@ func _destination_details(feature: String) -> void:
 		"arches": _masonry_arches()
 		"gondola": _hillside_neighborhood()
 		"palm": _seafront_villas()
-		"harbour": _bridge_towers(feature)
-		"cable":
-			if board.tour.name == "Mumbai": _bridge_towers(feature)
 		"towerbridge": _bridge_houses()
 		"skerries", "stacks": _coastal_rocks(feature)
 		"desert": _desert_lookout()
@@ -761,23 +760,6 @@ func _seafront_villas() -> void:
 		_block(group,Vector3(x,0.06,-0.64),Vector3(1.42,1.25,1.52),Color("#e6d2ae"),2)
 		town.box(group,Vector3(x,0.10,0.88),Vector3(1.15,0.13,1.03),Color("#c5b797"))
 		town.box(group,Vector3(x,0.17,0.88),Vector3(0.88,0.035,0.77),WATER)
-
-func _bridge_towers(feature: String) -> void:
-	var group := _parcel("BridgeApproachPark",Vector2(4.6,3.1),3.6)
-	if not group: return
-	_slab(group,Vector2(4.6,3.1),Color("#b5c3b2"))
-	if feature=="cable":
-		for x in [-1.55,1.55]:
-			town.box(group,Vector3(x,1.52,0),Vector3(0.28,3.04,0.38),STEEL)
-			for i in range(4):
-				_beam(group,Vector3(x,2.8,0),Vector3(x*0.1,0.28,(i-1.5)*0.73),0.035,STEEL)
-		town.box(group,Vector3(0,0.22,0),Vector3(3.8,0.20,1.25),SLATE)
-	else:
-		for i in range(4):
-			var a:=Vector3(-1.98+i*0.98,0.2,0)
-			var b:=a+Vector3(0.55,1.2+sin(i*PI/3)*1.1,0)
-			_beam(group,a,b,0.14,SLATE)
-			_beam(group,b,a+Vector3(0.98,0,0),0.14,SLATE)
 
 func _bridge_houses() -> void:
 	for i in range(2):
@@ -1020,8 +1002,7 @@ func planting_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> v
 func _landings(lot: Dictionary) -> void:
 	var scale: float = lot.size.x/6
 	var span: Vector3 = Vector3.RIGHT.rotated(Vector3.UP,lot.yaw)
-	var golden: bool = lot.role=="GoldenGate"
-	var y := (1.25 if golden else (0.81 if lot.role=="Erasmusbrug" else 1.08))*scale
+	var y := 1.08*scale
 	var pavement := Color("#33404c")
 	for side in [-1,1]:
 		var length := 0.0
@@ -1038,21 +1019,20 @@ func _landings(lot: Dictionary) -> void:
 		for j in 5:
 			var x: float = (j-2)*side*length/5
 			var rise := y*(1-j*0.185)
-			town.box(group,Vector3(x,rise/2,0),Vector3(length/5,rise,scale*(2.12-0.12*j)),Color("#897455") if golden else STONE)
+			town.box(group,Vector3(x,rise/2,0),Vector3(length/5,rise,scale*(2.12-0.12*j)),STONE)
 			town.box(group,Vector3(x,rise,0),Vector3(length/5,0.06,1.13*scale),pavement)
 			for s in [-1,1]:
-				town.box(group,Vector3(x,rise+0.05,0.57*scale*s),Vector3(length/5,0.11,0.09),Color("#d74423") if golden else STEEL)
-				if golden: town._ellipsoid(group,Vector3(x,rise*0.82,0.85*scale*s),Vector3(length*0.19,rise*0.49,0.48*scale),HEDGE)
+				town.box(group,Vector3(x,rise+0.05,0.57*scale*s),Vector3(length/5,0.11,0.09),STEEL)
 
 func _shoreline() -> void:
 	if footprints.size()<2: return
 	var site_info: Dictionary = footprints[1]
-	if footprints[0].role in ["Erasmusbrug","Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks"]:
+	if footprints[0].role in ["Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks"]:
 		site_info = footprints[0]
-	if site_info.role not in ["Erasmusbrug","Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks","Junks","Dhows","Feluccas","Longtails","Lagoon","HarbourBridge","ChainBridge","Riverboat","Earnslaw","CanadaPlace","GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","CoastLight","LakeTorii","GoldenGate","ValleySwingBridge","LondonArch"]:
+	if site_info.role not in ["Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks","Junks","Dhows","Feluccas","Longtails","Lagoon","Riverboat","Earnslaw","CanadaPlace","GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","CoastLight","LakeTorii","ValleySwingBridge","LondonArch"]:
 		return
 	if site_info.position.y < -0.2: return
-	if site_info.role in ["Erasmusbrug","GoldenGate","ChainBridge","ValleySwingBridge","CharlesBridge"]:
+	if site_info.role in ["ValleySwingBridge","CharlesBridge"]:
 		_landings(site_info)
 	var yaw: float = site_info.yaw
 	var anchor: Vector3 = site_info.position
@@ -1077,7 +1057,7 @@ func _shoreline() -> void:
 	if not water: return
 	# Flare the banks out from the actual edges of the span. A separate
 	# water strip avoids squaring off the inlet behind the landmark.
-	var wild := str(site_info.role) in ["GoldenGate","ValleySwingBridge","LondonArch","CoastLight","LakeTorii","Falls","Horseshoe","Iguazu","Earnslaw"]
+	var wild := str(site_info.role) in ["ValleySwingBridge","LondonArch","CoastLight","LakeTorii","Falls","Horseshoe","Iguazu","Earnslaw"]
 	var path := PackedVector2Array()
 	var axis := Vector3.RIGHT.rotated(Vector3.UP,yaw)
 	for side in [-1,1]:

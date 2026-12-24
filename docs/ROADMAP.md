@@ -1,5 +1,16 @@
 # Roadmap
 
+## Version 1.46.0 · Build 62
+
+[Plan, 100-stop review and gallery](TOUR_PASSAGES.md) · [1,800 drives](review/passages/drives.csv) · [40 Rush Hour retries](review/passages/retries.csv) · [Device checklist](DEVICE_TEST.md)
+
+- Nine fixed bridges carry traffic. The Golden Gate connects Lombard Street to a fourth junction. Nine new timed walks join Shibuya. Passengers board at the curb in 50 cities. Each destination uses local vehicles for its arriving groups. Tuning 31 keeps score version 4, stop IDs and controls.
+- At one decision every 45 ticks, GapPolicy cleared 1,790 of 1,800 runs across three difficulties, two control schemes and seeds 1725–1727. Every combination cleared on seed 1725. The ten losses were all on Rush Hour with Continuous Flow. Each of those ten seeds cleared at both 36 and 55 ticks between decisions. The four retry intervals produced 38 clears in 40 runs and 152,500 validated ticks. The original results still include the losses.
+- Normal on seed 1725 passed tick validation across all 100 stops in both modes, with 305,310 ticks on Continuous Flow and 312,275 on Single release. The 72 network trials validated another 142,454 ticks. Tuning remains experimental. This run did not repeat the complete legacy policy and endurance matrices.
+- Inspected all 100 portrait views, then checked selected streets during play and the Golden Gate, Sydney and Times Square in night rain. Extended the Mumbai, Sydney and Hạ Long approaches after the portrait fixture exposed vehicles entering too close to the edge. The Web pack passed 1,196,533 layout checks and 454,354 scenery checks across five portrait sizes. The headless scenery run reported one dummy renderer texture at shutdown.
+- Both 17-suite runs passed 357,852 checks on source and the Web pack, including the intentional damaged-save errors. The expanded World Tour fixture then passed 9,744 checks on source, Web, Mac and unsigned iOS. These include a second vehicle arriving on the held green across the Golden Gate and a fresh Single release after boarding. All four passed placement checks for 100 landmarks, companion scenes and fleets. The Web pack has 7,405 path and terrain details. Traffic, playtest logging, conditions, level routing and the Python summary test passed.
+- All three rendered swipe sweeps passed. Synthetic macOS p95 times were 33.6 ms from input to frame, 17.8 ms from grant to frame and 21.6 ms from retry to movement. WebKit and Chromium navigated from Barcelona to San Francisco, started play and scored. The signed Mac archive and generic unsigned iPhone build passed. The iOS exporter warned about a missing boot splash property. Confirm the launch screen, glare, sustained performance, touch latency, pickup cues and balance on physical phones with players.
+
 ## Version 1.45.0 · Build 61
 
 [100 streets and before-and-after views](TOUR_STREETS.md) · [All 1,800 drives](review/streets/drives.csv) · [Device checklist](DEVICE_TEST.md)

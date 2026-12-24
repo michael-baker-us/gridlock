@@ -1,5 +1,13 @@
 # Game design
 
+## Landmark routes · 1.46.0
+
+Traffic tuning 31 keeps score version 4, the saved stop IDs and the two control schemes. The [street review](TOUR_PASSAGES.md) covers the 100 stops. Nine fixed bridges use ordinary lane progress and reservations. San Francisco adds a junction and a westbound cross street at the end of the descent. The arrival director uses the shorter peak window on that route. The other eight spans lengthen existing links. Adjusting the incoming run on three waterfront feeders keeps spawns outside portrait view.
+
+Pedestrians at nine additional stops use the existing Shibuya controller. Each walk waits for active reservations, closes one junction for 150–177 ticks, then reopens. Existing pressures and recovery rules continue throughout. A held green resumes when safe.
+
+At 50 stops, the first ordinary lead vehicle in a group using the designated inbound lane boards passengers for 48–88 ticks at its first line. Emergency, school and delivery assignments retain their own rules. If all lead vehicles have special assignments, that group skips boarding. The final answering car never takes a pickup. A pickup cannot reserve the junction during its hold. Vehicles queue behind it, while other eligible lanes remain available. Single release requires a fresh swipe. The pickup awards no special points. Tick counts are experimental pending player testing.
+
 ## Local arrivals · 1.45.0
 
 Traffic tuning 30 keeps scoring version 4. [Each destination](TOUR_STREETS.md) has a repeating sequence of three arrival groups. The first vehicle takes the lead approach, the last takes the answering approach and any middle vehicles use the lead. Both approaches can be the same. The first two pairs of lane indices differ across all 100 stops. The service clock uses the existing simulation ticks and draws no traffic randomness. Same-seed retries reproduce the new pattern. Timing from older releases can differ.

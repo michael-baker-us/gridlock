@@ -113,6 +113,9 @@ var surge_left := 0
 var surge_start := -9999
 var surge_count := 0
 var surge_name := ""
+var boarding_lane := -1
+var boarding_ticks := 0
+var pickup_pending := false
 var next_extra := 0
 var regional_ride := ""
 
@@ -121,6 +124,10 @@ func setup(m, kind: String, index: int) -> void:
 	leg = index
 	if not m.tour.is_empty():
 		service = Services.SERVICES[m.tour.name]
+		if Services.BOARDING.has(m.tour.name):
+			var stop: Array = Services.BOARDING[m.tour.name]
+			boarding_lane = stop[0]
+			boarding_ticks = stop[1]
 	commuter = not m.tour.is_empty() and m.local_gates.size() < 2 and m.roundabout < 0 and m.level not in [39,42,50,53]
 	commute_axis = posmod(m.seed_value,2)
 	next_commute = 480 + posmod(m.seed_value*23,240)
@@ -158,7 +165,9 @@ func assign(m, car) -> void:
 func advance(m) -> void:
 	for cars in m.lanes:
 		for car in cars:
-			if car.role in ["school","delivery"] and car.segment == 0 and car.hold_until == 0 and car.front >= m.stop_for(car.lane)-0.08:
+			if car.role=="pickup" and car.segment==0 and car.hold_until==0 and car.front>=m.stop_for(car.lane)-0.08:
+				car.hold_until = m.tick+boarding_ticks
+			elif car.role in ["school","delivery"] and car.segment == 0 and car.hold_until == 0 and car.front >= m.stop_for(car.lane)-0.08:
 				car.hold_until = m.tick + (90 if car.role == "school" else 135)
 				m.events.append({"kind":"curb","lane":car.lane,"crossing":m.roads[car.lane].crossings[0],"role":car.role})
 	if m.tick >= surge_due and surge_left == 0:
@@ -167,6 +176,7 @@ func advance(m) -> void:
 		var route: Array = service[1]
 		var index := (surge_count % 3) * 2
 		surge_lane = route[index]
+		pickup_pending = surge_lane==boarding_lane
 		reply_lane = route[index + 1]
 		surge_name = service[0]
 		next_school = false
@@ -184,9 +194,15 @@ func advance(m) -> void:
 		if not m.lane_enabled(lane) or m.tick - surge_start > 600:
 			surge_left = 0
 		elif m._spawn_incoming(lane,1):
-			if m.level in [49,57,97,112]:
-				var taxi = m.lanes[lane].back()
-				if taxi.role == "": taxi.role = "taxi"
+			var rider = m.lanes[lane].back()
+			rider.local_service = true
+			# Emergency and school assignments take precedence. Only one
+			# ordinary lead vehicle boards, never the answering group.
+			if pickup_pending and surge_left>1 and rider.role=="":
+				rider.role = "pickup"
+				pickup_pending = false
+			elif m.level in [49,57,97,112] and rider.role=="":
+				rider.role = "taxi"
 			surge_left -= 1
 			next_extra = m.tick + int(service[2])
 			# Never stack a second departure on a train or stadium wave.
@@ -196,7 +212,7 @@ func advance(m) -> void:
 func holds(car, tick: int) -> bool:
 	if car.segment != 0: return false
 	if car.lane == incident_lane and tick < incident_until: return true
-	return car.role in ["school","delivery"] and (car.hold_until == 0 or tick < car.hold_until)
+	return car.role in ["school","delivery","pickup"] and (car.hold_until == 0 or tick < car.hold_until)
 
 func bonus(m, amount: int, crossing: int, label: String) -> void:
 	points += amount
