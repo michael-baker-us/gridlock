@@ -1,5 +1,7 @@
 # World Tour scenery review
 
+This gallery documents version 1.25. See the [expanded networks and district gallery](WORLD_TOUR_REVIEW.md) for version 1.29.
+
 The earlier boards often shared a skyline, park plots or a small model bridge. Hiding the level name made Rotterdam and Mumbai especially difficult to tell apart. The revised boards reserve a prominent site first, then build the local street walls and landscapes around it. The mountains, wildlife and human figures use the same block and faceted forms as the rest of Gridlock.
 
 These are **compressed portraits**. For example, the Eiffel Tower and the Arc de Triomphe share the Paris board, and the Rio board brings Corcovado closer to Copacabana. The roads still use their original gameplay layouts. The images below come from the game camera at 390 × 844 with the HUD hidden.

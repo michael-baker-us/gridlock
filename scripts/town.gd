@@ -2,6 +2,7 @@ class_name Town
 extends Node3D
 ## Handmade, reusable low-poly scenery. Only Traffic controls vehicle motion.
 
+const TourFleet := preload("res://scripts/streetscapes/tour_fleet.gd")
 const ROAD := Color("#435a62")
 const PAINT := Color("#efe4ca")
 const GRASS := Color("#82bd83")
@@ -42,6 +43,7 @@ class CarVisual:
 	var rig: Node3D
 	var solid: MeshInstance3D
 	var tint: Color
+	var livery: Array = []
 	var stopped := false
 	var units: int
 	var last_speed := 0.0
@@ -417,7 +419,12 @@ func _set_neighborhood_palette() -> void:
 				ground_color = Color("#74a184")
 				tree_colors = [Color("#254f4d"), Color("#3b7461"), Color("#699467")]
 			_: ground_color = Color("#a8b7a7") if board.tour.kind in ["city", "terminal", "works"] else Color("#a8c08e")
-		pavement_color = Color("#d6c7ad")
+		pavement_color = Color("#bfaf95")
+		if board.tour.feature in ["shibuya","times","river","doubletram","monorail","railstation","smart","airport"]:
+			pavement_color = Color("#a9b2b4")
+			ground_color = Color("#939fa1")
+		elif board.tour.feature in ["stacks","skerries","desert","safari","pass","cedars","tunnel","wildbridge","spiralrail"]:
+			pavement_color = ground_color.lerp(Color("#908579"),0.55)
 		return
 	match board.level:
 		0:
@@ -491,13 +498,19 @@ func _terrain_height(at: Vector3) -> float:
 	return TERRACE_HEIGHT if board.level == 6 and at.z < TERRACE_EDGE else 0.0
 
 # The curved hotel breakwater at Palm Jumeirah is also buildable land.
+const PALM_MARINA := Rect2(-12.0, 14.8, 7.6, 5.4)
 const PALM_BREAKWATER := Rect2(3.7, -17.2, 9.4, 6.6)
 
 func _build_landscape() -> void:
-	var size := WORLD_EXTENT * 2.0
+	var extent := WORLD_EXTENT if board.tour.is_empty() else 52.0
+	var size := extent * 2.0
 	if not board.tour.is_empty() and board.tour.feature=="palm":
 		box(self,Vector3(0,-0.45,0),Vector3(size,0.18,size),Color("#6ab3c5")).set_meta("weather_surface",TownConditions.Surface.WATER)
 		_land_rect(Vector3.ZERO,Vector2(7.9,size))
+		var marina := PALM_MARINA.get_center()
+		var base := _cylinder(self,Vector3(marina.x,-0.18,marina.y),1.0,0.36,Color("#e9ca95"),32)
+		base.scale = Vector3(4.71,1,3.42)
+		box(self, Vector3(marina.x,-0.1,14.45),Vector3(0.77,0.26,2.6),Color("#e2c59b"))
 		var island := PALM_BREAKWATER.get_center()
 		var sand := _cylinder(self, Vector3(island.x,-0.19,island.y), 1.0, 0.38, Color("#e9ca95"), 32)
 		sand.scale = Vector3(6.1,1,4.3)
@@ -513,19 +526,19 @@ func _build_landscape() -> void:
 	if not _has_river():
 		if not board.tour.is_empty() and board.tour.water != null:
 			var coast := float(board.tour.water)
-			_land_rect(Vector3(0, 0, (WORLD_EXTENT + coast) * 0.5), Vector2(size, WORLD_EXTENT - coast))
-			box(self, Vector3(0, -0.35, (coast - WORLD_EXTENT) * 0.5), Vector3(size, 0.2, coast + WORLD_EXTENT), Color("#63b1c3")).set_meta("weather_surface", TownConditions.Surface.WATER)
+			_land_rect(Vector3(0, 0, (extent + coast) * 0.5), Vector2(size, extent - coast))
+			box(self, Vector3(0, -0.35, (coast - extent) * 0.5), Vector3(size, 0.2, coast + extent), Color("#63b1c3")).set_meta("weather_surface", TownConditions.Surface.WATER)
 			box(self, Vector3(0, 0.012, coast + 0.9), Vector3(size, 0.025, 1.8), Color("#ead0a0"))
 		else:
 			_land_rect(Vector3.ZERO, Vector2(size, size))
 		if board.level == 6:
-			var depth := WORLD_EXTENT + TERRACE_EDGE
-			var middle := (TERRACE_EDGE - WORLD_EXTENT) / 2.0
+			var depth := extent + TERRACE_EDGE
+			var middle := (TERRACE_EDGE - extent) / 2.0
 			box(self, Vector3(0, TERRACE_HEIGHT / 2.0 - 0.03, middle), Vector3(size, TERRACE_HEIGHT, depth), Color("#a7a38b"))
 			box(self, Vector3(0, TERRACE_HEIGHT - 0.025, middle), Vector3(size, 0.05, depth), ground_color.lightened(0.07))
 			# Retaining walls and a pale top cap emphasize the raised terrace.
 			for side in [-1, 1]:
-				var width := WORLD_EXTENT - 1.30
+				var width := extent - 1.30
 				var x: float = side * (1.30 + width / 2.0)
 				for y in [0.26, 0.63]:
 					box(self, Vector3(x, y, TERRACE_EDGE + 0.025), Vector3(width, 0.06, 0.07), Color("#888e7e"))
@@ -534,7 +547,7 @@ func _build_landscape() -> void:
 	var river_z := _river_center()
 	# The water sits below the road, with visibly continuous banks.
 	for side in [-1, 1]:
-		var bank_depth: float = WORLD_EXTENT - _river_half() - side * river_z
+		var bank_depth: float = extent - _river_half() - side * river_z
 		_land_rect(Vector3(0, 0, river_z + side * (_river_half() + bank_depth / 2.0)), Vector2(size, bank_depth))
 		box(self, Vector3(0, -0.26, river_z + side * (_river_half() - 0.13)), Vector3(size, 0.36, 0.26), Color("#b6bc91"))
 		box(self, Vector3(0, -0.42, river_z + side * (_river_half() - 0.31)), Vector3(size, 0.18, 0.37), Color("#82c2bb"))
@@ -2030,7 +2043,7 @@ func _sports_stadium(position: Vector3) -> void:
 	for row in range(3):
 		box(stadium, Vector3(-2.95 + row * 0.27, 0.10 + row * 0.08, 0), Vector3(0.27, 0.12 + row * 0.16, 0.88), stone.lightened(0.2))
 
-func _flat_patch(points: PackedVector2Array, height: float, color: Color) -> void:
+func _flat_patch(points: PackedVector2Array, height: float, color: Color) -> MeshInstance3D:
 	var indices := Geometry2D.triangulate_polygon(points)
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2042,7 +2055,7 @@ func _flat_patch(points: PackedVector2Array, height: float, color: Color) -> voi
 			_triangle(surface, a, b, c)
 		else:
 			_triangle(surface, a, c, b)
-	_mesh(self, Vector3.ZERO, surface.commit(), _material(color))
+	return _mesh(self, Vector3.ZERO, surface.commit(), _material(color))
 
 func _palm(position: Vector3, height: float) -> void:
 	_shadow(self, position + Vector3(0.10, 0.05, 0.12), Vector2(1.6, 1.4))
@@ -2288,13 +2301,15 @@ func _batch_static() -> void:
 	_colored_batch(self, solid).name = "TownScenery"
 	_uniform_batch(self, shadows, shadow_material).name = "TownShadows"
 
-func _make_vehicle_template(units: int) -> ArrayMesh:
+func _make_vehicle_template(units: int, style: String) -> ArrayMesh:
 	var length := units * Traffic.UNIT - Traffic.GAP
 	var rig := Node3D.new()
 	add_child(rig)
 	rounded(rig, Vector3(0, 0.14, 0), Vector3(0.65, 0.20, length - 0.05), TIRES)
 	rounded(rig, Vector3(0, 0.29, 0), Vector3(0.67, 0.31, length), BODY_SLOT, 0.044)
-	if units == 1:
+	if not style.is_empty():
+		TourFleet.build(self,rig,style,length)
+	elif units == 1:
 		rounded(rig, Vector3(0, 0.50, 0.035), Vector3(0.52, 0.24, length * 0.65), ROOF_SLOT, 0.04)
 		for z in [-0.19, 0.23]:
 			rounded(rig, Vector3(0, 0.49, z), Vector3(0.46, 0.145, 0.053), GLASS.lightened(0.22), 0.02)
@@ -2323,13 +2338,20 @@ func _make_vehicle_template(units: int) -> ArrayMesh:
 	rig.queue_free()
 	return template
 
-func _vehicle_mesh(units: int, tint: Color, stopped: bool) -> ArrayMesh:
-	var key := "%d:%s:%d" % [units, tint.to_html(), int(stopped)]
+func _vehicle_mesh(units: int, tint: Color, stopped: bool, livery: Array = []) -> ArrayMesh:
+	var style := ""
+	var trim := tint
+	if not livery.is_empty():
+		style = livery[0]
+		tint = Color(livery[1])
+		trim = Color(livery[2])
+	var body := str(units) + style
+	var key := "%s:%s:%s:%d" % [body, tint.to_html(), trim.to_html(), int(stopped)]
 	if vehicle_variants.has(key):
 		return vehicle_variants[key]
-	if not vehicle_templates.has(units):
-		vehicle_templates[units] = _make_vehicle_template(units)
-	var template: ArrayMesh = vehicle_templates[units]
+	if not vehicle_templates.has(body):
+		vehicle_templates[body] = _make_vehicle_template(units,style)
+	var template: ArrayMesh = vehicle_templates[body]
 	var arrays := template.surface_get_arrays(0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var roof := tint.lightened(0.20)
@@ -2337,6 +2359,8 @@ func _vehicle_mesh(units: int, tint: Color, stopped: bool) -> ArrayMesh:
 	for index in range(colors.size()):
 		if colors[index] == BODY_SLOT:
 			colors[index] = tint
+		elif colors[index] == TourFleet.TRIM:
+			colors[index] = trim
 		elif colors[index] == ROOF_SLOT:
 			colors[index] = roof
 		elif colors[index] == BRAKE_SLOT:
@@ -2470,6 +2494,7 @@ func _update_vehicle_shadows() -> void:
 
 func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	var node: CarVisual
+	var livery := [] if board.tour.is_empty() else TourFleet.vehicle(board.tour.name,car.units,car.id)
 	if not pool[car.units].is_empty():
 		node = pool[car.units].pop_back()
 		node.visible = true
@@ -2479,7 +2504,7 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		add_child(node)
 		node.rig = Node3D.new()
 		node.add_child(node.rig)
-		node.solid = _mesh(node.rig, Vector3.ZERO, _vehicle_mesh(car.units, car.tint, car.speed < 0.2), active_vehicle_material)
+		node.solid = _mesh(node.rig, Vector3.ZERO, _vehicle_mesh(car.units, car.tint, car.speed < 0.2,livery), active_vehicle_material)
 	node.solid.material_override = active_vehicle_material
 	if car.service == 1 and node.police_marker == null:
 		node.police_marker = Node3D.new()
@@ -2501,6 +2526,7 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	node.lane = car.lane
 	node.length = car.length
 	node.tint = car.tint
+	node.livery = livery
 	node.exit_offset = 0.0
 	node.rotation = Vector3(0, [0.0, -PI / 2.0, PI / 2.0, PI][board.roads[car.lane].direction], 0)
 	node.last_speed = car.speed
@@ -2511,7 +2537,7 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	return node
 
 func _set_brake(node: CarVisual, stopped: bool) -> void:
-	node.solid.mesh = _vehicle_mesh(node.units, node.tint, stopped)
+	node.solid.mesh = _vehicle_mesh(node.units, node.tint, stopped,node.livery)
 
 func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: float = 0.0) -> void:
 	_sync_gate(model)

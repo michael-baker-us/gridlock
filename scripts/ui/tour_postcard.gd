@@ -51,7 +51,7 @@ func display(town: Town, id: int, rect: Rect2, reduced: bool) -> void:
 		TourLandmarks.new().preview(town,lot,city)
 		_base(town, WorldTour.data(id).feature)
 		batch(town,island)
-		car = town._mesh(island,Vector3.ZERO,town._vehicle_mesh(1,Color("#ffbd22"),false),town.vertex_material)
+		car = town._mesh(island,Vector3.ZERO,town._vehicle_mesh(1,Color("#ffbd22"),false,Town.TourFleet.vehicle(city,1,1)),town.vertex_material)
 		town._shadow(car,Vector3(0.06,-0.004,0.04),Vector2(0.93,1.08))
 	_pose()
 	set_process(motion)

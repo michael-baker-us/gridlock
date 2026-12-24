@@ -148,7 +148,13 @@ func assemble(model: String) -> void:
 ## Use the fixed bake camera. Favor a large silhouette in the upper third,
 ## with an inland foreground option on coastlines. Exact street and queue
 ## tests run in score order, before ordinary buildings occupy any sites.
-func _reserve(art: Streetscape, model: String, height: float) -> Node3D:
+func _reserve(art: Streetscape, model: String, height: float, secondary := false) -> Node3D:
+	if model == "BurjAlArab":
+		var marina := Town.PALM_MARINA.get_center()
+		var at := art.point(marina.x,marina.y)
+		var lot := Vector2(6.9,4.6)
+		if art.conflicts(at,lot,0,height*1.15).is_empty() and not art._hides_approach(at,lot,0,height*1.15):
+			return art.site(model,at,lot,height*1.15)
 	if model == "AtlantisPalm":
 		# Extend the crescent into the water behind the outermost frond.
 		var island := Town.PALM_BREAKWATER.get_center()
@@ -163,6 +169,10 @@ func _reserve(art: Streetscape, model: String, height: float) -> Node3D:
 	up /= up.length_squared()
 	var facing := atan2(basis.z.x, basis.z.z)
 	var target := clampf(frame.size.x * 0.079, 0.86, 1.55)
+	var partner := 0.0
+	if secondary:
+		target *= 0.76
+		partner = (art.footprints.front().position.dot(basis.y) - frame.get_center().y) / frame.size.y
 	var candidates: Array[Dictionary] = []
 	for scale_factor: float in [1.0, 0.84, 0.70, 0.55, 0.42, 0.32]:
 		var scale := target * scale_factor
@@ -179,6 +189,8 @@ func _reserve(art: Streetscape, model: String, height: float) -> Node3D:
 				if not art._land(at): continue
 				var center := v + rise * 0.5
 				var cost := absf(center - 0.235) if center > 0 else absf(center + 0.235) + 0.18
+				if secondary:
+					cost = absf(center + signf(partner)*0.265)
 				cost += absf(u)*0.55 + (1.0-scale_factor)*0.85
 				candidates.append({"at":at, "cost":cost, "scale":scale})
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.cost < b.cost)

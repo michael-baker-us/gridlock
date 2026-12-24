@@ -123,11 +123,13 @@ func _run() -> void:
 	tap("map_plus")
 	check(map.zoom==2.0,"One-thumb zoom in")
 	var start := map.center
-	drag(map.bounds.get_center(),map.bounds.get_center()+Vector2(20,92))
+	# Like rect_for(), use the displayed position during a menu transition.
+	var middle: Vector2 = map.bounds.get_center()+game.hud.motion.offset()
+	drag(middle,middle+Vector2(20,92))
 	check(map.center!=start and game.suspended and game.menu_drag_offset==0,"Map pan does not dismiss the sheet")
 	tap("map_minus")
 	check(map.center==TourMap.HOME and map.zoom==1,"Zoom out restores overview")
-	var pin: Vector2 = map.markers.front().at
+	var pin: Vector2 = map.markers.front().at+game.hud.motion.offset()
 	touch(pin,true)
 	touch(pin,false,0,true)
 	check(map.zoom==1,"Cancelled presses do not zoom")
@@ -146,7 +148,8 @@ func _run() -> void:
 	check(game.hud.menus.map_visible() and map.selected==64,"Reopen on current board")
 	locate(27)
 	var model: Traffic = game.model
-	drag(game.hud.menus.box.position+Vector2(120,12),game.hud.menus.box.position+Vector2(120,110))
+	var handle: Vector2 = game.hud.menus.box.position+game.hud.motion.offset()
+	drag(handle+Vector2(120,12),handle+Vector2(120,110))
 	check(not game.suspended and game.model==model and game.level==64 and model.commands.is_empty(),"Pulling handle keeps London and sends no traffic")
 	tap("pause")
 	tap("neighborhoods")

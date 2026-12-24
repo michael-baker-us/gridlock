@@ -3,19 +3,25 @@ extends Streetscape
 ## Authored district landmarks and shared street furniture. Site selection is
 ## deterministic and checks the same road and camera envelopes as City.
 
+const District := preload("res://scripts/streetscapes/tour_district.gd")
+const Ground := preload("res://scripts/streetscapes/tour_ground.gd")
 const SANDSTONE := Color("#d9bf91")
 const BRICK := Color("#bb8065")
 const SLATE := Color("#70878b")
 const STEEL := Color("#c0d0ca")
 
+var ground_plan := Ground.new()
+
 func build() -> void:
 	var feature: String = board.tour.feature
 	var kind: String = board.tour.kind
-	if feature in ["desert", "pass", "skerries", "stacks", "safari"]:
-		frontage(Color("#d8c6a1"), 0.35)
+	if feature in ["desert", "pass", "skerries", "stacks", "safari", "tunnel", "wildbridge", "cedars", "spiralrail"]:
+		frontage(town.ground_color.darkened(0.08), 0.29)
 	else:
-		frontage(Color("#dfd3b9"), 0.55)
+		frontage(town.pavement_color.lightened(0.16), 0.55)
 	TourLandmarks.new().build(self)
+	District.new().build(self)
+	_shoreline()
 	match feature:
 		"eixample": _eixample()
 		"rio": _promenade()
@@ -30,9 +36,13 @@ func build() -> void:
 		"safari": _waterhole()
 		"gondola", "magic": _engineering(feature)
 	_destination_details(feature)
-	extend_frontage(kind, 38 if kind in ["city", "shops", "terminal"] or feature == "rio" else 26)
+	ground_plan.build(self)
+	extend_frontage(kind, 46 if kind in ["city", "shops", "terminal"] or feature == "rio" else 26)
 	if kind in ["city", "terminal", "shops", "works"] or feature in ["bica","hotel","lombard","arches","gondola"]:
 		_extend_blocks(kind)
+	_fill_district()
+	ground_plan.finish()
+	ground_plan.art=null
 	# Keep the foreground low while extending local vegetation and lots
 	# beyond frame. A fixed grid is only the set of candidate planting sites.
 	for x in range(-16, 17, 3):
@@ -96,7 +106,8 @@ func _slab(group: Node3D, size: Vector2, tint: Color = WALK) -> void:
 
 func _block(group: Node3D, center: Vector3, size: Vector3, tint: Color, floors: int = 2) -> void:
 	if center.y < 0.20:
-		town._shadow(group,Vector3(center.x+0.18,0.047,center.z+0.24),Vector2(size.x+size.y*0.40,size.z+size.y*0.48))
+		var cast := Vector3(0.28,0,0.42).rotated(Vector3.UP,-group.rotation.y)*minf(2.0,size.y*0.52)
+		town._shadow(group,Vector3(center.x,0.069,center.z)+cast,Vector2(size.x+0.81+size.y*0.19,size.z+0.69+size.y*0.32))
 	town.box(group, center + Vector3.UP * size.y / 2, size, tint)
 	town.box(group, center + Vector3.UP * (size.y + 0.05), Vector3(size.x+0.07, 0.1, size.z+0.07), tint.darkened(0.17))
 	for f in range(floors):
@@ -140,6 +151,10 @@ func _eixample() -> void:
 				town.box(wing,Vector3(0,floor*h/floors,0.53),Vector3(width-0.16,0.07,0.22),STEEL)
 			town.box(wing,Vector3(0,h+0.08,0),Vector3(width-0.05,0.10,0.94),Color("#a46a53"))
 			town.box(wing,Vector3(0,0.23,0.49),Vector3(width-0.12,0.23,0.05),Color("#6d8b83"))
+			if j%2==0:
+				town.box(wing,Vector3(0,h+0.12,0),Vector3(width*0.68,0.08,0.57),Color("#e6b67b") if j==0 else Color("#b3553e"))
+				town.box(wing,Vector3(0.53,h+0.14,0),Vector3(0.29,0.16,0.46),Color("#e4d2ab"))
+				town.box(wing,Vector3(0,0.48,0.53),Vector3(1.23,0.09,0.16),Color("#307e69") if i%2 else Color("#bb4333"))
 		town._cylinder(group,Vector3(0,0.18,0),0.50,0.24,Color("#83a27b"))
 		for x in [-0.52,0.52]:
 			town.box(group,Vector3(x,0.36,0.58),Vector3(0.29,0.56,0.29),Color("#7d9d69"))
@@ -213,7 +228,7 @@ func _screen_district(feature: String) -> void:
 
 func _stadium(feature: String) -> void:
 	var group := _parcel("StadiumConcourse",Vector2(7.0,6.3),2.0,Vector2(6,-2))
-	if not group: group = _parcel("StadiumConcourse",Vector2(5.4,4.8),1.6)
+	if not group: group = _parcel("StadiumConcourse",Vector2(5.4,4.8),1.82)
 	if not group: return
 	var lot: Vector2 = footprints.back().size
 	_slab(group,lot,Color("#c6c8b7"))
@@ -367,7 +382,7 @@ func frontage_fallback_height(kind: String, height: float) -> float:
 
 func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, variant: int) -> void:
 	var feature: String = board.tour.feature
-	var modern := feature in ["shibuya","times","monorail","doubletram","river","viaduct","highpark","airport","palm","cable","rio","harbour","terminals","railstation"]
+	var modern := feature in ["towerbridge","smart","ferry","brt","shibuya","times","monorail","doubletram","river","viaduct","highpark","airport","palm","cable","rio","harbour","terminals","railstation"]
 	var historic := feature in ["eixample","arch","obelisk","tram","bica","arches","hotel","lombard","octagon","streetcar","cycle","gondola","market","railmarket"]
 	if not modern and not historic:
 		super.frontage_lot(group,size,kind,height,variant)
@@ -376,10 +391,17 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 	var base := Vector3(0,0.06,-0.22)
 	var width := size.x-0.24
 	var depth := size.y-0.86
-	var h := height-0.36
+	# Step party walls and roof heights without exceeding the reserved view.
+	var h := height-0.36-minf(height*0.19,0.76)*float((variant*3+board.level)%5)/4.0
 	var tint: Color
 	var roof: Color
 	match feature:
+		"towerbridge": tint = [Color("#ac6950"),Color("#95574b"),Color("#d0b895")][variant%3]
+		"smart": tint = [Color("#84abb3"),Color("#81b0aa"),Color("#c2cdc0")][variant%3]
+		"ferry": tint = [Color("#926957"),Color("#60949f"),Color("#bac5be")][variant%3]
+		"brt": tint = [Color("#c57543"),Color("#e2b757"),Color("#c5a385")][variant%3]
+		"cable":
+			tint = [Color("#b7684e"),Color("#7a9dae"),Color("#6a9196")][variant%3] if board.level==34 else [Color("#cb9259"),Color("#ebc892"),Color("#dea38c")][variant%3]
 		"viaduct": tint = [Color("#cb985f"),Color("#dfbc8a"),Color("#b98864")][variant%3]
 		"highpark": tint = [Color("#ecad84"),Color("#93c7ac"),Color("#e1ceaa")][variant%3]
 		"airport": tint = [Color("#6e9da3"),Color("#89bcb6"),Color("#bbd2cf")][variant%3]
@@ -398,6 +420,8 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 		roof = tint.lightened(0.05)
 	elif feature in ["doubletram","monorail","river","shibuya"]:
 		roof = Color("#506575")
+	if board.level in [21,29,30,31,39,56]:
+		tint = tint.lerp([Color("#e26c58"),Color("#ffc558"),Color("#429fa7"),Color("#ea947a")][variant%4],0.46)
 	var floors := maxi(1,roundi(h/0.61))
 	_block(group,base,Vector3(width,h,depth),tint,floors)
 	if modern:
@@ -418,6 +442,12 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 				town.box(group,base+Vector3(side*(width/2+0.043),h*0.58,0),Vector3(0.066,h*0.54,depth*0.8),sign_color)
 				for j in range(3):
 					town.box(group,base+Vector3(side*(width/2+0.081),h*(0.46+j*0.12),0),Vector3(0.02,h*0.055,depth*(0.52-j*0.12)),Color("#ffebba"))
+		if feature in ["towerbridge","times","river","smart","doubletram","shibuya","airport","railstation","cable"]:
+			# Recessed plant, rooftop terraces and signs break up continuous slabs.
+			var rim: Color = [SLATE,STEEL,Color("#435867")][variant%3]
+			town.box(group,base+Vector3(0,h+0.13,0),Vector3(width*0.91,0.065,depth*0.91),rim)
+			for x in [-0.33,0.33]:
+				town.box(group,base+Vector3(width*x,h+0.207,0),Vector3(0.26,0.10,depth*0.54),STEEL)
 		if height>4.0:
 			town.box(group,base+Vector3(0,h+0.15,0),Vector3(width*0.50,0.22,depth*0.56),roof)
 	else:
@@ -441,6 +471,7 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 			for i in range(7):
 				var cloth: Color = Color("#f1dbac") if i%2==0 else Color("#b96d57")
 				town.box(group,base+Vector3((i-3)*width/7,0.79,depth/2+0.11),Vector3(width/7+0.015,0.10,0.29),cloth)
+	_roofline(group,feature,base+Vector3.UP*(h+0.13),width,depth,variant)
 	# Varied storefront bays and entrances have actual paving and people.
 	for i in range(maxi(1,floori(width/1.3))):
 		var count := maxi(1,floori(width/1.3))
@@ -845,3 +876,178 @@ func planting_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> v
 						town._cylinder(group,Vector3(x,rise*(0.41+layer*0.22),z),0.47-layer*0.12,rise*0.29,tint,6)
 		_:
 			super.planting_lot(group,size,kind,variant)
+
+# Extend the harbour from the featured quay into the unbuilt district.
+# The quay and water reserve actual land before paths and buildings.
+func _shoreline() -> void:
+	if footprints.size()<2: return
+	var site_info: Dictionary = footprints[1]
+	if site_info.role not in ["GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","CoastLight","LakeTorii","GoldenGate","ValleySwingBridge","LondonArch"]:
+		return
+	var yaw: float = site_info.yaw
+	var anchor: Vector3 = site_info.position
+	var lot: Vector2 = site_info.size
+	var width := lot.x
+	var depth := 0.0
+	var upper := anchor.dot(town.camera.global_basis.y)>town.scenery_focus.get_center().y
+	var direction := (Vector3.FORWARD if upper else Vector3.BACK).rotated(Vector3.UP,yaw)
+	# Find the longest unobstructed reach out toward the nearest screen edge.
+	for step in range(1,18):
+		var distance := step*0.94
+		var center := anchor + direction*(lot.y/2+distance/2+0.01)
+		if not conflicts(center,Vector2(width,distance),yaw,0.16).is_empty(): break
+		depth=distance
+	if depth<0.9: return
+	var at := anchor+direction*(lot.y/2+depth/2+0.01)
+	for i in range(6):
+		if not conflicts(at,Vector2(width+1.6,depth),yaw,0.16).is_empty(): break
+		width+=1.6
+	var water := site("Quay",at,Vector2(width,depth),0.16,yaw)
+	if not water: return
+	town.box(water,Vector3(0,0.012,0),Vector3(width,0.055,depth+0.1),TourLandmarks.SEA).set_meta("weather_surface",TownConditions.Surface.WATER)
+	for s in [-1,1]:
+		town.box(water,Vector3(s*(width/2-0.085),0.071,0),Vector3(0.17,0.13,depth),STONE)
+	for i in range(floori(depth*1.7)):
+		town.box(water,Vector3(sin(i*7.9)*width*0.31,0.048,0.3+i*0.57-depth/2),Vector3(0.44,0.014,0.06),Color("#97dce8"))
+
+func conflicts(at: Vector3, size: Vector2, yaw: float, height: float) -> PackedStringArray:
+	if ground_plan.protected_water(self,at,size,yaw): return PackedStringArray(["water"])
+	return super.conflicts(at,size,yaw,height)
+
+func _hides_approach(at: Vector3, size: Vector2, yaw: float, height: float) -> bool:
+	if footprints.size()>=2 and height>1.2 and _in_silhouette(at,height):
+		return true
+	return super._hides_approach(at,size,yaw,height)
+
+func _in_silhouette(at: Vector3, h: float) -> bool:
+	var basis := town.camera.global_basis
+	for index in range(mini(2,footprints.size())):
+		var lot := footprints[index]
+		var delta: Vector3 = lot.position-at
+		if absf(delta.dot(basis.x))<lot.size.x*0.46+1.2 and delta.dot(basis.y)>-0.3 and delta.dot(basis.y)<h*basis.y.y+1.3:
+			return true
+	return false
+
+# Continue the streets around both landmarks, including the far corners of a
+# tall screen. Small plots beside the traffic stay low and share the curb.
+func _fill_district() -> void:
+	var feature: String = board.tour.feature
+	var natural := feature in ["pass","cedars","safari","desert","skerries","tunnel","wildbridge","spiralrail","stacks"]
+	var suburbs := feature in ["stadium","oval","magic","cycle","railmarket","runway","aqueduct","diamond"]
+	var frame := town.scenery_focus
+	var basis := town.camera.global_basis
+	var done := 0
+	var offset: Vector3 = board.centers[0]
+	var candidates: Array[Vector3] = []
+	for x in range(-14,15):
+		for z in range(-14,15):
+			var at := point(offset.x+3.18*(x+0.5),offset.z+3.18*(z+0.5))
+			var camera_point := Vector2(at.dot(basis.x),at.dot(basis.y))
+			if not frame.grow(3.75 if suburbs or natural else 1.6).has_point(camera_point) or not _land(at,1.31): continue
+			if natural:
+				at.x += sin(z*3.85+x)*0.52
+				at.z += sin(x*2.35-z)*0.49
+			candidates.append(at)
+	# Alternate the two edges so a tall board fills evenly on both sides.
+	candidates.sort_custom(func(a: Vector3,b: Vector3) -> bool:
+		return absf(a.dot(basis.y)-frame.get_center().y) < absf(b.dot(basis.y)-frame.get_center().y))
+	for at in candidates:
+		if done>=(70 if suburbs or natural else 44): break
+		var variant := posmod(roundi(at.x*17+at.z*41),17)
+		var size := Vector2(3.02,2.91)
+		if not conflicts(at,size,0.0,0.28).is_empty(): continue
+		var h := 1.96+0.29*(variant%4)
+		if natural: h = 1.55+0.54*(variant%5)
+		elif suburbs: h=1.63+0.26*(variant%3)
+		elif board.tour.kind=="city" and at.dot(basis.y)>frame.get_center().y: h+=1.3+(variant%3)*0.96
+		if _hides_approach(at,size,0,h) or not conflicts(at,size,0,h).is_empty(): h=0.46
+		if natural and h<0.6: continue
+		var group := site("OuterDistrict",at,size,h)
+		if not group: continue
+		done+=1
+		if h<0.6:
+			courtyard_lot(group,size,board.tour.kind,variant)
+		elif natural:
+			if feature in ["pass","desert","stacks","skerries"] or (feature!="safari" and variant%4==0):
+				var rock: Color = {"desert":Color("#985330"),"pass":Color("#92633d"),"stacks":Color("#b98553")}.get(feature,Color("#657f77"))
+				_faceted_rock(group,2.8,2.7,h*0.87,rock,variant)
+			else:
+				planting_lot(group,size,board.tour.kind,variant)
+		elif suburbs:
+			# Rear gardens share a lane. Use a low hedge on the back boundary
+			# and a path on the side facing the houses across the block.
+			super.frontage_lot(group,size,"homes",h,variant)
+			town.box(group,Vector3(0,0.12,-1.38),Vector3(2.99,0.22,0.13),Color("#628354"))
+			town.box(group,Vector3(0,0.078,1.23),Vector3(3.13,0.036,0.36),Color("#cebc96"))
+		else:
+			_district_row(group,h,variant)
+
+func _district_row(group: Node3D, h: float, variant: int) -> void:
+	var feature: String = board.tour.feature
+	var glazed := feature in ["shibuya","times","airport","railstation","smart","harbour","doubletram","monorail","river","cable","highpark","palm"]
+	var earth := feature in ["market","viaduct","brt","gondola","terminals"]
+	var walls := [Color("#d8b486"),Color("#b96952"),Color("#d89062"),Color("#eed6b0")]
+	if glazed: walls = [Color("#618999"),Color("#4b7587"),Color("#83afb6"),Color("#8c9399")]
+	elif earth: walls = [Color("#c37f51"),Color("#dc9758"),Color("#eabd88"),Color("#a86b49")]
+	elif feature in ["arches","bica","hotel","lombard","rio"]: walls = [Color("#e7a04e"),Color("#65a6a5"),Color("#d56053"),Color("#f4d69e")]
+	_slab(group,Vector2(3,2.9),Color("#cfbca4"))
+	var tint: Color=walls[variant%4]
+	town._shadow(group,Vector3(0.28,0.071,0.24),Vector2(4.1,3.91))
+	var top := h-0.46-0.13*(variant%3)
+	var roof := Color("#555d68") if feature in ["towerbridge","arch","streetcar","tram","octagon"] else Color("#a24936")
+	town.box(group,Vector3(0,top/2+0.06,-0.23),Vector3(2.8,top,2.19),tint)
+	var floors := maxi(1,floori(top/0.64))
+	for i in range(floors):
+		var y := (i+0.51)*top/floors+0.08
+		if glazed:
+			town.box(group,Vector3(0,y,-0.23),Vector3(2.83,0.32,2.23),GLASS if i%2 else Color("#95bfcb"))
+		else:
+			for j in range(4):
+				glass(group,Vector3((j-1.5)*0.64,y,0.878),Vector3(0.34,0.38,0.028))
+				glass(group,Vector3(-1.41,y,(j-1.5)*0.54-0.23),Vector3(0.035,0.35,0.29))
+	if glazed or earth:
+		town.box(group,Vector3(0,top+0.12,-0.23),Vector3(2.88,0.13,2.28),tint.lightened(0.25))
+		town.box(group,Vector3(-0.34,top+0.28,-0.33),Vector3(1.63,0.25,1.13),tint.darkened(0.16))
+		if feature in ["times","shibuya","doubletram"]:
+			for i in range(3):
+				town.box(group,Vector3(0.33,top*(i+0.5)/3,0.94),Vector3(1.87,top*0.29,0.12),[Color("#db4369"),Color("#2e93b8"),Color("#ffbd41")][(variant+i)%3])
+	else:
+		for s in [-1,1]:
+			town.box(group,Vector3(0,top+0.21,-0.23+s*0.55),Vector3(2.9,0.09,1.2),roof).rotation.x=s*0.24
+	_roofline(group,feature,Vector3(0,top+0.23,-0.23),2.8,2.19,variant)
+	town.box(group,Vector3(0,0.76,1.09),Vector3(2.37,0.1,0.42),[Color("#288778"),Color("#bf4c34"),Color("#e2ac42")][variant%3])
+	person(town,group,Vector3(0.73,0.06,1.34),Traffic.PALETTE[variant%6])
+
+# Roof uses follow the district. Each course is inside the site's original
+# silhouette, including its fallback height beside the near approach.
+func _roofline(group: Node3D, feature: String, at: Vector3, w: float, d: float, i: int) -> void:
+	if i%5==2: return
+	match feature:
+		"towerbridge","tram","octagon","streetcar","arch","eixample","bica","hotel","lombard","arches","obelisk":
+			# Paired chimney pots and offset dormers along the party walls.
+			for side in ([-1,1] if i%3==0 else [1]):
+				var edge: float = w*0.39*side
+				town.box(group,at+Vector3(edge,0.083,-0.23),Vector3(0.28,0.27,0.26),BRICK)
+				town.box(group,at+Vector3(edge,0.213,-0.23),Vector3(0.34,0.044,0.33),SANDSTONE)
+			if i%3!=1:
+				var trim := Color("#405262") if feature in ["arch","towerbridge","tram","streetcar","octagon"] else Color("#a3543d")
+				town.box(group,at+Vector3(-0.14,0.095,d*0.25),Vector3(w*0.37,0.16,0.47),trim)
+				glass(group,at+Vector3(-0.14,0.178,d*0.25),Vector3(w*0.31,0.024,0.34))
+		"highpark","rio","palm","smart","airport","viaduct","cable","harbour","doubletram","market","terminals","gondola","brt","railmarket":
+			# Open roof terraces, planters, shaded laundry frames and water tanks.
+			var green := feature in ["highpark","smart","airport","palm","rio","harbour"]
+			var tint := Color("#4b9269") if green else Color("#a45b42")
+			if i%3!=2:
+				town.box(group,at+Vector3(0,0.066,0.41*d),Vector3(w*0.84,0.12,0.21),tint)
+				for j in range(3):
+					town.box(group,at+Vector3(w*(0.17+0.1*j),0.177,0.08),Vector3(0.082,0.078,d*0.58),WALK)
+			else:
+				town._cylinder(group,at+Vector3(-w*0.32,0.11,0.32),0.32,0.23,SLATE,8)
+				town.box(group,at+Vector3(0.2*w,0.114,-0.18),Vector3(w*0.36,0.14,d*0.55),Color("#48a1b4") if green else SANDSTONE)
+		"times","shibuya","monorail","river","railstation","ferry":
+			if i%3==1: return
+			var count := 1+i%3
+			for j in range(count):
+				var vent := at+Vector3(-w*0.25+j*0.45,0.14,d*0.28)
+				town.box(group,vent,Vector3(0.41,0.14,0.39),STEEL)
+				town._cylinder(group,vent+Vector3.UP*0.078,0.137,0.024,Color("#36465a"),8)

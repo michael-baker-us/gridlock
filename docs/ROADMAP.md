@@ -1,5 +1,15 @@
 # Roadmap
 
+## Version 1.29 World Tour districts
+
+The [48-stage review and gallery](WORLD_TOUR_REVIEW.md) pairs the earlier views with captures from the Web export. Every stage has a larger network, two local scenes, specific vehicle profiles and a ground plan tied to the road coordinates. The [design record](SOL_WORLD_TOUR_PLAN.md#expanded-districts-in-1290) explains the timing and compatibility decisions.
+
+Automated verification covered the 48 boards in both modes at three difficulties. All 288 seed 1725 runs cleared. The World Tour rules (1,104 checks), traffic (3,823), level routes (297), interaction (1,037), layout (398,212), conditions (5,669) and animated map (128,999 across 243 selection paths) passed. The Web pack passed 157,084 scenery checks at four portrait sizes. The Web and macOS packs passed all 48 primary landmarks, 48 companion scenes and 48 fleets, with 2,022 reserved details along paths and terrain. The unsigned iPhone build succeeded.
+
+A second seed (12943) yielded 272 clears out of 288 on the first attempt, including all 96 Normal runs. The 16 remaining combinations cleared on retries with different decision times. Prioritize Rio on Rush Hour in Single release for human timing. The Web export passed left-thumb, right-thumb and projected swipe tests across all 69 boards. WebKit and Chromium verified selection, reload and play on the local export. An initial preview check missed the spin and drag gestures. An isolated repeat passed all 151 checks.
+
+Open checks include phone performance and download time on mobile data, player recognition with the level name hidden, sightlines on a device in difficult weather, and human difficulty across the longer routes. Scores from earlier versions remain available, although direct comparisons may be affected by the changes in traffic.
+
 ## Version 1.28 iPhone controls and HUD
 
 The [iPhone interface update](SOL_UI_OVERHAUL_PLAN.md#iphone-controls-in-128) adds press depth, interruptible transitions, a fixed tab row and a goal meter within the existing score display. The [animation preview](review/ui/controls.gif) uses frames from the running game.

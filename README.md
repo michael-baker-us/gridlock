@@ -1,10 +1,10 @@
-# Gridlock 1.28.0
+# Gridlock 1.29.0
 
 [See the title, driving HUD and pause menu](docs/review/ui/iphone.png) · [Watch the controls in motion](docs/review/ui/controls.gif)
 
 Buttons press down under your thumb. Pull the menu down to close it, tap the town or use the bottom button. During a drive, the thin bar under the car count shows progress toward the goal. Open **Settings → Reduced motion** for instant transitions and a change in shade when you press a button. [Read about the iPhone design and testing](docs/SOL_UI_OVERHAUL_PLAN.md#iphone-controls-in-128).
 
-[See all 48 World Tour locations](docs/WORLD_TOUR_SCENERY.md) with their new architecture, monuments and landscapes.
+[Explore all 48 World Tour districts](docs/WORLD_TOUR_REVIEW.md) with before-and-after galleries and a driving tip for each stop. Every stage has a larger road network and a distinct local fleet. Follow the riverwalk past Chicago’s lifting bridges, thread through Mae Klong’s railway market or take the pass between the ridges at Sani Pass.
 
 Open **Levels → World Tour** to explore 48 destinations on the [3D map](docs/SOL_WORLD_TOUR_PLAN.md#3d-world-tour-in-1270). Tap a number to zoom, drag to pan, then tap a pin or city name. Drag the floating island sideways to turn the landmark, or tap the circular arrow for a quarter turn. The yellow button confirms your choice. Checkmarks show cleared stops.
 
@@ -23,7 +23,7 @@ A portrait arcade traffic game set in an original, colorful isometric-style town
 
 Open **Levels** from the title or Pause to browse Basics, Lanes, Roads, Timing, Pressure and Finals. Market Corner, Old Town and the ten newer routes are available immediately. Each neighborhood has its own score and replay.
 
-Open `build/release-1.28.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.28.0/Gridlock-macOS.zip`.
+Open `build/release-1.29.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.29.0/Gridlock-macOS.zip`.
 
 - Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work. The title waits for input. Swipe on the town to send traffic, or tap Swipe to play for the three-second countdown.
 - Watch the bars along the curbs. The more cars waiting, the faster a bar fills. At halfway, a prompt highlights the urgent queue. Release that queue before the bar fills or the run ends in **Queue Overload**. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the closing countdown and hold traffic upstream when the gate queue is filling.
@@ -102,6 +102,10 @@ godot --headless --path . --script tests/special_test.gd
 godot --headless --path . --script tests/special_integration_test.gd
 godot --headless --path . --script tests/two_lane_test.gd
 godot --headless --path . --script tests/scenery_test.gd
+godot --headless --path . --script tests/world_tour_test.gd
+godot --headless --path . --script tests/world_tour_probe.gd -- --difficulty=2
+godot --headless --path . --script tests/world_tour_art_test.gd
+godot --path . --fixed-fps 60 --script tests/world_tour_art_test.gd -- --gallery
 godot --headless --path . --script tests/playtest_test.gd
 godot --headless --path . --script tests/interaction_test.gd
 godot --headless --path . --script tests/progression_test.gd
@@ -121,18 +125,18 @@ godot --path . --script tests/responsiveness_test.gd
 godot --path . --resolution 390x844 --script tests/capture_previews.gd
 ```
 
-The screenshots in `build/release-1.28.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+The screenshots in `build/release-1.29.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.28.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.29.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.28.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.29.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default; add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.28.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.28.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.29.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.29.0/verification/stress-repeat.json"
 ```
 
 ## Design

@@ -50,6 +50,7 @@ func point(x: float, z: float) -> Vector3:
 func _land(at: Vector3, margin: float = 0.0) -> bool:
 	if not board.tour.is_empty() and board.tour.feature=="palm" and absf(at.x)+margin>3.95:
 		var on_frond := Town.PALM_BREAKWATER.grow(-margin).has_point(Vector2(at.x,at.z))
+		on_frond = on_frond or Town.PALM_MARINA.grow(-margin).has_point(Vector2(at.x,at.z))
 		for center in board.centers:
 			if absf(at.z-center.z)+margin<2.59:
 				on_frond=true

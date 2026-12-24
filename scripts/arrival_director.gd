@@ -43,6 +43,18 @@ func next(lane: int, tick: int) -> Vector2i:
 			interval *= 2.45
 		elif spec[0] == "T":
 			interval *= 1.75 if level == 22 else 1.55
+		# A second merge on the same carriageway needs space for vans
+		# to clear the short block before the next feeder group arrives.
+		if level in [22, 36, 49, 51, 53, 58]:
+			interval *= 1.32 if difficulty == Difficulty.NORMAL else 1.52
+		# Allow the crossing to drain before sending a new surge to the
+		# middle of a gated corridor or the outside of the hairpin.
+		if level in [23, 25, 32, 44, 45, 48, 50, 60, 64, 68]:
+			interval *= 1.14 if difficulty == Difficulty.NORMAL else 1.30
+		if level in [23, 31, 34, 50, 53] and difficulty == Difficulty.RUSH_HOUR:
+			interval *= 1.14
+		if level in [53, 58] and difficulty == Difficulty.RUSH_HOUR:
+			interval *= 1.09
 		if level in [55,66]:
 			interval *= 1.40
 	var generator := randomizers[lane]

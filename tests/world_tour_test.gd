@@ -22,6 +22,10 @@ func _initialize() -> void:
 		check(Traffic.LEVEL_NAMES[level]==data.name and Traffic.GOALS[level]==data.goal and model.crossing_count()==Traffic.CROSSING_COUNTS[level],"Consistent catalog ID %d" % level)
 		check(level in LevelRoute.page_levels(LevelRoute.page_of(level)) and level in LevelRoute.initial_access(),"Destination is selectable %d" % level)
 		check(LevelRoute.next_board(level)==(level+1 if level<Traffic.LEVEL_COUNT-1 else -1),"Tour order %d" % level)
+		check(model.crossing_count() >= 3, "Each destination has at least three control points")
+		for lane in range(model.lane_count()):
+			if lane != model.hook_lane:
+				check(model.roads[lane].capacities.min() >= 2, "A long vehicle fits each link in " + data.name)
 		for road in model.roads:
 			check(road.capacities.all(func(capacity): return capacity>0),"Every approach stores a vehicle")
 	check(LevelRoute.next_board(7)==-1,"City finishes at its own last board")

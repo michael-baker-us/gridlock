@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 21
+const TUNING_VERSION := 22
 const SCORE_VERSION := 2
 const CLEAR_POINTS := 10
 const MAX_WAIT_BONUS := 10
@@ -72,7 +72,7 @@ const TRAM := 15
 const INCIDENT := 16
 const EXPRESS := 17
 const SPIRAL := 18
-const CROSSING_COUNTS := [1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3, 3, 3, 2, 3, 4, 3, 4, 4, 1, 2, 4, 2, 2, 2, 4, 3, 4, 2, 3, 4, 2, 2, 2, 2, 3, 2, 2, 2, 2, 4, 2, 2, 4, 3, 2, 2, 4, 4, 2, 4, 2, 2, 2, 2, 3, 3, 3, 2, 4, 2, 3, 4, 2, 3, 2, 2, 4, 4]
+const CROSSING_COUNTS := [1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3, 3, 3, 2, 3, 4, 3, 4, 4, 1, 2, 6, 3, 3, 3, 6, 5, 6, 6, 4, 6, 3, 3, 3, 6, 4, 3, 3, 3, 3, 6, 3, 3, 6, 4, 3, 3, 5, 6, 3, 6, 3, 3, 3, 3, 5, 4, 6, 3, 6, 6, 4, 6, 4, 4, 3, 4, 6, 6]
 const DRAWBRIDGE := 1
 const RAILWAY := 2
 const OPEN := 0
@@ -432,6 +432,9 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		if multi_lane():
 			opening = 1 if level == STATION and lane < 2 else 2
 		opening = mini(capacity_for(lane), opening + difficulty)
+		if not tour.is_empty() and roads[lane].receiver >= 0 and lane != hook_lane:
+			# Leave the first space for the mainline group entering the short block.
+			opening = mini(capacity_for(lane), 1 + difficulty)
 		if level == GARAGE and lane == GARAGE_LANE:
 			opening = 0
 			due[lane] = 360
@@ -674,7 +677,7 @@ func _build_tour_layout() -> void:
 			if segment > 0:
 				road.capacities[segment] = mini(CAPACITY, floori((road.stops[segment] - road.clearances[segment - 1]) / UNIT))
 	if tour.get("special","") == "reverse":
-		for lane in [4,5]:
+		for lane in range(4, lane_count()):
 			roads[lane].stops[0] = -2.8
 			roads[lane].clearances[0] = 2.8
 	if hook_lane >= 0:
@@ -921,7 +924,13 @@ func entry_for(lane: int) -> float:
 	return entrance_boundary(lane) - entry_length(lane)
 
 func entry_length(lane: int) -> float:
-	return 24.0 if not tour.is_empty() else ENTRY_LENGTHS[level][lane]
+	if tour.is_empty():
+		return ENTRY_LENGTHS[level][lane]
+	# The outer turn on a left-driving divided waterfront is closest
+	# to the portrait camera. Start the whole vehicle past the crop.
+	if tour.left and roads[lane].receiver >= 0 and roads[lane].origin.x < -7.0:
+		return 26.0
+	return 24.0
 
 func exit_for(lane: int) -> float:
 	return roads[lane].clearances.back() + (23.0 if multi_lane() else 3.2)
@@ -1717,7 +1726,12 @@ func garage_wave_size() -> int:
 func _schedule(lane: int) -> void:
 	if not tour.is_empty() and lane in tour.waves:
 		wave_counts[lane] += 1
-		due[lane] = tick + (800 - 30 * difficulty if wave_counts[lane] % (3 + difficulty) == 0 else 150 - 10 * difficulty)
+		var between := 800 - 30 * difficulty
+		if tour.feature == "oval":
+			# Space departures from the stadium so the shared pick-up
+			# block can drain before the next group reaches the main road.
+			between += 150
+		due[lane] = tick + (between if wave_counts[lane] % (3 + difficulty) == 0 else 150 - 10 * difficulty)
 		upcoming[lane] = 1
 		return
 	if level == GARAGE and lane == GARAGE_LANE:

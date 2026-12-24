@@ -1,6 +1,10 @@
-# Gridlock 1.28.0
+# Gridlock 1.29.0
 
-## iPhone controls and HUD
+## World Tour districts
+
+Build 43 adds 75 junctions to the 48 [World Tour stages](WORLD_TOUR_REVIEW.md), with individually designed paths, landscape and vehicle details. Tuning 22 changes the rate of traffic in several districts. Existing scores and saves remain in place. The local Web pack is 30,595,244 bytes, up 6,740,752 bytes from 1.28. The gallery images are documentation and are excluded from the export.
+
+## iPhone controls and HUD in 1.28.0
 
 Build 42 adds [raised controls and a sliding menu](SOL_UI_OVERHAUL_PLAN.md#iphone-controls-in-128), a progress strip inside the driving HUD and a compact pause summary. Reduced motion keeps touch feedback and skips the transitions. The web build uses the browser preference for a new profile. The local Web pack is 23,854,492 bytes. Traffic, scoring and existing records are unchanged.
 

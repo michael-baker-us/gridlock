@@ -1,5 +1,15 @@
 # Gridlock · World Tour
 
+## Expanded districts in 1.29.0
+
+[Stage review, gallery and driving tips](WORLD_TOUR_REVIEW.md) covers every destination. The 48 stages keep their IDs, goals, map positions and driving sides. Each gains at least one junction, bringing the total from 131 to 206 controlled locations. Some controls represent gates or staged maneuvers. The longest vehicles still need two queue spaces. The Melbourne hook lane retains its dedicated staging rule.
+
+Tuning 22 spaces arrivals on shared receivers, timed corridors and tight turns. There is a longer break between oval departure waves, and left-driving outer turns now start farther offscreen. Timed closures keep accumulating queue pressure. Scoring remains at version 2. Existing records stay on the same board IDs despite changes in route difficulty.
+
+The stage coordinates in `scripts/world_tour.gd` pair with the ground plans in `scripts/streetscapes/tour_ground.gd`. On a road edit, check the nearest platforms, entrances, water and paths in the same change. The scene builder fits both landmarks first. It then draws the paving and terrain, reserves activity along each walk, checks the approach sightlines, builds street walls and fills remaining curb space. The export bakes these static meshes. Traffic profiles in `tour_fleet.gd` only change vehicle geometry and paint.
+
+Run the gallery command in the [README](../README.md) to generate 48 individual pictures and four contact sheets in `build/world-tour-gallery/`. Compare the previous views, inspect each road exit at the edge of the frame and run both control modes at each difficulty. For the second mode add `--single` after the arguments separator in the probe command.
+
 ## 3D World Tour in 1.27.0
 
 Tap **Levels → World Tour** and zoom into a numbered group. Selecting a city brings its [landmark](review/world/islands.png) to the floating island above the sheet. Drag sideways across the sky to turn it, or tap the circular arrow for a quarter turn. The yellow button confirms the stop. Tapping outside the sheet or pulling down from the handle still dismisses it.
