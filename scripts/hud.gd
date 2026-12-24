@@ -553,7 +553,7 @@ func direction_hint() -> Dictionary:
 						exit_heading = model.direction_at(car.destination, 0)
 						break
 			return {"title": "Swipe %s to drain the exit" % Traffic.NAMES[exit_heading], "detail": "Waiting for space ahead", "direction": exit_heading, "tint": tint, "queue": urgent}
-		return {"title": "Swipe %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": tint, "queue": urgent}
+		return {"title": "Swipe %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Clear the highlighted queue before its bar fills" if model.queue_overload else "Clear the highlighted queue to keep traffic moving", "direction": heading, "tint": tint, "queue": urgent}
 	if model.spillback and model.blocked_count() == model.crossing_count():
 		return {"title": "All crossings blocked", "direction": -1, "tint": AMBER}
 	var lane_relief := model.relief_direction() if model.multi_lane() else -1

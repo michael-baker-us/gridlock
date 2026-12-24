@@ -64,11 +64,17 @@ On the 21 Bonus roads, traffic difficulty is selected in Settings. Normal retain
 
 Play and an upward swipe both issue one upward command from the title. A fresh road that has not received a valid command has a three-second countdown. A successful swipe starts traffic immediately. Every stop has a pressure bar that grows with the number of stopped spaces while the crossing is free. At standard Bonus stops, five waiting spaces fill an empty bar in five seconds on Normal, four on Busy or three on Rush Hour. A lone car has five times as long. Stopped cars continue building pressure while a train or raised bridge prevents passage, including during the draining phase. Gate approaches have a larger fixed pressure budget throughout the cycle. Single-release mode pauses pressure during ordinary occupied crossings. Continuous Flow charges red queues on the perpendicular phase while green traffic moves through the crossing. Changing the light or encountering physical spillback pauses that charge until traffic can follow the new signal.
 
+### Gridlock only · 1.37
+
+Queue overload defaults to on. Settings stages the switch with traffic difficulty and controls. **Restart with changes** saves the selection and starts a fresh drive. Closing the sheet discards unapplied changes. World Tour and Bonus roads in both control modes use this rule. Daily drives inherit it at launch and hold it fixed until the player returns. Special dispatch missions keep their own loss rules.
+
+With Queue overload off, an urgent queue can stay at 100% until a real release resets its bar. Warnings, stopped time, gate pressure, spillback, scoring and goals work as usual. Only genuine gridlock can cause a loss. Idle traffic can wait indefinitely and simple roads such as Market Corner cannot gridlock. Both options share personal records, progress and daily stamps. Same-seed comparisons require the same loss rule, and playtest logs capture it.
+
 ### World Tour congestion · 1.36
 
 On ordinary Tour approaches, five stopped spaces fill an empty bar in 7.5 / 6.5 / 6 seconds in Continuous Flow or 8.5 / 8 / 7.5 in Single Release, ordered Normal / Busy / Rush Hour. Milford Road, Guanajuato and Springfield get another 1.5 seconds at full load. Gate approaches add their fixed closure allowance. After six seconds, regular arrival intervals shorten by 8% on Busy and 14% on Rush Hour. Opening queues, timed waves, signal timings and the final rush remain intact.
 
-The first warning comes at 15% on Tour roads and 50% on Bonus roads. A real release resets the served queue. The curb turns red at 75%. A full bar ends the run in **Queue Overload**, including during a timed closure. While a junction is physically blocked, ordinary pressure there pauses. Timed gate queues keep charging.
+The first warning comes at 15% on Tour roads and 50% on Bonus roads. A real release resets the served queue. The curb turns red at 75%. With **Queue overload** enabled, a full bar ends the run even during a timed closure. While a junction is physically blocked, ordinary pressure there pauses. Timed gate queues keep charging.
 
 The dot on a Tour bar is at 20%. If stopped queues at two distinct junctions reach that point, surrounding blocks become congested. The paired amber stripes mark a temporary outlet one space beyond each final crossing. Departing cars past the stripes keep going. Cars in front can still clear and score. A van or following car can stop across the junction. Ordinary through lanes can commit into a crowded block during congestion. Transfers, staged turns, the tunnel, reversals and crossovers keep their storage checks. Bumper spacing and conflicting reservations always apply.
 

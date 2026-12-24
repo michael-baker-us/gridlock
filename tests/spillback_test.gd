@@ -52,8 +52,49 @@ func outlet() -> void:
 		m._move()
 	check(van.front > m.outlet_for(1), "An open intersection lets partial spillback drain")
 
-func chicago(cadence: int, expect_gridlock: bool) -> void:
-	var m := Traffic.new(1725, 25, 2, true)
+func full_bars() -> void:
+	for flow in [false, true]:
+		for level in [0, WorldTour.FIRST]:
+			var m := Traffic.new(1725, level, 2, flow, false)
+			var normal := Traffic.new(1725, level, 2, flow)
+			m.started = true
+			normal.started = true
+			var warned := false
+			var lost := false
+			for t in range(1500):
+				m.step()
+				normal.step()
+				for event in m.take_events():
+					warned = warned or event.kind == "queue_alert"
+					lost = lost or event.kind == "loss"
+			check(normal.overloaded, "Overload is enabled by default")
+			check(warned and not lost and not m.overloaded and m.failed_lane == -1 and m.tick == 1500, "Full bars warn without stopping play")
+			check(m.queue_pressure(0, 0) == 1.0 and m.spillback == WorldTour.contains(level), "Pressure saturates and Tour congestion still applies")
+			check(m.swipe(m.direction_at(0, 0)) > 0 and m.pressure[0][0] == 0, "A real release clears the full bar")
+
+func tokyo() -> void:
+	# Hold the same green. The first full bar ends the standard drive.
+	# The second drive must survive that tick and still lose to gridlock.
+	var standard := Traffic.new(1725, 23, 2, true)
+	var relaxed := Traffic.new(1725, 23, 2, true, false)
+	standard.swipe(Traffic.NORTH)
+	relaxed.swipe(Traffic.NORTH)
+	for t in range(3600):
+		standard.step()
+		relaxed.step()
+		if standard.failed_lane >= 0:
+			break
+	check(standard.overloaded and relaxed.failed_lane < 0, "Only the default drive fails at the full bar")
+	check(standard.cleared == relaxed.cleared and standard.score == relaxed.score, "The rule leaves scoring intact")
+	for t in range(3600):
+		relaxed.step()
+		if relaxed.failed_lane >= 0:
+			break
+	check(relaxed.tick > standard.tick and relaxed.failed_lane >= 0 and not relaxed.overloaded, "Later gridlock still ends the drive")
+	check(relaxed.blocked_count() == relaxed.crossing_count(), "Tokyo is physically blocked at every crossing")
+
+func chicago(cadence: int, expect_gridlock: bool, overload := true) -> void:
+	var m := Traffic.new(1725, 25, 2, true, overload)
 	var partial := false
 	var recovered := false
 	var warned := false
@@ -96,9 +137,13 @@ func chicago(cadence: int, expect_gridlock: bool) -> void:
 	check(m.tick == frozen and m.swipe(Traffic.NORTH) == 0, "Gridlock freezes play")
 
 func _initialize() -> void:
+	full_bars()
+	tokyo()
 	pressure_sources()
 	outlet()
 	chicago(210, true)
 	chicago(45, false)
+	chicago(210, true, false)
+	chicago(45, false, false)
 	print("Spillback: %d checks, %d failures" % [checks, failures])
 	quit(int(failures > 0))

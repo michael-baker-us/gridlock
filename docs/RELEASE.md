@@ -1,4 +1,8 @@
-# Gridlock 1.36.0
+# Gridlock 1.37.0
+
+## Optional Queue overload
+
+Build 51 adds [Gridlock only](GAME_DESIGN.md#gridlock-only--137) in Settings. The new local preference defaults to on for Queue overload, including older saves. Players keep existing records and progression.
 
 ## World Tour congestion
 

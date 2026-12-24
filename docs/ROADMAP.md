@@ -1,5 +1,13 @@
 # Roadmap
 
+## Version 1.37 · Optional Queue overload
+
+Build 51 adds [Gridlock only](GAME_DESIGN.md#gridlock-only--137) to the existing [Settings sheet](review/ui/gridlock-only.png). Queue overload remains on by default. With it off, full queues stay urgent and the only road loss is a fully blocked network.
+
+In the exported game, all 69 roads in both control modes survived full queues with overload disabled. On Tokyo Rush Hour seed 1725, a single upward swipe produced an overload on tick 444 with the option on. With it off, the same drive reached gridlock on tick 2041. The 240 spillback checks and 106 navigation checks passed from source and the browser pack. WebKit and Chromium retained the selection on reload, showed it on Pause and restored overload when switched back on. The first native export stopped on a Godot font import error. A separate retry passed, including the unsigned iPhone build and Mac signature and archive checks.
+
+Still open · Verify the toggle and full-bar feedback with players on physical iPhones. Some simpler Bonus streets cannot gridlock and can be left idle indefinitely in this mode.
+
 ## Version 1.36 · World Tour gridlock
 
 Build 50 keeps scoring at version 3 and advances traffic tuning to 25. World Tour previously reserved downstream space on every road, which prevented a widespread backup from blocking the crossings. The [revised rules](GAME_DESIGN.md#world-tour-congestion--136) introduce restricted exits when multiple junctions are under pressure. The loss still requires stopped vehicles inside every intersection. A single neglected queue can still overload.

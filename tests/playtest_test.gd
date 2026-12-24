@@ -22,7 +22,7 @@ func _initialize() -> void:
 	quit(1 if failures else 0)
 
 func _replay_difficulty(difficulty: int, flow: bool) -> void:
-	var model := Traffic.new(6, 3, difficulty, flow)
+	var model := Traffic.new(6, 3, difficulty, flow, difficulty != ArrivalDirector.Difficulty.BUSY)
 	var path := "user://gridlock-global-replay-%d-%d.jsonl" % [difficulty, int(flow)]
 	var session := PlaytestSession.new("global", path)
 	session.begin_run(model)
@@ -58,7 +58,8 @@ func _replay_difficulty(difficulty: int, flow: bool) -> void:
 			if value.type == "run_start":
 				check(int(value.difficulty) == difficulty, "Log records the run's difficulty")
 				check(bool(value.continuous_flow) == flow, "Log records the traffic control mode")
-				replay = Traffic.new(int(value.seed), int(value.level) - 1, int(value.difficulty), bool(value.continuous_flow))
+				check(value.queue_overload == model.queue_overload, "Log records the loss rule")
+				replay = Traffic.new(int(value.seed), int(value.level) - 1, int(value.difficulty), bool(value.continuous_flow), bool(value.queue_overload))
 			elif value.type == "gesture" and value.outcome == "accepted":
 				while replay.tick < int(value.tick) and replay.failed_lane < 0 and not replay.completed:
 					replay.step()

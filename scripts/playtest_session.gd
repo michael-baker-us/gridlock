@@ -80,6 +80,7 @@ func _record(model: Traffic, record: Dictionary) -> void:
 	record["level"] = model.level + 1
 	record["difficulty"] = model.difficulty
 	record["continuous_flow"] = model.continuous_flow
+	record["queue_overload"] = model.queue_overload
 	record["daily_date"] = daily_date
 	record["elapsed_ms"] = _active_ms()
 	record["wall_ms"] = Time.get_ticks_msec() - ready_ms

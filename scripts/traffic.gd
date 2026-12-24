@@ -377,6 +377,7 @@ var green_direction: int:
 var green_at: int:
 	get: return phase.green_at
 var signal_mode := 0
+var queue_overload := true
 var overloaded := false
 var spillback := false
 var due: Array[int] = []
@@ -411,7 +412,7 @@ var events: Array[Dictionary] = []
 var commands: Array[Vector2i] = []
 var _next_id := 1
 
-func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalDirector.Difficulty.NORMAL, keep_flowing: bool = false) -> void:
+func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalDirector.Difficulty.NORMAL, keep_flowing: bool = false, fail_on_overload: bool = true) -> void:
 	seed_value = run_seed
 	level = clampi(board, 0, LEVEL_COUNT - 1)
 	difficulty = clampi(traffic_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR)
@@ -419,6 +420,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 	if level >= CLASSIC_LEVEL_COUNT and level < MAPLE and difficulty == ArrivalDirector.Difficulty.RUSH_HOUR:
 		queue_limit = 720
 	continuous_flow = keep_flowing
+	queue_overload = fail_on_overload
 	if WorldTour.contains(level):
 		tour = WorldTour.data(level)
 		signal_mode = difficulty
@@ -1961,7 +1963,8 @@ func _pressure() -> void:
 			var before: int = pressure[lane][segment]
 			var load := mini(stopped + outside, CAPACITY)
 			pressure[lane][segment] = mini(before + load, limit)
-			if pressure[lane][segment] >= limit:
+			# Full bars still drive spillback and warnings in gridlock-only play.
+			if queue_overload and pressure[lane][segment] >= limit:
 				overloaded = true
 				failed_lane = lane
 				failed_segment = segment

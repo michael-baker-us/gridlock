@@ -29,7 +29,7 @@ def run_godot(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=str(INSTALLED) if INSTALLED.exists() else "godot")
-    parser.add_argument("--output", type=Path, help="Output directory (defaults to build/web for Web or build/release-1.36.0 for native)")
+    parser.add_argument("--output", type=Path, help="Output directory (defaults to build/web for Web or build/release-1.37.0 for native)")
     parser.add_argument("--team", default="", help="Optional Apple development team ID for the exported project")
     targets = parser.add_mutually_exclusive_group()
     targets.add_argument("--mac-only", action="store_true")
@@ -43,7 +43,7 @@ def main():
     if args.team and not re.fullmatch(r"[A-Z0-9]{10}", args.team):
         parser.error("Apple development team ID must be 10 uppercase letters or digits.")
 
-    output = (args.output or ROOT / "build" / ("web" if args.web_only else "release-1.36.0")).resolve()
+    output = (args.output or ROOT / "build" / ("web" if args.web_only else "release-1.37.0")).resolve()
     output.mkdir(parents=True, exist_ok=True)
 
     # Export a source snapshot so team configuration never modifies the

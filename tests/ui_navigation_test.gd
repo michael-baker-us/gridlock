@@ -222,6 +222,31 @@ func run() -> void:
 	game.model.failed_segment = 0
 	tap("advance")
 	check(not game.is_terminal() and game.model.commands.size() == 1, "Retry tap matches swipe")
+	var original: Traffic = game.model
+	tap("pause")
+	tap("settings")
+	tap("queue_overload")
+	check(original.queue_overload and not game.pending_overload and game.settings_changed(), "Overload changes wait for Apply")
+	tap_at(scrim())
+	check(game.model == original and game.pending_overload, "Dismiss discards the staged change")
+	tap("pause")
+	tap("settings")
+	tap("queue_overload")
+	tap("apply")
+	check(game.model != original and not game.model.queue_overload and not game.queue_overload, "Applying starts a gridlock-only drive")
+	game.queue_overload = true
+	game._load()
+	check(not game.queue_overload, "Gridlock only survives reloading settings")
+	game._reset("same_seed", game.model.seed_value)
+	check(not game.model.queue_overload, "Same seed keeps the loss rule")
+	game._start_daily(true)
+	check(not game.model.queue_overload, "Daily uses the saved loss rule")
+	game._leave_daily()
+	check(not game.model.queue_overload, "Returning restores the parked rule")
+	tap("settings")
+	tap("queue_overload")
+	tap("apply")
+	check(game.queue_overload and game.model.queue_overload, "Players can restore overload")
 	# Allow the headless audio mixer to release playback before shutdown.
 	game.audio.stop_all()
 	await create_timer(0.1).timeout

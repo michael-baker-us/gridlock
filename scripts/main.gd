@@ -51,6 +51,7 @@ var haptics_enabled := true
 var reduced_motion := false
 var difficulty: int = ArrivalDirector.Difficulty.NORMAL
 var continuous_flow := true
+var queue_overload := true
 var requested_flow := -1
 const LiveConditions = preload("res://scripts/live_conditions.gd")
 var live := LiveConditions.new()
@@ -122,6 +123,7 @@ var menu_page := 0
 var tour_page := LevelRoute.CHAPTERS.size()
 var pending_difficulty := 0
 var pending_flow := false
+var pending_overload := true
 var tap_action := ""
 var feedback_text := ""
 var feedback_time := 0.0
@@ -274,7 +276,7 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 		seed = int(records.days[daily_date]["seed"])
 	elif seed_override < 0:
 		run_seed += 1
-	var next_model := Traffic.new(seed, level, difficulty, continuous_flow)
+	var next_model := Traffic.new(seed, level, difficulty, continuous_flow, queue_overload)
 	var conditions := _conditions_for(seed)
 	var selected_time := conditions.x
 	var selected_weather := conditions.y
@@ -334,7 +336,7 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 			playtest.mark(model, "pause")
 
 func _result_key() -> Array:
-	return [model.level, model.seed_value, model.difficulty, model.continuous_flow, daily_date, Traffic.SCORE_VERSION]
+	return [model.level, model.seed_value, model.difficulty, model.continuous_flow, model.queue_overload, daily_date, Traffic.SCORE_VERSION]
 
 func classic_best() -> int:
 	if not daily_date.is_empty():
@@ -403,6 +405,7 @@ func _load() -> void:
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", reduced_motion)
 	var stored_difficulty: Variant = config.get_value("settings", "difficulty", ArrivalDirector.Difficulty.NORMAL)
 	var stored_flow: Variant = config.get_value("settings", "continuous_flow", true)
+	var stored_overload: Variant = config.get_value("settings", "queue_overload", true)
 	var stored_live: Variant = config.get_value("settings", "live_city", false)
 	live_enabled = stored_live is bool and stored_live
 	var stored_time: Variant = config.get_value("settings", "time_of_day", TownConditions.TimeOfDay.AUTO)
@@ -415,6 +418,7 @@ func _load() -> void:
 	reduced_motion = stored_motion if stored_motion is bool else false
 	difficulty = clampi(stored_difficulty, ArrivalDirector.Difficulty.NORMAL, ArrivalDirector.Difficulty.RUSH_HOUR) if stored_difficulty is int else ArrivalDirector.Difficulty.NORMAL
 	continuous_flow = stored_flow if stored_flow is bool else true
+	queue_overload = stored_overload if stored_overload is bool else true
 	time_choice = stored_time if stored_time is int and stored_time >= 0 and stored_time < TownConditions.TIME_NAMES.size() else TownConditions.TimeOfDay.AUTO
 	weather_choice = stored_weather if stored_weather is int and stored_weather >= 0 and stored_weather < TownConditions.WEATHER_NAMES.size() else TownConditions.Weather.AUTO
 	learned_directions = clampi(stored_directions, 0, 15) if stored_directions is int else 0
@@ -456,6 +460,7 @@ func _save() -> void:
 	config.set_value("settings", "reduced_motion", reduced_motion)
 	config.set_value("settings", "difficulty", difficulty if daily_date.is_empty() else ordinary_difficulty)
 	config.set_value("settings", "continuous_flow", continuous_flow)
+	config.set_value("settings", "queue_overload", queue_overload)
 	config.set_value("settings", "live_city", live_enabled)
 	config.set_value("settings", "time_of_day", time_choice)
 	config.set_value("settings", "weather", weather_choice)
@@ -835,6 +840,7 @@ func _resume() -> void:
 	menu = "pause"
 	pending_difficulty = special.difficulty if special != null else difficulty
 	pending_flow = continuous_flow
+	pending_overload = queue_overload
 	focus_action = ""
 	inspect_result = false
 	Engine.max_fps = 30 if at_title else 60
@@ -999,13 +1005,18 @@ func _select_level(index: int, title_step := 0) -> void:
 	_resume()
 
 func settings_changed() -> bool:
-	return pending_difficulty != difficulty or pending_flow != continuous_flow
+	return pending_difficulty != difficulty or pending_flow != continuous_flow or pending_overload != queue_overload
 
 func _apply_settings() -> void:
 	if settings_changed() and daily_date.is_empty():
-		var reason := "difficulty_change" if pending_difficulty != difficulty else "flow_change"
+		var reason := "overload_change"
+		if pending_difficulty != difficulty:
+			reason = "difficulty_change"
+		elif pending_flow != continuous_flow:
+			reason = "flow_change"
 		difficulty = pending_difficulty
 		continuous_flow = pending_flow
+		queue_overload = pending_overload
 		_reset(reason)
 		_save()
 	_finish_settings()
@@ -1044,6 +1055,7 @@ func _prepare_menu() -> void:
 	# A single overlay session holds staged settings and the current chapter.
 	pending_difficulty = special.difficulty if special != null else difficulty
 	pending_flow = continuous_flow
+	pending_overload = queue_overload
 	menu_page = LevelRoute.page_of(bonus_stop if WorldTour.contains(level) else level)
 	var destination := level if WorldTour.contains(level) else tour_stop
 	tour_page = LevelRoute.page_of(destination)
@@ -1157,6 +1169,10 @@ func _menu_action(action: String) -> void:
 			"motion":
 				reduced_motion = not reduced_motion
 				_save()
+			"queue_overload":
+				if special == null and daily_date.is_empty():
+					pending_overload = not pending_overload
+					hud.motion.switch(action)
 			"apply": _apply_settings()
 			"tour_daily": _start_daily(true)
 			"daily": _start_daily()

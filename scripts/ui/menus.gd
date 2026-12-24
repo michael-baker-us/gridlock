@@ -57,7 +57,9 @@ func board_title() -> String:
 func mode_summary() -> String:
 	if game.special != null:
 		return ArrivalDirector.DIFFICULTY_NAMES[game.special.difficulty]
-	return ArrivalDirector.DIFFICULTY_NAMES[game.difficulty] + " · " + ("Continuous Flow" if game.continuous_flow else "Single release")
+	var control := "Continuous Flow" if game.continuous_flow else "Single release"
+	var rules := "" if game.queue_overload else " · Gridlock only"
+	return ArrivalDirector.DIFFICULTY_NAMES[game.difficulty] + " · " + control + rules
 
 func overlay_visible() -> bool:
 	return game.suspended or (game.is_terminal() and game.loss_hold <= 0 and not game.inspect_result and not game.at_title)
@@ -224,7 +226,7 @@ func pause() -> void:
 			else:
 				note("Finish to earn today’s stamp", 23)
 		else:
-			if game.daily_date.is_empty(): note("Clear queues before their bars fill.",30)
+			if game.daily_date.is_empty(): note("Clear queues before their bars fill." if model.queue_overload else "Full bars warn you of congestion.",30)
 			note("3 quick trips raise the multiplier, up to 4×.",30)
 			note("Stay under 2s stopped per trip to keep it.",30)
 		add_row([item("sound","Sound "+("on" if game.sound_enabled else "off")), item("conditions","Time & weather","›")])
@@ -375,16 +377,20 @@ func settings() -> void:
 	add_row([item("motion", "Reduced motion", "On" if game.reduced_motion else "Off", "stack"), item("conditions", "Time & weather", ("Live · " + board_title() if game.using_live() else game.condition_summary()) + "  ›", "stack")])
 	if not game.daily_date.is_empty():
 		note("Today's drive fixes controls and traffic.")
+		note("Queue overload on" if game.queue_overload else "Gridlock only")
 	else:
-		note("Controls and difficulty changes restart traffic", 32)
+		subtitle = "Traffic changes restart the drive"
 		if not is_special:
 			add_row([choice("single", "Single release", not game.pending_flow), choice("continuous", "Continuous Flow", game.pending_flow)])
 		var options := []
 		for i in range(3):
 			options.append(choice("difficulty_%d" % i, ArrivalDirector.DIFFICULTY_NAMES[i], game.pending_difficulty == i))
 		add_row(options)
-		if not is_special and game.pending_flow and WorldTour.contains(game.level) and game.pending_difficulty > 0:
-			note("Wait %.2fs for green between switches." % (Traffic.CHANGE_TICKS[game.pending_difficulty]/60.0),30)
+		if not is_special:
+			var detail := "On · A full bar ends the drive" if game.pending_overload else "Off · Only gridlock ends the drive"
+			add_row([item("queue_overload", "Queue overload", detail, "switch")])
+			if game.pending_flow and WorldTour.contains(game.level) and game.pending_difficulty > 0:
+				subtitle = "Allow %.2fs for green when switching" % (Traffic.CHANGE_TICKS[game.pending_difficulty]/60.0)
 	var changed: bool = game.pending_difficulty != game.special.difficulty if is_special else game.settings_changed() and game.daily_date.is_empty()
 	if changed:
 		primary("special_apply" if is_special else "apply", "Restart with changes")
@@ -401,7 +407,7 @@ func conditions() -> void:
 		if active:
 			eyebrow = "CITY CONDITIONS"
 			chapter_controls = [item("city_source", "Open-Meteo", "CC BY 4.0", "source")]
-		add_row([item("live_city", "Live · " + board_title(), game.live_status(), "live")])
+		add_row([item("live_city", "Live · " + board_title(), game.live_status(), "switch")])
 	# On compact devices move each label onto its Auto button.
 	var caption := 20 if city else 27
 	var compact := city and row_height > 52
@@ -625,8 +631,15 @@ func _button(rect: Rect2, key: String, fill := Color("#fffefa"), travel := 3.0) 
 	var side := Color("#98aba8") if fill!=INK else Color("#091b22")
 	return paint.keycap(face,fill,side,motion.pressure(key),travel,false,game.reduced_motion)
 
+func _switch_on(key: String) -> bool:
+	match key:
+		"live_city": return game.live_enabled
+		"queue_overload": return game.pending_overload
+		"sound": return game.sound_enabled
+		_: return game.haptics_enabled
+
 func _toggle(face: Rect2, key: String) -> void:
-	var on: bool = game.live_enabled if key=="live_city" else (game.sound_enabled if key=="sound" else game.haptics_enabled)
+	var on := _switch_on(key)
 	var pos := Vector2(face.end.x-26,face.get_center().y)
 	paint.panel(Rect2(pos-Vector2(17,10),Vector2(34,20)),Color("#087258") if on else Color("#687775"),10)
 	var slide := motion.switch_left if motion.switch_key==key and not game.reduced_motion else 0.0
@@ -753,8 +766,8 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 			var mid := face.get_center()
 			scaled_label(mid+Vector2(0,-2),data.name,13,face.size.x-6,INK,true)
 			scaled_label(mid+Vector2(0,12),data.detail,11,face.size.x-6,MUTED,true,false)
-		"live":
-			var face := _button(rect,data.action,Color("#dcf3e0") if game.live_enabled else Color("#fffefa"))
+		"switch":
+			var face := _button(rect,data.action,Color("#dcf3e0") if _switch_on(data.action) else Color("#fffefa"))
 			var x := face.position.x+11
 			var y := face.get_center().y
 			scaled_label(Vector2(x,y-2),data.name,17,face.size.x-68,INK)
