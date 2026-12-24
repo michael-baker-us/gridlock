@@ -60,7 +60,7 @@ func mode_summary() -> String:
 	return ArrivalDirector.DIFFICULTY_NAMES[game.difficulty] + " · " + ("Continuous Flow" if game.continuous_flow else "Single release")
 
 func overlay_visible() -> bool:
-	return game.suspended or (game.is_terminal() and not game.inspect_result and not game.at_title)
+	return game.suspended or (game.is_terminal() and game.loss_hold <= 0 and not game.inspect_result and not game.at_title)
 
 func current_tab() -> String:
 	if not game.suspended:
@@ -81,7 +81,7 @@ func build_tabs() -> void:
 		tab.style = "tab_selected" if tab.action == current_tab() else "tab"
 
 func layout() -> void:
-	if not map_visible() and overlay_visible(): tour_map.release_scenes()
+	if not tour_visible() and overlay_visible(): tour_map.release_scenes()
 	actions.clear()
 	rows.clear()
 	tabs.clear()
@@ -110,7 +110,8 @@ func layout() -> void:
 	var page: String = game.menu if game.suspended else "pause"
 	match page:
 		"tour":
-			if tour_map.enabled: map_levels()
+			if tour_map.cards: postcards()
+			elif tour_map.enabled: map_levels()
 			else: world_levels()
 		"neighborhoods": levels()
 		"specials": specials()
@@ -145,10 +146,12 @@ func layout() -> void:
 			if not action.is_empty():
 				actions[action] = rect
 	var y := heading_top + header_height()
-	if map_visible():
+	if tour_visible():
 		var touch := StreetLayout.touch_size(hud.get_viewport())
 		if box.position.y > hud.safe_top+touch+12:
 			actions["map_spin"] = Rect2(box.end.x-touch-10, box.position.y-touch-10, touch, touch)
+	if map_visible():
+		var touch := StreetLayout.touch_size(hud.get_viewport())
 		var map_rect := Rect2(box.position.x + 16, y, box.size.x - 32, body_height - row_height - 4)
 		tour_map.layout(map_rect, touch, actions, hud.bold)
 		y = map_rect.end.y + 2
@@ -198,8 +201,9 @@ func pause() -> void:
 		var shift: SpecialShift = game.special
 		stats.values = [["CLEARED","%d / %d"%[shift.cleared,shift.units.size()]],["POINTS",str(shift.score)],["TIME","%.1fs"%maxf(0,(shift.deadline-shift.tick)/60.0)]]
 		add_row([stats],66)
-		note(hud._special_legend(shift),36)
-		note(SpecialShift.LESSONS[SpecialShift.KEYS.find(shift.key)],36)
+		note(hud._special_legend(shift),28)
+		note("Expert · " + SpecialShift.CHALLENGES[SpecialShift.KEYS.find(shift.key)],28)
+		note(SpecialShift.LESSONS[SpecialShift.KEYS.find(shift.key)],28)
 		add_row([item("special_return","Return to road","›"),item("sound","Sound "+("on" if game.sound_enabled else "off"))])
 		add_row([item("conditions","Time & weather","›")])
 	else:
@@ -211,13 +215,18 @@ func pause() -> void:
 			add_row([item("","Up / down","Vertical green","axis",0),item("","Left / right","Horizontal green","axis",1)],58)
 		else:
 			note("Swipe to send traffic in that direction.",42)
-		if game.daily_date.is_empty():
-			if model.continuous_flow and not model.tour.is_empty() and model.difficulty > 0:
-				note("Wait for green before switching again.",30)
+		if not model.tour.is_empty():
+			note(model.tour.tip, 27)
+			var progress_local := "%s · %d/%d" % [DriveRecords.goal_text(model.level), model.get(model.tour.skill), model.tour.target]
+			note(progress_local, 27)
+			if game.daily_date.is_empty():
+				note("Gold %d · Quick trips stop under 2s" % DriveRecords.gold(model.level,model.difficulty,model.continuous_flow),27)
 			else:
-				note("Clear queues before their bars fill.",30)
-		note("3 quick trips raise the multiplier, up to 4×.",30)
-		note("Stay under 2s stopped per trip to keep it.",30)
+				note("Finish to earn today’s stamp", 23)
+		else:
+			if game.daily_date.is_empty(): note("Clear queues before their bars fill.",30)
+			note("3 quick trips raise the multiplier, up to 4×.",30)
+			note("Stay under 2s stopped per trip to keep it.",30)
 		add_row([item("sound","Sound "+("on" if game.sound_enabled else "off")), item("conditions","Time & weather","›")])
 		if not game.daily_date.is_empty():
 			add_row([item("leave_daily", "Return to road", "›")])
@@ -255,6 +264,9 @@ func levels() -> void:
 	add_row([item("daily" if daily_ready else "", "Today's drive", daily_note, "stack"), item("specials", "Specials  ›", "Boat, train, plane", "stack")])
 
 func map_visible() -> bool:
+	return tour_visible() and not tour_map.cards
+
+func tour_visible() -> bool:
 	return game.suspended and game.menu == "tour" and tour_map.enabled
 
 func tour_cleared() -> int:
@@ -266,10 +278,10 @@ func tour_cleared() -> int:
 func map_levels() -> void:
 	var board := tour_map.selected
 	var data := WorldTour.data(board)
-	eyebrow = "%d / %d CLEARED" % [tour_cleared(), WorldTour.COUNT]
+	eyebrow = "%d / %d   ·   DAILY IN CARDS" % [tour_cleared(), WorldTour.COUNT]
 	title = "World Tour"
 	subtitle = "Tap a number to zoom" if tour_map.zoom == 1.0 else "Tap a pin or drag the map"
-	chapter_controls = [item("world_list", "List", "", "choice")]
+	chapter_controls = [item("postcards", "Cards", "", "choice"), item("world_list", "List", "", "choice")]
 	add_row([
 		item("map_minus" if tour_map.zoom>1 else "", "−", "", "map_tool"),
 		item("map_plus" if tour_map.zoom<TourMap.MAX_ZOOM else "", "+", "", "map_tool"),
@@ -284,6 +296,38 @@ func map_levels() -> void:
 	elif previous>0: detail += " · Previous %d" % previous
 	var verb := "Choose " if game.at_title else ("Resume " if board==game.level and not game.is_terminal() else "Play ")
 	primary("level_%d" % board,verb+data.name,detail)
+
+func postcards() -> void:
+	var board := tour_map.selected
+	var flow: bool = game.continuous_flow
+	var mode: int = game.difficulty
+	var records: DriveRecords = game.records
+	var data := WorldTour.data(board)
+	var marks := item("", "", "", "medals")
+	marks.earned = records.marks(board, mode, flow)
+	eyebrow = "POSTCARDS   /   %d OF 48" % tour_cleared()
+	title = data.name
+	subtitle = mode_summary()
+	chapter_controls = [item("world_map", "Map", "", "choice"), item("world_list", "List", "", "choice")]
+	add_row([marks], 59)
+	note("Local · " + DriveRecords.goal_text(board), 26)
+	var target := DriveRecords.gold(board, mode, flow)
+	var best := records.best(board, mode, flow)
+	note("Gold %d · Best %d · %s" % [target, best, "%d to go" % (target-best) if best < target else "Earned"], 26)
+	var unvisited := records.next_task(board,mode,flow,true)
+	var nearby := records.next_task(board,mode,flow,false)
+	add_row([item("unvisited" if unvisited >= 0 else "", "Unvisited" if unvisited >= 0 else "All visited"),
+		item("challenge" if nearby >= 0 else "", "Nearby task" if nearby >= 0 else "All done")])
+	var daily := records.tour_day(game.browsed_date)
+	var week := item("", "", "", "week")
+	week.earned = records.tour_week(game.browsed_date)
+	add_row([week], 42)
+	var stamp: String = "tour/" + game.browsed_date
+	var daily_best := records.daily_best(stamp, flow)
+	var task := DriveRecords.goal_text(daily.level)
+	add_row([item("tour_daily", "Today · " + Traffic.LEVEL_NAMES[daily.level], "Best %d · %s" % [daily_best, "Local earned" if daily.get("skill",false) else task], "stack")], maxf(62,row_height))
+	var verb := "Choose " if game.at_title else ("Resume " if board == game.level and not game.is_terminal() else "Play ")
+	primary("level_%d" % board, verb + data.name, data.district + " · " + data.country)
 
 func world_levels() -> void:
 	var page: int = game.tour_page - LevelRoute.CHAPTERS.size()
@@ -319,7 +363,7 @@ func specials() -> void:
 		var record: int = game.records.special_best(SpecialShift.KEYS[i], game.special_mode)
 		var detail: String = ["Fill and share the lock", "Arrange a passing meet", "Reserve runway arrival slots"][i]
 		if record > 0:
-			detail += " · Best %d" % record
+			detail = ("Expert · " if game.records.efficiency.get("%s/%d" % [SpecialShift.KEYS[i],game.special_mode],false) else "") + SpecialShift.CHALLENGES[i] + " · Best %d" % record
 		add_row([item("special_" + SpecialShift.KEYS[i], SpecialShift.TITLES[i], detail, "special", i)], maxf(row_height, 76.0))
 
 func settings() -> void:
@@ -362,6 +406,21 @@ func conditions() -> void:
 			add_row(group)
 	# The Settings tab remains at the same location and returns directly to preferences.
 
+func compare_run(model: Traffic, prior: Dictionary) -> String:
+	if model.goal() > 0 and model.cleared != prior.cleared:
+		return "%+d cars · %d left" % [model.cleared - int(prior.cleared), maxi(0, model.goal() - model.cleared)]
+	var delta := model.score - int(prior.score)
+	if model.completed and prior.get("completed", false):
+		var changes := {"short wait": model.wait_points - int(prior.wait_points),
+			"Nonstop": model.nonstop_points - int(prior.nonstop_points),
+			"streak": model.streak_points - int(prior.streak_points)}
+		var largest := "streak"
+		for label in changes:
+			if absi(changes[label]) > absi(changes[largest]): largest = label
+		return "%+d pts · %s %+d" % [delta, largest, changes[largest]]
+	return "%+d pts · %+.1fs stopped / car" % [delta,
+		(model.cleared_wait_ticks / maxf(1, model.cleared) - float(prior.wait_ticks) / maxf(1,prior.cleared)) / 60.0]
+
 func result() -> void:
 	eyebrow = board_title().to_upper()
 	var model: Traffic = game.model
@@ -372,10 +431,10 @@ func result() -> void:
 		add_row([item("", "%d points" % shift.score, "", "score")], 58)
 		note("New best" if shift.completed and shift.score > game.special_best else "Best %d" % game.special_best, 30)
 		note("%d complete + %d short wait + %d skill" % [shift.cleared * 10, shift.wait_points, shift.skill_points], 32)
-		note(shift.summary(), 32)
+		note(("Expert · " if shift.efficient() else "") + shift.summary(), 32)
 		if not game.special_prior.is_empty():
 			note("Replay %+d points" % (shift.score - int(game.special_prior.score)), 28)
-		add_row([item("same_seed", "Same traffic"), item("special_return", "Return to road")])
+		add_row([item("same_seed", "Same seed"), item("special_return", "Return to road")])
 		add_row([item("inspect", "View scene")])
 		primary("advance", "New shift", "Swipe up")
 		return
@@ -384,7 +443,7 @@ func result() -> void:
 	if on_tour:
 		var count := tour_cleared()
 		eyebrow = "WORLD TOUR   /   " + eyebrow
-		victory = "Tour complete" if count==WorldTour.COUNT and not game.starting_clear else "Stop cleared"
+		victory = "Tour complete" if count==WorldTour.COUNT and not game.starting_clear else ("Stop cleared" if game.starting_clear else "Postcard earned")
 	title = victory if model.completed else ("Queue overload" if model.overloaded else "Gridlock")
 	subtitle = "%d / %d cars" % [model.cleared, model.goal()] if model.goal() > 0 else "%d cars" % model.cleared
 	if on_tour:
@@ -401,20 +460,29 @@ func result() -> void:
 	add_row([breakdown],58)
 	note("Best streak · %d cars    /    %d Nonstop" % [model.longest_streak,model.nonstop],28)
 	if not game.replay_result.is_empty():
-		note("Replay %+d pts · %+.1fs waiting" % [model.score - int(game.replay_result.score), (model.cleared_wait_ticks - int(game.replay_result.wait_ticks)) / 60.0], 28)
+		note(compare_run(model, game.replay_result), 28)
 	if not model.completed:
 		var reason := "%d/%d blocked · No direction can move" % [model.blocked_count(), model.crossing_count()]
 		if model.overloaded:
 			var crossing: int = model.roads[model.failed_lane].crossings[model.failed_segment]
-			reason = "Queue filled · switch sooner"
+			var heading := model.direction_at(model.failed_lane, model.failed_segment)
+			reason = "Serve %s sooner · bar filled" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading])
+			if Traffic.same_phase(heading, model.phase.pending):
+				reason = "Change queued · switch before amber"
+			elif model.held_exit_direction(model.failed_lane, model.failed_segment) >= 0:
+				reason = "Exit full · clear the next block first"
 			if model.gate_blocked(crossing,model.failed_lane):
 				reason = "Closed gate queue filled · hold upstream"
 			elif model.automatic_crossing(crossing):
 				reason = "Exit queue filled · clear the road ahead"
 		note(reason, 36)
-	elif not game.starting_clear:
-		note("Daily stamp earned" if not game.daily_date.is_empty() else "Landmark earned", 28)
-	add_row([item("same_seed", "Same traffic"), item("inspect", "View scene") if game.daily_date.is_empty() else item("leave_daily", "Return to road")])
+	elif on_tour:
+		var gap := DriveRecords.gold(model.level,model.difficulty,model.continuous_flow) - model.score
+		var local := "Local earned" if DriveRecords.skill_met(model) else "%s %d/%d" % [DriveRecords.goal_text(model.level), model.get(model.tour.skill), model.tour.target]
+		note(local + (" · Gold" if gap <= 0 else " · %d to Gold" % gap), 28)
+	elif not game.starting_clear or not game.daily_date.is_empty():
+		note(("Daily stamp + Local" if DriveRecords.skill_met(model) else "Daily stamp earned") if not game.daily_date.is_empty() else "Landmark earned", 28)
+	add_row([item("same_seed", "Same seed"), item("inspect", "View scene") if game.daily_date.is_empty() else item("leave_daily", "Return to road")])
 	var destination: int = game.next_destination() if model.completed and game.daily_date.is_empty() else -1
 	primary("advance", "Next · " + Traffic.LEVEL_NAMES[destination] if destination >= 0 else ("Replay" if model.completed or not game.daily_date.is_empty() else "Retry"), "Swipe up")
 
@@ -443,7 +511,7 @@ func sync_layers() -> void:
 	if open or game.at_title or game.is_terminal(): layout()
 	motion.show_layers(open, game.at_title and not open, box.size.y, game.menu_drag_offset)
 	if not open and not motion.sheet.visible: tour_map.release_scenes()
-	if motion.sheet.visible and not map_visible() and box.size.y>0:
+	if motion.sheet.visible and not tour_visible() and box.size.y>0:
 		var fraction := 1.0-clampf(motion.sheet.position.y/box.size.y,0,1)
 		hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(INK,0.32*fraction))
 	if open:
@@ -455,11 +523,12 @@ func sync_layers() -> void:
 
 func draw_backdrop() -> void:
 	if game.at_title and not game.suspended: return
+	if game.loss_hold > 0 and not game.suspended: return
 	if inspection:
 		paint = hud
 		draw_item(actions.show_result, item("show_result", "Results", "", "primary"))
 		return
-	if map_visible():
+	if tour_visible():
 		tour_map.show_preview(hud, game, box.position.y, actions.get("map_spin",Rect2()))
 
 func draw_sheet() -> void:
@@ -549,6 +618,33 @@ func _toggle(face: Rect2, key: String) -> void:
 	var slide := motion.switch_left if motion.switch_key==key and not game.reduced_motion else 0.0
 	paint.draw_circle(pos+Vector2((7 if on else -7)*(1-2*slide),0),7,Color.WHITE,true,-1,true)
 
+func _postcard_icon(point: Vector2, index: int, earned: bool) -> void:
+	var color: Color = [Color("#73ddb9"), Color("#8ccdf6"), YELLOW, Color("#ff986c")][index]
+	var ink := INK if earned else MUTED
+	paint.draw_circle(point+Vector2.DOWN*2,16,ink,true,-1,true)
+	paint.draw_circle(point,16,color if earned else PAPER.lerp(color,0.32),true,-1,true)
+	paint.draw_arc(point,14,0,TAU,32,ink,1.2,true)
+	match index:
+		0:
+			paint.draw_circle(point+Vector2.UP*3,6,ink,true,-1,true)
+			paint.draw_colored_polygon(PackedVector2Array([point+Vector2(-5,0),point+Vector2(5,0),point+Vector2(0,9)]),ink)
+			paint.draw_circle(point+Vector2.UP*3,2.5,PAPER)
+		1:
+			for i in range(3):
+				var height := 13 if i == 1 else 8
+				paint.draw_rect(Rect2(point+Vector2(i*6-8,6-height),Vector2(4,height)),ink)
+		2:
+			var star := PackedVector2Array()
+			for i in range(10): star.append(point+Vector2.UP.rotated(i*PI/5)*(10 if i%2 == 0 else 4.5))
+			paint.draw_colored_polygon(star,ink)
+		3:
+			for dx in [-4,3]:
+				paint.draw_polyline(PackedVector2Array([point+Vector2(dx-2,-6),point+Vector2(dx+2,0),point+Vector2(dx-2,6)]),ink,3,true)
+	if earned:
+		var corner := point+Vector2(13,10)
+		paint.draw_circle(corner,7,INK,true,-1,true)
+		paint.draw_polyline(PackedVector2Array([corner+Vector2(-4,0),corner+Vector2(-1,3),corner+Vector2(4,-3)]),PAPER,2,true)
+
 func draw_item(rect: Rect2, data: Dictionary) -> void:
 	var center := rect.get_center()
 	var depth := motion.pressure(data.action)
@@ -595,6 +691,28 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 				scaled_label(center+Vector2(8 if chosen else 0,5),data.name,16,face.size.x-(25 if chosen else 7),PAPER if chosen else tint,true)
 		"note":
 			scaled_label(Vector2(rect.position.x,center.y+5),data.name,16,rect.size.x,MUTED,false,false)
+		"medals", "week":
+			var week: bool = data.style == "week"
+			var names := ["Visit", "Local", "Gold", "Rush"]
+			var left := rect.position.x + (94.0 if week else 0.0)
+			var step: float = (rect.end.x - left) / data.earned.size()
+			if week:
+				scaled_label(Vector2(rect.position.x+4,center.y+5),"Last 7 days",14,88,INK)
+			for i in range(data.earned.size()):
+				var point := Vector2(left+(i+0.5)*step, center.y-(0 if week else 10))
+				if not week:
+					_postcard_icon(point,i,data.earned[i])
+					scaled_label(point+Vector2(0,36),names[i],14,step-4,INK,true)
+					continue
+				var radius := 9.0
+				var earned: bool = data.earned[i]
+				paint.draw_circle(point+Vector2.DOWN*2,radius,INK if earned else DIVIDER)
+				paint.draw_circle(point,radius,StreetCanvas.MINT if earned else Color("#e3e7de"))
+				if i == 6: paint.draw_arc(point,radius+2,0,TAU,24,INK,1.8,true)
+				if earned:
+					paint.draw_polyline(PackedVector2Array([point+Vector2(-0.5,0)*radius,point+Vector2(-0.12,0.38)*radius,point+Vector2(0.55,-0.39)*radius]),INK,2.6,true)
+				else:
+					paint.draw_circle(point,2.2,MUTED)
 		"stats":
 			paint.panel(rect.grow_individual(0,-1,0,-5),INK,11)
 			var values: Array = data.values

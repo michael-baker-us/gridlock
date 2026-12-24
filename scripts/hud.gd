@@ -171,15 +171,20 @@ func _draw_queue(lane: int, segment: int) -> void:
 	var gate := model.local_gate(model.roads[lane].crossings[segment])
 	if gate != null and gate.kind == "walk":
 		straight_shoulder -= 6.0
-	if not model.automatic_crossing(model.roads[lane].crossings[segment]) and Traffic.same_phase(model.green_direction,model.direction_at(lane, segment)) and not model.gate_blocked(model.roads[lane].crossings[segment],lane) and model.failed_lane < 0 and not model.completed:
+	if not model.automatic_crossing(model.roads[lane].crossings[segment]) and Traffic.same_phase(model.green_direction,model.direction_at(lane, segment)) and model.failed_lane < 0 and not model.completed:
 		var marker := screen(lane, stop) + straight_normal * straight_shoulder
 		var along := road_direction(lane, stop - 0.05)
 		draw_line(marker - along * 7, marker + along * 7, INK, 8, true)
-		if model.changing_phase():
+		if model.gate_blocked(model.roads[lane].crossings[segment], lane) or model.held_exit_direction(lane, segment) >= 0:
+			draw_circle(marker, 8, INK)
+			for sign_value in [-1, 1]:
+				var diagonal := Vector2(4, 4 * sign_value)
+				draw_line(marker - diagonal, marker + diagonal, AMBER, 2.5, true)
+		elif model.changing_phase():
 			for side in [-1,1]:
 				draw_line(marker+along*side*2, marker+along*side*6, AMBER, 4, true)
 		else:
-			draw_line(marker - along * 6, marker + along * 6, AMBER if model.held_exit_direction(lane, segment) >= 0 else MINT, 4, true)
+			draw_line(marker - along * 6, marker + along * 6, MINT, 4, true)
 	for i in range(capacity):
 		var progress := stop - (i + 0.5) * Traffic.UNIT
 		var heading := road_direction(lane, progress) if bent else -outward
@@ -346,7 +351,7 @@ func _draw_awards() -> void:
 		if placed.size() == 3:
 			break
 		var award: Dictionary = game.awards[crossing]
-		var text := "+%d" % award.points
+		var text := "%.1fs stopped" % (award.stop / 60.0) if award.has("stop") else "+%d" % award.points
 		var extra := 14 if award.nonstop else 0
 		var width := bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14 + extra
 		var rise: float = 0.0 if game.reduced_motion else 10.0 * (1.0 - award.time / game.AWARD_SECONDS)
@@ -373,7 +378,7 @@ func _draw_awards() -> void:
 			award.anchor = offset
 			placed.append(box)
 			panel(box, INK, 7)
-			var color := StreetLayout.YELLOW if award.boosted else MINT
+			var color := AMBER if award.has("stop") else (StreetLayout.YELLOW if award.boosted else MINT)
 			label(box.position + Vector2(7,16),text,16,color,false,true)
 			if award.nonstop:
 				for dx in [7,12]:
@@ -557,10 +562,18 @@ func direction_hint() -> Dictionary:
 	if not model.tour.is_empty():
 		for lane in model.tour.waves:
 			var eta: int = model.due[lane] - model.tick
-			if eta <= 120 and model.wave_counts[lane] % (3 + model.difficulty) == 0:
-				return {"title":"Arrival wave · %ds" % ceili(maxi(0,eta)/60.0),"detail":"Leave space at the next light","direction":-1,"tint":AMBER}
-	if game.amber_notice > 0 and model.changing_phase():
-		return {"title": "Wait for green before switching", "detail": "", "direction": -1, "tint": AMBER}
+			if eta <= 120 and model.wave_counts[lane] % model.wave_size(lane) == 0:
+				var wave: String = {"station":"Station pickups", "alternating":"Sea-link wave", "stadium":"Stadium wave"}.get(model.tour.get("pulse",""), "Arrival wave")
+				if model.upcoming[lane] == 2: wave = "Coach · 2 spaces"
+				return {"title": wave + (" · %ds" % ceili(eta / 60.0) if eta > 0 else " waiting"),
+					"wave": lane, "detail":"Leave space at the next light","direction":-1,"tint":AMBER}
+	if model.phase.pending >= 0:
+		return {"title": "%s next · %s queued" % [Traffic.phase_name(model.green_direction), Traffic.phase_name(model.phase.pending)], "direction": -1, "tint": AMBER}
+	if game.feedback_time > 0 and game.feedback_text in ["Queue saved", "New personal best!"]:
+		return {"title":game.feedback_text,"direction":-1,"tint":MINT,"priority":true}
+	if game.first_visit and not model.tour.is_empty() and model.tick < 300:
+		var teach := model.level == WorldTour.FIRST and model.continuous_flow and model.tick < 140
+		return {"title":"Green holds both ways · swipe to switch" if teach else model.tour.tip, "direction":-1, "tint":CREAM, "priority":true}
 	if game.rush_notice > 0:
 		return {"title": "Final rush · %d cars left" % maxi(0,model.goal()-model.cleared), "detail": "", "direction": -1, "tint": AMBER}
 	if game.streak_notice > 0 and model.multiplier() > 1:
@@ -647,19 +660,37 @@ func _gate_hint(model: Traffic) -> Dictionary:
 		detail = "Clear the approach before closure"
 	return {"title": title, "detail": detail, "direction": -1, "tint": AMBER}
 
+func _draw_wave(lane: int) -> void:
+	var model: Traffic = game.model
+	var entry := model.entrance_boundary(lane)
+	var along := road_direction(lane, entry)
+	var side := road_normal(lane, entry)
+	var start := screen(lane, entry) + side * (road_offset(lane, entry) + 10)
+	var count := mini(3, model.wave_size(lane))
+	for index in range(count):
+		var at := start - along * (index * 13)
+		var box := Rect2(at - Vector2(7, 7), Vector2(14, 14))
+		if not Rect2(0, safe_top+48, size.x, size.y-safe_top-safe_bottom-102).encloses(box): continue
+		if protected_areas.any(func(area: Rect2) -> bool: return area.intersects(box)): continue
+		draw_line(at-along*6, at+along*6, INK, 10, true)
+		draw_line(at-along*5, at+along*5, AMBER, 6, true)
+		draw_line(at+along*2-side*2, at+along*2+side*2, INK, 2, true)
+
 func _draw_direction_hint(_width: float, _height: float) -> void:
 	var hint := direction_hint()
 	if hint.is_empty():
 		return
 	var model: Traffic = game.model
 	var urgent: bool = hint.has("queue") or hint.tint == AMBER or hint.tint == RED.lightened(0.2)
-	if not urgent and model.started and not hint.has("streak"):
+	if not urgent and model.started and not hint.has("streak") and not hint.has("priority"):
 		if game.feedback_time > 0 or game.batch_pulse > 0:
 			return
 		if game.learned_directions == 15 and game.learned_multi and (model.roundabout < 0 or game.learned_roundabout):
 			return
 		if model.tick > 900:
 			return
+	if hint.has("wave"):
+		_draw_wave(hint.wave)
 	var title: String = hint.title
 	if not model.started and not game.feedback_warning:
 		title = "Swipe %s · %ds" % [Traffic.phase_name(hint.direction) if model.continuous_flow else Traffic.NAMES[hint.direction], ceili(model.start_delay * Traffic.DT)]

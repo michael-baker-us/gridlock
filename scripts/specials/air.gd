@@ -142,6 +142,9 @@ func hint() -> String:
 		return arrival.text + " · ↑"
 	return "→ Depart · ↑ Reserve next landing"
 
+func efficient() -> bool:
+	return completed and circuits == 0
+
 func summary() -> String:
 	return "%d first-pass landings · %d go-arounds" % [first_pass, circuits]
 

@@ -139,6 +139,9 @@ func hint() -> String:
 			return "Freight braking mark in %.1fs · plan the meet" % ((unit.brake_at - tick) / 60.0)
 	return "↑ Park local · ← Freight · → Local"
 
+func efficient() -> bool:
+	return completed and rolling_passes >= 2
+
 func summary() -> String:
 	return "%d rolling trains · %d passing meets" % [rolling_passes, meets]
 

@@ -118,6 +118,9 @@ func hint() -> String:
 		return "%s boat in %.1fs · fill spare space" % ["Upstream" if incoming_direction == Traffic.NORTH else "Downstream", maxf(0, (nearest - tick) / 60.0)]
 	return "Swipe ↑ uphill or ↓ downhill · share the lock"
 
+func efficient() -> bool:
+	return completed and commands.size() + empty_ticks / EMPTY <= 5
+
 func summary() -> String:
 	return "%d full loads · %.0fs empty returns" % [full_loads, empty_ticks / 60.0]
 

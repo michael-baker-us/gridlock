@@ -85,7 +85,7 @@ func _record(model: Traffic, record: Dictionary) -> void:
 	record["wall_ms"] = Time.get_ticks_msec() - ready_ms
 	_write(record)
 
-func gesture(model: Traffic, direction: int, outcome: String, source: String, crossings: int = 0) -> void:
+func gesture(model: Traffic, direction: int, outcome: String, source: String, crossings: int = 0, repeated := false) -> void:
 	if not run_open:
 		return
 	if outcome == "accepted":
@@ -96,7 +96,10 @@ func gesture(model: Traffic, direction: int, outcome: String, source: String, cr
 			first_swipe_ms = _active_ms()
 	else:
 		rejected += 1
-	_record(model, {"type": "gesture", "direction": direction, "outcome": outcome, "source": source, "crossings": crossings})
+	_record(model, {"type": "gesture", "direction": direction, "outcome": outcome, "source": source, "crossings": crossings,
+		"repeat": repeated, "target": model.green_direction, "actual": model.phase.current(model.tick),
+		"pending": model.phase.pending, "buffered": model.phase.buffered, "switches": model.phase.switches,
+		"amber_ticks": maxi(0, model.green_at - model.tick)})
 
 func event(model: Traffic, value: Dictionary) -> void:
 	if not run_open:
@@ -104,6 +107,8 @@ func event(model: Traffic, value: Dictionary) -> void:
 	var record := value.duplicate()
 	record["type"] = "traffic"
 	if value.kind == "release":
+		if model.continuous_flow and value.has("requested"):
+			record.grant_ticks = value.tick - value.requested
 		if not model.multi_lane():
 			releases += 1
 		else:

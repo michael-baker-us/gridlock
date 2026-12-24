@@ -61,6 +61,11 @@ func add_unit(kind: String, direction: int, length: int, due: int) -> Unit:
 	units.append(unit)
 	return unit
 
+const CHALLENGES := ["5 lock cycles", "2 rolling passes", "No go-arounds"]
+
+func efficient() -> bool:
+	return false
+
 func terminal() -> bool:
 	return completed or failed
 

@@ -1,9 +1,13 @@
 # iPhone device acceptance
 
-Open `build/release-1.16.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.34.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
+| Play Busy and Rush Hour and reverse during amber | The committed axis goes green first. A single queued change follows. Repeating the committed axis cancels that change. |
+| Pause Tokyo during WALK, open Tour → Cards and play today’s city, background the app, then return | The original camera, vehicles, pressure, score, signal and crossing countdown remain frozen until Resume. Repeat from title and results. |
+| Earn Local and Gold, switch control modes, relaunch and skip one calendar day | Visit and Local persist, Gold follows the mode, missed days do not remove earlier stamps. |
+| Test with the ringer silent, then toggle Sound in Safari and native | Record mute, resumption after interruptions and visual cues for saved queues and broken streaks. |
 | Change time of day and weather on a busy level | Preview updates immediately. Resume preserves the exact queue and light state. Paint, headlights and pressure warnings remain readable in night rain and snow. |
 | Cold launch in airplane mode | Opening traffic and swipe hint appear. |
 | Swipe in each direction from either comfortable thumb position | All eligible groups in the corresponding direction release, with a ring at every affected crossing. |
@@ -12,7 +16,7 @@ Open `build/release-1.16.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Swipe left or right during the previous phase | Both horizontal directions turn green. Previously committed traffic clears before conflicting traffic enters. |
 | Swipe up once on Old Town in Continuous Flow | Watch the same cars pass all three open crossings. Later arrivals follow without stopping for the car in front to finish crossing. |
 | Swipe once on Park Avenue when both rightbound queues are ready | Both crossings pulse and the compact HUD updates as vehicles clear. |
-| Complete Park Avenue, then tap Same traffic | The same layout and opening traffic appear with a new countdown and previous nonstop record. |
+| Complete Park Avenue, then tap Same seed | The same layout and opening traffic appear with a new countdown and previous nonstop record. |
 | Open Settings, stage another mode and cancel | Returning to play resumes the same queues. Confirming changes starts a fresh board. |
 | Play Today's drive twice, then return to the town | Daily traffic repeats and ordinary progression remains intact. |
 | Reload after switching control mode | Continuous Flow stays selected and its best scores remain independent of the single-release mode. |
@@ -20,7 +24,7 @@ Open `build/release-1.16.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |
 | Swipe left, right, then up while the city is sliding | Each sideways swipe changes one stop. The title stays fixed. Up starts the selected city with its camera centered. The next horizontal swipe directs traffic. |
 | Try a short horizontal drag, then browse with Reduced motion on | The short drag returns to the original city. Reduced motion switches immediately on release. |
-| Leave the title untouched, then tap Swipe up to play | The title waits. After tapping, traffic starts following the three-second countdown. A directional warning precedes Queue Overload and the failed road remains highlighted. |
+| Leave the title untouched, then tap Swipe up to play | The title waits. Tapping sends the same single upward command as swiping up. A directional warning precedes Queue Overload and the failed road remains highlighted. |
 | Follow the warning before the curb bar fills | The swipe releases the indicated queue and clears its bar. Unserved queues retain their progress. |
 | Watch a waiting queue at an occupied crossing or a closed gate | Single-release pressure holds while the crossing is occupied. In Continuous Flow, the opposing red queue builds pressure while the selected green direction is moving. Physical spillback pauses pressure at ordinary occupied crossings. Draining and closed gates charge stopped traffic in both modes, show closing and reopening countdowns, and can cause Queue Overload. Pausing freezes the countdown and bars. |
 | Cause spillback into one Downtown junction | Amber corner markers and a recoverable blockage count appear. A clearing swipe drains the downstream block. |
@@ -43,8 +47,8 @@ Test at least 50 strokes from each grip on compact and large iPhones, including 
 
 ## Local release status
 
-The 1.10.0 native arm64 device Release build compiles with portrait-only orientation and iOS 16.0 minimum. No connected iPhone was listed by `xcrun devicectl list devices`, and the Mac reported zero valid code-signing identities. The installed iOS 26.5 simulator runtime lists arm64 only; the pinned engine's simulator archive contains x86_64 objects only, so it cannot link for that simulator. The Mac PCK and rendered network-denied tests have passed. Physical iPhone measurements and signing remain outstanding.
+Build 48 compiles unsigned for a generic iPhone. Device acceptance remains open. Compare cold and warm launch through first playable input. In Safari record transferred bytes and time to the first responsive frame. Record peak and settled memory after browsing ten cities, entering and leaving the map ten times, and returning from a daily with a road held in memory.
 
 For each hardware session, record the phone model and OS, grip and stroke counts, correct intended directional releases, double releases, grip changes, p95 first touch response and retry motion, cold launch time, 15-minute frame intervals, temperature/energy observations, airplane-mode lifecycle outcomes and any version-specific regressions. Record permission and signing errors separately from observed gameplay findings.
 
-For 1.22.1, switch repeatedly between the Run, Levels, Specials and Settings tabs, including Time & weather. The top edge and primary footer should stay fixed. Tap an unlocked level to select it directly. Tap outside the sheet or hold and swipe down on the sheet, then confirm that traffic resumes on the next simulation tick with the same phase and queue. Cancel a short drag, add a second finger, and try a downward pull followed by a reverse drag on a frozen result. None should submit a traffic command. Check the same actions on a small iPhone in Safari.
+Switch repeatedly between the Run, Tour, Bonus and Settings tabs, including Time & weather. The top edge and primary footer should stay fixed. Tap an unlocked level to select it directly. Tap outside the sheet or hold and swipe down on the sheet, then confirm that traffic resumes on the next simulation tick with the same phase and queue. Cancel a short drag, add a second finger, and try a downward pull followed by a reverse drag on a frozen result. None should submit a traffic command. Check the same actions on a small iPhone in Safari.

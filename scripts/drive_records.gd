@@ -8,12 +8,48 @@ var special_bests: Dictionary = {}
 var clears: Dictionary = {}
 var nonstop_bests: Dictionary = {}
 var days: Dictionary = {}
+var skills: Dictionary = {}
+var efficiency: Dictionary = {}
+
+static func goal_text(board: int) -> String:
+	var data := WorldTour.data(board)
+	match data.skill:
+		"nonstop": return "%d Nonstop trips" % data.target
+		"longest_streak": return "%d quick trips in a row" % data.target
+		"wave_quick": return "%d quick trips on wave roads" % data.target
+		"safe_closures": return "%d closures without red queues" % data.target
+	return "%d trips under 2s stopped" % data.target
+
+static func skill_met(model: Traffic) -> bool:
+	return not model.tour.is_empty() and model.get(model.tour.skill) >= model.tour.target
+
+static func gold(board: int, mode: int, flow: bool) -> int:
+	return WorldTour.data(board).gold[mode + 3 * int(flow)]
+
+func marks(board: int, mode: int, flow: bool) -> Array[bool]:
+	return [has_clear(board), skills.get(str(board), false) == true,
+		best(board, mode, flow) >= gold(board, mode, flow), best(board, 2, true) > 0 or best(board, 2, false) > 0]
+
+func next_task(board: int, mode: int, flow: bool, unvisited: bool) -> int:
+	var nearest := -1
+	var distance := INF
+	var origin: Vector2 = WorldTour.data(board).location
+	for i in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
+		if board == i: continue
+		var collected := marks(i, mode, flow)
+		if collected[0] and (unvisited or (collected[1] and collected[2])): continue
+		var point: Vector2 = WorldTour.data(i).location
+		var arc := sin(deg_to_rad(point.y)) * sin(deg_to_rad(origin.y)) + cos(deg_to_rad(point.y)) * cos(deg_to_rad(origin.y)) * cos(deg_to_rad(point.x-origin.x))
+		if -arc < distance:
+			distance = -arc
+			nearest = i
+	return nearest
 
 static func key(level: int, difficulty: int, flow: bool) -> String:
 	return "%d/%d/%d" % [level, difficulty, int(flow)]
 
 func load_from(config: ConfigFile) -> void:
-	for name in ["clears", "nonstop_bests", "days", "score_bests_v2"]:
+	for name in ["clears", "nonstop_bests", "days", "score_bests_v2", "skills", "efficiency"]:
 		var value: Variant = config.get_value("drives", name, {})
 		set(name, value.duplicate(true) if value is Dictionary else {})
 
@@ -45,6 +81,8 @@ func save_to(config: ConfigFile) -> void:
 	config.set_value("drives", "clears", clears)
 	config.set_value("drives", "nonstop_bests", nonstop_bests)
 	config.set_value("drives", "days", days)
+	config.set_value("drives", "skills", skills)
+	config.set_value("drives", "efficiency", efficiency)
 
 func has_clear(level: int) -> bool:
 	return clears.get(str(level), false) == true
@@ -64,6 +102,7 @@ func record_score(model: Traffic) -> void:
 
 func record_clear(model: Traffic) -> void:
 	clears[str(model.level)] = true
+	if model.completed and skill_met(model): skills[str(model.level)] = true
 	if model.has_nonstop() or model.nonstop > 0:
 		var record := key(model.level, model.difficulty, model.continuous_flow)
 		nonstop_bests[record] = maxi(nonstop_best(model.level, model.difficulty, model.continuous_flow), model.nonstop)
@@ -85,6 +124,26 @@ func day(date: String, park_available: bool, bakery_available: bool) -> Dictiona
 		"seed": 1 + posmod(ordinal * 104729 + SCHEDULE_VERSION * 7919, 2147483646)}
 	days[date] = entry
 	return entry
+
+func tour_day(date: String) -> Dictionary:
+	var stamp := "tour/" + date
+	var prior: Variant = days.get(stamp)
+	if prior is Dictionary and prior.get("level") is int and WorldTour.contains(prior.level) and prior.get("seed") is int and prior.seed > 0:
+		return prior
+	var ordinal := floori(Time.get_unix_time_from_datetime_string(date + "T00:00:00") / 86400.0)
+	# Coprime step visits each of the original 48 cities once in 48 days.
+	var entry := {"version": 1, "level": WorldTour.FIRST + posmod(ordinal * 17, 48),
+		"seed": 1 + posmod(ordinal * 104729 + 3769, 2147483646)}
+	days[stamp] = entry
+	return entry
+
+func tour_week(date: String) -> Array[bool]:
+	var midnight := Time.get_unix_time_from_datetime_string(date + "T00:00:00")
+	var week: Array[bool] = []
+	for ago in range(6, -1, -1):
+		var stamp := "tour/" + Time.get_date_string_from_unix_time(midnight - 86400 * ago)
+		week.append(daily_cleared(stamp, true) or daily_cleared(stamp, false))
+	return week
 
 func daily_best(date: String, flow: bool) -> int:
 	var entry: Variant = days.get(date, {})
@@ -112,13 +171,16 @@ func daily_nonstop(date: String, flow: bool) -> int:
 func record_daily(date: String, model: Traffic) -> void:
 	var entry: Dictionary = days[date]
 	if model.completed:
+		if skill_met(model): entry["skill"] = true
 		entry["flow_score_v3" if model.continuous_flow else "score_v3"] = maxi(daily_best(date, model.continuous_flow), model.score)
 		entry["flow_clear" if model.continuous_flow else "clear"] = true
 		entry["flow_nonstop" if model.continuous_flow else "nonstop"] = maxi(daily_nonstop(date, model.continuous_flow), model.nonstop)
 
 func stamp_count() -> int:
 	var count := 0
-	for entry in days.values():
+	for stamp in days:
+		if str(stamp).begins_with("tour/"): continue
+		var entry: Variant = days[stamp]
 		if entry is Dictionary and (entry.get("clear", false) == true or entry.get("flow_clear", false) == true):
 			count += 1
 	return count
@@ -129,4 +191,5 @@ func special_best(shift_key: String, mode: int) -> int:
 
 func record_special(shift: SpecialShift) -> void:
 	if shift.completed:
+		if shift.efficient(): efficiency["%s/%d" % [shift.key, shift.difficulty]] = true
 		special_bests["%s/%d" % [shift.key, shift.difficulty]] = maxi(special_best(shift.key, shift.difficulty), shift.score)

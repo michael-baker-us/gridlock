@@ -12,6 +12,7 @@ const SPAN := Vector2(360, 166)
 const MAX_ZOOM := 16.0
 
 var enabled := false
+var cards := false
 var selected := WorldTour.FIRST
 var center := HOME
 var zoom := 1.0
@@ -25,6 +26,7 @@ var preview_bounds := Rect2()
 var _labels: Array[Dictionary] = []
 
 func start(board: int) -> void:
+	cards = false
 	enabled = WorldTour.contains(board)
 	selected = board if enabled else WorldTour.FIRST
 	reset_camera()

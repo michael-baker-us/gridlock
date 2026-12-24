@@ -107,6 +107,12 @@ func _run() -> void:
 		var sheet: Rect2 = game.hud.menus.box
 		var zoom := map.zoom
 		var center := map.center
+		tap("postcards")
+		game.hud.menus.layout()
+		validate_targets()
+		check(map.cards and game.hud.menus.box==sheet and game.hud.action_rect("tour_daily").has_area(), "Cards stay in the Tour sheet")
+		tap("world_map")
+		check(map.selected==68 and map.zoom==zoom and map.center==center, "Postcard preserves selected stop and camera")
 		tap("world_list")
 		game.hud.menus.layout()
 		validate_targets()
@@ -142,6 +148,8 @@ func _run() -> void:
 	tap("level_64")
 	check(game.at_title and not game.suspended and game.level==64,"Confirmation prepares London at title")
 	tap("play")
+	var opening: Array = game.model.commands.duplicate()
+	check(opening.size() == 1 and game.model.is_green(Traffic.SOUTH), "Tap starts one vertical phase")
 	tap("pause")
 	tap("tour")
 	check(game.hud.menus.map_visible() and map.selected==64,"Reopen on current board")
@@ -149,7 +157,7 @@ func _run() -> void:
 	var model: Traffic = game.model
 	var handle: Vector2 = game.hud.menus.box.position+game.hud.motion.offset()
 	drag(handle+Vector2(120,12),handle+Vector2(120,110))
-	check(not game.suspended and game.model==model and game.level==64 and model.commands.is_empty(),"Pulling handle keeps London and sends no traffic")
+	check(not game.suspended and game.model==model and game.level==64 and model.commands == opening,"Pulling handle keeps London and sends no traffic")
 	tap("pause")
 	tap("tour")
 	locate(27)

@@ -3,26 +3,26 @@ name: Deploy Gridlock to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '18 5 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: github-pages
+  group: gridlock-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v6
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
 
       - name: Cache pinned Godot and Web export template
         uses: actions/cache@v4
@@ -58,22 +58,63 @@ jobs:
           fi
           "$engine_dir/godot" --version
 
+      - name: Import source with pinned Godot
+        run: |
+          "$HOME/.cache/gridlock/godot-4.7.2/godot" --headless --path . --editor --import --quit
+          echo "GODOT=$HOME/.cache/gridlock/godot-4.7.2/godot" >> "$GITHUB_ENV"
+
+      - name: Check source and saved profiles
+        run: |
+          python3 tools/check_release.py --godot "$GODOT"
+          python3 tests/summarize_playtests_test.py
+
+      - name: Weekly timing and layout sweep
+        if: github.event_name == 'schedule'
+        run: |
+          set -euo pipefail
+          mkdir -p build/timing
+          for policy in smart jitter {25..60}; do
+            "$GODOT" --headless --path . --script tests/tour_balance.gd -- "$policy" 2 2547 "$PWD/build/timing/$policy.csv"
+          done
+          python3 tools/check_timing.py build/timing
+          "$GODOT" --headless --path . --script tests/ui_layout_test.gd
+          "$GODOT" --headless --path . --script tests/special_test.gd
+
+      - name: Retain weekly evidence
+        uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'schedule'
+        with:
+          name: tour-timing
+          path: build/timing
+
       - name: Export Gridlock for the browser
+        if: github.event_name != 'schedule'
         run: python3 tools/build_release.py --web-only --godot "$HOME/.cache/gridlock/godot-4.7.2/godot" --output build/web
 
+      - name: Check exported Web pack
+        if: github.event_name != 'schedule'
+        run: python3 tools/check_release.py --godot "$GODOT" --pack build/web/game.pck
+
       - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
         uses: actions/upload-pages-artifact@v4
         with:
           path: build/web
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: github-pages
     needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
       - name: Deploy Gridlock
         id: deployment
         uses: actions/deploy-pages@v4

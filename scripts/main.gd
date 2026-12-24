@@ -17,7 +17,6 @@ var special_prior: Dictionary = {}
 var special_previous: Dictionary = {}
 var special_feedback := ""
 var special_feedback_until := 0
-var road_weather_clock := 0.0
 var special_log_open := false
 var town: Town
 var hud: StreetHUD
@@ -42,7 +41,6 @@ var last_save_ms := 0
 const AWARD_SECONDS := 0.72
 var awards := {}
 var rush_notice := 0.0
-var amber_notice := 0.0
 var streak_notice := 0.0
 var previous_result: Dictionary = {}
 var replay_result: Dictionary = {}
@@ -64,7 +62,6 @@ var weather_clock := 0.0
 var suspended := false
 var direct_run := false
 var at_title := false
-var road_title := false
 var inspect_result := false
 var focus_action := ""
 var preview_direction := -1
@@ -102,7 +99,19 @@ var returning_profile := ""
 var daily_date := ""
 var ordinary_level := 0
 var ordinary_difficulty := 0
-var ordinary_seed := 0
+var suspended_road := {}
+var loss_hold := 0.0
+var first_visit := false
+var last_grant_phase := -1
+var phase_crossings := {}
+const ROAD_STATE := [
+	"level", "difficulty", "continuous_flow", "model", "town", "at_title", "inspect_result",
+	"best", "starting_best", "starting_clear", "starting_nonstop", "celebrated_best",
+	"previous_result", "replay_result", "weather_clock", "ring_pulses", "ring_kinds",
+	"last_batch", "best_batch", "batch_pulse", "score_pulse", "awards", "streak_notice",
+	"rush_notice", "feedback_time", "feedback_text", "feedback_direction",
+	"feedback_warning", "feedback_crossing", "first_visit", "last_grant_phase", "phase_crossings"
+]
 var browsed_date := ""
 var menu := "pause"
 var menu_page := 0
@@ -288,6 +297,10 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	starting_best = best
 	starting_nonstop = records.nonstop_best(level, difficulty, continuous_flow) if daily_date.is_empty() else records.daily_nonstop(daily_date, continuous_flow)
 	starting_clear = records.has_clear(level) if daily_date.is_empty() else records.daily_cleared(daily_date, continuous_flow)
+	first_visit = not records.has_clear(level)
+	loss_hold = 0.0
+	last_grant_phase = -1
+	phase_crossings.clear()
 	best_batch = 0
 	celebrated_best = false
 	feedback_time = 0.0
@@ -299,7 +312,6 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	batch_pulse = 0.0
 	awards.clear()
 	rush_notice = 0.0
-	amber_notice = 0.0
 	streak_notice = 0.0
 	score_pulse = 0.0
 	town.sync(model, 1.0, reduced_motion)
@@ -335,10 +347,23 @@ func _bests_for(mode: int, flow: bool = false) -> Array[int]:
 			return rush_hour_bests
 	return level_bests
 
+# Always parse into a fresh object. A failed parse can leave partial sections.
+func _valid_save(path: String) -> ConfigFile:
+	if FileAccess.file_exists(path):
+		var data := ConfigFile.new()
+		if data.parse(FileAccess.get_file_as_string(path)) == OK and (data.has_section("player") or data.has_section("settings") or data.has_section("drives")):
+			return data
+	return null
+
+func _read_save() -> ConfigFile:
+	var data := _valid_save(save_path)
+	return data if data != null else _valid_save(save_path + ".bak")
+
 func _load() -> void:
-	var config := ConfigFile.new()
+	var config := _read_save()
 	# Read the browser preference only until a player has saved a choice.
-	var loaded := config.load(save_path)==OK
+	var loaded := config != null
+	if not loaded: config = ConfigFile.new()
 	if OS.has_feature("web") and not config.has_section_key("settings","reduced_motion"):
 		var browser := JavaScriptBridge.get_interface("window")
 		if browser != null:
@@ -385,9 +410,18 @@ func _load() -> void:
 	learned_roundabout = stored_roundabout if stored_roundabout is bool else false
 
 func _save() -> void:
-	var config := ConfigFile.new()
-	# Retain earlier settings and records when migrating existing installations.
-	config.load(save_path)
+	var good := _valid_save(save_path)
+	var config := good if good != null else _valid_save(save_path + ".bak")
+	if config == null:
+		config = ConfigFile.new()
+	var path := ProjectSettings.globalize_path(save_path)
+	# Preserve damaged bytes, including on the first launch without a backup.
+	if good == null and FileAccess.file_exists(save_path):
+		var damaged := path + ".damaged-%d" % Time.get_unix_time_from_system()
+		if DirAccess.copy_absolute(path, damaged) != OK:
+			push_warning("Could not preserve damaged save")
+			return
+		push_warning("Recovered profile. Original preserved at " + damaged)
 	for mode in range(BEST_KEYS.size()):
 		config.set_value("player", BEST_KEYS[mode], _bests_for(mode))
 		config.set_value("player", FLOW_BEST_KEYS[mode], _bests_for(mode, true))
@@ -415,7 +449,11 @@ func _save() -> void:
 	var temporary := save_path + ".%d.tmp" % OS.get_process_id()
 	var error := config.save(temporary)
 	if error == OK:
-		error = DirAccess.rename_absolute(ProjectSettings.globalize_path(temporary), ProjectSettings.globalize_path(save_path))
+		var tmp := ProjectSettings.globalize_path(temporary)
+		if good != null or _valid_save(save_path + ".bak") == null:
+			error = DirAccess.copy_absolute(path if good != null else tmp, tmp + ".bak")
+			if error == OK: error = DirAccess.rename_absolute(tmp + ".bak", path + ".bak")
+		if error == OK: error = DirAccess.rename_absolute(tmp, path)
 	if error != OK:
 		push_warning("Could not save Gridlock settings: %s" % error_string(error))
 		save_dirty = true
@@ -462,8 +500,12 @@ func _physics_process(_delta: float) -> void:
 		if direction >= 0:
 			_attempt(direction, "stress")
 	var rushing := model.final_rush()
+	var first_max := model.longest_streak < Traffic.CARS_PER_TIER * (Traffic.MAX_MULTIPLIER - 1)
 	var first_tier := model.longest_streak < Traffic.CARS_PER_TIER
 	model.step()
+	if first_max and model.multiplier() == Traffic.MAX_MULTIPLIER:
+		_cue("bonus")
+		streak_notice = 1.5
 	if first_tier and model.multiplier() > 1:
 		streak_notice = 1.5
 	if not rushing and model.final_rush():
@@ -480,14 +522,34 @@ func _physics_process(_delta: float) -> void:
 		if kind == "warning" or kind == "backup" or kind == "gate_warning" or kind == "queue_alert":
 			_feedback("warning", int(event.crossing))
 		elif kind == "release":
+			var old := learned_directions
+			learned_directions |= 1 << int(event.direction)
+			if model.continuous_flow:
+				learned_directions |= 1 << Traffic.OPPOSITE[event.direction]
+				if event.phase != last_grant_phase:
+					last_grant_phase = event.phase
+					phase_crossings.clear()
+				if not phase_crossings.has(event.crossing):
+					phase_crossings[event.crossing] = true
+					var count := phase_crossings.size()
+					best_batch = maxi(best_batch, count)
+					if count >= 2 and not learned_multi:
+						learned_multi = true
+						save_dirty = true
+					if event.automatic and not event.following and event.tick - event.requested <= 120:
+						last_batch = count
+						batch_pulse = 1.0
+						if count <= 2: _cue("release" if count == 1 else "catch")
+			if old != learned_directions: save_dirty = true
 			if event.crossing == model.roundabout and not learned_roundabout:
 				learned_roundabout = true
 				save_dirty = true
 			if event.get("saved_queue", false):
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "saved"
-				if last_batch <= 1 or batch_pulse <= 0:
-					_show_feedback("Queue saved", event.direction, false, event.crossing)
+				if feedback_text != "Queue saved" or feedback_time <= 0:
+					_cue("bonus")
+				_show_feedback("Queue saved", event.direction, false, event.crossing)
 			elif event.get("automatic", false) and not event.get("following", false):
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "release"
@@ -502,6 +564,7 @@ func _physics_process(_delta: float) -> void:
 		elif kind == "tow":
 			_show_feedback("Tow arrived · reopening sooner", -1)
 		elif kind == "loss":
+			loss_hold = 0.48 if model.overloaded and not reduced_motion else 0.0
 			if model.overloaded:
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "loss"
@@ -518,16 +581,18 @@ func _physics_process(_delta: float) -> void:
 				award = {"points": 0, "time": AWARD_SECONDS, "boosted": false, "nonstop": false}
 				awards[event.crossing] = award
 			award.points += event.value
+			if event.get("broken", false):
+				award.stop = event.stopped_ticks
+				award.erase("anchor")
+				award.time = AWARD_SECONDS
 			award.boosted = award.boosted or event.multiplier > 1
 			award.nonstop = award.nonstop or (mastery_enabled and event.nonstop)
 			if mastery_enabled and event.get("nonstop", false):
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "nonstop"
-				if feedback_time <= 0 or (not feedback_warning and last_batch <= 1):
+				if feedback_time <= 0 or (not feedback_warning and last_batch <= 1 and feedback_text != "Queue saved"):
 					_show_feedback("Nonstop through %d" % event.stops, -1, false, event.crossing)
 		elif kind == "complete":
-			previous_result = {"key": _result_key(), "score": model.score, "cleared": model.cleared,
-				"wait_ticks": model.cleared_wait_ticks, "wait_points": model.wait_points, "nonstop": model.nonstop}
 			if daily_date.is_empty():
 				records.record_clear(model)
 				_unlock_level(LevelRoute.track_neighbor(level, 1))
@@ -538,6 +603,10 @@ func _physics_process(_delta: float) -> void:
 			if sound_enabled:
 				audio.play_cue("bonus", 3)
 		if kind == "loss" or kind == "complete":
+			previous_result = {"key": _result_key(), "score": model.score, "cleared": model.cleared,
+				"completed": model.completed, "wait_ticks": model.cleared_wait_ticks,
+				"wait_points": model.wait_points, "nonstop": model.nonstop,
+				"nonstop_points": model.nonstop_points, "streak_points": model.streak_points}
 			terminal = true
 			_update_safe_area()
 			committed = true
@@ -592,6 +661,9 @@ func _process(delta: float) -> void:
 		special_town.sync_shift(Engine.get_physics_interpolation_fraction())
 		hud.queue_redraw()
 		return
+	if loss_hold > 0.0:
+		loss_hold = maxf(0.0, loss_hold - delta)
+		hud.queue_redraw()
 	var animating := score_pulse > 0 or batch_pulse > 0 or feedback_time > 0 or hud.motion.animating()
 	feedback_time = maxf(0, feedback_time - delta)
 	if feedback_time > 0 and not feedback_warning:
@@ -606,7 +678,6 @@ func _process(delta: float) -> void:
 		if awards[crossing].time <= 0:
 			awards.erase(crossing)
 	rush_notice = maxf(0, rush_notice - delta)
-	amber_notice = maxf(0, amber_notice - delta)
 	streak_notice = maxf(0, streak_notice - delta)
 	score_pulse = maxf(0.0, score_pulse - delta)
 	batch_pulse = maxf(0.0, batch_pulse - delta * 1.65)
@@ -701,8 +772,9 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	if special != null:
 		_end_special_log("quit")
-		if is_instance_valid(town) and town.get_parent() == null:
-			town.free()
+	if not suspended_road.is_empty():
+		suspended_road.town.free()
+		suspended_road.clear()
 	Town.finish_prefetch()
 	if save_dirty:
 		_save()
@@ -794,16 +866,45 @@ func today_drive(date: String = "") -> Dictionary:
 		save_dirty = true
 	return entry
 
-func _start_daily() -> void:
-	var date := browsed_date if suspended and menu == "neighborhoods" and not browsed_date.is_empty() else today()
-	var entry := today_drive(date)
-	if entry.is_empty() or not daily_date.is_empty():
+func _park_road() -> void:
+	hud.motion.finish_browse()
+	for field in ROAD_STATE:
+		var value: Variant = get(field)
+		suspended_road[field] = value.duplicate(true) if value is Array or value is Dictionary else value
+	remove_child(town)
+
+func _restore_road() -> void:
+	for field in suspended_road:
+		set(field, suspended_road[field])
+	suspended_road.clear()
+	loss_hold = 0.0
+	add_child(town)
+	town.camera.current = true
+	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
+	_update_precipitation()
+	suspended = not at_title and not is_terminal()
+	menu = "pause"
+	Engine.max_fps = 30
+	_prepare_menu()
+	_cancel_touch()
+	_update_safe_area()
+	hud.queue_redraw()
+	_save()
+
+func _start_daily(tour := false) -> void:
+	if not daily_date.is_empty() or special != null:
+		return
+	if save_dirty: _save()
+	var date := browsed_date if suspended and not browsed_date.is_empty() else today()
+	var entry := records.tour_day(date) if tour else today_drive(date)
+	if entry.is_empty():
 		return
 	ordinary_level = level
 	ordinary_difficulty = difficulty
-	ordinary_seed = model.seed_value
+	_park_road()
+	town = null
 	at_title = false
-	daily_date = date
+	daily_date = "tour/" + date if tour else date
 	level = int(entry.level)
 	difficulty = ArrivalDirector.Difficulty.NORMAL
 	_reset("daily")
@@ -813,12 +914,14 @@ func _start_daily() -> void:
 func _leave_daily() -> void:
 	if daily_date.is_empty():
 		return
+	if playtest != null: playtest.end_run(model, "leave_daily")
+	remove_child(town)
+	town.queue_free()
 	daily_date = ""
-	level = ordinary_level
-	difficulty = ordinary_difficulty
-	_reset("leave_daily", ordinary_seed)
-	_save()
-	_resume()
+	_restore_road()
+	if playtest != null and suspended:
+		playtest.begin_run(model, "return", "")
+		playtest.mark(model, "pause")
 
 func _browse_title(step: int) -> void:
 	if not at_title or suspended:
@@ -934,9 +1037,8 @@ func _menu_action(action: String) -> void:
 	elif action == "run_tab":
 		_open_menu("pause")
 	elif action == "play" and at_title:
-		hud.motion.finish_browse()
-		at_title = false
 		_resume()
+		_attempt(Traffic.NORTH, "button")
 	elif action == "pause":
 		_suspend()
 	elif action == "advance" and is_terminal():
@@ -945,7 +1047,7 @@ func _menu_action(action: String) -> void:
 	elif action == "inspect" or action == "show_result":
 		_resume()
 		inspect_result = action == "inspect"
-	elif hud.menus.map_visible() and (action.begins_with("map_") or action.begins_with("pin_")):
+	elif hud.menus.tour_visible() and (action.begins_with("map_") or action.begins_with("pin_")):
 		hud.menus.tour_map.activate(action)
 		tour_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 	elif action == "conditions":
@@ -966,20 +1068,32 @@ func _menu_action(action: String) -> void:
 			"tour":
 				_open_menu("tour")
 				hud.menus.tour_map.enabled = true
+				hud.menus.tour_map.cards = false
 				tour_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 			"neighborhoods":
 				_open_menu("neighborhoods")
 				today_drive(browsed_date)
 				if save_dirty:
 					_save()
+			"postcards":
+				hud.menus.tour_map.cards = true
+				records.tour_day(browsed_date)
+			"unvisited", "challenge":
+				var map: TourMap = hud.menus.tour_map
+				var destination := records.next_task(map.selected, difficulty, continuous_flow, action == "unvisited")
+				if destination >= 0:
+					map.focus(destination)
+					tour_page = LevelRoute.page_of(destination)
 			"world_map":
 				var map: TourMap = hud.menus.tour_map
 				var boards := LevelRoute.page_levels(tour_page)
 				if map.selected not in boards: map.focus(boards.front())
 				map.enabled = true
+				map.cards = false
 				tour_page = LevelRoute.page_of(map.selected)
 			"world_list":
 				hud.menus.tour_map.enabled = false
+				hud.menus.tour_map.cards = false
 				tour_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 			"settings": _open_menu("settings")
 			"sound": _toggle_sound()
@@ -990,6 +1104,7 @@ func _menu_action(action: String) -> void:
 				reduced_motion = not reduced_motion
 				_save()
 			"apply": _apply_settings()
+			"tour_daily": _start_daily(true)
 			"daily": _start_daily()
 			"leave_daily": _leave_daily()
 			"same_seed":
@@ -1066,7 +1181,7 @@ func _begin(at: Vector2, id: int) -> void:
 	touch_started_map = hud.menus.map_visible() and hud.menus.tour_map.bounds.has_point(at-hud.motion.input_offset())
 	if touch_started_map:
 		map_drag_center = hud.menus.tour_map.center
-	elif hud.menus.map_visible() and hud.menus.tour_map.preview_bounds.has_point(at):
+	elif hud.menus.tour_visible() and hud.menus.tour_map.preview_bounds.has_point(at):
 		touch_preview = true
 		preview_yaw = hud.menus.tour_map.preview.yaw
 		hud.menus.tour_map.preview.turn_left = 0.0
@@ -1180,14 +1295,13 @@ func _attempt(direction: int, source: String) -> void:
 			ready.append(crossing)
 			lane_grants += groups.size()
 	var before := model.commands.size()
-	var interrupted := model.changing_phase() and not Traffic.same_phase(direction, model.green_direction)
+	var prior_choice := model.phase.pending if model.phase.pending >= 0 else model.green_direction
+	var repeat := model.continuous_flow and Traffic.same_phase(direction, prior_choice)
+	var previous_buffer := model.phase.pending
 	var accepted := model.swipe(direction)
 	var selected := model.commands.size() > before
-	if selected and model.changing_phase():
-		# A pending choice has no releases yet. Only coach an interrupted switch.
-		if interrupted:
-			amber_notice = 1.2
-		_cue("ready")
+	if selected and (repeat or model.changing_phase() or previous_buffer >= 0 or model.phase.pending >= 0):
+		if not repeat: _cue("ready")
 		hud.queue_redraw()
 	elif selected:
 		if accepted > 0:
@@ -1224,7 +1338,7 @@ func _attempt(direction: int, source: String) -> void:
 					break
 			_show_feedback(status, direction, true, affected)
 	if playtest != null:
-		playtest.gesture(model, direction, "accepted" if selected else "unavailable", source, accepted)
+		playtest.gesture(model, direction, "accepted" if selected else "unavailable", source, accepted, repeat)
 		hud.queue_redraw()
 
 func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
@@ -1329,9 +1443,7 @@ func _start_special(key: String, seed_override: int = -1, mode_override: int = -
 	if special != null:
 		launch_reason = "difficulty_change" if mode_override >= 0 else ("same_seed" if seed == special.seed_value else "new_shift")
 	if special == null:
-		road_title = at_title
-		remove_child(town)
-		road_weather_clock = weather_clock
+		_park_road()
 	else:
 		_end_special_log("restart")
 		remove_child(special_town)
@@ -1368,19 +1480,7 @@ func _end_special() -> void:
 	special_town.queue_free()
 	special_town = null
 	special = null
-	at_title = road_title
-	inspect_result = false
-	add_child(town)
-	town.camera.current = true
-	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
-	weather_clock = road_weather_clock
-	_update_precipitation()
-	suspended = not at_title
-	menu = "pause"
-	_prepare_menu()
-	_cancel_touch()
-	_update_safe_area()
-	_save()
+	_restore_road()
 
 func _special_attempt(direction: int) -> void:
 	if special.terminal():

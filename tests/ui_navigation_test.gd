@@ -171,14 +171,23 @@ func run() -> void:
 	tap("neighborhoods")
 	game.browsed_date = "2026-12-20"
 	game.today_drive(game.browsed_date)
+	var parked: Traffic = game.model
 	tap("daily")
 	check(game.daily_date == "2026-12-20" and game.daily_date != browsed, "Daily launch respects browsed date")
 	tap("pause")
 	tap("leave_daily")
 	check(game.daily_date.is_empty() and game.level == WorldTour.FIRST, "Leave daily")
-	game.model.failed_lane = 0
-	game.model.failed_segment = 0
-	game.model.overloaded = true
+	check(game.suspended and game.model == parked and game.model.tick == old_tick, "Daily restores the same paused road")
+	tap("resume")
+	for t in range(6000):
+		if t % 45 == 0: game._attempt(GapPolicy.choose(game.model), "test")
+		game._physics_process(1.0 / 60)
+		if game.model.streak_points > 0 and game.model.nonstop_points > 0: break
+	for t in range(6000):
+		if game.is_terminal(): break
+		game._physics_process(1.0 / 60)
+	check(game.model.overloaded and game.model.streak_points > 0, "Real scored overload")
+	game._process(0.5)
 	tap_at(scrim())
 	check(game.inspect_result and game.is_terminal(), "Outside touch shows frozen cause")
 	tap("show_result")
@@ -196,10 +205,19 @@ func run() -> void:
 	touch(result_at + Vector2.UP * 45, false)
 	check(game.is_terminal() and not game.inspect_result, "Reversing a downward drag never retries")
 	game.hud.menus.layout()
-	check(game.hud.menus.rows.any(func(row): return row.items.any(func(data): return data.name.contains("short wait"))), "Score breakdown is inline")
+	var m: Traffic = game.model
+	var parts := [["CARS", str(m.cleared * Traffic.CLEAR_POINTS)], ["SHORT WAIT", str(m.wait_points)], ["NONSTOP", str(m.nonstop_points)], ["STREAK", str(m.streak_points)]]
+	var shown: Array = []
+	for row in game.hud.menus.rows:
+		for data in row.items:
+			if data.style == "stats": shown = data.values
+	check(shown == parts, "All four score components match the simulation")
+	var total := 0
+	for pair in shown: total += int(pair[1])
+	check(total > 0 and total == m.score, "Inline awards sum to the score")
 	var retry_seed: int = game.model.seed_value
 	tap("same_seed")
-	check(not game.is_terminal() and game.model.seed_value == retry_seed and game.model.commands.is_empty(), "Replay keeps seed")
+	check(not game.is_terminal() and game.model.seed_value == retry_seed and game.model.commands.is_empty() and game.replay_result.get("score") == m.score, "Replay keeps seed")
 	game.model.failed_lane = 0
 	game.model.failed_segment = 0
 	tap("advance")

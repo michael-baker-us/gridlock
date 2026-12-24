@@ -61,9 +61,17 @@ func signals() -> void:
 		check(car.granted and run.is_green(Traffic.WEST), "Repeating either direction leaves the same green deadline")
 		if duration > 0:
 			run.swipe(Traffic.NORTH)
-			run.step()
+			check(run.phase.pending == Traffic.NORTH and run.is_green(Traffic.EAST), "Early reversal waits for usable green")
 			run.swipe(Traffic.WEST)
-			check(run.green_at == run.tick + duration and car.granted, "A reversal restarts amber and preserves the active reservation")
+			check(run.phase.pending == -1 and car.granted, "Confirming green cancels the buffered reversal")
+			run.swipe(Traffic.NORTH)
+			while run.tick < run.phase.hold_until and not run.changing_phase():
+				run.step()
+			var deadline := run.green_at
+			run.swipe(Traffic.WEST)
+			check(run.green_at == deadline and run.phase.pending == Traffic.WEST, "A reversal never restarts amber")
+			while run.tick < deadline: run.step()
+			check(run.is_green(Traffic.NORTH), "Committed phase gets its green")
 		var threshold := ceili(run.goal() * 2.0 / 3)
 		run.cleared = threshold - 1
 		check(not run.final_rush(), "No early rush")

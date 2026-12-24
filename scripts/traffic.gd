@@ -2,12 +2,13 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 23
+const TUNING_VERSION := 24
 const SCORE_VERSION := 3
 const QUICK_TICKS := 120
 const CARS_PER_TIER := 3
 const MAX_MULTIPLIER := 4
-const CHANGE_TICKS := [0, 15, 33]
+const Phase = preload("res://scripts/phase_controller.gd")
+const CHANGE_TICKS := Phase.AMBER
 const CLEAR_POINTS := 10
 const MAX_WAIT_BONUS := 10
 const WAIT_POINT_TICKS := 30
@@ -57,8 +58,8 @@ const WARNING_TICKS := 180 # Saturation for queue urgency; never a loss timer.
 const BLOCKED_CONFIRM_TICKS := 6
 const DEADLOCK_CONFIRM_TICKS := 12
 const STALL_EPSILON := 0.001
-const LEVEL_NAMES := ["Market Corner", "Park Avenue", "Bakery District", "Downtown", "Harbor Drawbridge", "Rail Yard", "Hilltop Circle", "Coastal Loop", "Old Town", "Garden Bend", "Crescent Circle", "Terminal Loop", "Skyway Exit", "Garage Rush", "Highway Merge", "Tram Avenue", "Incident Response", "Express Exit", "Spiral Terrace", "Maple Street", "Station Square", "Barcelona", "Rio de Janeiro", "Tokyo", "Cape Town", "Chicago", "Melbourne", "Dunedin", "Buenos Aires", "Lisbon", "Marrakesh", "San Francisco", "Paris", "Seattle", "Rotterdam", "Dubai", "Mumbai", "Atlantic Road", "Auckland", "La Paz", "Chongqing", "Brusio", "Sani Pass", "Nikkō", "Monte Carlo", "Toronto", "Dakar", "Bogotá", "Hong Kong", "Addis Ababa", "Mae Klong", "Port Campbell", "Nazca", "Banff", "Kruger", "Milford Road", "Guanajuato", "New York", "Adelaide", "Cairo", "Lagos", "Singapore", "São Paulo", "Harderwijk", "London", "Gibraltar", "Springfield", "Kuala Lumpur", "Swindon"]
-const GOALS := [12, 22, 35, 100, 35, 45, 50, 0, 36, 42, 55, 36, 36, 36, 36, 42, 36, 36, 50, 24, 36, 32, 36, 36, 40, 44, 36, 26, 34, 34, 36, 34, 42, 30, 34, 38, 40, 38, 44, 28, 34, 36, 36, 40, 42, 30, 34, 36, 40, 40, 42, 26, 30, 34, 34, 38, 42, 32, 34, 38, 40, 40, 44, 30, 38, 38, 42, 44, 46]
+static var LEVEL_NAMES := WorldTour.append_field(["Market Corner", "Park Avenue", "Bakery District", "Downtown", "Harbor Drawbridge", "Rail Yard", "Hilltop Circle", "Coastal Loop", "Old Town", "Garden Bend", "Crescent Circle", "Terminal Loop", "Skyway Exit", "Garage Rush", "Highway Merge", "Tram Avenue", "Incident Response", "Express Exit", "Spiral Terrace", "Maple Street", "Station Square"], "name")
+static var GOALS := WorldTour.append_field([12, 22, 35, 100, 35, 45, 50, 0, 36, 42, 55, 36, 36, 36, 36, 42, 36, 36, 50, 24, 36], "goal")
 const ORIGINAL_LEVEL_COUNT := 8
 const CLASSIC_LEVEL_COUNT := 11
 const MAPLE := 19
@@ -76,7 +77,7 @@ const TRAM := 15
 const INCIDENT := 16
 const EXPRESS := 17
 const SPIRAL := 18
-const CROSSING_COUNTS := [1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3, 3, 3, 2, 3, 4, 3, 4, 4, 1, 2, 6, 3, 3, 3, 6, 5, 6, 6, 4, 6, 3, 3, 3, 6, 4, 3, 3, 3, 3, 6, 3, 3, 6, 4, 3, 3, 5, 6, 3, 6, 3, 3, 3, 3, 5, 4, 6, 3, 6, 6, 4, 6, 4, 4, 3, 4, 6, 6]
+static var CROSSING_COUNTS := WorldTour.append_field([1, 2, 4, 4, 2, 4, 2, 4, 3, 2, 3, 3, 3, 2, 3, 4, 3, 4, 4, 1, 2], "crossings")
 const DRAWBRIDGE := 1
 const RAILWAY := 2
 const OPEN := 0
@@ -295,6 +296,7 @@ class Vehicle:
 	var stopped_between := false
 	var stopped_ticks := 0
 	var previous_stops := 0
+	var origin_lane := -1
 	var transferred_stops := 0
 	var service := 0
 	var service_cycle := -1
@@ -365,8 +367,12 @@ var pressure: Array[Array] = []
 var exit_held_since: Array[Array] = []
 var queue_limit: int
 var continuous_flow := false
-var green_direction := -1
-var green_at := 0
+var phase := Phase.new()
+var green_direction: int:
+	get: return phase.target
+var green_at: int:
+	get: return phase.green_at
+var signal_mode := 0
 var overloaded := false
 var due: Array[int] = []
 var upcoming: Array[int] = []
@@ -377,6 +383,9 @@ var tick := 0
 var score := 0
 var streak := 0
 var longest_streak := 0
+var quick_trips := 0
+var wave_quick := 0
+var safe_closures := 0
 var streak_points := 0
 var _score_tick := -1
 var _tick_multiplier := 1
@@ -407,6 +416,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 	continuous_flow = keep_flowing
 	if WorldTour.contains(level):
 		tour = WorldTour.data(level)
+		signal_mode = difficulty
 		circle_direction = 1.0 if tour.left else -1.0
 		circle_scale = 1.45 if tour.feature == "arch" else (1.10 if tour.feature == "stadium" else 1.0)
 		# Serving one heading per swipe takes longer than serving both.
@@ -457,6 +467,12 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		if not tour.is_empty() and lane in tour.waves:
 			opening = 0
 			due[lane] = 240 + lane * 150 - difficulty * 45
+			match tour.get("pulse", ""):
+				"alternating": due[lane] = 360 + (lane - 2) * 660
+				"station": due[lane] = 480
+				"coach":
+					if lane == 2: upcoming[lane] = 2
+				"stadium": due[lane] = 420 + (lane - 2) * 480
 		if not lane_enabled(lane) or is_receiver(lane):
 			opening = 0
 			due[lane] = 999999
@@ -1041,6 +1057,7 @@ func _add_vehicle(lane: int, units: int, front: float) -> Vehicle:
 	var car := Vehicle.new()
 	car.id = _next_id
 	car.lane = lane
+	car.origin_lane = lane
 	car.units = units
 	car.tint = PALETTE[rng.randi_range(0, PALETTE.size() - 1)]
 	if level == EXPRESS and lane == 0:
@@ -1113,6 +1130,12 @@ func _advance_local_gates() -> void:
 			closure.started = tick
 			events.append({"kind": "gate_warning", "crossing": closure.crossing})
 		elif closure.state == DRAINING and tick - closure.started >= GATE_WARNING_TICKS and _gate_clear(closure):
+			var safe := true
+			for lane in range(lane_count()):
+				var segment := roads[lane].crossings.find(closure.crossing)
+				if segment >= 0 and gate_blocked(closure.crossing, lane) and queue_pressure(lane, segment) >= CRITICAL_FRACTION:
+					safe = false
+			safe_closures += int(safe)
 			closure.state = CLOSED
 			closure.started = tick
 			closure.deadline = tick + closure.duration
@@ -1217,7 +1240,7 @@ func changing_phase() -> bool:
 	return tick < green_at
 
 func is_green(direction: int) -> bool:
-	return continuous_flow and not changing_phase() and same_phase(green_direction, direction)
+	return continuous_flow and same_phase(phase.current(tick), direction)
 
 ## A Continuous Flow command serves both directions along one axis. Each
 ## Pilot streets admit compatible lane groups under one crossing lock.
@@ -1322,7 +1345,7 @@ func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Veh
 		# Admit a waiting convoy together when the tunnel changes ends.
 		# The lead must still be close and the whole group must fit beyond it.
 		var convoy := crossing == shared_crossing and not result.is_empty()
-		if follow_green and not convoy and car.front < stop_for(lane, segment) - UNIT:
+		if continuous_flow and not convoy and car.front < stop_for(lane, segment) - UNIT:
 			break
 		if units + car.units > room:
 			break
@@ -1442,12 +1465,9 @@ func swipe(direction: int) -> int:
 	if continuous_flow:
 		if not roads.any(func(road: Road) -> bool: return road.stop_directions.has(direction) or road.stop_directions.has(OPPOSITE[direction])):
 			return 0
-		# A cross-axis switch in the busier cities has an amber interval.
-		# Existing grants finish safely. Repeating the chosen axis never
-		# delays it, while reversing the decision starts a fresh change.
-		if not tour.is_empty() and green_direction >= 0 and not same_phase(direction, green_direction):
-			green_at = tick + CHANGE_TICKS[difficulty]
-		green_direction = direction
+		if not phase.select(direction, tick, signal_mode):
+			commands.append(Vector2i(tick, direction))
+			return 0
 	var count := 0 if changing_phase() else _grant_groups(direction, false)
 	if count > 0 or continuous_flow:
 		started = true
@@ -1468,7 +1488,7 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 			var segment := roads[lane].crossings.find(crossing)
 			# Let approaching traffic keep rolling through the green light,
 			# without reserving the junction for cars still far away.
-			if automatic and members.front().front < stop_for(lane, segment) - UNIT:
+			if continuous_flow and members.front().front < stop_for(lane, segment) - UNIT:
 				continue
 			plans.append(Reservation.new(lane, segment, members))
 			crossings.append(crossing)
@@ -1485,7 +1505,7 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 			owners[crossings[i]] = plan
 		else:
 			owner.cars.append_array(plan.cars)
-		events.append({"kind": "release", "crossing": crossings[i], "lane": plan.lane, "direction": direction_at(plan.lane, plan.segment), "cars": plan.cars.size(), "automatic": automatic, "following": owner != null, "saved_queue": saved_queue, "segment": plan.segment})
+		events.append({"kind": "release", "phase": phase.switches, "tick": tick, "requested": phase.requested_at, "crossing": crossings[i], "lane": plan.lane, "direction": direction_at(plan.lane, plan.segment), "cars": plan.cars.size(), "automatic": automatic, "following": owner != null, "saved_queue": saved_queue, "segment": plan.segment})
 	return plans.size()
 
 func _grant_compatible(direction: int, automatic: bool) -> int:
@@ -1518,7 +1538,7 @@ func _grant_compatible(direction: int, automatic: bool) -> int:
 			shared_last_lane = plan.lane
 		if crossing not in touched:
 			touched.append(crossing)
-		events.append({"kind": "release", "crossing": crossing, "lane": plan.lane, "segment": plan.segment, "direction": direction_at(plan.lane, plan.segment), "cars": plan.cars.size(), "automatic": automatic, "following": existing != null, "saved_queue": saved})
+		events.append({"kind": "release", "phase": phase.switches, "tick": tick, "requested": phase.requested_at, "crossing": crossing, "lane": plan.lane, "segment": plan.segment, "direction": direction_at(plan.lane, plan.segment), "cars": plan.cars.size(), "automatic": automatic, "following": existing != null, "saved_queue": saved})
 	return touched.size()
 
 
@@ -1572,7 +1592,7 @@ func _reserve_transfer(car: Vehicle, crossing: int) -> void:
 	car.granted = true
 	pressure[lane][segment] = 0
 	owners[crossing] = Reservation.new(lane, segment, [car])
-	events.append({"kind": "release", "crossing": crossing, "lane": lane, "direction": direction_at(lane, segment), "cars": 1, "automatic": true, "following": false, "saved_queue": saved, "segment": segment})
+	events.append({"kind": "release", "phase": phase.switches, "tick": tick, "requested": phase.requested_at, "crossing": crossing, "lane": lane, "direction": direction_at(lane, segment), "cars": 1, "automatic": true, "following": false, "saved_queue": saved, "segment": segment})
 
 func _limit(car: Vehicle) -> float:
 	var next := car.segment + int(car.granted)
@@ -1642,6 +1662,9 @@ func _score_trip(car: Vehicle, crossing: int) -> void:
 		_tick_multiplier = multiplier()
 		_tick_broken = false
 	var quick := car.stopped_ticks < QUICK_TICKS
+	quick_trips += int(quick)
+	if quick and not tour.is_empty() and car.origin_lane in tour.waves: wave_quick += 1
+	var broken := not quick and _tick_multiplier > 1 and not _tick_broken
 	var factor := _tick_multiplier if quick else 1
 	_tick_broken = _tick_broken or not quick
 	streak = 0 if _tick_broken else streak + 1
@@ -1659,7 +1682,7 @@ func _score_trip(car: Vehicle, crossing: int) -> void:
 		"crossing": crossing, "lane": car.lane, "stops": stops, "nonstop": rolling,
 		"multiplier": factor, "streak_bonus": value - trip, "quick": quick,
 		"base": CLEAR_POINTS, "wait_bonus": wait_bonus, "nonstop_bonus": nonstop_bonus,
-		"stopped_ticks": car.stopped_ticks})
+		"stopped_ticks": car.stopped_ticks, "broken": broken})
 
 func remaining_wait_ticks() -> int:
 	var total := 0
@@ -1769,16 +1792,35 @@ func _clear_compatible() -> void:
 func garage_wave_size() -> int:
 	return 3 + 2 * difficulty
 
+func wave_size(lane: int) -> int:
+	match tour.get("pulse", ""):
+		"station": return 4 + difficulty
+		"alternating", "stadium": return 3 + int(difficulty > 0)
+		"coach": return 2 if lane == 2 else 3
+	return 3 + difficulty
+
+func wave_interval() -> int:
+	match tour.get("pulse", ""):
+		"station": return 105
+		"alternating": return 128
+		"stadium": return 110
+	return 150 - 10 * difficulty
+
 func _schedule(lane: int) -> void:
 	if not tour.is_empty() and lane in tour.waves:
 		wave_counts[lane] += 1
 		var between := 800 - 30 * difficulty
-		if tour.feature == "oval":
-			# Space departures from the stadium so the shared pick-up
-			# block can drain before the next group reaches the main road.
-			between += 150
-		due[lane] = tick + (between if wave_counts[lane] % (3 + difficulty) == 0 else 150 - 10 * difficulty)
-		upcoming[lane] = 1
+		var count := wave_size(lane)
+		var gap := wave_interval()
+		# Departures at opposite ends share a period, offset at the opening.
+		match tour.get("pulse", ""):
+			"alternating": between = 1320 - gap * (count - 1)
+			"stadium": between = 1620 - gap * (count - 1)
+			"station": between = 960
+			"coach": between = 1000
+		var next_wave := wave_counts[lane] % count == 0
+		due[lane] = tick + (between if next_wave else gap)
+		upcoming[lane] = 2 if next_wave and lane == 2 and tour.get("pulse", "") == "coach" else 1
 		return
 	if level == GARAGE and lane == GARAGE_LANE:
 		garage_spawned += 1
@@ -1958,6 +2000,7 @@ func step() -> void:
 			return
 		started = true
 	tick += 1
+	phase.advance(tick, signal_mode)
 	_move()
 	_clear()
 	longest_streak = maxi(longest_streak, streak)

@@ -126,7 +126,7 @@ func scramble_clearance() -> void:
 	var walk := model.local_gates[0]
 	walk.due = 1
 	model._admit(3,1,true)
-	var late := model._add_vehicle(4,2,model.stop_for(4) - 3.0)
+	var late := model._add_vehicle(4,2,model.stop_for(4) - Traffic.UNIT)
 	model.swipe(Traffic.EAST)
 	check(model.reservations_at(1).size()==2, "Both directions have an active reservation")
 	for i in range(Traffic.GATE_WARNING_TICKS + 1):

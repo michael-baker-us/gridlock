@@ -75,6 +75,9 @@ func run() -> void:
 			game._menu_action("tour")
 			check_page("Tour map %d %s" % [level,resolution])
 			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs, "Map keeps the same sheet")
+			game._menu_action("postcards")
+			check_page("Postcards %d %s" % [level,resolution])
+			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs, "Cards keep the same sheet")
 			game._menu_action("world_list")
 			check_page("Tour list %d %s" % [level,resolution])
 			game._menu_action("neighborhoods")
@@ -102,7 +105,7 @@ func run() -> void:
 			game.model.failed_segment=0
 			check_page("Result %d %s" % [level,resolution])
 			if level == WorldTour.FIRST:
-				game.replay_result = {"score": 1234, "wait_ticks": 321}
+				game.replay_result = {"score": 1234, "wait_ticks": 321, "cleared": 10}
 				check_page("Replay result %s" % resolution)
 				game.replay_result = {}
 		for key in SpecialShift.KEYS:

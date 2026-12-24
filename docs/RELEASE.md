@@ -1,4 +1,10 @@
-# Gridlock 1.33.0
+# Gridlock 1.34.0
+
+## Version 1.34 city postcards and continuous signals
+
+Build 48 keeps scoring version 3 and advances traffic tuning to 24. The [implementation record](TOUR_1_34.md) covers the daily city, four marks per stop, exact in-session return from detours, committed amber changes, arrival forecasts, Special efficiency targets and release tests. Five portrait sizes passed 634,746 layout checks. All 96 repeat-command pairs matched.
+
+Open checks include physical iPhone memory and latency, human difficulty calibration, recognition of the new cues and voluntary retries. See the [device checklist](DEVICE_TEST.md).
 
 ## Streaks and Rush Hour
 

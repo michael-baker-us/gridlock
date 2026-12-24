@@ -155,14 +155,17 @@ func _run() -> void:
 	tap("pause")
 	await frames(18)
 	check(game.suspended and motion.sheet.visible and motion.sheet.position.y==0,"Reopening interrupts exit")
+	var paused_tick: int = game.model.tick
 	game.reduced_motion = true
 	tap("settings")
 	await frames(3)
 	check(motion.indicator==hud.action_rect("settings"),"Reduced motion jumps to the selected tab")
+	check(game.model.tick == paused_tick, "Settings keeps traffic paused")
 	tap("dismiss")
 	await frames(2)
 	check(not motion.sheet.visible,"Reduced motion dismisses immediately")
 	tap("pause")
+	paused_tick = game.model.tick
 	await frames(2)
 	check(motion.sheet.position==Vector2.ZERO and motion.sheet.visible,"Reduced motion opens immediately")
 	var resume := target("resume")
@@ -170,7 +173,7 @@ func _run() -> void:
 	touch(resume,false,true)
 	await frames(3)
 	check(game.suspended and motion.pressure("resume")==0,"Cancelled press returns without activation")
-	check(game.model.tick==0 and game.model.commands.is_empty(),"Presentation does not advance traffic")
+	check(game.model.tick==paused_tick and game.model.commands == [Vector2i(0,Traffic.NORTH)],"Only Play sends traffic, paused presentation freezes the road")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
 	game.queue_free()
 	await process_frame
