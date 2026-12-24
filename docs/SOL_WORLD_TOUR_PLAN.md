@@ -1,5 +1,11 @@
 # Gridlock · World Tour
 
+## Tokyo crossing in 1.32.0
+
+[Watch the Shibuya signal cycle](review/world/tokyo-walk.gif). Twelve pedestrians wait off the carriageway at the four marked corners. The painted diagonals and walking paths share their axes. The two waves follow separate sides of each stripe and use the center at different times. They remain on the arrival sidewalk when the signal reopens.
+
+The current gate schedule retains its first warning at tick 300, the cutoff at tick 480 and a minimum 120 ticks for vehicles to clear. Both opposing reservations must finish before the 180-tick walk. The last walkers arrive 12 ticks before the end. The next cutoff is 660 ticks after reopening. Reduced motion holds a single occupied pose during the walk. The HUD places the timer above the far sidewalk and keeps pressure bars beside the road.
+
 ## Browsing from the title in 1.31.0
 
 Swipe left for the next stop or right for the previous stop. The title follows map order and wraps between Barcelona and Swindon. Each selection becomes the saved Tour stop and the starting selection in the map. Bonus roads cycle separately in chapter order, skipping locked roads. Swipe up to start the selected board.

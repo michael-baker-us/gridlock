@@ -115,6 +115,16 @@ func _draw() -> void:
 			elif closure.state == Traffic.CLOSED:
 				status = "CLOSED %ds" % ceili(model.closure_remaining(closure.crossing) / 60.0)
 			var badge := Rect2(junction(closure.crossing) + Vector2(-45, -26), Vector2(90, 18))
+			if closure.kind == "walk":
+				# Clear the far corner even when the camera fits a tall phone.
+				var corner := model.centers[closure.crossing] + Town.Scramble.diagonal(1) * 4.25 + Vector3.UP * 0.75
+				badge.position.y = game.town.camera.unproject_position(corner).y - 23
+				if closure.state == Traffic.OPEN:
+					status = "WALK IN %ds" % ceili((closure.due - model.tick) / 60.0)
+				elif closure.state == Traffic.DRAINING:
+					status = "CLEARING"
+				else:
+					status = "WALK %ds" % ceili(model.closure_remaining(closure.crossing) / 60.0)
 			panel(badge, INK, 6)
 			label(badge.get_center() + Vector2(0, 4), status, 12, AMBER, true, true)
 	if model.level == Traffic.INCIDENT:
@@ -152,6 +162,9 @@ func _draw_queue(lane: int, segment: int) -> void:
 	var bent := model.roads[lane].curves_between(end, stop)
 	var straight_normal := road_normal(lane, stop - 0.05)
 	var straight_shoulder := road_offset(lane, stop - 0.05)
+	var gate := model.local_gate(model.roads[lane].crossings[segment])
+	if gate != null and gate.kind == "walk":
+		straight_shoulder -= 6.0
 	if not model.automatic_crossing(model.roads[lane].crossings[segment]) and model.is_green(model.direction_at(lane, segment)) and not model.gate_blocked(model.roads[lane].crossings[segment],lane) and model.failed_lane < 0 and not model.completed:
 		var marker := screen(lane, stop) + straight_normal * straight_shoulder
 		var along := road_direction(lane, stop - 0.05)
@@ -175,10 +188,16 @@ func _draw_pressure(lane: int, segment: int, pressure: float) -> void:
 	var end := stop - model.capacity_for(lane, segment) * Traffic.UNIT
 	var steps := 12 if model.roads[lane].curves_between(end, stop) else 1
 	var path := PackedVector2Array()
+	var gate := model.local_gate(model.roads[lane].crossings[segment])
+	var margin := 8.0
+	if gate != null and gate.kind == "walk":
+		# Hug the curb so pressure never paints over the waiting group.
+		margin = -5.0
+		stop -= 0.52
 	for i in range(steps + 1):
 		var progress := lerpf(stop, end, float(i) / steps)
 		var offset := road_offset(lane, progress)
-		path.append(screen(lane, progress) + road_normal(lane, progress) * (offset + 8 if model.multi_lane() else -offset))
+		path.append(screen(lane, progress) + road_normal(lane, progress) * (offset + margin if model.multi_lane() else -offset))
 	var last := ceili(pressure * steps)
 	var fill := path.slice(0, last + 1)
 	fill[last] = path[last - 1].lerp(path[last], pressure * steps - last + 1)

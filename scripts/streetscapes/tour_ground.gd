@@ -470,6 +470,11 @@ func _walk(style: String,width: float,coords: Array) -> void:
 # Activity beside a walk is a reserved site, with the same clearance and
 # visibility constraints as a building. Narrow verges get the low version.
 func _stop(at: Vector3,yaw: float,style: String,i: int,w: float) -> void:
+	# Leave the four waiting areas free of kiosks and static crowds.
+	if board.tour.feature == "shibuya":
+		var offset := at - board.centers[1]
+		if maxf(absf(offset.x), absf(offset.z)) < 3.9:
+			return
 	var kind := style
 	match style:
 		"stream","wash","hike","tide","spoor": kind="bank"

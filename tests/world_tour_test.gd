@@ -33,6 +33,7 @@ func _initialize() -> void:
 	shared_tunnel()
 	reversal()
 	whole_board_gate()
+	scramble_clearance()
 	print("World Tour: %d checks, %d failures" % [checks,failures])
 	quit(int(failures>0))
 
@@ -106,3 +107,39 @@ func whole_board_gate() -> void:
 			check(model.pressure[3][0]>before,"Waiting cars build pressure during the scramble")
 			return
 	check(false,"Scramble closes within its cycle")
+
+func scramble_clearance() -> void:
+	var model := Traffic.new(1725,23,0,true)
+	quiet(model)
+	var walk := model.local_gates[0]
+	walk.due = 1
+	model._admit(3,1,true)
+	var late := model._add_vehicle(4,2,model.stop_for(4) - 3.0)
+	model.swipe(Traffic.EAST)
+	check(model.reservations_at(1).size()==2, "Both directions have an active reservation")
+	for i in range(Traffic.GATE_WARNING_TICKS + 1):
+		model.step()
+	check(walk.state == Traffic.DRAINING and model.owners[1] != null and model.owners[1].lane == 4 and late.granted, "The late opposing van keeps the crowd waiting")
+	model._admit(3,1,true)
+	for i in range(240):
+		if walk.state == Traffic.CLOSED: break
+		model.step()
+	check(walk.state == Traffic.CLOSED and late.rear >= model.clearance_for(4,0), "The last rear bumper clears before the walk")
+	model._admit(5,1,true)
+	check(not model.swipe_groups(2,Traffic.WEST).is_empty(), "The middle road can still flow")
+	for i in range(walk.duration):
+		check(walk.state == Traffic.CLOSED and model.reservations_at(1).is_empty(), "No vehicle admitted while pedestrians cross")
+		if i == 0: model.swipe(Traffic.EAST)
+		model.step()
+	check(walk.state == Traffic.OPEN and model.owners[1] != null and model.owners[1].lane == 3, "The held green resumes on the first open tick")
+	var single := Traffic.new(1725,23,0,false)
+	quiet(single)
+	single.started = true
+	single.local_gates[0].due = 1
+	single.step()
+	single._admit(3,1,true)
+	for i in range(360):
+		if single.local_gates[0].state == Traffic.OPEN: break
+		single.swipe(Traffic.EAST)
+		single.step()
+	check(single.owners[1]==null and single.swipe(Traffic.EAST)>0, "Single release requires a fresh swipe after reopening")

@@ -2,6 +2,7 @@ class_name Town
 extends Node3D
 ## Handmade, reusable low-poly scenery. Only Traffic controls vehicle motion.
 
+const Scramble := preload("res://scripts/streetscapes/scramble.gd")
 const TourFleet := preload("res://scripts/streetscapes/tour_fleet.gd")
 const ROAD := Color("#435a62")
 const PAINT := Color("#efe4ca")
@@ -1195,23 +1196,21 @@ func _build_tour_streets() -> void:
 func _build_tour_obstacles() -> void:
 	for gate in board.local_gates:
 		var center := board.centers[gate.crossing]
-		var root := Node3D.new()
+		var root := Scramble.new() if gate.kind == "walk" else Node3D.new()
 		add_child(root)
 		root.position = center
 		tour_obstacles[gate.crossing] = root
+		if root is Scramble:
+			continue
 		match gate.kind:
-			"walk", "herd":
-				for i in range(12 if gate.kind == "walk" else 5):
+			"herd":
+				for i in range(5):
 					var x := (i % 4 - 1.5) * 0.42
 					var z := (i / 4 - 1) * 0.45
-					if gate.kind == "walk":
-						box(root, Vector3(x, 0.18, z), Vector3(0.16, 0.28, 0.14), Traffic.PALETTE[i % Traffic.PALETTE.size()])
-						box(root, Vector3(x, 0.38, z), Vector3(0.14, 0.15, 0.14), Color("#d3a282"))
-					else:
-						box(root, Vector3(x * 2, 0.37, z * 1.5), Vector3(0.7, 0.54, 0.38), Color("#888d85"))
-						box(root, Vector3(x * 2 + 0.36, 0.39, z * 1.5), Vector3(0.28, 0.37, 0.37), Color("#a1a69b"))
-						for leg in [-1, 1]:
-							box(root, Vector3(x * 2 + leg * 0.22, 0.15, z * 1.5), Vector3(0.17, 0.3, 0.31), Color("#797e77"))
+					box(root, Vector3(x * 2, 0.37, z * 1.5), Vector3(0.7, 0.54, 0.38), Color("#888d85"))
+					box(root, Vector3(x * 2 + 0.36, 0.39, z * 1.5), Vector3(0.28, 0.37, 0.37), Color("#a1a69b"))
+					for leg in [-1, 1]:
+						box(root, Vector3(x * 2 + leg * 0.22, 0.15, z * 1.5), Vector3(0.17, 0.3, 0.31), Color("#797e77"))
 			"train", "tram":
 				for i in range(3 if gate.kind == "train" else 1):
 					var at := Vector3(float(i) * 1.45, 0, 0)
@@ -1287,9 +1286,12 @@ func _build_tour_obstacles() -> void:
 					awnings.append(pivot)
 			tour_awnings[gate.crossing] = awnings
 
-func _sync_tour_obstacles(model: Traffic) -> void:
+func _sync_tour_obstacles(model: Traffic, reduced_motion: bool) -> void:
 	for gate in model.local_gates:
 		var root: Node3D = tour_obstacles[gate.crossing]
+		if root is Scramble:
+			root.sync(gate, model.tick, reduced_motion)
+			continue
 		var center := model.centers[gate.crossing]
 		var progress := clampf(float(model.tick - gate.started) / maxi(1,gate.duration), 0, 1)
 		root.visible = gate.state == Traffic.CLOSED
@@ -1308,9 +1310,9 @@ func _sync_tour_obstacles(model: Traffic) -> void:
 		elif gate.kind == "tram" and model.tour.feature == "streetcar":
 			root.visible = gate.state != Traffic.OPEN or gate.due-model.tick<=120
 			root.position = center+Vector3(2.75,0,2.25)
-		elif gate.kind in ["train", "tram", "plane", "walk", "herd"]:
+		elif gate.kind in ["train", "tram", "plane", "herd"]:
 			root.position = center + Vector3(lerpf(-4.5,4.5,progress),0,0)
-			if gate.kind in ["walk", "herd"] and gate.state == Traffic.DRAINING:
+			if gate.kind == "herd" and gate.state == Traffic.DRAINING:
 				root.visible = true
 				root.position = center + Vector3(-3.8,0,0)
 		else:
@@ -1405,18 +1407,18 @@ func _build_tour_civil_works() -> void:
 					box(self,pos+Vector3.UP*0.15,Vector3(0.17,0.30,0.17),Color("#d8a56d"))
 		"shibuya":
 			var center := board.centers[1]
-			# Wide diagonal striped crossings extend from corner to corner.
-			for angle in [-PI/4,PI/4]:
+			# Use the same local axes for stripes, waiting pads and walkers.
+			for diagonal in range(2):
+				var axis := Scramble.diagonal(diagonal)
+				var angle := atan2(-axis.z, axis.x)
 				for i in range(-8,9):
-					var stripe := box(self,center+Vector3(i*0.29,0.108,0).rotated(Vector3.UP,angle),Vector3(0.15,0.012,0.88),PAINT)
-					stripe.rotation.y=angle
-			for x in [-2.55,2.55]:
-				for z in [-2.55,2.55]:
-					var corner := center+Vector3(x,0,z)
-					for i in range(5):
-						var at := corner+Vector3((i%3-1)*0.19,0.21,(i/3-0.5)*0.20)
-						box(self,at,Vector3(0.14,0.30,0.14),Traffic.PALETTE[(i+int(x>0))%6])
-						box(self,at+Vector3.UP*0.20,Vector3(0.13,0.14,0.13),Color("#cda589"))
+					var stripe := box(self,center+axis*i*0.29+Vector3.UP*0.108,Vector3(0.15,0.012,0.88),PAINT)
+					stripe.rotation.y = angle
+				for side in [-1,1]:
+					var pad := box(self,center+axis*side*3.36+Vector3.UP*0.05,Vector3(1.72,0.1,0.9),Color("#adb5b2"))
+					pad.rotation.y = angle
+					var strip := box(self,center+axis*side*2.60+Vector3.UP*0.105,Vector3(0.16,0.012,0.88),Color("#efb13a"))
+					strip.rotation.y = angle
 		"tunnel":
 			# Short cutaway through the mountain. The shared tunnel is
 			# visible from both portals and reserves the entire single lane.
@@ -1497,9 +1499,9 @@ func _build_local_gate_visuals() -> void:
 		_batch_moving_part(tram_visual)
 		tram_visual.visible = false
 
-func _sync_local_gates(model: Traffic) -> void:
+func _sync_local_gates(model: Traffic, reduced_motion: bool) -> void:
 	if not model.tour.is_empty():
-		_sync_tour_obstacles(model)
+		_sync_tour_obstacles(model, reduced_motion)
 		return
 	for closure in model.local_gates:
 		local_barriers[closure.crossing].visible = closure.state == Traffic.CLOSED
@@ -1519,8 +1521,8 @@ func _sync_local_gates(model: Traffic) -> void:
 		x = 0.0
 	tram_visual.position = Vector3(x, 0.13, model.centers[1].z)
 
-func _sync_gate(model: Traffic) -> void:
-	_sync_local_gates(model)
+func _sync_gate(model: Traffic, reduced_motion: bool) -> void:
+	_sync_local_gates(model, reduced_motion)
 	if model.gate_kind == 0:
 		return
 	var phase := model.gate_progress()
@@ -2186,8 +2188,10 @@ func _add_lamps() -> void:
 			continue
 		if board.multi_lane():
 			var center := board.centers[crossing]
+			var gate := board.local_gate(crossing)
+			var lamp_x := 3.45 if gate != null and gate.kind == "walk" else 2.05
 			for side in [-1, 1]:
-				var position := center + Vector3(side * 2.05, 0, -side * 2.05)
+				var position := center + Vector3(side * lamp_x, 0, -side * 2.05)
 				if _clear_of_roads(position, 1.03):
 					_street_lamp(position)
 		elif board.roads[0].route != null:
@@ -2433,6 +2437,9 @@ func set_conditions(time_choice: int, weather_choice: int) -> void:
 	var shaded := snow > 0.0 or wet > 0.0 or cloud > 0.0 or lamp_strength > 0.0
 	var current: Material = atmosphere_material if shaded else vertex_material
 	active_vehicle_material = vehicle_weather_material if shaded else vertex_material
+	for obstacle in tour_obstacles.values():
+		if obstacle is Scramble:
+			obstacle.material_override = active_vehicle_material
 	for part in town_solids:
 		part.material_override = current
 	for collection in [vehicles.values(), departing, pool[1], pool[2]]:
@@ -2540,7 +2547,7 @@ func _set_brake(node: CarVisual, stopped: bool) -> void:
 	node.solid.mesh = _vehicle_mesh(node.units, node.tint, stopped,node.livery)
 
 func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: float = 0.0) -> void:
-	_sync_gate(model)
+	_sync_gate(model, reduced_motion)
 	var live: Dictionary = {}
 	for lane in range(model.lane_count()):
 		for car: Traffic.Vehicle in model.lanes[lane]:

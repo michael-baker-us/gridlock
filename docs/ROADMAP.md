@@ -1,5 +1,11 @@
 # Roadmap
 
+## Version 1.32 Tokyo scramble
+
+[Recorded crossing cycle](review/world/tokyo-walk.gif) from the Web export. The new renderer test checked 12 walkers through two crossing cycles, including spacing, vehicle clearance, sidewalk arrivals and Reduced motion. All 36,944 checks passed with the Web, macOS and iOS game packs loaded in the desktop renderer. The World Tour suite passed 1,290 checks including a late van, a held green and Single Release. Tokyo and Kruger cleared all 12 seed 1725 runs across both control modes and three difficulties, with geometry checked every tick.
+
+Traffic, weather, interaction, layout and all 48 district art checks passed. WebKit and Chromium showed the walk countdown and reopening at 390 × 844. A physical iPhone check of crowd legibility is still open.
+
 ## Version 1.31 title gestures
 
 Players can browse all 48 Tour cities or their unlocked Bonus roads from the title and swipe up to start. Confirmed gestures move one board. A cancelled drag preserves the current board and seed.

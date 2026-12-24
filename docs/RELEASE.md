@@ -1,4 +1,8 @@
-# Gridlock 1.31.0
+# Gridlock 1.32.0
+
+## Tokyo pedestrian crossing
+
+Build 46 fixes a group of pedestrians moving along a live lane in Tokyo. [The new crossing](review/world/tokyo-walk.gif) uses four sidewalk queues, two diagonal waves and a visible walk countdown. The simulation still controls vehicle clearance, pressure and reopening. The Web pack built locally is 30,597,624 bytes.
 
 ## Swipe to browse
 
