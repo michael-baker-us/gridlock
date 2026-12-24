@@ -312,7 +312,7 @@ func pause() -> void:
 		eyebrow += "   /   " + ("WORLD TOUR   %02d / %d" % [game.level - WorldTour.FIRST + 1, WorldTour.COUNT] if WorldTour.contains(game.level) else "BONUS")
 	title = board_title()
 	subtitle = mode_summary()
-	var stats := item("", "", "", "stats")
+	var stats := item("", "", "", "drive")
 	if game.special != null:
 		var shift: SpecialShift = game.special
 		stats.values = [["CLEARED","%d / %d"%[shift.cleared,shift.units.size()]],["POINTS",str(shift.score)],["TIME","%.1fs"%maxf(0,(shift.deadline-shift.tick)/60.0)]]
@@ -325,10 +325,10 @@ func pause() -> void:
 	else:
 		var model: Traffic = game.model
 		var progress := "%d / %d"%[model.cleared,model.goal()] if model.goal()>0 else str(model.cleared)
-		stats.values = [["CARS",progress],["POINTS",str(game.total_score())],["BEST",Book.clock(game.best) if model.city.mode=="survival" else str(game.best)]]
+		stats.values = [["CARS",progress],["POINTS",str(game.total_score())],["BEST",Book.clock(game.best) if model.city.mode=="survival" else (str(game.best) if game.best > 0 else "–")]]
 		add_row([stats],66)
 		if game.continuous_flow:
-			add_row([item("","Up / down","Vertical green","axis",0),item("","Left / right","Horizontal green","axis",1)],58)
+			add_row([item("","Up / down","Swipe vertically","axis",0),item("","Left / right","Swipe sideways","axis",1)],58)
 		else:
 			note("Swipe to send traffic in that direction.",42)
 		if not game.arcade.is_empty():
@@ -347,7 +347,7 @@ func pause() -> void:
 					note("Priority vehicles earn +75 under 5s stopped",30)
 		elif not model.tour.is_empty():
 			note(model.tour.tip, 27)
-			var progress_local := "%s · %d/%d" % [DriveRecords.goal_text(model.level), model.get(model.tour.skill), model.tour.target]
+			var progress_local := DriveRecords.goal_text(model.level,model.get(model.tour.skill))
 			note(progress_local, 27)
 			if game.daily_date.is_empty():
 				if model.difficulty>0:
@@ -507,7 +507,7 @@ func settings() -> void:
 	title = "Settings"
 	subtitle = "Sound and appearance apply immediately"
 	add_row([item("sound", "Sound " + ("on" if game.sound_enabled else "off")), item("haptics", "Haptics " + ("on" if game.haptics_enabled else "off"))])
-	add_row([item("motion", "Reduced motion", "On" if game.reduced_motion else "Off", "stack"), item("conditions", "Time & weather", ("Live · " + board_title() if game.using_live() else game.condition_summary()) + "  ›", "stack")])
+	add_row([item("motion", "Reduce motion", "On" if game.reduced_motion else "Off", "switch"), item("conditions", "Time & weather", ("Live · " + board_title() if game.using_live() else game.condition_summary()), "stack")])
 	if game.detour():
 		note("This drive fixes controls and traffic.")
 		note("Queue overload on" if game.model.queue_overload else "Gridlock only")
@@ -620,7 +620,6 @@ func result() -> void:
 	subtitle = "%d / %d cars" % [model.cleared, model.goal()] if model.goal() > 0 else "%d cars" % model.cleared
 	if on_tour:
 		subtitle += "   ·   %d / %d stops cleared" % [tour_cleared(), WorldTour.COUNT]
-	add_row([item("", "%d points" % model.score, "", "score")], 58)
 	var record := "Best %d" % game.best if game.best > 0 else "Finish to set a best"
 	if model.score > game.starting_best and (model.completed or model.goal() == 0):
 		record = "New best +%d" % (model.score - game.starting_best) if game.starting_best > 0 else "First record"
@@ -628,12 +627,12 @@ func result() -> void:
 		record += " · Previous rules %d" % game.classic_best()
 	if on_tour and model.completed:
 		record += "  ·  %d/3 medals" % game.records.book.medal_count(model.level)
-	note(record, 28)
-	var breakdown := item("", "", "", "stats")
-	breakdown.values = [["CARS",str(model.cleared*Traffic.CLEAR_POINTS)],["SHORT WAIT",str(model.wait_points)],["NONSTOP",str(model.nonstop_points)],["STREAK",str(model.streak_points)]]
+	add_row([item("", "%d points" % model.score, record, "score")], 86)
+	var breakdown := item("", "", "", "breakdown")
+	breakdown.values = [["BASE",str(model.cleared*Traffic.CLEAR_POINTS)],["LOW WAIT",str(model.wait_points)],["NONSTOP",str(model.nonstop_points)],["STREAK",str(model.streak_points)]]
 	if model.city.points > 0: breakdown.values.append(["CITY",str(model.city.points)])
 	add_row([breakdown],58)
-	note("Best streak · %d cars    /    %d Nonstop" % [model.longest_streak,model.nonstop],28)
+	note("Best streak %d cars   ·   %d nonstop" % [model.longest_streak,model.nonstop],28)
 	if not game.replay_result.is_empty():
 		note(compare_run(model, game.replay_result), 28)
 	if not model.completed:
@@ -655,7 +654,7 @@ func result() -> void:
 		note(reason, 36)
 	elif on_tour:
 		var gap := DriveRecords.gold(model.level,model.difficulty,model.continuous_flow) - model.score
-		var local := "Local earned" if DriveRecords.skill_met(model) else "%s %d/%d" % [DriveRecords.goal_text(model.level), model.get(model.tour.skill), model.tour.target]
+		var local := "Local earned" if DriveRecords.skill_met(model) else DriveRecords.goal_text(model.level,model.get(model.tour.skill))
 		note(local + (" · Gold" if gap <= 0 else " · %d to Gold" % gap), 28)
 	elif not game.starting_clear or not game.daily_date.is_empty():
 		note(("Daily stamp + Local" if DriveRecords.skill_met(model) else "Daily stamp earned") if not game.daily_date.is_empty() else "Landmark earned", 28)
@@ -739,8 +738,8 @@ func draw_sheet() -> void:
 	var rail: Rect2 = tab_bounds.front().merge(tab_bounds.back())
 	paint.panel(rail.grow_individual(3,-3,3,-3),Color("#e6e4d5"),12)
 	var tab_face := motion.indicator.grow_individual(1,-6,1,-7)
-	paint.panel(Rect2(tab_face.position+Vector2.DOWN*2,tab_face.size),Color("#b6b9aa"),9)
-	paint.panel(tab_face,Color.WHITE,9)
+	paint.panel(Rect2(tab_face.position+Vector2.DOWN*2,tab_face.size),Color("#d3a34a"),9)
+	paint.panel(tab_face,Color("#ffda78"),9)
 	for i in range(tabs.size()):
 		draw_item(tab_bounds[i], tabs[i])
 	var x := box.position.x + 24.0
@@ -801,14 +800,13 @@ func draw_title() -> void:
 		var tint := Color("#086c65") if key=="tour" else Color("#21464e")
 		var face := paint.keycap(rect.grow_individual(-3,0,-3,0),tint,Color("#0c222a"),motion.pressure(key),5,true,game.reduced_motion)
 		if key == "tour":
-			var pos := Vector2(face.position.x+10,face.get_center().y)
-			scaled_label(pos+Vector2(0,-2),"Tour map",18,face.size.x-16,PAPER)
-			scaled_label(pos+Vector2(0,15),"%d / %d cleared" % [tour_cleared(), WorldTour.COUNT],14,face.size.x-16,StreetCanvas.MINT)
+			paint.dock_icon(face.get_center()+Vector2(-24,-10),key)
+			scaled_label(face.get_center()+Vector2(16,-6),"%d/%d" % [tour_cleared(),WorldTour.COUNT],14,face.size.x-39,StreetCanvas.MINT,true)
+			scaled_label(face.get_center()+Vector2(0,21),"Tour map",16,face.size.x-6,PAPER,true)
 		elif key == "arcade":
 			var start := face.get_center()+Vector2(-10,-19)
 			paint.draw_line(start,start+Vector2.DOWN*23,YELLOW,2.5)
-			for i in 12:
-				if (i+i/4)%2==0: paint.draw_rect(Rect2(start+Vector2(i%4,i/4)*5,Vector2(5,5)),YELLOW)
+			paint.checkers(start,4,3,5,YELLOW)
 			scaled_label(face.get_center()+Vector2(0,21),"Arcade",16,face.size.x-6,PAPER,true)
 		else:
 			paint.dock_icon(face.get_center()+Vector2(0,-10),key)
@@ -828,6 +826,7 @@ func _switch_on(key: String) -> bool:
 		"live_city": return game.live_enabled
 		"queue_overload": return game.pending_overload
 		"sound": return game.sound_enabled
+		"motion": return game.reduced_motion
 		_: return game.haptics_enabled
 
 func _toggle(face: Rect2, key: String) -> void:
@@ -864,6 +863,61 @@ func _postcard_icon(point: Vector2, index: int, earned: bool) -> void:
 		paint.draw_circle(corner,7,INK,true,-1,true)
 		paint.draw_polyline(PackedVector2Array([corner+Vector2(-4,0),corner+Vector2(-1,3),corner+Vector2(4,-3)]),PAPER,2,true)
 
+# Keep the result and the share card visually identical, including time records.
+func _result_banner(rect: Rect2, data: Dictionary) -> void:
+	var face := rect.grow_individual(0,-2,0,-4)
+	var center := face.get_center()
+	paint.panel(face,INK,13)
+	for side in [-1,1]:
+		var at := Vector2(center.x+side*(face.size.x/2-22),center.y)
+		paint.checkers(at-Vector2(12,12),3,3,8,Color("#487075"))
+	var offset := 3 if not data.detail.is_empty() else 11
+	var base := center+Vector2(0,offset)
+	scaled_label(base+Vector2.DOWN*2,data.name,32,face.size.x-80,Color("#ac5723"),true)
+	scaled_label(base,data.name,32,face.size.x-80,YELLOW,true)
+	if not data.detail.is_empty():
+		scaled_label(center+Vector2(0,25),data.detail,15,face.size.x-20,PAPER,true)
+
+func _stats(rect: Rect2, data: Dictionary) -> void:
+	var values: Array = data.values
+	var center := rect.get_center()
+	var w := rect.size.x/values.size()
+	var driving: bool = data.style=="drive"
+	if driving: paint.panel(rect.grow_individual(0,-1,0,-5),INK,12)
+	var peak := 0
+	if data.style=="breakdown":
+		for pair in values: peak = maxi(peak,int(pair[1]))
+	for i in values.size():
+		var x := rect.position.x+(i+0.5)*w
+		var main := driving and i==1
+		if i>0 and data.style!="breakdown":
+			paint.draw_line(Vector2(x-w/2,center.y-18),Vector2(x-w/2,center.y+14),Color("#48646a") if driving else DIVIDER,1)
+		var ink := PAPER if driving else INK
+		var accent := StreetCanvas.MINT if driving else MUTED
+		var y := center.y-3 if data.style=="breakdown" else center.y
+		scaled_label(Vector2(x,y-9),values[i][0],12,w-6,YELLOW if main else accent,true)
+		scaled_label(Vector2(x,y+15),values[i][1],27 if main else 21,w-8,YELLOW if main else ink,true)
+		if data.style=="breakdown":
+			var track := Rect2(x-w/2+6,y+20,w-12,4)
+			paint.panel(track,Color("#e3dfce"),2)
+			var amount := int(values[i][1])
+			if amount>0:
+				track.size.x = maxf(2,roundf(track.size.x*amount/peak))
+				paint.panel(track,Color("#db7923") if amount==peak else Color("#118578"),2)
+
+func _axis_hint(rect: Rect2, data: Dictionary) -> void:
+	var face := rect.grow_individual(0,-3,0,-4)
+	var model: Traffic = game.model
+	var heading := Traffic.NORTH if data.icon==0 else Traffic.EAST
+	var active := model.is_green(heading)
+	var pending := model.changing_phase() and Traffic.same_phase(model.green_direction,heading)
+	var arrow := Vector2(face.position.x+22,face.get_center().y)
+	var hint: String = "Green now" if active else ("Changing" if pending else data.detail)
+	paint.panel(face,Color("#d9f0d9") if active else (Color("#ffe2a8") if pending else Color("#eeeadd")),9)
+	paint.phase_arrow(arrow,data.icon==0,Color("#087258") if active else INK)
+	scaled_label(arrow+Vector2(19,-3),data.name,16,rect.size.x-46,INK)
+	scaled_label(arrow+Vector2(19,14),hint,14,rect.size.x-46,MUTED,false,false)
+
 func draw_item(rect: Rect2, data: Dictionary) -> void:
 	var center := rect.get_center()
 	var depth := motion.pressure(data.action)
@@ -872,12 +926,11 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 	match data.style:
 		"tab", "tab_selected":
 			var active: bool = data.style == "tab_selected"
-			if depth>0.4: paint.panel(rect.grow_individual(0,-6,0,-7),Color("#ffdd8b"),9)
+			if depth>0.4: paint.panel(rect.grow_individual(0,-6,0,-7),YELLOW if active else Color("#ffdd8b"),9)
 			var offset := 0.0 if game.reduced_motion else roundf(depth*2)
 			scaled_label(center+Vector2(0,5+offset),data.name,16,rect.size.x-3,INK if active else MUTED,true)
 		"score":
-			paint.panel(rect.grow_individual(0,-1,0,-2),INK,11)
-			scaled_label(Vector2(rect.position.x+15,center.y+11),data.name,33,rect.size.x-30,YELLOW)
+			_result_banner(rect,data)
 		"primary":
 			var face := paint.keycap(rect.grow(-1),YELLOW,Color("#e08a23"),depth,6,true,game.reduced_motion)
 			center = face.get_center()
@@ -946,27 +999,10 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 					paint.draw_circle(point,5,YELLOW if won else PAPER)
 			else:
 				scaled_label(Vector2(face.end.x-72,face.get_center().y+5),data.detail,14,67,MUTED)
-		"stats":
-			paint.panel(rect.grow_individual(0,-1,0,-5),INK,11)
-			var values: Array = data.values
-			var w := rect.size.x/values.size()
-			for i in range(values.size()):
-				var x := rect.position.x+(i+0.5)*w
-				if i>0: paint.draw_line(Vector2(x-w/2,center.y-19),Vector2(x-w/2,center.y+15),Color("#48646a"),1)
-				scaled_label(Vector2(x,center.y-8),values[i][0],12,w-10,StreetCanvas.MINT,true)
-				scaled_label(Vector2(x,center.y+14),values[i][1],22,w-10,PAPER,true)
+		"stats", "drive", "breakdown":
+			_stats(rect,data)
 		"axis":
-			var face := rect.grow_individual(0,-3,0,-4)
-			paint.panel(face, Color("#d9f0d9"),9)
-			var arrow := Vector2(face.position.x+22,center.y)
-			var dir := Vector2.UP if data.icon==0 else Vector2.RIGHT
-			for sign_value in [-1,1]:
-				var tip: Vector2 = arrow+dir*11*sign_value
-				var base: Vector2 = tip-dir*6*sign_value
-				paint.draw_polyline(PackedVector2Array([base+dir.orthogonal()*5,tip,base-dir.orthogonal()*5]),INK,2.5,true)
-			paint.draw_line(arrow-dir*11,arrow+dir*11,INK,2.5,true)
-			scaled_label(Vector2(arrow.x+19,center.y-3),data.name,16,rect.size.x-46,INK)
-			scaled_label(Vector2(arrow.x+19,center.y+14),data.detail,14,rect.size.x-46,MUTED,false,false)
+			_axis_hint(rect,data)
 		"source":
 			var face := _button(rect,data.action)
 			var mid := face.get_center()
@@ -1000,6 +1036,9 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 					paint.panel(Rect2(mark-Vector2(6,2),Vector2(12,10)),MUTED,2)
 				else:
 					paint.chevron(mark,1,MUTED)
+			if data.action=="conditions":
+				paint.chevron(Vector2(face.end.x-14,center.y),1,MUTED)
+				right -= 16
 			if data.action in ["week","season","paint"]:
 				var tint_band: Color = StreetCanvas.MINT if data.action=="week" else Book.COLORS[Book.season_index(game.browsed_date)]
 				if data.action == "paint": tint_band = Book.COLORS[game.records.book.theme] if game.records.book.theme >= 0 else MUTED

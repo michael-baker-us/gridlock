@@ -153,3 +153,40 @@ func tour_badge(at: Vector2) -> void:
 			var start := at+Vector2(67*side,5*(row-1))
 			draw_line(start,start+Vector2(side*(20-4*row),0),StreetLayout.YELLOW,2.6,true)
 	label(at+Vector2(0,7),"WORLD TOUR",18,MINT,true,true)
+
+# A miniature of the street taxi, in the same three-quarter view as the board.
+func taxi(at: Vector2, shine := 0.0) -> void:
+	draw_set_transform(at.round())
+	var yellow := StreetLayout.YELLOW.lerp(CREAM,shine)
+	var glass := Color("#70ccd8")
+	var shade := Color("#dd7522")
+	for x in [-10,4]:
+		draw_circle(Vector2(x,7),4,Color("#08181e"),true,-1,true)
+		draw_circle(Vector2(x,7),2,Color("#92afb3"),true,-1,true)
+	draw_colored_polygon(PackedVector2Array([Vector2(-16,-3),Vector2(6,1),Vector2(6,8),Vector2(-16,4)]),shade)
+	draw_colored_polygon(PackedVector2Array([Vector2(6,1),Vector2(16,-4),Vector2(16,3),Vector2(6,8)]),yellow)
+	draw_colored_polygon(PackedVector2Array([Vector2(-16,-3),Vector2(-6,-8),Vector2(16,-4),Vector2(6,1)]),Color("#ffe38a"))
+	draw_colored_polygon(PackedVector2Array([Vector2(-13,-4),Vector2(-10,-10),Vector2(0,-8),Vector2(4,-1)]),yellow)
+	draw_colored_polygon(PackedVector2Array([Vector2(-10,-10),Vector2(-2,-14),Vector2(8,-12),Vector2(0,-8)]),Color("#fff1b8"))
+	draw_colored_polygon(PackedVector2Array([Vector2(0,-8),Vector2(8,-12),Vector2(12,-5),Vector2(4,-1)]),glass)
+	draw_line(Vector2(3,-8),Vector2(6,-3),Color("#b8edef"),2,true)
+	draw_colored_polygon(PackedVector2Array([Vector2(-11,-5),Vector2(-9,-9),Vector2(-2,-8),Vector2(1,-3)]),Color("#245567"))
+	draw_line(Vector2(-6,-9),Vector2(-6,-4),yellow,1.5)
+	for x in [8,13]:
+		draw_rect(Rect2(x,2 if x==8 else -1,3,2),Color.WHITE)
+	draw_rect(Rect2(-16,-2,3,3),Color("#ff5434"))
+	draw_set_transform(Vector2.ZERO)
+
+func phase_arrow(center: Vector2, vertical: bool, color: Color) -> void:
+	var axis := Vector2.UP if vertical else Vector2.RIGHT
+	draw_line(center-axis*10,center+axis*10,color,3,true)
+	for side in [-1,1]:
+		var tip: Vector2 = center+axis*10*side
+		var base: Vector2 = tip-axis*6*side
+		draw_polyline(PackedVector2Array([base+axis.orthogonal()*6,tip,base-axis.orthogonal()*6]),color,3,true)
+
+func checkers(at: Vector2, columns: int, rows: int, cell: int, tint: Color) -> void:
+	for y in rows:
+		for x in columns:
+			if (x+y)%2 == 0:
+				draw_rect(Rect2(at+Vector2(x,y)*cell,Vector2.ONE*cell),tint)

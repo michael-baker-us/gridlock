@@ -198,7 +198,7 @@ func _run() -> void:
 				gate.deadline = gate.started + gate.duration
 			hud.queue_redraw()
 			await process_frame
-			var expected := ["0/%d" % model.goal(), "0 pts", "1×"]
+			var expected := ["0/%d" % model.goal(), "0", "pts", "1×"]
 			var critical: bool = model.gate_kind != 0 and state == Traffic.CLOSED
 			check(hud.hatches == (3 if critical else 0), "Only the critical curb gets three diagonal marks")
 			check(hud.labels == expected, "Level %d gate %d keeps the scoreboard and critical marker without announcements, got %s" % [level, state, hud.labels])

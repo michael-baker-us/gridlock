@@ -1,8 +1,10 @@
 # iPhone device acceptance
 
-On build 63, inspect the curved flower beds in San Francisco and try the same road in night rain. Check if any railing light looks like a car, if the dark water hides a vehicle, or if a planter covers a stop line. Compare Sydney’s quay, Barcelona’s gardens and Tokyo’s scramble in strong daylight. Then follow one car down Lombard Street and across the water. Switch axes to queue traffic on the deck and confirm that the towers leave the exit readable. Try the Sydney merge, Times Square crowd and a pickup near the Rio beach. Check the outer incoming road at stops 16, 55 and 66, including in a tall Safari viewport. Switch to reduced motion and confirm that the active crossings and boarding delay are still understandable.
+On build 64, check the [score display](SCORE_HUD.md) in Safari and the native app. Drive through the change from 999 to 1,000 points in daylight and rain at night. Ask the driver to identify trips remaining, points, multiplier and the next green without coaching. Try it again with Reduce motion enabled. Check the camera cutout, glare, the size of the progress marks and the pause target. On results, ask which category earned the most points and how many cars cleared.
 
-Open `build/release-1.47.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Inspect the curved flower beds in San Francisco and try the same road in night rain. Check if any railing light looks like a car, if the dark water hides a vehicle, or if a planter covers a stop line. Compare Sydney’s quay, Barcelona’s gardens and Tokyo’s scramble in strong daylight. Then follow one car down Lombard Street and across the water. Switch axes to queue traffic on the deck and confirm that the towers leave the exit readable. Try the Sydney merge, Times Square crowd and a pickup near the Rio beach. Check the outer incoming road at stops 16, 55 and 66, including in a tall Safari viewport. Switch to reduced motion and confirm that the active crossings and boarding delay are still understandable.
+
+Open `build/release-1.48.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |

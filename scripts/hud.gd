@@ -103,7 +103,7 @@ func _draw() -> void:
 		menus.draw_backdrop()
 		return
 	if not model.tour.is_empty(): _priority_vehicles(model)
-	_draw_scoreboard(size.x)
+	_draw_scoreboard()
 	if not model.tour.is_empty() or model.city.mode == "trial": _city_status(model)
 	_draw_controls()
 
@@ -222,106 +222,124 @@ func _draw_blocked_crossing(crossing: int, tint: Color) -> void:
 		draw_polyline(stroke, Color(INK, 0.9), 6, true)
 		draw_polyline(stroke, tint, 3.5, true)
 
-func _header(width: float) -> void:
-	var available := pause_rect().position.x - 22.0
-	readout_rect = Rect2(14, safe_top + 5, minf(width,available), StreetLayout.HEADER_HEIGHT)
-	panel(Rect2(readout_rect.position+Vector2(0,2),readout_rect.size),Color(INK,0.30),11)
-	panel(readout_rect, INK, 11)
+func _header() -> void:
+	var pause := pause_rect()
+	var left := maxf(StreetLayout.EDGE,roundf((size.x-460)*0.5))
+	var right := minf(size.x-left,pause.position.x-7)
+	readout_rect = Rect2(left,pause.get_center().y-StreetLayout.HEADER_HEIGHT/2,right-left,StreetLayout.HEADER_HEIGHT)
 
-func _shift_readout(primary: String, secondary: String, urgent: bool) -> void:
-	var primary_width := bold.get_string_size(primary, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
-	var secondary_width := bold.get_string_size(secondary, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	_header(243)
-	var available := readout_rect.size.x - 41
-	var first := minf(primary_width, available * 0.57)
-	var at := readout_rect.position + Vector2(12,19)
-	fit_label(at + Vector2(0,7),primary,21,first,AMBER if urgent else CREAM)
-	at.x += first
-	draw_line(at+Vector2(8,-9),at+Vector2(8,9),Color("#7b9296"),1)
-	fit_label(at+Vector2(17,5),secondary,16,available-first,MINT)
+func _plate(area: Rect2) -> void:
+	panel(Rect2(area.position+Vector2.DOWN*2,area.size),Color(INK,0.45),12)
+	panel(area,INK,12)
 
-func _draw_scoreboard(_width: float) -> void:
-	var model: Traffic = game.model
-	var axis_width := 34 if model.continuous_flow else 0
-	_header(243 + axis_width)
-	var left := readout_rect.position.x
-	var y := readout_rect.get_center().y
-	var pulse := 0.0 if game.reduced_motion else clampf(game.score_pulse/0.24,0,1)
-	var usable := readout_rect.size.x - axis_width - 52
-	var divider := left + roundf(usable * 0.52)
-	var at := Vector2(left+18,y-1)
-	var car_color := StreetLayout.YELLOW
+# The same type treatment as the title. Fit the number and its unit together,
+# leaving the goal and multiplier fixed through digit changes and long runs.
+func _points(area: Rect2, value: String, unit: String, tint: Color, pulse: float) -> void:
+	var px := 38 if area.size.x > 135 else 34
+	var unit_px := 14 if value.length() >= 6 else 18
+	var suffix := bold.get_string_size(unit,HORIZONTAL_ALIGNMENT_LEFT,-1,unit_px).x
+	var width := area.size.x-12
+	var digits := bold.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	if digits+suffix+4 > width:
+		px = maxi(11,floori(px*(width-suffix-4)/digits))
+		digits = bold.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	var base := area.get_center().round()+Vector2(-roundf((digits+suffix+4)/2),roundf(px*0.32-pulse*2))
+	var end := base+Vector2(digits+4,0)
+	for dy in [2,0]:
+		draw_string_outline(bold,base+Vector2(0,dy),value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,7,INK)
+		draw_string_outline(bold,end+Vector2(0,dy),unit,HORIZONTAL_ALIGNMENT_LEFT,-1,unit_px,6,INK)
+	draw_string(bold,base+Vector2.DOWN*2,value,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color("#e48b2e"))
+	label(base,value,px,tint,false,true)
+	label(end,unit,unit_px,StreetLayout.YELLOW,false,true)
+
+func _shift_readout(seconds: float, secondary: String, urgent: bool) -> void:
+	_header()
+	var status := Rect2(readout_rect.position,Vector2(roundf(readout_rect.size.x*0.55),readout_rect.size.y))
+	_plate(status)
+	fit_label(status.get_center()+Vector2(0,6),secondary,18,status.size.x-14,MINT,true)
+	_points(readout_rect.grow_individual(-status.size.x-4,0,0,0),"%.1f"%seconds,"s",AMBER if urgent else CREAM,0)
+
+func _goal(area: Rect2, model: Traffic) -> void:
+	_plate(area)
+	var acknowledgement := 0.0
 	if not game.reduced_motion:
-		var acknowledgement: float = game.batch_pulse
+		acknowledgement = game.batch_pulse
 		for i in model.crossing_count():
 			if game.ring_kinds[i] in ["release","saved","nonstop"]:
 				acknowledgement = maxf(acknowledgement,game.ring_pulses[i])
-		car_color = car_color.lerp(CREAM,acknowledgement*0.8)
-	draw_colored_polygon(PackedVector2Array([at+Vector2(-10,7),at+Vector2(-10,-1),at+Vector2(-6,-8),at+Vector2(6,-8),at+Vector2(10,-1),at+Vector2(10,7)]),car_color)
-	draw_rect(Rect2(at+Vector2(-5,-5),Vector2(10,5)),INK)
-	for side in [-1,1]:
-		draw_rect(Rect2(at+Vector2(side*7-1,2),Vector2(3,2)),INK)
-	var count := "%d/%d" % [model.cleared,model.goal()] if model.goal() > 0 else str(model.cleared)
-	fit_label(Vector2((left+31+divider)/2,y+6), count,19,divider-left-35,CREAM,true)
-	if model.goal() > 0:
-		var start := Vector2(left+10,y+15)
-		var length := divider - left - 17
-		draw_line(start,start+Vector2.RIGHT*length,Color("#506974"),3)
-		var fraction := clampf(float(model.cleared)/model.goal(),0,1)
-		if fraction > 0:
-			draw_line(start,start+Vector2.RIGHT*length*fraction,StreetLayout.YELLOW,3)
-		var split := model.tick/60-1
-		if split >= 0 and split < game.ghost.size() and game.ghost[split] is int:
-			var mark := start + Vector2.RIGHT*length*clampf(float(game.ghost[split])/model.goal(),0,1)
-			draw_circle(mark,4,INK)
-			draw_circle(mark,3,MINT,false,1.5,true)
-		if not model.tour.is_empty():
-			draw_line(start+Vector2(length*2/3,-2),start+Vector2(length*2/3,2),CREAM,2)
-	draw_line(Vector2(divider,y-10),Vector2(divider,y+10),Color("#547078"),1)
-	var badge := Rect2(left+usable+3,y-15,43,30)
-	var score_color := StreetLayout.YELLOW if model.multiplier() > 1 else MINT
-	var score_at := Vector2((divider+badge.position.x)/2,y+6)
+	taxi(area.position+Vector2(21,17),acknowledgement*0.8)
+	var goal := model.goal()
+	var count := "%d/%d" % [model.cleared,goal] if goal > 0 else str(model.cleared)
+	fit_label(area.get_center()+Vector2(16,4 if goal>0 else 7),count,20,area.size.x-46,CREAM,true)
+	if goal <= 0: return
+	var start := area.position+Vector2(10,30)
+	var length := area.size.x-20
+	panel(Rect2(start,Vector2(length,4)),Color("#506974"),2)
+	var filled := roundf(length*clampf(float(model.cleared)/goal,0,1))
+	if filled > 0:
+		panel(Rect2(start,Vector2(filled,4)),StreetLayout.YELLOW,2)
+	if not model.tour.is_empty():
+		var mark := start+Vector2(roundf(length*2/3),0)
+		draw_line(mark-Vector2.DOWN,mark+Vector2.DOWN*5,CREAM,2)
+	var split := model.tick/60-1
+	if split >= 0 and split < game.ghost.size() and game.ghost[split] is int:
+		var mark := start+Vector2(length*clampf(float(game.ghost[split])/goal,0,1),2)
+		draw_circle(mark,4,INK)
+		draw_circle(mark,3,MINT,false,1.5,true)
+
+func _draw_scoreboard() -> void:
+	var model: Traffic = game.model
+	_header()
+	var goal_width := clampf(readout_rect.size.x-203,98,112)
+	var goal := Rect2(readout_rect.position,Vector2(goal_width,readout_rect.size.y))
+	_goal(goal,model)
+	var right := readout_rect.end.x
+	var combo := Rect2(right-80,goal.position.y,80,goal.size.y)
+	var score := Rect2(goal.end.x+2,goal.position.y,combo.position.x-goal.end.x-4,goal.size.y)
+	var pulse := 0.0 if game.reduced_motion else clampf(game.score_pulse/0.24,0,1)
 	var points: int = game.total_score() if game.reduced_motion else roundi(game.score_display)
-	fit_label(score_at,"%d pts"%points,19,badge.position.x-divider-7,score_color.lerp(CREAM,pulse*0.68),true)
+	_points(score,str(points),"pts",CREAM.lerp(StreetLayout.YELLOW,pulse),pulse)
 	if game.record_pulse > 0:
 		var pen := Color(StreetLayout.YELLOW,1.0 if game.reduced_motion else minf(1,game.record_pulse*3))
-		draw_line(Vector2(divider+7,y+13),Vector2(badge.position.x-6,y+13),pen,2,true)
+		draw_line(score.get_center()+Vector2(-24,17),score.get_center()+Vector2(24,17),pen,3,true)
 	if not model.started:
-		_opening(badge,model)
+		_plate(combo)
+		_opening(combo,model)
 		return
-	panel(badge,Color("#29474c"),8)
-	label(badge.get_center()+Vector2(0,4),"%d×" % model.multiplier(),18,score_color,true,true)
+	if not model.continuous_flow or model.green_direction < 0:
+		combo = combo.grow_individual(-16,0,-16,0)
+	_plate(combo)
+	var tier := model.multiplier()
+	var hot := tier == Traffic.MAX_MULTIPLIER
+	var badge := Rect2(combo.position+Vector2(4,4),Vector2(40,30))
+	panel(badge,StreetLayout.YELLOW if hot else Color("#2b5056"),8)
+	var color := INK if hot else (StreetLayout.YELLOW if tier > 1 else CREAM)
+	label(badge.get_center()+Vector2(0,4),"%d×"%tier,20,color,true,true)
 	for i in range(Traffic.CARS_PER_TIER):
-		var filled := model.multiplier() == Traffic.MAX_MULTIPLIER or i < model.streak % Traffic.CARS_PER_TIER
-		draw_rect(Rect2(badge.position+Vector2(6+i*11,23),Vector2(9,3)),score_color if filled else Color(CREAM,0.25))
-	if model.green_direction >= 0:
-		var center := Vector2(readout_rect.end.x-20,y)
-		var axis := Vector2.UP if Traffic.same_phase(model.green_direction,Traffic.NORTH) else Vector2.RIGHT
-		var color := AMBER if model.changing_phase() else MINT
+		var filled := hot or i < model.streak % Traffic.CARS_PER_TIER
+		draw_rect(Rect2(badge.position+Vector2(5+i*10.5,23),Vector2(9,3)),color if filled else Color(CREAM,0.25))
+	if model.green_direction >= 0 and model.continuous_flow:
+		var center := Vector2(right-19,combo.get_center().y)
 		if model.changing_phase():
 			var progress: float = 1.0 - float(model.green_at - model.tick) / Traffic.CHANGE_TICKS[model.difficulty]
-			draw_arc(center,14,-PI/2,TAU*progress-PI/2,28,color,2,true)
-		draw_line(center-axis*9,center+axis*9,color,2.5,true)
-		for side in [-1,1]:
-			var end: Vector2 = center+axis*9*side
-			var base: Vector2 = end-axis*5*side
-			draw_polyline(PackedVector2Array([base+axis.orthogonal()*5,end,base-axis.orthogonal()*5]),color,2.5,true)
+			draw_arc(center,14,-PI/2,TAU*progress-PI/2,28,AMBER,2,true)
+		phase_arrow(center,Traffic.same_phase(model.green_direction,Traffic.NORTH),AMBER if model.changing_phase() else MINT)
 
 func _opening(badge: Rect2, m: Traffic) -> void:
 	var heading := _multi_hint().x
 	if heading < 0 or m.level == Traffic.STATION: heading = Traffic.NORTH
 	var wide := m.continuous_flow
 	var seconds := ceili(m.start_delay*Traffic.DT)
-	var area := Rect2(badge.position,Vector2(readout_rect.end.x-badge.position.x-5,badge.size.y))
+	var area := badge.grow_individual(0,0,-5,0)
 	var tint := AMBER if game.feedback_time>0 and game.feedback_warning else MINT
 	var axis := Vector2.UP if Traffic.same_phase(heading,Traffic.NORTH) else Vector2.RIGHT
-	var center := area.position+Vector2(13,15)
+	var center := area.position+Vector2(15 if wide else 26,19)
 	if wide:
 		direction_arrow(center,axis,tint,0.78)
 		direction_arrow(center,-axis,tint,0.78)
 	else:
 		direction_arrow(center,[Vector2.UP,Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN][heading],tint,0.78)
-	fit_label(Vector2(area.end.x-4,center.y+5),str(seconds),15,14,tint,true)
+	fit_label(Vector2(area.end.x-(4 if wide else 19),center.y+5),str(seconds),15,14,tint,true)
 	if wide: fit_label(center+Vector2(28,5),"Swipe",13,34,tint,true)
 
 func _draw_controls() -> void:
@@ -388,7 +406,7 @@ func _draw_special() -> void:
 	var status := "%d / %d %s" % [shift.cleared, shift.units.size(), shift.noun()]
 	if shift.tick < game.special_feedback_until:
 		status = game.special_feedback
-	_shift_readout("%.1fs" % remaining, status, remaining < 10)
+	_shift_readout(remaining, status, remaining < 10)
 	var camera: Camera3D = game.special_town.camera
 	if not shift.terminal():
 		var directions := [Traffic.NORTH, Traffic.SOUTH] if index == 0 else ([Traffic.NORTH, Traffic.WEST, Traffic.EAST] if index == 1 else [Traffic.EAST, Traffic.NORTH])
@@ -502,6 +520,6 @@ func _city_status(m: Traffic) -> void:
 	elif city.mode=="season": text = "Quick %d/15"%mini(m.quick_trips,15)
 	else: return
 	var width := minf(size.x-35,bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+22)
-	var rect := Rect2(readout_rect.position.x,readout_rect.end.y-10,width,30)
+	var rect := Rect2(readout_rect.position.x,readout_rect.end.y+3,width,21)
 	panel(rect,INK,9)
-	fit_label(rect.get_center()+Vector2(0,8),text,13,width-12,CREAM,true)
+	fit_label(rect.get_center()+Vector2(0,4),text,13,width-12,MINT,true)

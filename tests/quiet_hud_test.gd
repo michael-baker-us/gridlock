@@ -30,10 +30,14 @@ func run() -> void:
 	for i in 5: await process_frame
 	game.sound_enabled = false
 	game.haptics_enabled = false
-	game.set_process(false)
-	game.set_physics_process(false)
+	# A late focus-in notification re-enables both process callbacks. Keep
+	# the simulation frozen even in that case, while allowing HUD draws.
+	game.process_mode = Node.PROCESS_MODE_DISABLED
+	game.hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	game.window_active = true
 	game.at_title = false
+	game.time_choice = TownConditions.TimeOfDay.DAY
+	game.weather_choice = TownConditions.Weather.CLEAR
 	game.level = 21
 	game.difficulty = 2
 	game.continuous_flow = true
@@ -41,8 +45,13 @@ func run() -> void:
 	game.suspended = false
 	var hud: StreetHUD = game.hud
 	var m: Traffic = game.model
+	var frozen_tick := m.tick
+	# Settle the title exit and any sheet transition before comparing pixels.
+	game.reduced_motion = true
 	await capture()
-	check(not hud.notice_rect.has_area() and hud.readout_rect.has_area(), "The first swipe hint fits inside the score strip")
+	game.reduced_motion = false
+	await capture()
+	check(not hud.notice_rect.has_area() and hud.readout_rect.has_area(), "The first swipe hint fits inside the header")
 	m.started = true
 	m.phase.target = -1
 	game.ring_pulses.fill(0.0)
@@ -59,6 +68,27 @@ func run() -> void:
 	var active := await capture()
 	check(idle.get_region(header).get_data() != active.get_region(header).get_data(), "The header acknowledges a change")
 	check(idle.get_region(street).get_data() == active.get_region(street).get_data(), "No phase switches, rings or floating scores on the board")
+	# Freeze the taxi, trip count and signal. Even the widest numerals must
+	# fit between them, including while the score is catching up.
+	check(hud.readout_rect.position.y >= hud.safe_top and not hud.readout_rect.intersects(hud.pause_rect()), "Header clears the phone inset and pause target")
+	var trips := Rect2i(0,0,120,100)
+	var signal_area := Rect2i(243,0,147,100)
+	game.reduced_motion = true
+	game.score_display = 0
+	game.record_pulse = 0
+	var zero := await capture()
+	m.score = 8888888
+	var large := await capture()
+	check(zero.get_region(header).get_data() != large.get_region(header).get_data(), "Reduced motion shows the new total immediately")
+	for region: Rect2i in [trips,signal_area,street]:
+		check(zero.get_region(region).get_data() == large.get_region(region).get_data(), "Seven digits leave %s untouched" % region)
+	game.score_display = 8888888
+	game.score_pulse = 0
+	var settled := await capture()
+	check(large.get_region(header).get_data() == settled.get_region(header).get_data(), "Reduced motion keeps the score still")
+	game.reduced_motion = false
+	m.score = 0
+	game.score_display = 1700
 	var stop := m.stop_for(0,0)
 	var end := stop - m.capacity_for(0,0)*Traffic.UNIT
 	var transform := hud.get_global_transform_with_canvas()
@@ -90,6 +120,7 @@ func run() -> void:
 	m.urgent_queues.clear()
 	var cleared := await capture()
 	check(active.get_region(street).get_data() == cleared.get_region(street).get_data(), "No lingering badges or paint after release")
+	check(m.tick == frozen_tick, "The scene stayed on the same simulation tick")
 	print("Quiet HUD: %d checks, %d failures" % [checks, failures])
 	game.queue_free()
 	await process_frame

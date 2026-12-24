@@ -1,16 +1,18 @@
-# Gridlock World Tour 1.47.0
+# Gridlock World Tour 1.48.0
 
-**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.47.0)** · [All 100 destinations and driving tips](docs/WORLD_TOUR_100.md) · [Release notes](docs/RELEASE.md)
+**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.48.0)** · [All 100 destinations and driving tips](docs/WORLD_TOUR_100.md) · [Release notes](docs/RELEASE.md)
 
 Keep traffic moving with one thumb. A single swipe gives one axis the green at every intersection. Hold a green long enough to clear a busy street, then switch before the queues on the other roads fill up.
 
-**Follow the flower beds down Lombard Street at stop 11.** Hold a vertical green to take the Golden Gate. Try the same drive in night rain, then switch to Sydney at stop 55 to see the harbor in daylight. [Compare the streets before and after the visual upgrade](docs/TOUR_LIGHT.md).
+**Read your run at a glance.** The yellow taxi counts finished trips. The large number tracks your points. Every quick trip fills a mark beneath the multiplier. Pause to see which way traffic will move when you resume. [Compare the score display, pause screen and results](docs/SCORE_HUD.md).
 
 <p align="center">
-  <img src="docs/review/light/bay-new.png" width="32%" alt="Planted bends and the Golden Gate from above">
-  <img src="docs/review/light/tokyo-new.png" width="32%" alt="Tokyo’s illuminated skyline and scramble in the rain">
-  <img src="docs/review/light/sydney-new.png" width="32%" alt="The bridge between Sydney’s harbor terraces and the Opera House">
+  <img src="docs/review/scoreboard/run.png" width="32%" alt="Barcelona with eleven of thirty-two cars cleared and 670 points">
+  <img src="docs/review/scoreboard/night.png" width="32%" alt="Tokyo at night with a four-digit score">
+  <img src="docs/review/scoreboard/end.png" width="32%" alt="Barcelona results with points from the streak highlighted">
 </p>
+
+**Follow the flower beds down Lombard Street at stop 11.** Hold a vertical green to take the Golden Gate. Try the same drive in night rain, then switch to Sydney at stop 55 to see the harbor in daylight. [Compare the streets before and after the visual upgrade](docs/TOUR_LIGHT.md).
 
 Nine fixed bridges carry traffic, ten intersections have pedestrian phases and 50 destinations have passenger pickups. When a vehicle stops at a painted curb, watch the people board. A held green sends the car on its way as soon as the stop ends and the junction is clear. [See every stop and its gameplay changes](docs/TOUR_PASSAGES.md).
 
@@ -31,7 +33,7 @@ Nine fixed bridges carry traffic, ten intersections have pedestrian phases and 5
 1. **Pick a city.** Swipe left or right on the title screen. All 100 World Tour stops are open from the start.
 2. **Swipe up to start.** Up or down gives both vertical directions green. Left or right gives both horizontal directions green. You can also swipe along the angled roads.
 3. **Watch the mint arrows.** With **Continuous Flow** on by default, new cars follow the green through successive intersections until you switch. Cars wait for crossing traffic, backups or closed gates and resume automatically if they still have green.
-4. **Reach the car target.** The top strip counts cars as they clear their last crossing. Swipe up after a clear to continue or after a loss to retry. Tap **Same seed** to replay the same starting traffic. Your choices can change later arrivals.
+4. **Reach the car target.** The taxi counter advances as cars clear their last crossing. Swipe up after a clear to continue or after a loss to retry. Tap **Same seed** to replay the same starting traffic. Your choices can change later arrivals.
 
 On desktop, drag with the mouse or use the arrow keys or WASD. Escape pauses or goes back. Tab selects a menu control and Enter activates it.
 
@@ -55,6 +57,8 @@ During a drag, an amber underline warns that the next block may fill up. On Tour
 - Earn **5 extra points** for a Nonstop trip through two or more crossings. A wait before the first crossing is allowed.
 - Keep total stopped time below two seconds per car. Every three consecutive quick trips raise the next quick trip’s multiplier, up to **4×**. A slower trip pays 1× and resets the streak.
 - In World Tour, keep a marked emergency vehicle or double-decker bus below five seconds stopped for **75 extra points**. The white stripe beside it shows the time left.
+
+On the results screen, **Base** shows the points for completed trips. **Low wait** and **Nonstop** show the bonuses before multiplication. **Streak** shows the extra points from multipliers. **City** appears for additional city awards. The longest bar marks the biggest contribution.
 
 On regular Tour drives, the mint marker shows how many cars you had cleared at this point in your highest-scoring run. The white mark signals the final rush. After a Tour loss, tap **Watch** to review the last five seconds. Use **Share → Save PNG** to keep a result card. [Scoring and difficulty study](docs/SCORE_AND_DIFFICULTY_REVIEW.md)
 
@@ -159,7 +163,7 @@ The workflow downloads and caches the pinned Godot 4.7.2 editor and matching sin
 
 Gridlock uses typed GDScript, original 3D geometry and bundled audio. Native builds use Godot’s Mobile renderer. Open `project.godot` with Godot 4.7.2 stable and press F5 to play from source. Ordinary gameplay works offline.
 
-Build 63 includes 100 World Tour stops, 21 Bonus roads and three Specials. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
+Build 64 includes 100 World Tour stops, 21 Bonus roads and three Specials. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
 
 Run `python3 tools/road_sweep.py --workers 4` after importing the project to run the policy and endurance checks together. The suite stores each seed under `build/road-sweep/`. Repeat the same command to resume an interrupted run. Changing the engine or game scripts starts a fresh set of results.
 
@@ -217,16 +221,16 @@ The script saves 32 full frames and a brightness CSV under `user://district-stud
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.47.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.48.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-On macOS, open `build/release-1.47.0/macos/Gridlock.app` or extract `build/release-1.47.0/Gridlock-macOS.zip`.
+On macOS, open `build/release-1.48.0/macos/Gridlock.app` or extract `build/release-1.48.0/Gridlock-macOS.zip`.
 
-For iPhone, open `build/release-1.47.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.48.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default. Add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.47.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.47.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.48.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.48.0/verification/stress-repeat.json"
 ```
 
 ## Design

@@ -15,14 +15,15 @@ var days: Dictionary = {}
 var skills: Dictionary = {}
 var efficiency: Dictionary = {}
 
-static func goal_text(board: int) -> String:
+static func goal_text(board: int, progress := -1) -> String:
 	var data := WorldTour.data(board)
+	var count := str(data.target) if progress < 0 else "%d/%d" % [progress, data.target]
 	match data.skill:
-		"nonstop": return "%d Nonstop trips" % data.target
-		"longest_streak": return "%d quick trips in a row" % data.target
-		"wave_quick": return "%d quick trips on wave roads" % data.target
-		"safe_closures": return "%d closures without red queues" % data.target
-	return "%d trips under 2s stopped" % data.target
+		"nonstop": return "%s Nonstop trips" % count
+		"longest_streak": return "%s quick trips in a row" % count
+		"wave_quick": return "%s quick trips on wave roads" % count
+		"safe_closures": return "%s closures without red queues" % count
+	return "%s trips under 2s stopped" % count
 
 static func skill_met(model: Traffic) -> bool:
 	return not model.tour.is_empty() and model.get(model.tour.skill) >= model.tour.target

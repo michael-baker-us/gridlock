@@ -1,5 +1,15 @@
 # Roadmap
 
+## Version 1.48.0 · Build 64
+
+[Score display and menu review](SCORE_HUD.md) · [Phone checklist](DEVICE_TEST.md)
+
+- The new header groups trips, score and direction with the multiplier. It keeps the existing vertical allowance, first-swipe hint, best-run marker, final rush tick and pause target. Results compare the individual point awards against the largest one. The previous Cars column showed points for clearances and is now called Base. The scoring formula, traffic, saves and unlocks are unchanged.
+- Reviewed matching Barcelona drives in the 1.47 and 1.48 Web packs and checked layouts at 390 × 844 and 320 × 568. Checked four-digit night play in Tokyo, San Francisco in daylight, a New York loss, Single release, Survival, each Special, settings, the Tour map, Bonus and the title. WebKit and Chromium both browsed to San Francisco, started a run, scored, paused, switched to Settings and returned to the road.
+- All 17 release suites passed on source and the Web pack with 358,185 checks each. The damaged-save fixture deliberately logs two parse errors. The Web pack passed 1,196,533 layout checks, 454,354 scenery checks and the placement checks for all 100 destinations. Traffic passed 6,424 checks, playtest logging 1,475, conditions 12,718, level routing 297 and the Python summary test passed.
+- The frozen-scene test could catch the title animation or resume the simulation on a focus event. The test now settles the transition and disables simulation processing while drawing the HUD. All 14 checks passed on four consecutive runs, including seven-digit totals, Reduce motion, the pause target and unchanged street pixels. All 45 UI motion checks passed. The standard, left-thumb and projected swipe runs passed. Synthetic macOS p95 times were 34.2 ms from input to frame, 21.4 ms from grant to frame and 21.2 ms from retry to movement.
+- The Mac archive and unsigned generic iOS build passed. Both native packs passed 9,744 World Tour checks and the 100-stop placement checks. The exporter still warns about the missing boot splash property. A physical phone and human playtesting remain necessary for glare, cutout clearance, sustained performance and how quickly players can read the score. This UI pass did not repeat the full legacy policy or endurance matrices.
+
 ## Version 1.47.0 · Build 63
 
 [Visual review and sources](TOUR_LIGHT.md) · [Highlights across 32 views](review/light/highlights.csv) · [Device checklist](DEVICE_TEST.md)

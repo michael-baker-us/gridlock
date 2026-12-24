@@ -1,4 +1,10 @@
-# Gridlock 1.47.0
+# Gridlock 1.48.0
+
+## Score and trip progress · Build 64
+
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.48.0) · [Before and after](SCORE_HUD.md) · [Verification](ROADMAP.md)
+
+The taxi tracks cleared cars, outlined numbers show points, and the multiplier sits beside the current direction. Pause shows the active or changing green. Results group the record with the total and compare each source of points. The title dock shows a folded map and Tour progress, and selected tabs stay legible as the indicator slides. Reduced motion now has a switch in Settings. Traffic tuning 31, score version 4, best scores, controls and progression carry over.
 
 ## City gardens and bridge lights · Build 63
 

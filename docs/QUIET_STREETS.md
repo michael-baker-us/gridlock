@@ -2,6 +2,8 @@
 
 Mint arrows show which roads are moving. Waiting traffic leaves a line along the curb. As the wait grows dangerous, the line gets wider and picks up diagonal stripes. The center of each intersection stays clear so you can see whether a car is actually blocking it.
 
+The [current score display](SCORE_HUD.md) separates global information into a trip counter, points and a multiplier with the active axis. They stay in the header and leave these curb signals visible.
+
 ## Same traffic, two versions
 
 These are full 390 × 844 frames from the exported 1.41 and 1.42 Web packs in Godot Compatibility, with the same seed 1725, inputs and capture timing in each pair. They show visual changes, not a simulated iPhone display test.
