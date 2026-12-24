@@ -766,7 +766,10 @@ func _surf(swell: float) -> void:
 		var points := PackedVector2Array()
 		for i in range(-48,49):
 			points.append(Vector2(i,coast-0.9-row*2.08+swell*(0.39*sin(i*0.64+row)+0.22*cos(i*1.38)+0.3*sin(i*0.4+row))))
-		_band(points,2.18,Color("#7acdc4").lerp(Color("#38859e"),row/6.0),-0.235+row*0.002)
+		# At a bridge mouth the single water plane already shades the
+		# shallows. Stacked strips there produce diagonal shadow seams.
+		if not town.span_bridge:
+			_band(points,2.18,Color("#7acdc4").lerp(Color("#38859e"),row/6.0),-0.235+row*0.002)
 		for k in range(1+row*2,92,11 if row<2 else 19):
 			_band(points.slice(k,k+2+(k+row*2)%3),0.08+swell*0.09,Color("#daefdc"),-0.216)
 

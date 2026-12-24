@@ -176,4 +176,8 @@ func _run() -> void:
 	print("Peak street instances sampled: ",peak_life)
 	print("Reserved sites along walks and terrain features: ",activity_count)
 	print("World tour scenery: %d landmarks, %d companion scenes, %d fleets, %d errors" % [seen.size(),districts.size(),fleets.size(),failures])
+	game.queue_free()
+	game = null
+	Town.shadow_texture = null
+	await process_frame
 	quit(int(failures>0 or seen.size()!=WorldTour.COUNT))

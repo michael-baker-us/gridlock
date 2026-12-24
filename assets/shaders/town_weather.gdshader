@@ -10,6 +10,8 @@ uniform bool vehicle = false;
 uniform sampler2D district : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform float district_scale = 0.0;
 uniform vec2 banks = vec2(0.0);
+uniform vec4 channel = vec4(0.0);
+uniform float skyline_height = 0.0;
 uniform bool urban = false;
 
 varying vec3 position_world;
@@ -57,7 +59,8 @@ void fragment() {
 	bool paving = kind > 10.5 && kind < 11.5;
 	bool terrain = kind > 11.5 && kind < 12.5;
 	bool foliage = kind > 12.5 && kind < 13.5;
-	bool sand = kind > 13.5;
+	bool sand = kind > 13.5 && kind < 14.5;
+	bool uplit = kind > 14.5;
 	vec2 ground = position_world.xz;
 	// Static fields are baked once per board. Mip levels give the curb,
 	// shopfront and block different radii without a screen-space blur.
@@ -66,10 +69,23 @@ void fragment() {
 	float contact = 0.0;
 	vec3 bounce = vec3(0.0);
 	if (!vehicle && !marking && !window && !fixture && !display_panel) {
-		vec3 near_field = textureLod(district,map_uv,1.25).rgb;
-		vec3 block = textureLod(district,map_uv,3.05).rgb;
+		// Read the skyline from outside a wall, so it cannot shade itself.
+		vec2 outward = normal_world.xz * district_scale;
+		vec4 near_field = textureLod(district,map_uv + outward*0.32,1.25);
+		vec4 block = textureLod(district,map_uv + outward*0.84,3.12);
 		float street = 1.0-smoothstep(0.12,1.6,y);
-		contact = (near_field.r*0.58+block.r*0.42)*street;
+		float shelter = smoothstep(0.04,1.2,near_field.a*skyline_height-y)*0.52
+			+ smoothstep(0.10,1.85,block.a*skyline_height-y)*0.48;
+		contact = (near_field.r*0.51+block.r*0.30)*street;
+		if (water) {
+			// Bridge piers and boatside walls reflect down the viewing axis.
+			vec2 ray = vec2(0.6428,-0.7660)*district_scale;
+			float shimmer = sin(dot(ground,vec2(-9.0,10.7))+drift*2.7);
+			float reflected = textureLod(district,map_uv+ray*(1.04+0.20*shimmer),1.25).a;
+			contact += min(0.50,reflected*0.94);
+		} else {
+			contact = min(0.94,contact + shelter * (asphalt ? 0.24 : 0.60));
+		}
 		if (lamps > 0.0) {
 			vec2 pools = near_field.gb*0.24 + block.gb*0.85;
 			vec2 reflected = vec2(0.0);
@@ -80,7 +96,7 @@ void fragment() {
 				float ripple = soft_noise(grain*vec2(4.6,1.1));
 				reflected = textureLod(district,map_uv+ray*(0.88+0.24*ripple),1.65).gb;
 				reflected += textureLod(district,map_uv+ray*(1.92+0.25*ripple),2.05).gb*0.72;
-				reflected *= (water ? 0.67 : wet*0.37) * (0.54+0.45*ripple);
+				reflected *= (water ? 1.16 : wet*0.52) * (0.54+0.45*ripple);
 			}
 			pools += reflected;
 			bounce = (vec3(1.0,0.48,0.16)*pools.x + vec3(0.31,0.48,1.0)*pools.y)*lamps*street;
@@ -90,16 +106,18 @@ void fragment() {
 		float lift = smoothstep(0.0,4.8,y);
 		base *= mix(vec3(0.74,0.78,0.92),vec3(1.06,1.02,1.01),max(lift,upward*0.68));
 		if (window) {
-			float band = dot(ground,vec2(0.48,0.34))+y*0.56;
+			float band = dot(ground,vec2(0.35,0.25))+y*0.29;
 			float sky = smoothstep(0.0,0.28,fract(band))*(1.0-smoothstep(0.30,0.50,fract(band)));
-			base = mix(base, vec3(0.55,0.86,0.98), (0.12+lift*0.48+0.26*sky)*(1.0-lamps));
+			vec3 glass = mix(vec3(0.14,0.29,0.40), vec3(0.44,0.81,0.87),lift);
+			base = mix(base,glass,0.56);
+			base = mix(base,vec3(0.82,0.97,1.0),(0.06+lift*0.22+0.26*sky)*(1.0-lamps));
 		}
 		if (tiled && upward > 0.5) {
 			float course = fract(dot(ground,normalize(normal_world.xz+vec2(0.001)))*3.4);
-			base *= 0.90+0.10*smoothstep(0.0,0.36,course);
+			base *= 0.83+0.17*smoothstep(0.0,0.44,course);
 		}
 		if (foliage) {
-			base *= mix(vec3(0.65,0.80,0.90),vec3(1.18,1.11,0.87),upward);
+			base *= mix(vec3(0.53,0.77,0.92),vec3(1.29,1.17,0.78),upward);
 		}
 		if (upward>0.5 && (paving || (terrain && urban))) {
 			// Staggered stone courses. Fade the joints on small distant slabs.
@@ -110,32 +128,48 @@ void fragment() {
 			base *= 0.91 + 0.072*hash(floor(p))-joint*0.087;
 			base = min(base,vec3(0.78,0.78,0.76));
 		} else if (upward>0.5 && (terrain || sand)) {
-			float field = soft_noise(ground*0.44)+0.31*soft_noise(ground*2.3);
-			base *= mix(vec3(0.69,0.84,0.87),vec3(1.11,1.05,0.93),smoothstep(0.25,1.07,field));
+			float field = soft_noise(ground*0.29)+0.24*soft_noise(ground*1.3);
+			field = mix(field,floor(field*5.0)*0.2,0.45);
+			base *= mix(vec3(0.57,0.79,0.86),vec3(1.18,1.10,0.90),smoothstep(0.25,1.07,field));
 		}
 	}
 	if (asphalt) {
 		base = mix(base,vec3(0.215,0.284,0.365),0.44);
 		base *= 0.968+soft_noise(ground*4.3)*0.057;
 		float lateral = abs(UV.y);
-		float gutter = smoothstep(0.78,0.93,lateral);
+		float gutter = smoothstep(0.71,0.93,lateral);
+		// The signed ribbon coordinate tapers away at crossings.
+		float path = 1.0-smoothstep(0.02,0.24,abs(lateral-0.36));
+		base *= vec3(0.88,0.90,0.93) + path*0.053;
 		float lip = smoothstep(0.92,1.0,lateral);
 		base = mix(base,base*vec3(0.60,0.66,0.71),gutter);
 		base = mix(base,vec3(0.74,0.72,0.61),lip*0.84);
 	}
 	if (water && upward > 0.5) {
-		float distance_to_bank = 1.75;
+		float distance_to_bank = 2.25;
 		if (banks.y > 0.0 && abs(ground.y-banks.x) < banks.y) distance_to_bank = banks.y-abs(ground.y-banks.x);
 		if (banks.y == -1.0 && ground.y < banks.x) distance_to_bank = banks.x-ground.y;
 		if (banks.y == -2.0 && ground.x>8.4 && ground.y < -6.9) distance_to_bank = min(ground.x-8.65,-ground.y-7.1);
+		// Distance to either bank of a playable bridge. At a waterfront
+		// mouth the two corners recede into open sea instead of a false beach.
+		if (channel.z > channel.x) {
+			vec2 across = min(ground-channel.xy,channel.zw-ground);
+			if (channel.z-channel.x > channel.w-channel.y && across.y>0.0) {
+				distance_to_bank = length(vec2(across.y,min(0.0,across.x)));
+			} else if (across.x>0.0 && channel.z-channel.x < channel.w-channel.y) {
+				distance_to_bank = length(vec2(across.x,min(0.0,across.y)));
+			}
+		}
 		vec2 wave = vec2(dot(ground,vec2(0.766,0.643)),dot(ground,vec2(-0.643,0.766)));
 		float curl = sin(wave.x*1.13+drift*0.48);
 		float rolling = sin(wave.y*2.4+drift*0.73+curl);
 		float chop = soft_noise(wave*vec2(1.2,8.0)+vec2(drift*0.12,drift*0.75+curl));
-		float depth = smoothstep(0.0,5.8,distance_to_bank+0.28*rolling);
-		vec3 sea = mix(vec3(0.19,0.70,0.67),vec3(0.105,0.335,0.55),depth);
-		sea += (chop-0.5)*0.096 + rolling*0.024;
-		float surf = 1.0-smoothstep(0.0,0.87,distance_to_bank+0.22*rolling+0.09*chop);
+		float depth = smoothstep(0.0,3.95,distance_to_bank+0.19*rolling);
+		vec3 sea = mix(vec3(0.25,0.735,0.665),vec3(0.075,0.36,0.52),depth);
+		float shelf = 1.0-smoothstep(0.03,0.84,distance_to_bank);
+		sea += (chop-0.5)*0.075 + rolling*0.016;
+		sea *= 1.0 - shelf*vec3(0.58,0.44,0.34);
+		float surf = (1.0-smoothstep(0.015,0.18,abs(distance_to_bank-0.38+0.16*rolling)))*smoothstep(0.28,0.75,chop);
 		float glitter = smoothstep(0.875,0.99,chop+rolling*0.082)*0.87;
 		float foam = max(glitter,max(surf*0.84,smoothstep(0.82,0.97,base.r)));
 		base = mix(sea,vec3(0.78,0.94,0.88),foam);
@@ -169,7 +203,12 @@ void fragment() {
 	}
 	vec3 glow = vec3(0.0);
 	float glow_strength = 0.0;
-	if (display_panel) {
+	if (uplit) {
+		// Piers catch the warmest light at their foot. Keep the silhouette
+		// visible after sunset without lighting the whole street.
+		glow = mix(base,vec3(1.0,0.66,0.31),0.12);
+		glow_strength = lamps * mix(0.48,0.18,smoothstep(0.0,3.8,y));
+	} else if (display_panel) {
 		float sweep = sin(position_world.y*3.3+dot(ground,vec2(1.2,1.8))-drift*1.6);
 		base = mix(base, vec3(1.0,0.96,0.79), 0.28 * smoothstep(0.75,0.87,sweep));
 		glow = base;
@@ -180,8 +219,9 @@ void fragment() {
 	} else if (lamps > 0.0) {
 		if (window && !vehicle) {
 			// Vary lit floors and rooms by their original surface color.
-			float room = hash(floor(position_world.xz * 1.3) + floor(position_world.y * 1.8));
-			float warm = (0.52+room*0.42) * smoothstep(0.27,0.38,room) * smoothstep(room*0.62,room*0.62+0.15,lamps);
+			vec2 bay = floor(position_world.xz * 1.8);
+			float room = hash(bay + floor(position_world.y * 1.8) * vec2(1.0,7.0));
+			float warm = (0.42+room*0.48) * smoothstep(0.27,0.38,room) * smoothstep(room*0.62,room*0.62+0.15,lamps);
 			base = mix(base, vec3(1.0, 0.77, 0.43), lamps * warm);
 			glow = mix(vec3(1.0, 0.76, 0.41),vec3(0.40,0.83,1.0),step(0.83,room));
 			glow_strength = lamps * warm * 0.94;
@@ -195,15 +235,21 @@ void fragment() {
 		} else if (marking || vehicle) {
 			// Retain the direction paint and vehicle colors after dark.
 			glow = base;
-			glow_strength = lamps * (marking ? 0.12 : 0.22);
+			glow_strength = lamps * (marking ? 0.19 : 0.35);
 		}
 	}
 	// Keep the darkest color at contact, with a cooler penumbra.
-	base *= 1.0-contact*vec3(0.54,0.46,0.32);
+	base *= 1.0-contact*vec3(0.51,0.39,0.24);
+	// Warm skylit planes, cool sheltered faces. Preserve the traffic palette.
+	if (!vehicle && !marking && !asphalt && !water && !window && !display_panel && !fixture && !beacon) {
+		float sun = upward * (1.0-cloud*0.7) * (1.0-lamps);
+		base *= mix(vec3(0.94,0.95,1.01),vec3(1.045,1.015,0.94),sun);
+		base = mix(vec3(dot(base,vec3(0.299,0.587,0.114))),base,1.12);
+	}
 	// Soft shoulder for pale sunlit roofs on the sRGB web renderer.
 	if (OUTPUT_IS_SRGB && !vehicle && !marking && !fixture && !display_panel) {
-		vec3 bright = max(base-vec3(0.62),vec3(0.0));
-		base -= bright*bright*0.96;
+		vec3 bright = max(base-vec3(0.55),vec3(0.0));
+		base -= bright*bright*0.93;
 	}
 	ALBEDO = OUTPUT_IS_SRGB ? base : linear_color(base);
 	EMISSION = (OUTPUT_IS_SRGB ? glow : linear_color(glow)) * glow_strength;

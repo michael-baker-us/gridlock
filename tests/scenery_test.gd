@@ -190,9 +190,12 @@ func _run() -> void:
 			check(model.score == model.cleared * 10 + model.wait_points + model.nonstop_points + model.streak_points + model.city.points, "Visual extension does not affect scoring")
 			town.clear_vehicles()
 			check(town.vehicle_shadows.multimesh.visible_instance_count == 0, "Reset removes every pooled vehicle shadow")
-	game.queue_free()
+	# Finish the last asynchronous neighborhood load and allow the renderer
+	# to retire its lighting map before the headless server shuts down.
+	game.free()
 	game = null
 	Town.shadow_texture = null
+	await process_frame
 	await process_frame
 	print("Scenery: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

@@ -2560,6 +2560,10 @@ func _make_atmosphere() -> void:
 	atmosphere_material.shader = WEATHER_SHADER
 	atmosphere_material.set_shader_parameter("district",district_mask)
 	atmosphere_material.set_shader_parameter("district_scale",1.0 / DistrictLight.SPAN)
+	atmosphere_material.set_shader_parameter("skyline_height",DistrictLight.HEIGHT)
+	if span_bridge:
+		var cut := span_bridge.channel
+		atmosphere_material.set_shader_parameter("channel",Vector4(cut.position.x,cut.position.y,cut.end.x,cut.end.y))
 	if board != null:
 		if _has_river():
 			atmosphere_material.set_shader_parameter("banks",Vector2(_river_center(),_river_half()))

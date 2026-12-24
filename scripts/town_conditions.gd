@@ -3,7 +3,7 @@ extends RefCounted
 ## Presentation presets. Seeded choices never consume the traffic RNG.
 enum TimeOfDay { AUTO, MORNING, DAY, SUNSET, NIGHT }
 enum Weather { AUTO, CLEAR, OVERCAST, RAIN, SNOW, FOG }
-enum Surface { SCENERY, ASPHALT, MARKING, WATER, WINDOW, LAMP, HEADLIGHT, TAILLIGHT, DISPLAY, BEACON, TERRACOTTA, PAVING, GROUND, FOLIAGE, SAND }
+enum Surface { SCENERY, ASPHALT, MARKING, WATER, WINDOW, LAMP, HEADLIGHT, TAILLIGHT, DISPLAY, BEACON, TERRACOTTA, PAVING, GROUND, FOLIAGE, SAND, UPLIT }
 
 const TIME_NAMES := ["Auto", "Morning", "Day", "Sunset", "Night"]
 const WEATHER_NAMES := ["Auto", "Clear", "Overcast", "Rain", "Snow", "Fog"]

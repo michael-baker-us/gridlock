@@ -1,5 +1,17 @@
 # Roadmap
 
+## Version 1.47.0 · Build 63
+
+[Visual review and sources](TOUR_LIGHT.md) · [Highlights across 32 views](review/light/highlights.csv) · [Device checklist](DEVICE_TEST.md)
+
+- The lighting map now records the height of nearby buildings and plants. Nine bridge channels use the actual bank cut for shading. Terraces, garden houses, fir stands and lit signs fit existing lots. The two links above the Golden Gate have raised flower beds. Traffic tuning 31, score version 4, swipe controls and progression stay unchanged.
+- Inspected all 100 stops in the exported portrait gallery and compared 32 matched views on Web Compatibility. Across those views, the average share of pixels with a clipped color channel fell from 1.889% to 1.281%. The changes increased clipping in four scenes by at most 0.046 percentage points. Desktop Mobile captures provided a second lighting check. WebKit tested all seven pairs in the interactive comparison at 320 × 568, 390 × 844 and 1280 × 800.
+- Source and the Web pack each passed 358,185 checks across the 17 release suites. The damaged-save fixture intentionally logs two parse errors. Weather and time passed 12,718 checks on each, including the new skyline and bridge lighting checks. Traffic passed 6,424 checks, playtest logging 1,475, level routing 297 and the Python summary test passed. All 100 landmarks, companion scenes and fleets passed placement checks on source, Web, Mac and unsigned iOS.
+- The Web pack passed 1,196,533 layout and 454,354 scenery checks across five portrait sizes. All three rendered swipe sweeps passed. Synthetic macOS p95 times were 34.7 ms from input to frame, 21.3 ms from grant to frame and 17.4 ms from retry to movement. WebKit and Chromium both navigated to San Francisco, started and scored. The Web pack grew by about 1.25 MiB to 61.3 MiB.
+- Two headless scenery tests reported a retained texture at shutdown. Test teardown now frees the game and shared shadow texture before exiting. The complete scenery rerun and the three exported World Tour art reruns ended cleanly.
+- A 120-second San Francisco night-rain run on an M3 Mac with the Mobile renderer at 390 × 844 recorded 7,174 frames, a 16.67 ms median, 17.39 ms p95, 18.58 ms p99 and 38.78 ms maximum. Peak draw calls stayed at 124. This measures desktop performance.
+- The Mac archive and the unsigned generic iPhone build succeeded. The exporter still warns about the missing boot splash property. Check the launch screen, heat, sustained performance, touch input and visibility behind the bridge railings on real iPhones. Human landmark recognition and glare remain open. This visual pass did not repeat the legacy policy and endurance matrices.
+
 ## Version 1.46.0 · Build 62
 
 [Plan, 100-stop review and gallery](TOUR_PASSAGES.md) · [1,800 drives](review/passages/drives.csv) · [40 Rush Hour retries](review/passages/retries.csv) · [Device checklist](DEVICE_TEST.md)

@@ -1,5 +1,13 @@
 # Art direction
 
+## City gardens and bridge lights · 1.47
+
+[Visual review and matched frames](TOUR_LIGHT.md) · [Phone checklist](DEVICE_TEST.md)
+
+Treat the view from above as a plan of lived-in streets. Vary height and roof use within the registered building footprint. Set taller floors back above the storefront, reserve part of the frontage for terraces and break long blocks with planted courts. Keep each new detail inside its projected clearance. Reuse the existing alley and door links. Distribute young and mature trees in uneven groups.
+
+The district map now uses RGBA8. The first three channels retain their existing roles. Alpha holds the highest sampled solid up to eight world units. Read it outside the face of a wall to estimate shelter. The bridge channel comes from the same bank cut as the land mesh. Avoid adding another surface across the mouth of a harbor. Fixed structures can use UPLIT for a warm gradient after dark. Colored signs, the traffic palette, street markings and the HUD are separate.
+
 ## District lighting · 1.43
 
 [Lighting study and paired frames](DISTRICT_LIGHT.md) documents the new materials and fixed-camera comparison. Keep the road and pressure marks clear. The second component of the baked mesh UV stores the signed shoulder coordinate for Tour asphalt only. Taper it to zero at crossings. The first component still identifies weather surfaces.

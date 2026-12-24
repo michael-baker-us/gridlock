@@ -41,7 +41,22 @@ func capture(name: String, level: int, time_of_day: int, weather: int) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(ProjectSettings.globalize_path(OUTPUT + "/" + name + ".png"))
 
+func check_skyline() -> void:
+	var light := Town.DistrictLight.new()
+	var bounds := AABB(Vector3(-1,0,-1),Vector3(2,2,2))
+	var elevated := Transform3D(Basis.IDENTITY,Vector3.UP*4.0)
+	var center := (Town.DistrictLight.SIZE*Town.DistrictLight.SIZE/2+Town.DistrictLight.SIZE/2)*4
+	light.stamp(bounds,elevated,TownConditions.Surface.UPLIT,Color.WHITE)
+	check(light.pixels[center]==0 and light.pixels[center+3]==191, "A high beam contributes height without ground mass")
+	light.stamp(bounds,Transform3D.IDENTITY,TownConditions.Surface.SCENERY,Color.WHITE)
+	light.stamp(bounds,Transform3D.IDENTITY,TownConditions.Surface.LAMP,Color.WHITE)
+	light.stamp(bounds,Transform3D.IDENTITY,TownConditions.Surface.DISPLAY,Color.BLUE)
+	for i in 3:
+		check(light.pixels[center+i]==255,"The ground, warm and cool channels remain independent")
+	check(light.pixels[center+3]==191 and light.pixels[3]==0,"Shorter overlaps preserve the skyline and leave the open sky clear")
+
 func _run() -> void:
+	check_skyline()
 	game = load("res://scenes/main.tscn").instantiate()
 	game.direct_run = true
 	game.save_path = save_path
@@ -68,6 +83,11 @@ func _run() -> void:
 		check(Array(uv).any(func(value): return value.x == TownConditions.Surface.ASPHALT), "Asphalt has its own weather treatment")
 		var district := town.district_mask
 		check(district != null and district.get_width() == Town.DistrictLight.SIZE, "The board provides a district lighting texture")
+		check(town.atmosphere_material.get_shader_parameter("skyline_height") == Town.DistrictLight.HEIGHT, "Shader and baker share the height range")
+		if town.span_bridge:
+			var cut := town.span_bridge.channel
+			check(town.atmosphere_material.get_shader_parameter("channel").is_equal_approx(Vector4(cut.position.x,cut.position.y,cut.end.x,cut.end.y)), "The water follows both banks")
+			check(Array(uv).any(func(value): return value.x == TownConditions.Surface.UPLIT), "The bridge has structural lighting")
 		if not model.tour.is_empty():
 			var edges := 0
 			for v in uv:

@@ -84,6 +84,10 @@ func landscape() -> void:
 		_box(0,0.21,z,2*half,0.07,0.075,metal)
 		for i in range(-7,8):
 			_box(i*half/7,0.08,z,0.056,0.16,0.056,metal)
+		# Short fixtures follow the actual railing. Their footprints also
+		# light the wet deck and water through the shared district texture.
+		for j in [-6,-3,0,3,6]:
+			_box(j*half/7,0.246,z,0.145,0.085,0.11,IVORY).set_meta("weather_surface",TownConditions.Surface.LAMP)
 	_box(0,-0.16,0,2*half,0.18,2*edge,CHARCOAL)
 	match style:
 		"GoldenGate","ChainBridge": _suspension(metal)
@@ -107,16 +111,16 @@ func _suspension(metal: Color) -> void:
 		var tint := metal if sf else STONE
 		for side in [-1,1]:
 			var z: float = side*edge
-			_box(x,0,z,0.34,rise,0.33,tint)
+			_box(x,0,z,0.34,rise,0.33,tint).set_meta("weather_surface",TownConditions.Surface.UPLIT)
 			_box(x,0,z+side*0.17,0.16,rise+0.1,0.08,tint.darkened(0.16))
 			_box(x,rise,z,0.28,0.12,0.29,tint)
-			_box(x,rise+0.12,z,0.14,0.09,0.14,GOLD)
+			_box(x,rise+0.12,z,0.17,0.11,0.17,GOLD).set_meta("weather_surface",TownConditions.Surface.BEACON)
 			if not sf:
 				_box(x,0.05,z,0.63,0.63,0.55,tint)
 				_box(x,1.68,z,0.61,0.21,0.66,IVORY)
 		if sf:
 			for j in 4:
-				_box(x,1.55+0.66*j,0,0.26,0.15,edge*2,metal)
+				_box(x,1.55+0.66*j,0,0.26,0.15,edge*2,metal).set_meta("weather_surface",TownConditions.Surface.UPLIT)
 		else:
 			_box(x,1.85,0,0.52,0.72,edge*2+0.39,STONE)
 			_box(x,2.53,0,0.65,0.18,edge*2+0.61,IVORY)
@@ -138,8 +142,8 @@ func _stays() -> void:
 		var base := Vector3(-half*0.46 if swan else 0.0,0.08,z)
 		var tip := Vector3(-0.74 if swan else 0.0,4.23,0 if swan else z*0.61)
 		var elbow := Vector3(-half*0.63,2.09,z*0.48) if swan else base.lerp(tip,0.56)
-		_beam(base,elbow,0.28,IVORY)
-		_beam(elbow,tip,0.21,IVORY)
+		_beam(base,elbow,0.28,IVORY).set_meta("weather_surface",TownConditions.Surface.UPLIT)
+		_beam(elbow,tip,0.21,IVORY).set_meta("weather_surface",TownConditions.Surface.UPLIT)
 		for j in range(-7,8):
 			var foot := Vector3(j*half/7,0.19,z)
 			if absf(foot.x-base.x)<0.35: continue
@@ -161,7 +165,7 @@ func _arch(metal: Color) -> void:
 			var a := Vector3(t*half,h,s*edge)
 			var b := a+Vector3.UP*(0.47 if sydney else 0.29)
 			if i>-7:
-				_beam(top,b,0.14,metal)
+				_beam(top,b,0.14,metal).set_meta("weather_surface",TownConditions.Surface.UPLIT)
 				_beam(bottom,a,0.098,metal)
 				_beam(bottom,b,0.078,metal)
 			if abs(h)>0.21: _beam(Vector3(a.x,0.05,a.z),a,0.065,metal)

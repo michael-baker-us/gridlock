@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gridlock · Street views</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c2532;color:#f4f1dc;font:600 16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{grid-template-columns:minmax(0,1fr);width:min(100vw,440px);padding:12px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom));display:grid;gap:10px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+b{letter-spacing:.09em;color:#ffca50;font:900 17px system-ui}
+a{color:#aff3c9;text-decoration:none}
+select,button{color:inherit;min-height:44px;border:none;border-radius:12px;font:inherit;background:#204354;padding:0 10px}
+select{flex:1;min-width:0;text-align:center;height:44px;appearance:none;background:#204354;padding:0 4px}
+@media(max-width:365px){select,a{font-size:13px}}
+button{cursor:pointer;min-width:44px;box-shadow:0 3px #041923}
+button:active{transform:translateY(2px);box-shadow:0 1px #041923}
+figure{position:relative;overflow:hidden;border-radius:18px;margin:auto;aspect-ratio:390/844;width:min(100%,390px,calc((100svh - 174px)*390/844));min-width:185px;--split:40%;touch-action:pan-y;cursor:ew-resize;background:#183644}
+img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+i{position:absolute;left:var(--split);top:0;bottom:0;width:2px;background:#fff8d8;box-shadow:0 0 6px #143138;display:grid;place-content:center}
+i::after{content:'‹ ›';white-space:pre;border-radius:20px;background:#ffca50;box-shadow:0 2px 4px #071a25aa;color:#142e36;text-align:center;font:900 22px/34px system-ui;width:38px}
+input{min-width:60px;flex:1;accent-color:#ffca50;cursor:ew-resize}
+footer button{font-size:14px}
+</style>
+<main>
+<header><b>GRIDLOCK</b><a href="https://michael-baker-us.github.io/gridlock/?v=1.47.0">Play World Tour ↗</a></header>
+<header><button aria-label="Previous view" id="prev">‹</button><select id="place" aria-label="Street view">
+<option value="bay">San Francisco</option>
+<option value="bridge">Golden Gate · Rain</option>
+<option value="sydney">Sydney</option>
+<option value="barcelona">Barcelona</option>
+<option value="tokyo">Tokyo · Night rain</option>
+<option value="banff">Banff</option>
+<option value="marrakesh">Marrakesh · Morning</option>
+</select><button aria-label="Next view" id="next">›</button></header>
+<figure aria-label="Drag across the street to compare versions">
+<img id="after" alt="Version 1.47"><img id="before" alt="Version 1.46"><i aria-hidden="true"></i>
+</figure>
+<footer><button id="old">1.46</button><input type="range" min="0" max="100" value="40" aria-label="Proportion of previous view"><button id="latest">1.47</button></footer>
+</main>
+<script>
+const scene = document.querySelector('figure'), range = document.querySelector('input'), place = document.querySelector('select')
+function split(value){
+  range.value = value
+  scene.style.setProperty('--split', range.value + '%')
+  scene.querySelector('i').style.visibility = ['0','100'].includes(range.value) ? 'hidden' : 'visible'
+}
+function show(delta){
+  place.selectedIndex = (place.selectedIndex + delta + place.length) % place.length
+  document.getElementById('after').src = place.value + '-new.png'
+  document.getElementById('before').src = place.value + '-old.png'
+}
+function drag(e){
+  const rect = scene.getBoundingClientRect()
+  split(100 * (e.clientX - rect.left) / rect.width)
+}
+scene.onpointerdown = e => {scene.setPointerCapture(e.pointerId); drag(e)}
+scene.onpointermove = e => {if(scene.hasPointerCapture(e.pointerId)) drag(e)}
+range.oninput = () => split(range.value)
+place.onchange = () => show(0)
+document.getElementById('prev').onclick = () => show(-1)
+document.getElementById('next').onclick = () => show(1)
+document.getElementById('latest').onclick = () => split(0)
+document.getElementById('old').onclick = () => split(100)
+show(0)
+</script>
+</html>

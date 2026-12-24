@@ -38,6 +38,8 @@ func build(owner: Town) -> void:
 	town = owner
 	var m := town.board
 	var city: String = m.tour.name
+	if city=="San Francisco":
+		_lombard_gardens()
 	if EDGES.has(city):
 		# A continuous curb on the actual curve, interrupted by stop lines.
 		var lane := 3 if city=="São Paulo" else 0
@@ -144,3 +146,27 @@ func build(owner: Town) -> void:
 				for i in range(-5,6):
 					_box(i*edge*0.2,1.77,0,0.074,0.48,0.65,Color("#ff7599") if kind=="neon" else IVORY)
 			_box(0,2.21,0,edge*2+0.45,0.08,0.72,GOLD if kind=="neon" else SILVER)
+
+# The two descending links have raised sidewalks. Bed edges follow both
+# grade and heading, ending before the crosswalk on each landing.
+func _lombard_gardens() -> void:
+	var m := town.board
+	for segment in 2:
+		var start := m.clearance_for(0,segment)+0.52
+		var end := m.stop_for(0,segment+1)-0.35
+		var count := ceili((end-start)/0.40)
+		for side in [-1,1]:
+			town._road_ribbon(0,start,end,0.21,side*1.02,0.22,Color("#c17e60"))
+			for j in count:
+				var distance := lerpf(start,end,(j+0.5)/count)
+				var edge := town._street_normal(0,distance)
+				var at: Vector3 = town._street_position(0,distance)+edge*side*1.04
+				var tangent := m.heading_at(0,distance)
+				var wall := town.box(town,Vector3(at.x,(at.y+0.17)/2,at.z),Vector3(0.32,at.y+0.18,0.51),Color("#ae6249"))
+				wall.rotation.y = atan2(tangent.x,tangent.z)
+				var leaf := Color("#2d7953").lightened(0.09*(j%3))
+				town._ellipsoid(town,at+Vector3.UP*0.26,Vector3(0.52,0.32,0.52),leaf)
+				var bloom: Color = [Color("#fb6893"),Color("#ffbddd"),Color("#968aff"),Color("#fff1b3")][posmod(j/3+segment+side,4)]
+				if j%5!=1:
+					var offset := Vector3.UP*(0.39+0.036*cos(j*4.5))+edge*sin(j*1.7)*0.078
+					town._ellipsoid(town,at+offset,Vector3(0.31,0.20,0.29),bloom)

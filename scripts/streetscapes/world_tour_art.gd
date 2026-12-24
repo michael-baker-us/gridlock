@@ -152,7 +152,7 @@ func _eixample() -> void:
 			wing.position = Vector3(sin(angle)*1.65,0.06,cos(angle)*1.65)
 			wing.rotation.y = angle
 			var width := 1.94 if j%2==0 else 1.22
-			var h := height-0.22
+			var h := height-0.22-minf(0.47,height*0.22)*float((j+2*i)%5)/4.0
 			var floors := maxi(1,roundi(h/0.60))
 			_block(wing,Vector3.ZERO,Vector3(width,h,0.98),[SANDSTONE,Color("#c8a58a"),Color("#e1c6a1"),BRICK][(i+j)%4],floors)
 			for floor in range(1,floors):
@@ -168,10 +168,9 @@ func _eixample() -> void:
 				town.box(wing,Vector3(0.53,h+0.14,0),Vector3(0.29,0.16,0.46),Color("#e4d2ab"))
 				town.box(wing,Vector3(0,0.48,0.53),Vector3(1.23,0.09,0.16),Color("#307e69") if i%2 else Color("#bb4333"))
 		town._cylinder(group,Vector3(0,0.18,0),0.50,0.24,Color("#83a27b"))
-		for corner in [Vector3(-0.52,0,0.56),Vector3(0.5,0,-0.48),Vector3(0.4,0,0.55)]:
-			var crown := minf(height-0.34,0.74+corner.x*0.3)
-			town.box(group,corner+Vector3.UP*crown*0.5,Vector3(0.11,crown,0.11),BRICK)
-			town._ellipsoid(group,corner+Vector3.UP*crown,Vector3(0.84,0.68,0.79),Color("#429461") if corner.z>0 else Color("#89b84d"))
+		for j in 3:
+			var corner := Vector3(cos(j*2.1+i)*0.59,0.08,sin(j*2.1+i)*0.59)
+			_grove(group,corner,height*(0.80+0.06*j),1.03,i+j)
 		town.box(group,Vector3(0,0.32,0),Vector3(0.61,0.04,0.61),Color("#53bec2"))
 
 func _promenade() -> void:
@@ -500,8 +499,12 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 	if board.level in [21,29,30,31,39,56]:
 		tint = tint.lerp([Color("#e26c58"),Color("#ffc558"),Color("#429fa7"),Color("#ea947a")][variant%4],0.46)
 	var floors := maxi(1,roundi(h/0.61))
-	_block(group,base,Vector3(width,h,depth),tint,floors)
-	if modern:
+	var setback := modern and h>=1.45 and (feature in TOWERS or variant%3!=1)
+	if setback:
+		_terrace_block(group,base,width,depth,h,tint,variant)
+	else:
+		_block(group,base,Vector3(width,h,depth),tint,floors)
+	if modern and not setback:
 		if feature in ["rio","monorail","doubletram","highpark","viaduct","BayKarsts","Costanera"]:
 			for f in range(floors):
 				town.box(group,base+Vector3(0,(f+0.80)*h/floors,depth/2+0.10),Vector3(width-0.10,0.08,0.22),STEEL)
@@ -527,7 +530,7 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 				town.box(group,base+Vector3(width*x,h+0.207,0),Vector3(0.26,0.10,depth*0.54),STEEL)
 		if height>4.0:
 			town.box(group,base+Vector3(0,h+0.15,0),Vector3(width*0.50,0.22,depth*0.56),roof)
-	else:
+	elif not modern:
 		if feature in BALCONIES or feature in ["eixample","arch","obelisk","bica","hotel","lombard"]:
 			for f in range(1,floors):
 				for x in [-width*0.25,width*0.25]:
@@ -547,14 +550,20 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 			for side in [-1,1]:
 				town.box(group,base+Vector3(side*width*0.36,h+0.23,0),Vector3(0.18,0.24,0.3),BRICK)
 		elif feature=="market":
+			# Riad roofs surround an inset court with a pool or a pergola.
 			town.box(group,base+Vector3(0,h+0.11,0),Vector3(width*0.54,0.06,depth*0.68),Color("#684e42"))
-			town.box(group,base+Vector3(0,h+0.15,0),Vector3(width*0.33,0.04,depth*0.39),HEDGE)
+			var pool := Color("#33abac") if variant%2 else HEDGE
+			town.box(group,base+Vector3(0,h+0.15,0),Vector3(width*0.33,0.04,depth*0.39),pool)
+			if variant%3!=0:
+				for i in 4:
+					town.box(group,base+Vector3(width*(0.09*i-0.23),h+0.24,0),Vector3(width*0.056,0.085,depth*0.69),Color("#edc290"))
 		if feature=="market" or feature=="railmarket":
 			for i in range(7):
 				var cloth: Color = Color("#f1dbac") if i%2==0 else Color("#b96d57")
 				town.box(group,base+Vector3((i-3)*width/7,0.79,depth/2+0.11),Vector3(width/7+0.015,0.10,0.29),cloth)
 	var roof_style := posmod(variant+roundi(group.position.x*2.0-group.position.z*3.0),11)
-	_roofline(group,feature,base+Vector3.UP*(h+0.13),width,depth,roof_style)
+	if not setback:
+		_roofline(group,feature,base+Vector3.UP*(h+0.13),width,depth,roof_style)
 	# Keep a clear door and a canopy over the end of the sidewalk.
 	if width > 2.0 and variant%3 != 1 and height > 1.2:
 		var corner := Vector3(-width*0.4,0.05,size.y/2-0.27)
@@ -982,18 +991,36 @@ func planting_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> v
 				for side in [-1,1]:
 					town._ellipsoid(group,Vector3(side*0.54,1.31,0),Vector3(1.65,0.57,1.5),Color("#687e3e"))
 		"cedars", "wildbridge", "tunnel", "spiralrail":
-			for i in range(4):
-				var x := (i-1.5)*(size.x-1.09)/3.0
-				var z := sin(i*4.17+variant)*0.67
-				var tint: Color = town.tree_colors[(variant+i)%3]
-				var rise := h*(0.68+0.12*(i%3))
+			# Mixed-age clumps with an uneven fringe and an open side.
+			var count := 4+variant%3
+			for i in count:
+				var angle := i*2.39996+variant*1.41
+				var r := sqrt((i+0.16)/count)
+				var x := cos(angle)*r*(size.x-1.12)*0.5
+				var z := sin(angle)*r*(size.y-1.10)*0.5
+				var tint: Color = town.tree_colors[(variant+i)%3].lerp(Color("#26564a"),0.25)
+				var rise := h*(0.94-0.41*r+0.11*cos(i*0.84+variant))
 				town._shadow(group,Vector3(x+0.12,0.043,z+0.20),Vector2(1.02,1.14))
 				town.box(group,Vector3(x,rise*0.31,z),Vector3(0.15,rise*0.62,0.14),BRICK)
 				if feature=="cedars":
 					town._ellipsoid(group,Vector3(x,rise*0.67,z),Vector3(1.06,rise*0.69,1.04),tint)
 				else:
-					for layer in range(3):
-						town._cylinder(group,Vector3(x,rise*(0.41+layer*0.22),z),0.47-layer*0.12,rise*0.29,tint,6)
+					for layer in 3:
+						var key := "fir-tier-"+str(layer)
+						if not town.meshes.has(key):
+							var crown := CylinderMesh.new()
+							crown.bottom_radius = 0.50-layer*0.095
+							crown.top_radius = 0.12 if layer<2 else 0.015
+							crown.height = 0.43
+							crown.radial_segments = 7
+							crown.rings = 0
+							town.meshes[key] = crown
+						var tone := tint.lerp(Color("#92c74f"),0.11*layer)
+						var tree := town._mesh(group,Vector3(x,rise*(0.39+layer*0.19),z),town.meshes[key],town._material(tone))
+						var spread := 1.08-r*0.32
+						tree.scale = Vector3(spread,rise,spread)
+						tree.rotation.y = angle
+						tree.set_meta("weather_surface",TownConditions.Surface.FOLIAGE)
 		_:
 			super.planting_lot(group,size,kind,variant)
 
@@ -1152,6 +1179,104 @@ func _fill_district() -> void:
 		else:
 			_district_row(group,h,variant)
 
+# Work inside the parcel tested for occlusion. A setback opens onto the
+# sidewalk, with the upper storeys over the rear of the shops.
+func _terrace_block(group: Node3D, base: Vector3, w: float, d: float, h: float, tint: Color, style: int) -> void:
+	var podium := h * (0.36 if h>3.0 else 0.49)
+	var side := -1.0 if style%2 else 1.0
+	var stone := tint.lerp(Color("#ede3c8"),0.54)
+	var frame := tint.lerp(Color("#23445a"),0.63)
+	var trim := Color("#417454") if style%3 else Color("#8ea943")
+	town._shadow(group,Vector3(0.14,0.07,0.19),Vector2(w+0.68,d+0.82))
+	town.box(group,base+Vector3.UP*podium*0.5,Vector3(w,podium,d),frame)
+	var rows := maxi(1,roundi(podium/0.64))
+	for i in rows:
+		glass(group,base+Vector3.UP*(i+0.5)*podium/rows,Vector3(w+0.04,podium/rows*0.63,d+0.04))
+	for column in 4:
+		town.box(group,base+Vector3((column-1.5)*w*0.316,podium*0.5,d*0.5+0.04),Vector3(0.085,podium,0.10),stone)
+	town.box(group,base+Vector3.UP*podium,Vector3(w+0.11,0.10,d+0.11),stone)
+	var garden := base+Vector3.UP*(podium+0.07)
+	town.box(group,garden+Vector3(0,0,d*0.37),Vector3(w*0.96,0.06,d*0.22),Color("#bd8961"))
+	for j in 3:
+		town.box(group,garden+Vector3((j-1)*w*0.32,0.06,d*0.445),Vector3(w*0.29,0.17,d*0.11),trim.lightened(0.05*j))
+	var lift := h-podium
+	var roof := Vector3(w*(0.67+0.065*(style%3)),lift,d*0.67)
+	var core := base+Vector3((w-roof.x)*side*0.40,podium+lift*0.5,-d*0.105)
+	town.box(group,core,roof,tint)
+	rows = maxi(1,roundi(lift/0.59))
+	for f in rows:
+		var y := ((f+0.50)/rows-0.5)*lift
+		glass(group,core+Vector3.UP*y,Vector3(roof.x+0.04,lift/rows*0.74,roof.z+0.04))
+		if style%3==1:
+			town.box(group,core+Vector3.UP*(y-lift/rows*0.42),Vector3(roof.x+0.15,0.066,roof.z+0.15),stone)
+	if style%3!=1:
+		for j in [-1,1]:
+			town.box(group,core+Vector3(j*roof.x*0.36,0,0),Vector3(0.083,lift,roof.z+0.115),frame)
+	var crown := core+Vector3.UP*lift*0.5
+	town.box(group,crown,Vector3(roof.x+0.12,0.11,roof.z+0.12),stone)
+	town.box(group,crown+Vector3.UP*0.068,Vector3(roof.x*0.91,0.047,roof.z*0.88),frame)
+	match style%3:
+		0:
+			town.box(group,crown+Vector3(roof.x*0.17,0.16,0),Vector3(roof.x*0.44,0.18,roof.z*0.65),tint)
+			for j in 3:
+				town.box(group,crown+Vector3(-roof.x*0.23,0.12,roof.z*0.19*(j-1)),Vector3(roof.x*0.22,0.075,roof.z*0.15),STEEL)
+		1:
+			town.box(group,crown+Vector3.UP*0.103,Vector3(roof.x*0.80,0.06,roof.z*0.76),trim)
+			for j in 4:
+				town.box(group,crown+Vector3(roof.x*(0.11*j-0.29),0.181,0),Vector3(roof.x*0.07,0.11,roof.z*0.62),SANDSTONE)
+		2:
+			glass(group,crown+Vector3.UP*0.14,Vector3(roof.x*0.62,0.16,roof.z*0.67))
+			town.box(group,crown+Vector3.UP*0.235,Vector3(roof.x*0.69,0.054,roof.z*0.75),frame.lightened(0.16))
+	if board.tour.feature in ["shibuya","times","VegasSphere","doubletram"] and h>1.88:
+		# Printed colour fields run up the exposed sides of the upper storeys.
+		# A disk, rays or stacked bars read even when the signs are 15 px wide.
+		for flank in [-1,1]:
+			var panel := Node3D.new()
+			group.add_child(panel)
+			panel.position=core+Vector3(flank*(roof.x*0.5+0.096),0,0)
+			panel.rotation.y=flank*PI/2
+			var bright: Color = [Color("#e32e69"),Color("#179bba"),Color("#6e48bd"),Color("#ff8242")][style%4]
+			var ink: Color = [Color("#ffe080"),Color("#abffe4"),Color("#ff9abc")][style%3]
+			var width := roof.z*0.78
+			var height := lift*0.80
+			town.box(panel,Vector3.ZERO,Vector3(width,height,0.045),bright).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
+			if style%2:
+				var disk := town._cylinder(panel,Vector3(0,height*0.15,0.04),minf(width,height)*0.29,0.04,ink,12)
+				disk.rotation.x=PI/2
+				disk.set_meta("weather_surface",TownConditions.Surface.DISPLAY)
+			for j in (2 if style%2 else 4):
+				var center := Vector3(0,height*((0.12*j-0.36) if style%2 else (0.18*j-0.27)),0.046)
+				var bar := town.box(panel,center,Vector3(width*(0.76-j*0.12),height*0.067,0.03),ink)
+				bar.rotation.z = 0.0 if style%2 else 0.35
+				bar.set_meta("weather_surface",TownConditions.Surface.DISPLAY)
+
+# Open one side of a residential court onto a planted lane. Keeping the
+# back wall continuous lets the neighbouring row share a party wall.
+func _garden_house(group: Node3D, h: float, wall: Color, clay: Color, style: int) -> void:
+	var side := 1.0 if style%2==0 else -1.0
+	var rise := h-0.44
+	_block(group,Vector3(0,0.06,-0.73),Vector3(2.78,rise,1.24),wall,maxi(1,roundi(rise/0.68)))
+	_block(group,Vector3(side*0.83,0.06,0.51),Vector3(1.12,rise*0.76,1.21),wall.lightened(0.15),maxi(1,roundi(rise)))
+	for sign_value in [-1,1]:
+		var tile := town.box(group,Vector3(0,rise+0.22,-0.73+sign_value*0.32),Vector3(2.91,0.085,0.73),clay)
+		tile.rotation.x = sign_value*0.39
+		tile.set_meta("weather_surface",TownConditions.Surface.TERRACOTTA)
+	town.box(group,Vector3(0,rise+0.36,-0.73),Vector3(2.91,0.08,0.11),clay.lightened(0.17))
+	town.box(group,Vector3(side*0.83,rise*0.76+0.16,0.51),Vector3(1.08,0.12,1.14),clay)
+	town.box(group,Vector3(-side*0.73,0.074,0.63),Vector3(1.41,0.05,1.14),Color("#78a45e"))
+	town.box(group,Vector3(side*0.25,0.43,0.51),Vector3(0.28,0.07,1.04),Color("#e99c48"))
+	_grove(group,Vector3(-side*0.75,0.10,0.60),minf(1.63,h-0.15),1.11,style)
+
+func _grove(group: Node3D, at: Vector3, h: float, w: float, style: int) -> void:
+	town.box(group,at+Vector3.UP*h*0.31,Vector3(w*0.12,h*0.62,w*0.12),Color("#82583b"))
+	var green: Color = [Color("#328057"),Color("#57983f"),Color("#16866b"),Color("#739539")][style%4]
+	for j in 3:
+		var turn := style*0.82+j*2.41
+		var center := at+Vector3(cos(turn)*w*0.15,h*(0.52+0.109*j),sin(turn)*w*0.16)
+		var scale_value := 1.0-0.09*j
+		var tint := green.lerp(Color("#bede55"),j*0.18)
+		town._ellipsoid(group,center,Vector3(w*0.73,h*0.56,w*0.72)*scale_value,tint).set_meta("weather_surface",TownConditions.Surface.FOLIAGE)
+
 func _district_row(group: Node3D, h: float, variant: int) -> void:
 	var feature: String = board.tour.feature
 	var glazed: bool = feature in TOWERS or feature in ["shibuya","times","airport","railstation","smart","harbour","doubletram","monorail","river","cable","highpark","palm"]
@@ -1162,10 +1287,26 @@ func _district_row(group: Node3D, h: float, variant: int) -> void:
 	elif feature in ["arches","bica","hotel","lombard","rio"]: walls = [Color("#e7a04e"),Color("#65a6a5"),Color("#d56053"),Color("#f4d69e")]
 	_slab(group,Vector2(3,2.9),Color("#cfbca4"))
 	var tint: Color = _local_color(walls[variant%4],variant)
-	town._shadow(group,Vector3(0.28,0.071,0.24),Vector2(4.1,3.91))
 	var top := h-0.46-0.13*(variant%3)
 	var clay: Color = [Color("#a24936"),Color("#be6d49"),Color("#975042"),Color("#c6895e")][variant%4]
 	var roof := Color("#45505b") if feature in GABLES or feature in ["YasakaPagoda","towerbridge","arch","streetcar","tram","octagon"] else clay
+	var style := posmod(roundi(group.position.x*3.17-group.position.z*4.72)+board.level,19)
+	if style%6==0 and feature not in ARID and not earth:
+		# A small planted square breaks up the roofline without changing a lot.
+		town.box(group,Vector3(0,0.08,-0.37),Vector3(2.74,0.12,1.88),Color("#669352"))
+		for j in 3:
+			_grove(group,Vector3((j-1)*0.87,0.14,-0.37+cos(j*3.4)*0.42),minf(2.23,h-0.16)*(1.0-0.12*j),1.27,style+j)
+		town.box(group,Vector3(0,0.19,0.58),Vector3(2.74,0.18,0.17),SANDSTONE)
+		person(town,group,Vector3(-0.66,0.06,0.94),Traffic.PALETTE[variant%6])
+		return
+	if glazed and style%4!=0:
+		_terrace_block(group,Vector3(0,0.06,-0.23),2.78,2.20,h-0.35,tint,style)
+		town.box(group,Vector3(0,0.63,1.06),Vector3(1.74,0.11,0.39),[Color("#288778"),Color("#cf4b32"),Color("#efab39")][style%3])
+		return
+	if not glazed and (not earth or feature=="market") and style%3!=0:
+		_garden_house(group,h,tint,roof,style)
+		return
+	town._shadow(group,Vector3(0.28,0.071,0.24),Vector2(4.1,3.91))
 	town.box(group,Vector3(0,top/2+0.06,-0.23),Vector3(2.8,top,2.19),tint)
 	var floors := maxi(1,floori(top/0.64))
 	for i in range(floors):

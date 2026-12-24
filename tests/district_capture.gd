@@ -1,8 +1,9 @@
 extends SceneTree
-## Reproduce the 1.43 visual study from source or an exported pack.
+## Reproduce the district lighting studies from source or an exported pack.
 ## Keep the traffic and camera identical across versions and renderers.
 const CASES := ["21","22","23-4-3","57-4-1","7","1","32","53","37-3-1","41",
-	"6-3-4","30-1-1","4","0","61","16","24","2","51","25"]
+	"6-3-4","30-1-1","4","0","61","16","24","2","51","25",
+	"31","75","42","62","23","84","86","119","31-4-3","75-3-1","92-2-4","33"]
 const FIRST_ROW := 96
 var game: Node3D
 
@@ -51,6 +52,10 @@ func run() -> void:
 		game.window_active = true
 		game.at_title = false
 		game._reset("view",1725)
+		await process_frame
+		game.window_active = true
+		game.set_process(false)
+		game.set_physics_process(false)
 		game.suspended = false
 		for tick in 399:
 			if tick%45 == 0:
