@@ -1,5 +1,13 @@
 # Art direction
 
+## District lighting · 1.43
+
+[Lighting study and paired frames](DISTRICT_LIGHT.md) documents the new materials and fixed-camera comparison. Keep the road and pressure marks clear. The second component of the baked mesh UV stores the signed shoulder coordinate for Tour asphalt only. Taper it to zero at crossings. The first component still identifies weather surfaces.
+
+Create a single 256 × 256 RGB map while batching each district. The red channel describes nearby building and planting mass. Windows, lamps, signs and beacons contribute to the other two channels. Use the same texture in every time and weather combination, including when live conditions change. Keep warm and cool pools close to sources and leave bright road paint, cars and the HUD out of the ground shading.
+
+Use chamfered crowns or tiered conifers in the tested planting envelope. Keep roof gardens, solar panels, vents and roof windows inside their lots. Landmark details should survive at a width of roughly a quarter of a phone screen. Barcelona uses clustered spires, Paris uses an open lower level with stone feet and Tokyo uses contrasting bands and viewing decks.
+
 ## Light and movement · 1.41
 
 The [visual study](WORLD_TOUR_141.md) compares the same traffic, camera and time at phone size. The main light casts a single orthographic shadow over the batched neighborhood. A short camera depth range keeps the shadows on the visible board. Cool lower floors, brighter roof edges, changing glass and tiled roofs establish scale. The Compatibility renderer needs less direct light to keep pavement and roof detail visible in daylight. Keep moving cars, paint and the warning marks readable in shade and precipitation.

@@ -66,6 +66,17 @@ func _run() -> void:
 		var uv: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
 		check(uv.size() == mesh.surface_get_array_len(0), "Scenery includes weather surface data")
 		check(Array(uv).any(func(value): return value.x == TownConditions.Surface.ASPHALT), "Asphalt has its own weather treatment")
+		var district := town.district_mask
+		check(district != null and district.get_width() == Town.DistrictLight.SIZE, "The board provides a district lighting texture")
+		if not model.tour.is_empty():
+			var edges := 0
+			for v in uv:
+				if not is_zero_approx(v.y):
+					edges += 1
+					if v.x != TownConditions.Surface.ASPHALT or absf(v.y) > 1.0:
+						edges = -1
+						break
+			check(edges > 0, "Only World Tour asphalt carries bounded gutter coordinates")
 		var camera_transform := town.camera.transform
 		var original_vehicle: Town.CarVisual = town.vehicles.values().front()
 		var original_position := original_vehicle.position
@@ -76,6 +87,7 @@ func _run() -> void:
 				game.weather_choice = weather
 				game._change_conditions()
 				check(game.town == town and game.model == model and model.tick == 0 and model.commands.is_empty(), "Condition applied with no simulation reset")
+				check(town.district_mask == district and town.atmosphere_material.get_shader_parameter("district") == district, "Changing conditions reuses the district lighting texture")
 				check(town.time_of_day == time and town.weather == weather and solid.mesh == mesh and town.camera.transform == camera_transform, "Runtime combination preserves authored geometry and framing")
 				check(original_vehicle.position == original_position and original_vehicle.solid.mesh == original_mesh and original_vehicle.solid.material_override == town.active_vehicle_material, "Existing cars receive lighting without replacement")
 				check(game.precipitation.visible == (weather in [3, 4, 5]) and town.headlights.multimesh.visible_instance_count == (town.vehicles.size() if town.lights_on else 0), "Effects match conditions")

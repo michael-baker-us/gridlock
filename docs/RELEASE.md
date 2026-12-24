@@ -1,4 +1,31 @@
-# Gridlock 1.42.0
+# Gridlock 1.43.0
+
+## District lighting · Build 58
+
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.43.0) · [Paired city views and research](DISTRICT_LIGHT.md) · [Checks](ROADMAP.md)
+
+Lighting is baked alongside the scene for each neighborhood, trial layout and dispatch shift. The local Web pack is 35,444,032 bytes. Existing road controls, goals, scoring, saves and weather settings carry forward.
+
+Godot 4.7.2 exported single-threaded Web, macOS and unsigned iOS. The Mac signature verified and Xcode compiled the generic iOS Release target. Godot still warns about a missing fullsize splash setting. Xcode reports empty camera, microphone and photo library usage descriptions in the generated project. Device installation needs signing.
+
+At 390 × 844 on Apple M3, the Web pack under desktop Compatibility measured p95 of 33.78 ms from synthetic touch-down to frame callback, 17.67 ms from a traffic grant to that callback and 19.52 ms from retry to motion. These figures exclude hardware touch and scanout.
+
+### Rainy Tokyo at night
+
+These runs used the packaged Mac app with Mobile at 390 × 844, seed 1725 and Continuous Flow. The two 48-second trials used FPS logging and a short sampling window. The 120-second repeat used FPS logging.
+
+| Mac build | Duration | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| [1.42.0 · baseline](review/gridlock-1.42.0-baseline.json) | 48 s | 16.70 ms | 17.70 ms | 56.46 ms |
+| [1.43.0 · short](review/gridlock-1.43.0-short.json) | 48 s | 16.70 ms | 17.58 ms | 54.80 ms |
+| [1.43.0 · tokyo](review/gridlock-1.43.0-tokyo.json) | 120 s | 16.69 ms | 17.68 ms | 1017.95 ms |
+| [1.43.0 · repeat](review/gridlock-1.43.0-repeat.json) | 120 s | 16.68 ms | 17.54 ms | 1025.76 ms |
+
+Both two-minute runs had an interval over one second. A similar outlier occurred in the 1.41 Barcelona benchmark. The logs do not isolate the cause. The shorter trials offer a matched comparison, with limited coverage of rare spikes. Check frame pacing separately on a physical iPhone in Safari and the native app.
+
+```sh
+build/release-1.43.0/macos/Gridlock.app/Contents/MacOS/Gridlock --audio-driver Dummy --resolution 390x844 -- --level=24 --seed=1725 --continuous-flow --time-of-day=night --weather=rain --stress-seconds=120 --stress-report="$PWD/build/tokyo.json"
+```
 
 ## Quiet streets · Build 57
 

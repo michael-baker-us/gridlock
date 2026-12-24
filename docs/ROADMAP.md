@@ -1,5 +1,17 @@
 # Roadmap
 
+## Version 1.43.0 · Build 58
+
+[District lighting](DISTRICT_LIGHT.md) includes the research, paired Web captures and brightness measurements. Street materials, water, trees, rooftops and local light now support the district silhouettes. Barcelona, Tokyo and Paris received additional landmark work. Traffic rules and progression are unchanged.
+
+- All 16 release suites passed against source and the Web pack, with 143,520 checks each. The damaged-save test intentionally logs two failed parses. The Python playtest summary fixture passed.
+- The conditions fixture passed 7,166 checks on each build, covering all 69 roads, 20 time and weather combinations and reuse of the lighting texture. The Tour art fixture verified all 48 landmark, companion and fleet sets in both builds. Scenery passed 197,483 checks.
+- Traffic passed 3,823 checks and telemetry passed 1,475. Timed gates had 720 policy drives plus 120 endurance drives with 356,230 validated ticks. Full policy and endurance sweeps across every seed were outside this art pass.
+- The Web pack passed 687,091 layout checks, 36,944 Tokyo scramble checks and seven rendered HUD checks. Standard, left-thumb, projected-axis and responsiveness tests passed. WebKit and Chromium completed the touch journeys, including Survival, weekly rally, Tokyo loss and replay, a PNG download and Endless Tour.
+- Both native and Web exports baked 75 road scenes and three dispatch scenes. macOS signature verification and the unsigned generic iPhone build passed. The [release report](RELEASE.md) contains matched short captures, two longer runs with a roughly one-second frame interval in each and the remaining Xcode warnings.
+
+**Open on hardware** · Use the [phone checklist](DEVICE_TEST.md) for daylight glare, curb readability, thermal performance and input latency on iPhone. Browser automation and a Mac benchmark do not establish those results.
+
 ## Version 1.42.0 · Build 57
 
 [Quiet streets](QUIET_STREETS.md) covers the research, implemented changes and matched comparisons from Barcelona, Tokyo and Coastal Loop. Road arrows carry the phase, urgency grows along each curb and the compact header keeps track of points and records. The traffic, scoring and progression rules are unchanged.

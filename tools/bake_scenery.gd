@@ -33,6 +33,7 @@ func _run() -> void:
 			return
 		var scenery := Node3D.new()
 		scenery.name = "Neighborhood"
+		scenery.set_meta("district_mask", town.district_mask)
 		scenery.set_meta("lamp_positions", town.lamp_positions)
 		scenery.set_meta("composition", town.scenery_composition)
 		scenery.set_meta("sites", town.scenery_sites)
@@ -80,6 +81,7 @@ func _run() -> void:
 		copy.mesh = original.mesh
 		copy.material_override = original.material_override
 		copy.cast_shadow = original.cast_shadow
+		copy.set_meta("district_mask",special.district_mask)
 		var packed := PackedScene.new()
 		var pack_error := packed.pack(copy)
 		if pack_error == OK:
@@ -104,7 +106,7 @@ func _run() -> void:
 		game._reset()
 		var scenery := game.town.get_node_or_null("Neighborhood/TownScenery") as MeshInstance3D
 		var shadows := game.town.get_node_or_null("Neighborhood/TownShadows") as MeshInstance3D
-		if not game.town.baked_scenery or game.town.scenery_composition != NeighborhoodArt.COMPOSITIONS[level] or game.town.scenery_sites.is_empty() or scenery == null or shadows == null or scenery.mesh.surface_get_array_len(0) < 500 or shadows.mesh.surface_get_array_len(0) < 10 or game.ring_pulses.size() != Traffic.CROSSING_COUNTS[level]:
+		if game.town.district_mask == null or not game.town.baked_scenery or game.town.scenery_composition != NeighborhoodArt.COMPOSITIONS[level] or game.town.scenery_sites.is_empty() or scenery == null or shadows == null or scenery.mesh.surface_get_array_len(0) < 500 or shadows.mesh.surface_get_array_len(0) < 10 or game.ring_pulses.size() != Traffic.CROSSING_COUNTS[level]:
 			push_error("Baked scenery verification failed for level %d" % (level + 1))
 			game.queue_free()
 			await process_frame

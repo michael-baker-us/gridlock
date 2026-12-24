@@ -27,6 +27,7 @@ const RIVER_HALF := 1.18
 const TERRACE_EDGE := 4.90
 const TERRACE_HEIGHT := 1.0
 const TOWN_FONT := preload("res://assets/Nunito-Black.ttf")
+const DistrictLight := preload("res://scripts/streetscapes/district_light.gd")
 const WEATHER_SHADER := preload("res://assets/shaders/town_weather.gdshader")
 const WATER_COLORS: Array[Color] = [
 	Color("#62b0c3"), Color("#82c2bb"), Color("#a9dbe0"), Color("#72becd"),
@@ -94,6 +95,7 @@ static var shadow_texture: ImageTexture
 var drift_frame := -1
 var shadow_material: StandardMaterial3D
 var vertex_material: StandardMaterial3D
+var district_mask: ImageTexture
 var atmosphere_material: ShaderMaterial
 var vehicle_weather_material: ShaderMaterial
 var active_vehicle_material: Material
@@ -356,6 +358,7 @@ func _load_baked_scenery() -> bool:
 		return false
 	var scenery := resource.instantiate()
 	add_child(scenery)
+	district_mask = scenery.get_meta("district_mask")
 	var solid := scenery.get_node("TownScenery") as MeshInstance3D
 	solid.material_override = vertex_material
 	var shadows := scenery.get_node("TownShadows") as MeshInstance3D
@@ -651,6 +654,25 @@ func _roundabout_progress(lane: int) -> float:
 func _street_position(lane: int, progress: float) -> Vector3:
 	return board.world(lane, progress) if board.roads[lane].route != null else board.linear_world(lane, progress)
 
+# Signed distance across the asphalt. Taper it to zero through junctions
+# so overlapping roads never paint a gutter across someone else's path.
+func _shoulder_fade(lane: int, progress: float) -> float:
+	var fade := 1.0
+	for i in board.segment_count(lane):
+		var gap := maxf(board.stop_for(lane,i)-progress,progress-board.clearance_for(lane,i))
+		fade = minf(fade,smoothstep(0.0,0.46,gap))
+	return fade
+
+func _street_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, sides: Vector3) -> void:
+	var normal := (c-a).cross(b-a).normalized()
+	surface.set_normal(normal)
+	surface.set_uv(Vector2(0,sides.x))
+	surface.add_vertex(a)
+	surface.set_uv(Vector2(0,sides.y))
+	surface.add_vertex(b)
+	surface.set_uv(Vector2(0,sides.z))
+	surface.add_vertex(c)
+
 ## Smooth swept road strips follow the same centerline as the vehicles.
 func _road_ribbon(lane: int, start: float, finish: float, half_width: float, offset: float, height: float, color: Color) -> void:
 	var surface := SurfaceTool.new()
@@ -658,18 +680,28 @@ func _road_ribbon(lane: int, start: float, finish: float, half_width: float, off
 	var count := maxi(1, ceili((finish - start) / 0.22))
 	var previous_left := Vector3.ZERO
 	var previous_right := Vector3.ZERO
+	var gutter := color == ROAD and not board.tour.is_empty()
+	var previous_fade := 0.0
 	for i in range(count + 1):
 		var progress := lerpf(start, finish, float(i) / count)
 		var center := _street_position(lane, progress) + Vector3.UP * height
 		var normal := (_street_position(lane, progress + 0.03) - _street_position(lane, progress - 0.03)).cross(Vector3.UP).normalized()
 		var left := center + normal * (offset - half_width)
 		var right := center + normal * (offset + half_width)
-		if i > 0:
+		if gutter:
+			var fade := _shoulder_fade(lane,progress)
+			if i > 0:
+				_street_triangle(surface,previous_left,left,right,Vector3(-previous_fade,-fade,fade))
+				_street_triangle(surface,previous_left,right,previous_right,Vector3(-previous_fade,fade,previous_fade))
+			previous_fade = fade
+		elif i > 0:
 			_triangle(surface, previous_left, left, right)
 			_triangle(surface, previous_left, right, previous_right)
 		previous_left = left
 		previous_right = right
-	_mesh(self, Vector3.ZERO, surface.commit(), _material(color))
+	var ribbon := _mesh(self, Vector3.ZERO, surface.commit(), _material(color))
+	if gutter:
+		ribbon.set_meta("lane_sides",true)
 
 func _bend_support(lane: int) -> void:
 	var road := board.roads[lane]
@@ -2293,6 +2325,14 @@ func _weather_surface(part: MeshInstance3D, color: Color) -> int:
 		return int(part.get_meta("weather_surface"))
 	if color == ROAD:
 		return TownConditions.Surface.ASPHALT
+	if color == pavement_color or color == PAVING or color == Color("#e4d4b5"):
+		return TownConditions.Surface.PAVING
+	if color == ground_color or color == Color("#8eb681"):
+		return TownConditions.Surface.GROUND
+	if color in tree_colors:
+		return TownConditions.Surface.FOLIAGE
+	if color == Color("#ead0a0") or color == Color("#f0d69c"):
+		return TownConditions.Surface.SAND
 	if color == PAINT or color == CURB:
 		return TownConditions.Surface.MARKING
 	if color in WATER_COLORS:
@@ -2301,28 +2341,34 @@ func _weather_surface(part: MeshInstance3D, color: Color) -> int:
 		return TownConditions.Surface.WINDOW
 	return TownConditions.Surface.SCENERY
 
-func _colored_batch(parent: Node3D, nodes: Array[MeshInstance3D]) -> MeshInstance3D:
+func _colored_batch(parent: Node3D, nodes: Array[MeshInstance3D], bake_light := false) -> MeshInstance3D:
+	var light := DistrictLight.new() if bake_light else null
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for part in nodes:
 		var material := part.material_override as StandardMaterial3D
 		var surface_kind := _weather_surface(part, material.albedo_color)
+		var has_sides := part.has_meta("lane_sides")
 		var local := parent.global_transform.affine_inverse() * part.global_transform
+		if light:
+			light.stamp(part.mesh.get_aabb(),local,surface_kind,material.albedo_color)
 		var normals_transform := local.basis.inverse().transposed()
 		for number in range(part.mesh.get_surface_count()):
 			var arrays := part.mesh.surface_get_arrays(number)
 			var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+			var sides: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if has_sides else PackedVector2Array()
 			var count: int = indices.size() if indices != null and not indices.is_empty() else positions.size()
 			for index in range(count):
 				var vertex: int = indices[index] if indices != null and not indices.is_empty() else index
 				surface.set_color(material.albedo_color)
-				surface.set_uv(Vector2(surface_kind, 0.0))
+				surface.set_uv(Vector2(surface_kind, sides[vertex].y if has_sides else 0.0))
 				surface.set_normal((normals_transform * normals[vertex]).normalized() if not normals.is_empty() else Vector3.UP)
 				surface.add_vertex(local * positions[vertex])
 		part.visible = false
 		part.queue_free()
+	if light: district_mask = light.texture()
 	surface.index()
 	return _mesh(parent, Vector3.ZERO, surface.commit(), vertex_material)
 
@@ -2346,7 +2392,7 @@ func _batch_static() -> void:
 			shadows.append(part)
 		else:
 			solid.append(part)
-	_colored_batch(self, solid).name = "TownScenery"
+	_colored_batch(self, solid, true).name = "TownScenery"
 	_uniform_batch(self, shadows, shadow_material).name = "TownShadows"
 
 func _make_vehicle_template(units: int, style: String) -> ArrayMesh:
@@ -2451,6 +2497,17 @@ func _make_atmosphere() -> void:
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	atmosphere_material = ShaderMaterial.new()
 	atmosphere_material.shader = WEATHER_SHADER
+	atmosphere_material.set_shader_parameter("district",district_mask)
+	atmosphere_material.set_shader_parameter("district_scale",1.0 / DistrictLight.SPAN)
+	if board != null:
+		if _has_river():
+			atmosphere_material.set_shader_parameter("banks",Vector2(_river_center(),_river_half()))
+		elif not board.tour.is_empty() and board.tour.water != null and board.tour.feature != "palm":
+			atmosphere_material.set_shader_parameter("banks",Vector2(float(board.tour.water),-1.0))
+		elif board.level == 7:
+			atmosphere_material.set_shader_parameter("banks",Vector2(0,-2))
+		if not board.tour.is_empty() and board.tour.kind in ["city","terminal","works","shops"]:
+			atmosphere_material.set_shader_parameter("urban",true)
 	vehicle_weather_material = ShaderMaterial.new()
 	vehicle_weather_material.shader = WEATHER_SHADER
 	vehicle_weather_material.set_shader_parameter("vehicle", true)
@@ -2473,7 +2530,8 @@ func set_conditions(time_choice: int, weather_choice: int) -> void:
 	# Compatibility adds light in sRGB. Protect the pale paving and
 	# sun-facing facades from clipping without dimming night traffic.
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		sun.light_energy *= 0.84 if time_choice == TownConditions.TimeOfDay.NIGHT else 0.62
+		sun.light_energy *= 0.73 if time_choice == TownConditions.TimeOfDay.NIGHT else 0.48
+		environment.ambient_light_energy *= 0.80 if time_choice == TownConditions.TimeOfDay.NIGHT else 0.91
 	var snow := 1.0 if weather == TownConditions.Weather.SNOW else 0.0
 	var wet := 1.0 if weather == TownConditions.Weather.RAIN else 0.0
 	var cloud := 0.0 if weather == TownConditions.Weather.CLEAR else 1.0

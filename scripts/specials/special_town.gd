@@ -36,12 +36,13 @@ func _ready() -> void:
 		var baked := packed.instantiate() as MeshInstance3D
 		add_child(baked)
 		baked.material_override = vertex_material
+		district_mask = baked.get_meta("district_mask")
 	else:
 		_build_scene()
 		var pieces: Array[MeshInstance3D] = []
 		for piece in find_children("*", "MeshInstance3D", true, false):
 			pieces.append(piece)
-		_colored_batch(self, pieces).name = "DispatchScenery"
+		_colored_batch(self, pieces, true).name = "DispatchScenery"
 	_build_moving_parts()
 	_make_atmosphere()
 	set_special_conditions(time_of_day, weather)

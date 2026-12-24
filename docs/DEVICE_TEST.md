@@ -1,6 +1,6 @@
 # iPhone device acceptance
 
-Open `build/release-1.42.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.43.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
@@ -74,3 +74,9 @@ On a small iPhone, play Chicago and a divided street such as Auckland in Rush Ho
 ## Quiet streets · Build 57
 
 Use [the paired scenes](QUIET_STREETS.md) as references. With sound off, check Barcelona, rainy Tokyo at night and a short rotary approach. Cover the lower edge with either thumb. Record the first queue the player identifies, whether they recognize accelerated pressure and whether they notice a critical queue at a closed gate. Repeat with Reduced Motion. Compare the axis in the header to the road arrows through an amber interval. Watch for overlaps at larger score totals and on divided or raised streets.
+
+## District lighting · Build 58
+
+- At normal screen brightness in daylight, compare the Rio beach to the white crosswalk paint and the adjacent sidewalk. Check that foam and sand remain distinct on both native and Safari.
+- Set Tokyo to Night and Rain. Look for street glare hiding the priority stripe or a fast filling curb. Pause, toggle Reduced Motion and restart. The light patterns should stay attached to their streets.
+- Compare Barcelona, Banff and a raised road while switching conditions. Watch for visible dark rectangles under bridges, shimmering rooflines and gutters crossing junctions. Log frame pacing and device temperature on the oldest available iPhone.

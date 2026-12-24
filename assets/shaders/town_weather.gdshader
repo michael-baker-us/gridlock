@@ -7,6 +7,10 @@ uniform float cloud = 0.0;
 uniform float drift = 0.0;
 uniform float lamps = 0.0;
 uniform bool vehicle = false;
+uniform sampler2D district : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform float district_scale = 0.0;
+uniform vec2 banks = vec2(0.0);
+uniform bool urban = false;
 
 varying vec3 position_world;
 varying vec3 normal_world;
@@ -17,7 +21,9 @@ vec3 linear_color(vec3 color) {
 }
 
 float hash(vec2 cell) {
-	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 q = fract(vec3(cell.xyx)*vec3(0.1031,0.1030,0.0973));
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x+q.y)*q.z);
 }
 
 float soft_noise(vec2 p) {
@@ -47,29 +53,92 @@ void fragment() {
 	bool taillight = kind > 6.5 && kind < 7.5;
 	bool display_panel = kind > 7.5 && kind < 8.5;
 	bool beacon = kind > 8.5 && kind < 9.5;
-	bool tiled = kind > 9.5;
+	bool tiled = kind > 9.5 && kind < 10.5;
+	bool paving = kind > 10.5 && kind < 11.5;
+	bool terrain = kind > 11.5 && kind < 12.5;
+	bool foliage = kind > 12.5 && kind < 13.5;
+	bool sand = kind > 13.5;
 	vec2 ground = position_world.xz;
-	// Keep the lower floors cool. Roofs and upper glass pick up skylight.
-	if (!vehicle && !marking && !asphalt && !water && !fixture && !display_panel) {
-		float lift = smoothstep(0.0, 4.5, position_world.y);
-		base *= mix(vec3(0.78, 0.81, 0.91), vec3(1.09, 1.05, 1.02), max(lift, upward * 0.75));
-		if (window) {
-			float band = sin(ground.x * 1.55 + ground.y * 1.22 + position_world.y * 1.4);
-			base = mix(base, vec3(0.58, 0.87, 0.99), (0.1 + lift * 0.36 + 0.2 * smoothstep(0.6,0.8,band)) * (1.0-lamps));
-		}
-		if (tiled && upward > 0.5) {
-			base *= 0.91 + 0.09 * step(0.24,fract((ground.x + ground.y)*3.0));
+	// Static fields are baked once per board. Mip levels give the curb,
+	// shopfront and block different radii without a screen-space blur.
+	vec2 map_uv = ground*district_scale+0.5;
+	float y = position_world.y;
+	float contact = 0.0;
+	vec3 bounce = vec3(0.0);
+	if (!vehicle && !marking && !window && !fixture && !display_panel) {
+		vec3 near_field = textureLod(district,map_uv,1.25).rgb;
+		vec3 block = textureLod(district,map_uv,3.05).rgb;
+		float street = 1.0-smoothstep(0.12,1.6,y);
+		contact = (near_field.r*0.58+block.r*0.42)*street;
+		if (lamps > 0.0) {
+			vec2 pools = near_field.gb*0.24 + block.gb*0.85;
+			vec2 reflected = vec2(0.0);
+			if (upward>0.5 && (wet>0.0 || water)) {
+				// Sample toward the far side of the street along the view axis.
+				vec2 ray = vec2(0.6428,-0.7660)*district_scale;
+				vec2 grain = vec2(dot(ground,vec2(0.766,0.643)),dot(ground,vec2(-0.643,0.766)));
+				float ripple = soft_noise(grain*vec2(4.6,1.1));
+				reflected = textureLod(district,map_uv+ray*(0.88+0.24*ripple),1.65).gb;
+				reflected += textureLod(district,map_uv+ray*(1.92+0.25*ripple),2.05).gb*0.72;
+				reflected *= (water ? 0.67 : wet*0.37) * (0.54+0.45*ripple);
+			}
+			pools += reflected;
+			bounce = (vec3(1.0,0.48,0.16)*pools.x + vec3(0.31,0.48,1.0)*pools.y)*lamps*street;
 		}
 	}
+	if (!vehicle && !marking && !asphalt && !water && !fixture && !display_panel) {
+		float lift = smoothstep(0.0,4.8,y);
+		base *= mix(vec3(0.74,0.78,0.92),vec3(1.06,1.02,1.01),max(lift,upward*0.68));
+		if (window) {
+			float band = dot(ground,vec2(0.48,0.34))+y*0.56;
+			float sky = smoothstep(0.0,0.28,fract(band))*(1.0-smoothstep(0.30,0.50,fract(band)));
+			base = mix(base, vec3(0.55,0.86,0.98), (0.12+lift*0.48+0.26*sky)*(1.0-lamps));
+		}
+		if (tiled && upward > 0.5) {
+			float course = fract(dot(ground,normalize(normal_world.xz+vec2(0.001)))*3.4);
+			base *= 0.90+0.10*smoothstep(0.0,0.36,course);
+		}
+		if (foliage) {
+			base *= mix(vec3(0.65,0.80,0.90),vec3(1.18,1.11,0.87),upward);
+		}
+		if (upward>0.5 && (paving || (terrain && urban))) {
+			// Staggered stone courses. Fade the joints on small distant slabs.
+			vec2 p = ground*vec2(0.96,1.55);
+			p.x += mod(floor(p.y),2.0)*0.5;
+			vec2 edge = abs(fract(p)-0.5);
+			float joint = smoothstep(0.425,0.50,max(edge.x,edge.y));
+			base *= 0.91 + 0.072*hash(floor(p))-joint*0.087;
+			base = min(base,vec3(0.78,0.78,0.76));
+		} else if (upward>0.5 && (terrain || sand)) {
+			float field = soft_noise(ground*0.44)+0.31*soft_noise(ground*2.3);
+			base *= mix(vec3(0.69,0.84,0.87),vec3(1.11,1.05,0.93),smoothstep(0.25,1.07,field));
+		}
+	}
+	if (asphalt) {
+		base = mix(base,vec3(0.215,0.284,0.365),0.44);
+		base *= 0.968+soft_noise(ground*4.3)*0.057;
+		float lateral = abs(UV.y);
+		float gutter = smoothstep(0.78,0.93,lateral);
+		float lip = smoothstep(0.92,1.0,lateral);
+		base = mix(base,base*vec3(0.60,0.66,0.71),gutter);
+		base = mix(base,vec3(0.74,0.72,0.61),lip*0.84);
+	}
 	if (water && upward > 0.5) {
-		// Long bands and small broken glints in world space stay attached
-		// to the water as the portrait camera slides between cities.
-		vec2 wave = vec2(dot(ground,vec2(0.82,0.57)),dot(ground,vec2(-0.57,0.82)));
-		float crest = sin(wave.y*3.1 + drift*0.9 + 0.8*sin(wave.x*1.2-drift*0.65));
-		float chop = sin(wave.y*10.0 - drift*1.4 + 1.2*sin(wave.x*2.2 + drift*0.4));
-		float sheen = smoothstep(1.40,1.57,crest+chop*0.7);
-		base = mix(base * vec3(0.58,0.91,1.02), vec3(0.26,0.9,0.80),0.23 + 0.14*crest);
-		base += vec3(0.38,0.24,0.16)*sheen;
+		float distance_to_bank = 1.75;
+		if (banks.y > 0.0 && abs(ground.y-banks.x) < banks.y) distance_to_bank = banks.y-abs(ground.y-banks.x);
+		if (banks.y == -1.0 && ground.y < banks.x) distance_to_bank = banks.x-ground.y;
+		if (banks.y == -2.0 && ground.x>8.4 && ground.y < -6.9) distance_to_bank = min(ground.x-8.65,-ground.y-7.1);
+		vec2 wave = vec2(dot(ground,vec2(0.766,0.643)),dot(ground,vec2(-0.643,0.766)));
+		float curl = sin(wave.x*1.13+drift*0.48);
+		float rolling = sin(wave.y*2.4+drift*0.73+curl);
+		float chop = soft_noise(wave*vec2(1.2,8.0)+vec2(drift*0.12,drift*0.75+curl));
+		float depth = smoothstep(0.0,5.8,distance_to_bank+0.28*rolling);
+		vec3 sea = mix(vec3(0.19,0.70,0.67),vec3(0.105,0.335,0.55),depth);
+		sea += (chop-0.5)*0.096 + rolling*0.024;
+		float surf = 1.0-smoothstep(0.0,0.87,distance_to_bank+0.22*rolling+0.09*chop);
+		float glitter = smoothstep(0.875,0.99,chop+rolling*0.082)*0.87;
+		float foam = max(glitter,max(surf*0.84,smoothstep(0.82,0.97,base.r)));
+		base = mix(sea,vec3(0.78,0.94,0.88),foam);
 	}
 
 	float gray = dot(base, vec3(0.299, 0.587, 0.114));
@@ -112,10 +181,10 @@ void fragment() {
 		if (window && !vehicle) {
 			// Vary lit floors and rooms by their original surface color.
 			float room = hash(floor(position_world.xz * 1.3) + floor(position_world.y * 1.8));
-			float warm = (0.45 + room * 0.50) * smoothstep(room * 0.63, room * 0.63 + 0.18, lamps);
+			float warm = (0.52+room*0.42) * smoothstep(0.27,0.38,room) * smoothstep(room*0.62,room*0.62+0.15,lamps);
 			base = mix(base, vec3(1.0, 0.77, 0.43), lamps * warm);
 			glow = mix(vec3(1.0, 0.76, 0.41),vec3(0.40,0.83,1.0),step(0.83,room));
-			glow_strength = lamps * warm * 0.63;
+			glow_strength = lamps * warm * 0.94;
 		} else if (fixture || headlight) {
 			base = mix(base, vec3(1.0, 0.94, 0.74), lamps);
 			glow = vec3(1.0, 0.89, 0.63);
@@ -129,6 +198,14 @@ void fragment() {
 			glow_strength = lamps * (marking ? 0.12 : 0.22);
 		}
 	}
+	// Keep the darkest color at contact, with a cooler penumbra.
+	base *= 1.0-contact*vec3(0.54,0.46,0.32);
+	// Soft shoulder for pale sunlit roofs on the sRGB web renderer.
+	if (OUTPUT_IS_SRGB && !vehicle && !marking && !fixture && !display_panel) {
+		vec3 bright = max(base-vec3(0.62),vec3(0.0));
+		base -= bright*bright*0.96;
+	}
 	ALBEDO = OUTPUT_IS_SRGB ? base : linear_color(base);
 	EMISSION = (OUTPUT_IS_SRGB ? glow : linear_color(glow)) * glow_strength;
+	EMISSION += OUTPUT_IS_SRGB ? bounce*0.44 : bounce*0.18;
 }

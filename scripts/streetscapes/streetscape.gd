@@ -193,7 +193,7 @@ func zone(x0: float, z0: float, x1: float, z1: float, color: Color, layer: int =
 		if span.y <= span.x:
 			continue
 		var at := point((x0 + x1) / 2.0, (span.x + span.y) / 2.0)
-		town._flat_patch(PackedVector2Array([Vector2(x0, span.x), Vector2(x1, span.x), Vector2(x1, span.y), Vector2(x0, span.y)]), at.y + 0.003 + layer * 0.004, color)
+		town._flat_patch(PackedVector2Array([Vector2(x0, span.x), Vector2(x1, span.x), Vector2(x1, span.y), Vector2(x0, span.y)]), at.y + 0.003 + layer * 0.004, color).set_meta("weather_surface",TownConditions.Surface.GROUND if color.g > color.r else TownConditions.Surface.PAVING)
 
 func path(from: Vector3, to: Vector3, width: float, color: Color = WALK, layer: int = 5) -> void:
 	var a := Vector2(from.x, from.z)
@@ -254,14 +254,33 @@ func tree(at: Vector3, scale_value: float = 1.0, pine: bool = false) -> void:
 		return
 	town._shadow(group, Vector3(0.13, 0.037, 0.13), Vector2(1.55, 1.45) * scale_value)
 	town.box(group, Vector3(0, 0.37, 0) * scale_value, Vector3(0.16, 0.74, 0.16) * scale_value, Color("#86694e"))
+	# Keep the crown inside the original sightline-tested lot. Vary the
+	# silhouette and sunlit side using the planting position, never traffic RNG.
+	var variant := posmod(roundi(at.x*27.0+at.z*17.0),7)
+	var height := scale_value * (0.83+variant*0.027)
+	var leaf := town.tree_colors[0].lerp(town.tree_colors[1],0.085*variant)
 	if pine:
-		for i in range(3):
-			var breadth := (1.0 - i * 0.22) * scale_value
-			town.rounded(group, Vector3(0, 0.66 + i * 0.35, 0) * scale_value, Vector3(breadth, 0.52 * scale_value, breadth), town.tree_colors[i], 0.055)
+		for i in 3:
+			var radius := (0.49-0.103*i)*scale_value
+			var key := "fir-%s" % Vector2(radius,height)
+			if not town.meshes.has(key):
+				var tier := CylinderMesh.new()
+				tier.height = 0.68*height
+				tier.bottom_radius = radius
+				tier.top_radius = radius*0.08
+				tier.radial_segments = 7
+				tier.rings = 0
+				town.meshes[key] = tier
+			var tint := leaf.lerp(town.tree_colors[2],i*0.19)
+			var crown := town._mesh(group,Vector3.UP*(0.64+i*0.32)*height,town.meshes[key],town._material(tint))
+			crown.set_meta("weather_surface",TownConditions.Surface.FOLIAGE)
 	else:
-		town.rounded(group, Vector3(0, 0.92, 0) * scale_value, Vector3(0.92, 0.78, 0.90) * scale_value, town.tree_colors[0], 0.05)
-		town.rounded(group, Vector3(-0.15, 1.28, -0.12) * scale_value, Vector3(0.64, 0.50, 0.63) * scale_value, town.tree_colors[1], 0.04)
-		town.box(group, Vector3(0.19, 0.88, 0.14) * scale_value, Vector3(0.58, 0.49, 0.55) * scale_value, town.tree_colors[2])
+		var flip := 1.0 if variant%2==0 else -1.0
+		for i in 3:
+			var offset: Vector3 = [Vector3(0,0.89,0),Vector3(-0.14*flip,1.28,-0.11),Vector3(0.22*flip,1.05,0.20)][i]
+			var size: Vector3 = [Vector3(0.91,0.70,0.87),Vector3(0.65,0.64,0.64),Vector3(0.51,0.53,0.50)][i]
+			var color := leaf.lerp(town.tree_colors[2],i*0.35)
+			town.rounded(group,offset*height,size*height,color,0.14*height).set_meta("weather_surface",TownConditions.Surface.FOLIAGE)
 
 ## Extend the authored district along its real streets. Candidates follow
 ## straight runs of frontage and share the walk. Their scale and use come from
@@ -388,6 +407,10 @@ func courtyard_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> 
 		for x in [-0.62, 0.62]:
 			town.box(group, Vector3(x, 0.16, 0.03), Vector3(0.83, 0.25, 0.62), SOIL if residential else STONE)
 			town.box(group, Vector3(x, 0.26, 0.03), Vector3(0.65, 0.05, 0.46), HEDGE.lightened(0.12))
+			if residential:
+				for j in 3:
+					var flower := Color("#f3a633") if x<0 else Color("#de5747")
+					town.box(group,Vector3(x+(j-1)*0.20,0.281,0.03),Vector3(0.15,0.018,0.26),flower)
 	else:
 		town.box(group, Vector3(0, 0.08, -d * 0.02), Vector3(1.12, 0.12, 0.82), STONE)
 		town.box(group, Vector3(0, 0.15, -d * 0.02), Vector3(0.93, 0.018, 0.64), WATER).set_meta("weather_surface", TownConditions.Surface.WATER)
@@ -443,9 +466,21 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 		if residential or kind == "shops":
 			var rise := 0.25
 			var roof_depth := depth / 2 + 0.05
+			var style := posmod(variant+i+roundi(group.position.x*3+group.position.z*5),5)
+			# The roof details sit below the ridge, on the street-facing pitch.
+			var slope_angle := atan2(rise,roof_depth)
+			if style in [0,1]:
+				for panel in 3:
+					var px := x+(panel-1)*body_width*0.20
+					var tint := Color("#355572") if style==0 else Color("#477d87")
+					town.box(group,Vector3(px,h+0.245,z+roof_depth*0.53),Vector3(body_width*0.18,0.045,roof_depth*0.48),tint).rotation.x=slope_angle
+			elif style==2:
+				town.box(group,Vector3(x-0.23*body_width,h+0.17,z+depth*0.25),Vector3(0.25,0.30,0.22),Color("#97564a"))
+				town.box(group,Vector3(x-0.23*body_width,h+0.33,z+depth*0.25),Vector3(0.31,0.065,0.28),STONE)
 			for slope in [-1, 1]:
 				var plane := town.box(group, Vector3(x, h + rise / 2 + 0.065, z + slope * roof_depth / 2), Vector3(body_width + 0.05, 0.07, Vector2(roof_depth, rise).length()), roof.lightened(i * 0.08))
-				plane.rotation.x = slope * atan2(rise, roof_depth)
+				plane.rotation.x = slope * slope_angle
+				plane.set_meta("weather_surface",TownConditions.Surface.TERRACOTTA)
 			# A low ridge and inset eaves keep the roof silhouette varied.
 			town.box(group, Vector3(x, h + 0.30, z), Vector3(body_width + 0.05, 0.06, 0.07), roof.darkened(0.08))
 			var gable := SurfaceTool.new()
@@ -479,6 +514,11 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 			if not residential and i % 2 == 0:
 				town.box(group, Vector3(x, 0.94, front + 0.15), Vector3(body_width * 0.86, 0.08, 0.25), roof.lightened(0.12))
 			if residential:
+				var awning := Color("#e8c26a") if variant%2==0 else Color("#438880")
+				if h > 0.86:
+					town.box(group,Vector3(x,0.78,front+0.16),Vector3(0.68,0.07,0.31),awning).rotation.x=0.14
+				for side in [-1,1]:
+					glass(group,Vector3(x+side*(body_width/2+0.01),h*0.58,z),Vector3(0.025,0.31,depth*0.37))
 				town.box(group, Vector3(x + body_width * 0.28, 0.14, front + 0.14), Vector3(0.40, 0.23, 0.22), HEDGE)
 		if variant % 3 == 0 and i == 0 and not industrial:
 			person(town, group, Vector3(x + 0.25, 0.06, d / 2 - 0.19), Color("#87949a"))
@@ -506,8 +546,8 @@ func planting_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> v
 			var z := (-0.24 if (i + variant) % 2 == 0 else 0.25) * d
 			var h := 1.05 + 0.18 * ((i + variant) % 3)
 			town.box(group, Vector3(x, 0.27, z), Vector3(0.15, 0.54, 0.15), Color("#836b52"))
-			town.box(group, Vector3(x, h * 0.58, z), Vector3(0.72, h * 0.64, 0.76), town.tree_colors[0])
-			town.box(group, Vector3(x, h, z), Vector3(0.48, h * 0.40, 0.47), town.tree_colors[1])
+			town.rounded(group, Vector3(x, h * 0.58, z), Vector3(0.72, h * 0.64, 0.76), town.tree_colors[0],0.16)
+			town.rounded(group, Vector3(x, h, z), Vector3(0.48, h * 0.40, 0.47), town.tree_colors[1],0.12)
 	elif kind == "park":
 		town.box(group, Vector3(0, 0.045, 0), Vector3(0.52, 0.06, d), WALK)
 		for side in [-1, 1]:
@@ -730,6 +770,7 @@ func suburban_house(id: String, at: Vector3, yaw: float, walls: Color, roof: Col
 	for slope in [-1, 1]:
 		var plane := town.box(group, Vector3(house_x, top + rise / 2 + 0.06, slope * roof_depth / 2), Vector3(width + 0.16, 0.10, Vector2(roof_depth, rise).length()), roof.lightened(0.06 if slope > 0 else 0.0))
 		plane.rotation.x = slope * atan2(rise, roof_depth)
+		plane.set_meta("weather_surface",TownConditions.Surface.TERRACOTTA)
 	var gable := SurfaceTool.new()
 	gable.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for edge in [-1, 1]:

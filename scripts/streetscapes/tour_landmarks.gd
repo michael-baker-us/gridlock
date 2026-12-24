@@ -257,16 +257,42 @@ func _sagrada_familia() -> void:
 			var z: float = row*0.94
 			var h := 4.55-absf(x)*0.56
 			_taper(x,0.25,z,0.44,0.18,h,Color("#be8e5d"))
-			for k in range(5):
-				_drum(x,1.3+k*0.45,z,0.38-k*0.035,0.10,Color("#75513c"))
+			# Tall slotted belfries with contrasting stone ribs and mosaic crowns.
+			for k in 3:
+				var radius := 0.44-(0.92+k*0.79)*0.26/h
+				_drum(x,1.18+k*0.79,z,radius,0.09,Color("#e5ba7d"),10)
+				for side in [-1,1]:
+					var slit := _box(x+side*0.10,1.30+k*0.79,z+row*(radius-0.045),0.105,0.50,0.09,Color("#563b39"))
+					slit.rotation.x = -row*0.07
+			_drum(x,h+0.17,z,0.245,0.14,IVORY,10)
 			_spire(x,h+0.24,z,0.22,0.64,COPPER)
 			_drum(x,h+0.58,z,0.18,0.13,GOLD)
 			_oval(x,h+0.88,z,0.23,0.26,0.23,RED if absf(x)>1 else GOLD)
 			for side in [-1,1]:
 				_beam(Vector3(x+side*0.36,0.28,z+row*0.19),Vector3(x+side*0.13,h+0.13,z+row*0.13),0.082,STONE)
-	_taper(0,1.6,0,0.80,0.12,4.55,IVORY)
-	_box(0,6,0,0.17,0.94,0.17,IVORY)
-	_box(0,6.49,0,0.80,0.17,0.17,IVORY)
+	# Six central towers. Leave sky between the main cross and the rear star.
+	for x in [-0.63,0.63]:
+		for z in [-0.45,0.45]:
+			_taper(x,1.58,z,0.46,0.15,3.29,STONE)
+			_oval(x,4.93,z,0.31,0.35,0.31,GOLD)
+	_taper(0,1.58,-1.25,0.49,0.075,3.78,Color("#9db2bd"))
+	for angle in [0.0,PI/3,-PI/3]:
+		_box(0,5.56,-1.25,0.12,0.59,0.12,IVORY).rotation.z=angle
+	_taper(0,1.6,0,0.78,0.13,4.42,Color("#edca98"),12)
+	for j in 6:
+		var a := j*TAU/6.0
+		_beam(Vector3(0.60*cos(a),3.0,0.60*sin(a)),Vector3(0.14*cos(a),5.98,0.14*sin(a)),0.078,IVORY)
+	_drum(0,5.96,0,0.24,0.13,GOLD)
+	for vertical in [true,false]:
+		_box(0,6.03 if vertical else 6.48,0,0.18 if vertical else 0.86,0.91 if vertical else 0.18,0.18,IVORY).set_meta("weather_surface",TownConditions.Surface.LAMP)
+	# Three pointed entrance arches and glazed rose window.
+	for i in [-1,0,1]:
+		_oval(i*0.39,0.87,0.91,0.34,1.21 if i==0 else 0.94,0.27,Color("#453333"))
+	_drum(0,1.65,0.93,0.30,0.12,BRICK,12).rotation.x=PI/2
+	_drum(0,1.66,1.02,0.20,0.10,COPPER,8).rotation.x=PI/2
+	for side in [-1,1]:
+		for j in 3:
+			_oval(side*2.62,0.39,(j-1)*1.25,0.46,0.69,0.54,PINE.lightened(j*0.08))
 
 func _corcovado() -> void:
 	_taper(0,0,0,1.94,0.74,1.82,PINE,9).scale.x=1.47
@@ -290,7 +316,14 @@ func _lattice(japan: bool) -> void:
 	_terrace(Color("#89a873"))
 	var levels := [0.27,1.85,3.06,4.88,5.66]
 	var widths := [1.68,0.91,0.55,0.21,0.15]
-	var metal := Color("#d94827") if japan else Color("#79533c")
+	var metal := Color("#ea4d1a") if japan else Color("#835236")
+	for x in [-1,1]:
+		for z in [-1,1]:
+			_box(x*1.6,0.10,z*1.60,0.56,0.37,0.56,STONE)
+			_box(x*1.6,0.44,z*1.60,0.49,0.09,0.49,CHARCOAL)
+		for j in 4:
+			_box(x*2.47,0.14,(j-1.5)*0.83,0.46,0.16,0.63,PINE)
+			_oval(x*2.47,0.40,(j-1.5)*0.83,0.40,0.44,0.48,Color("#679649"))
 	for k in range(4):
 		var a: float = widths[k]
 		var b: float = widths[k+1]
@@ -305,14 +338,27 @@ func _lattice(japan: bool) -> void:
 				if k>0 or japan:
 					_beam(foot,Vector3(-end.x,top,end.z),0.045,tint).set_meta("weather_surface",TownConditions.Surface.BEACON)
 					_beam(foot,Vector3(end.x,top,-end.z),0.045,tint).set_meta("weather_surface",TownConditions.Surface.BEACON)
-		if k!=2:
-			_box(0,top-0.14,0,b*2.40,0.18,b*2.40,metal).set_meta("weather_surface",TownConditions.Surface.BEACON)
-			if japan: _box(0,top,0,b*2.50,0.19,b*2.50,GLASS)
+		if k != 2:
+			var deck := b*2.48
+			_box(0,top-0.13,0,deck,0.15,deck,metal).set_meta("weather_surface",TownConditions.Surface.BEACON)
+			if k<2:
+				_box(0,top,0,deck*0.96,0.16,deck*0.96,GLASS).set_meta("weather_surface",TownConditions.Surface.WINDOW)
+				_box(0,top+0.16,0,deck,0.05,deck,IVORY if japan else metal)
+				for side in [-1,1]:
+					_box(0,top+0.14,side*deck*0.49,deck,0.043,0.07,GOLD).set_meta("weather_surface",TownConditions.Surface.LAMP)
+		if k<3:
+			var mid := (a+b)*0.5
+			for side in [-1,1]:
+				_box(0,(y+top)/2,mid*side,mid*2,0.066,0.066,tint)
+				_box(mid*side,(y+top)/2,0,0.066,0.066,mid*2,tint)
 	if not japan:
 		for side in [-1,1]:
 			for i in range(10):
 				var a := i*PI/10
-				_beam(Vector3(cos(a)*1.28,0.86+sin(a)*0.92,side*1.18),Vector3(cos(a+PI/10)*1.28,0.86+sin(a+PI/10)*0.92,side*1.18),0.14,metal)
+				var start := Vector3(cos(a)*1.28,0.86+sin(a)*0.92,side*1.18)
+				var finish := Vector3(cos(a+PI/10)*1.28,0.86+sin(a+PI/10)*0.92,side*1.18)
+				_beam(start,finish,0.14,metal)
+				_beam(Vector3(start.z,start.y,start.x),Vector3(finish.z,finish.y,finish.x),0.14,metal)
 	for i in range(6):
 		_drum(0,5.68+i*0.21,0,0.104-i*0.011,0.22,IVORY if japan and i%2==0 else metal).set_meta("weather_surface",TownConditions.Surface.BEACON)
 
