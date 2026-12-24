@@ -192,6 +192,7 @@ func _run() -> void:
 			check(town.vehicle_shadows.multimesh.visible_instance_count == 0, "Reset removes every pooled vehicle shadow")
 	game.queue_free()
 	game = null
+	Town.shadow_texture = null
 	await process_frame
 	print("Scenery: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
