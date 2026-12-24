@@ -1,4 +1,16 @@
-# Gridlock 1.38.0
+# Gridlock 1.38.1
+
+## Active roads and traffic recovery
+
+Build 53 uses traffic tuning 27 and scoring version 4. [Mint arrows](GAME_DESIGN.md#road-feedback-and-recovery--1381) follow the current light or flash on the last successful Single release. The updates also cover city surges, crash recovery, safe merges and mission boundaries in Rotterdam and Monte Carlo. Previous scores and stamps remain available.
+
+| Before the first swipe | Up or down | Left or right |
+| --- | --- | --- |
+| ![Tokyo before a swipe](review/ui/road-arrows-0.png) | ![Tokyo with vertical traffic active](review/ui/road-arrows-1.png) | ![Tokyo with horizontal traffic active](review/ui/road-arrows-2.png) |
+
+The [packaged Mac benchmark](review/gridlock-1.38.1-stress.json) started in Barcelona on Normal, seed 1725, using Continuous Flow. At 390×844 on Apple M3 it recorded 53,987 frames over 900 seconds with simulation workers and exports stopped. 91.94% were below 18 ms. That misses the historical 95% frame pacing target despite averaging 59.99 fps. The system reported no thermal warnings. The 95th percentile was 18.318 ms, the 99th was 20.310 ms and the maximum was 108.520 ms.
+
+Two earlier 15-minute runs used the same display and starting city during development. The [first candidate](review/gridlock-1.38.1-first-pass.json) recorded 99.00% below 18 ms. Peak draw calls rose from 186 on build 52 to 187. A [second candidate](review/gridlock-1.38.1-under-load.json) recorded 94.67% during concurrent exports and simulations, below the 95% goal. These measurements describe desktop performance. See the [device checklist](DEVICE_TEST.md) for iPhone acceptance.
 
 ## Tour Arcade
 

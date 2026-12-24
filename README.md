@@ -1,6 +1,6 @@
-# Gridlock World Tour 1.38.0
+# Gridlock World Tour 1.38.1
 
-[Play Gridlock World Tour](https://michael-baker-us.github.io/gridlock/?v=1.38.0) · [See all 48 districts and driving tips](docs/WORLD_TOUR_REVIEW.md)
+[Play Gridlock World Tour](https://michael-baker-us.github.io/gridlock/?v=1.38.1) · [See all 48 districts and driving tips](docs/WORLD_TOUR_REVIEW.md)
 
 Keep traffic moving through 48 destinations with one thumb. Start in Barcelona, time the lifting bridges in Chicago or thread through Mae Klong’s railway market. One swipe turns both directions of a road axis green across the entire board.
 
@@ -8,7 +8,9 @@ Keep traffic moving through 48 destinations with one thumb. Start in Barcelona, 
 
 ## World Tour
 
-**New in 1.38** · Open **Arcade** from the title or pause menu to play Endless Tour, eight city missions, a weekly route or a seasonal challenge. Finish cities to stamp your passport and unlock six regional vehicles. [Read the tracked plan and balance results](docs/TOUR_ARCADE_PLAN.md).
+**New in 1.38.1** · Follow the mint arrows on the active roads. A timely release can clear a backup faster. [Balance and verification](docs/ROADMAP.md)
+
+**Tour Arcade** · Open **Arcade** from the title or pause menu to play Endless Tour, eight city missions, a weekly route or a seasonal challenge. Finish cities to stamp your passport and unlock six regional vehicles. [Read the tracked plan and balance results](docs/TOUR_ARCADE_PLAN.md).
 
 Emergency vehicles have a + marker. On Busy and Rush Hour, their queues charge faster after one second stopped until the bar turns critical. Keep them and marked buses below five seconds stopped to earn 75 points. Watch for school stops, deliveries, bursts of arrivals and incidents on crowded approaches.
 
@@ -42,11 +44,11 @@ Choose **Bonus → Specials** for the boat locks at Canal Steps, railway passing
 
 ## Play
 
-Open `build/release-1.38.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.38.0/Gridlock-macOS.zip`.
+Open `build/release-1.38.1/macos/Gridlock.app` on this Mac or use the archive `build/release-1.38.1/Gridlock-macOS.zip`.
 
 - Swipe up from the title or tap the yellow button to send the first upward command. During play, swipe up, down, left or right to direct traffic. Swipes along the projected road axes also work.
 - Watch the bars along the curbs. The more cars waiting, the faster a bar fills. A prompt highlights the urgent queue early in World Tour and at halfway on Bonus roads. With **Queue overload** on (the default), a full bar ends the run. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the closing countdown and hold traffic upstream when the gate queue is filling.
-- Each ready group traveling on the selected phase advances with the same gesture. Painted road arrows show travel direction and brackets identify available traffic. Occupied intersections hold their reservations until cars clear. Amber brackets warn when a release may overfill the next block.
+- Each ready group traveling on the selected phase advances with the same gesture. Mint arrows appear on the green axis and disappear during amber. In Single release, only the last direction flashes. Queue warnings stay visible on every road. Occupied intersections hold their reservations until cars clear. Amber brackets warn when a release may overfill the next block.
 - **Continuous Flow** is the default. Swipe up or down to turn both vertical directions green. Swipe left or right to turn both horizontal directions green. Cars entering in either green direction flow automatically through successive intersections. They wait for active crossing traffic, backups or closed gates, then resume while green. Use Settings to select Single release for independent directional swipes. The control preferences and existing records persist locally.
 - In Maple Street, opposite lanes travel together. At Station Square, swipe up or down in Continuous Flow to send both turn lanes. If the right exit holds traffic, switch to horizontal to make room at the second light.
 - In Bakery District, Hilltop Circle and Crescent Circle, send eligible queues around the controlled roundabouts. Harbor Drawbridge raises for ferries and Rail Yard temporarily closes two crossings for passing trains. Both reopen automatically. Gate approaches have a larger fixed pressure budget to account for the scheduled interruption.
@@ -112,11 +114,14 @@ The workflow downloads and caches the pinned Godot 4.7.2 editor and matching sin
 
 ## Development and verification
 
+Run `python3 tools/road_sweep.py --workers 4` after importing the project to run the policy and endurance checks together. The suite stores each seed under `build/road-sweep/`. Repeat the same command to resume an interrupted run. Changing the engine or game scripts starts a fresh set of results.
+
 Use Godot 4.7.2 and matching export templates. On this Mac the executable is `/Applications/Godot 4.7.2.app/Contents/MacOS/Godot`.
 
 ```sh
 godot --headless --path . --editor --import --quit
 godot --headless --path . --script tests/traffic_test.gd
+godot --headless --path . --script tests/road_arrows_test.gd
 godot --headless --path . --script tests/streak_test.gd
 godot --headless --path . --script tests/special_test.gd
 godot --headless --path . --script tests/special_integration_test.gd
@@ -152,14 +157,14 @@ The [release screenshots](docs/TOUR_1_34.md) use the exported Web pack. See [Pla
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.38.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.38.1/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.38.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.38.1/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default; add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.38.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.38.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.38.1/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.38.1/verification/stress-repeat.json"
 ```
 
 ## Design

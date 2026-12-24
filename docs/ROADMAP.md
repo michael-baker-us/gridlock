@@ -1,5 +1,27 @@
 # Roadmap
 
+## Version 1.38.1 · Active roads and recovery
+
+Build 53 adds [arrows for the selected roads](RELEASE.md#active-roads-and-traffic-recovery), faster partial drainage for a well-timed release and shorter crash holds. It also corrects the Rotterdam bridge and Monte Carlo race counters. Tests found that opposing queues could trap both connectors with a free junction elsewhere. Rotterdam, Lagos and Harderwijk now reserve a space beyond the crossing. All 1,260 drives across those three cities finished before the simulation limit.
+
+The [road sweep](review/gridlock-1.38.1-sweep.csv) retains separate results for both controls and all difficulties on each road. Run `python3 tools/road_sweep.py` to repeat the policy and endurance checks. The policy fixture offers a swipe every 45 ticks for up to 9,000 steps. Rotation cycles through each board’s headings. First selects the first available heading. Smart reads pressure and available gaps. The endurance fixture offers a swipe every 15 ticks, with two random-input seeds per ten, and checks geometry and scoring after each step.
+
+The sweep completed 24,840 policy drives and 4,140 endurance drives. All 408 finite combinations passed the 18/20 minimum for the pressure-aware driver. The median survival on endless Coastal Loop beat the first-available driver in all six combinations. In 27 finite drives, a simpler policy reached the 150-second test limit. Continuing those drives with pressure-aware swipes finished 26 and overloaded one. None stayed stuck. The summary keeps the original timeouts.
+
+| World Tour Rush Hour, Continuous Flow | Clears | Overloads | Gridlocks | Timeouts |
+| --- | ---: | ---: | ---: | ---: |
+| Pressure-aware | 950 | 3 | 7 | 0 |
+| Rotating directions | 870 | 50 | 38 | 2 |
+| First available | 814 | 104 | 42 | 0 |
+
+Endurance covered 12,171,608 steps. A projection-only check initially flagged uphill vans on Cape Town’s climb. The geometry fixture now checks for separation along the pitched vehicles, including roof and trim, before testing their footprints. It rejects a deliberately overlapping pair. All 60 Cape Town runs passed on replay.
+
+The [Rush Hour timing sweep](review/gridlock-1.38.1-timing.csv) compared 36 fixed cadences in Continuous Flow. The largest change from one tick to the next was five cities. On seed 2547 the pressure-aware driver cleared 47 cities against 46 for randomized timing. On shared clears the median scores were 24.5 and 21.6 points per car. On seed 1725 a two-second timer still cleared 46 of 48 cities. The small clear-rate gap is worth testing with players before raising traffic density again.
+
+The exported Web pack matched the recorded results for 77 selected drives. The source and Web release suites cover the active light, amber transition, blocked lanes, opposite traffic, replay and mission boundaries. Rendered checks covered right-thumb, left-thumb and angled swipes, Tokyo’s scramble, menu motion and 48 city previews. Local WebKit and Chromium at 390×844 completed the Arcade, replay and PNG download checks. [Release notes](RELEASE.md#active-roads-and-traffic-recovery) include Mac frame timings and Web pack screenshots.
+
+Still open · Mac frame pacing (91.94% under 18 ms on the isolated 15-minute run, below the earlier 95% target), [physical iPhone testing](DEVICE_TEST.md) and player sessions for difficulty, arrow readability, warning clarity and voluntary retries. The iPhone build is unsigned.
+
 ## Version 1.38 · Tour Arcade
 
 Build 52 implements the [World Tour arcade plan](TOUR_ARCADE_PLAN.md). The [288-run comparison](review/gridlock-1.38-balance.csv) covers both Continuous Flow policies on all 48 cities at all three difficulties. Both policies clear Normal on this seed. On Rush Hour the traffic-aware driver finishes 37 cities, with six overloads and five gridlocks. The fixed timer finishes 31, with thirteen overloads and four gridlocks.

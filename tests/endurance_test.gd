@@ -15,6 +15,20 @@ func curved_overlap(run: Traffic, a: Traffic.Vehicle, b: Traffic.Vehicle) -> boo
 		# The taller van body and vehicle pitch must fit below the deck.
 		if absf(difference.y) >= 0.82 + absf(ha.y) * a.length / 2.0 + absf(hb.y) * b.length / 2.0:
 			return false
+		# A climb compresses the apparent bumper distance in plan view.
+		# Before flattening the headings, check for a separating axis
+		# along either vehicle. Include the full roof and front trim.
+		if a.lane == b.lane and (absf(ha.y) > 0.01 or absf(hb.y) > 0.01):
+			var right_a := na.normalized()
+			var right_b := nb.normalized()
+			var up_a := right_a.cross(ha)
+			var up_b := right_b.cross(hb)
+			var centers := difference + (up_a - up_b) * 0.60
+			for axis in [ha, hb]:
+				var radius_a := absf(axis.dot(ha)) * (a.length / 2 + 0.08) + absf(axis.dot(right_a)) * 0.35 + absf(axis.dot(up_a)) * 0.65
+				var radius_b := absf(axis.dot(hb)) * (b.length / 2 + 0.08) + absf(axis.dot(right_b)) * 0.35 + absf(axis.dot(up_b)) * 0.65
+				if absf(centers.dot(axis)) > radius_a + radius_b:
+					return false
 		difference.y = 0.0
 		ha = Vector3(ha.x, 0, ha.z).normalized()
 		hb = Vector3(hb.x, 0, hb.z).normalized()

@@ -33,6 +33,12 @@ The Dutch canal mission uses Rotterdam, the existing Dutch bridge stage. No new 
 
 Stamps depict each destination's road network. Collect a full region to unlock its vehicle in local traffic. Previous clears count. Competitive results stay on this device. The top five use the active route, difficulty, controls and loss rule. The three personal records track the longest quick convoy, largest simultaneous blockage recovered and most cars moved in one run.
 
+## Verification for build 53
+
+[Road sweep](review/gridlock-1.38.1-sweep.csv) covers all 69 roads in both controls and all three difficulties. The pressure-aware driver met the existing 18/20 target on all 408 finite combinations. The [roadmap](ROADMAP.md) records the results and remaining player checks. The [release notes](RELEASE.md) show directional paint in the exported game.
+
+Rotterdam now waits for each safe bridge reopening before counting it. Monte Carlo retains vehicles finishing exactly at the start of a race window. Both cases have automated fixtures.
+
 ## Verification for build 52
 
 [Simulation data](review/gridlock-1.38-balance.csv) covers 288 Continuous Flow drives on seed 1725, with Queue overload on. The fixed driver switches axis every 120 ticks. The traffic-aware driver uses the existing GapPolicy. Points per car are the median among clears in each row.

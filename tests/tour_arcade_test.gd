@@ -60,6 +60,28 @@ func calendar() -> void:
 		check(ranks.size()==5 and ranks.front()[0]==score+6 and ranks.back()[0]==score+2,"Top five ranked per rule set")
 		check(loaded.book.personal[Book.rules(m)] == [0,3,6],"Personal records persist")
 
+func mission_boundaries() -> void:
+	var canal := Traffic.new(20, 34, 0, true, true, "mission")
+	var bridge := canal.local_gates[0]
+	bridge.cycle = 1
+	canal.city.mission_won(canal)
+	check(canal.city.milestone == 0, "An unsafe opening earns no credit")
+	for count in range(1, 4):
+		canal.safe_closures = count
+		check(not canal.city.mission_won(canal) and canal.city.milestone == count - 1, "Wait for the safe reopening")
+		bridge.cycle += 1
+		check(canal.city.mission_won(canal) == (count == 3) and canal.city.milestone == count, "Count each safe reopening once")
+	var race := Traffic.new(20, 44, 0, true, true, "mission")
+	race.tick = 2700
+	race.cleared = 27
+	check(not race.city.mission_won(race) and race.city.milestone == 27, "Count the last finish in the old window")
+	race.tick += 1
+	race.cleared += 1
+	check(not race.city.mission_won(race) and race.city.milestone == 1, "Keep the first finish in the new window")
+	race.tick = 5400
+	race.cleared += 27
+	check(race.city.mission_won(race), "A finish on the boundary can win the race")
+
 func missions() -> void:
 	for level in Traffic.City.MISSIONS:
 		var m := Traffic.new(13001+level,level,0,true,true,"mission")
@@ -113,6 +135,7 @@ func events() -> void:
 func run() -> void:
 	calendar()
 	events()
+	mission_boundaries()
 	missions()
 	var game = load("res://scenes/main.tscn").instantiate()
 	game.save_path = "user://arcade-fixture-%d.cfg"%OS.get_process_id()

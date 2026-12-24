@@ -205,7 +205,7 @@ func _draw_queue(lane: int, segment: int) -> void:
 		for step in [0.08, 0.31]:
 			var point := screen(lane, exit + step)
 			draw_line(point - normal, point + normal, INK, 4, true)
-			draw_line(point - normal, point + normal, AMBER, 2, true)
+			draw_line(point - normal, point + normal, MINT if model.tick < model.relief_until else AMBER, 2, true)
 	var pressure := model.queue_pressure(lane, segment)
 	if pressure > 0.0 and model.failed_lane < 0 and not model.completed:
 		if pressure >= model.warning_fraction():
@@ -914,7 +914,7 @@ func _city_feedback(m: Traffic) -> void:
 	var lane := -1
 	if m.tick < city.incident_until:
 		lane = city.incident_lane
-		note = "Crash · %ds"%ceili((city.incident_until-m.tick)/60.0)
+		note = "Crash"
 	elif city.surge_left>0 and m.tick-city.surge_start<270:
 		lane = city.surge_lane
 		note = city.surge_name

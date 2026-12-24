@@ -1,5 +1,17 @@
 # Game design
 
+## Road feedback and recovery · 1.38.1
+
+Mint arrows appear only after a command. Continuous Flow follows the actual green on both sides of the selected axis. Arrows go dark during amber and return when the new phase opens. Single release shows just the accepted heading for 45 ticks. A physically blocked intersection, closed gate or inactive lane hides its arrows. Queue warnings still work on every approach. Watch uses the recorded phase and last command.
+
+Busy and Rush Hour add two pressure units per active tick for a delayed emergency vehicle. A held exit charges one unit per tick for its waiting queue while the receiving block lacks space. Timed gates still charge the full stopped load. A crash holds the lane for half a second. On Busy and Rush Hour the announced surge has three cars, spaced at least 90 ticks apart. It delays the next regular departure on that lane. Endless legs add up to two more vehicles.
+
+On Busy and Rush Hour, a real release at or above the 20% mark during spillback turns the exit stripes mint for 90 ticks. While the stripes are mint, each stopped tick counts as three toward the five-second partial drain. No drain is possible when all junctions are blocked. Repeated swipes without a fresh grant do nothing. The score formula and record version stay unchanged.
+
+On Busy and Rush Hour a Single release gets 450 extra pressure units. Rush Hour adds another 450 for Single release and 450 at cities with a rotary, gate or special traffic layout. At full load, 450 units buy 1.5 seconds. Melbourne, Auckland, Lagos, London and Springfield get 900 more for their complex approaches. Rio, Mumbai, Addis Ababa, Port Campbell, Banff and Adelaide get 1,200 for shared merges. On Rush Hour these six cities keep the receiving block clear for turns even during spillback. Turn arrivals are spaced 20% farther apart, or 10% in Banff to keep Rush Hour busier than Busy. Rio’s two-way avenue gets 600 additional units in Continuous Flow on Rush Hour. On Rotterdam, Lagos and Harderwijk, vehicles must always have room in the next block before entering the crossing. This prevents opposing traffic from trapping both ends of the same street while a parallel junction remains empty. On the Bonus Harbor Drawbridge, the Rush Hour allowance covers five stopped spaces during the gate warning.
+
+Rotterdam counts a safe canal cycle when the bridge reopens. Monte Carlo counts all finishes within each 2,700-tick window, including those on the first and last ticks.
+
 ## Tour Arcade · 1.38
 
 The title and pause screens open Arcade in the same sheet. Arcade temporarily parks the original road and returns to it intact. World Tour stages retain their one-thumb green phases or individual releases. A city event never bypasses an occupied junction. Weather and local time have no effect on simulation outcomes.
@@ -18,7 +30,7 @@ The [Arcade plan](TOUR_ARCADE_PLAN.md) lists missions and calendar rules. A comp
 
 The separate World Tour offers 48 finite boards in eight groups of six, beginning at stable board ID 21. All are immediately selectable. The existing City campaign retains its twenty finite clears and Coastal Loop. Road sides, authored routes, timed interruptions, pickup waves, staged turns, direction changes, and adjacent decks vary by destination. All road forms share the existing global swipes, score formula and independent conditions settings. Each place is a stylized adaptation of the researched feature and district. The [World Tour plan and implementation record](SOL_WORLD_TOUR_PLAN.md) identifies the specific adaptations and remaining prototype ideas.
 
-Gridlock is a one-thumb directional traffic game. Every swipe is a single global command. Continuous Flow chooses the vertical or horizontal green phase and advances eligible groups in both of its travel directions across the board. Single release sends eligible groups in the individual swiped direction. Painted road arrows show travel direction and brackets surround the eligible cars. Every crossing holds a reservation until its last rear bumper clears. On multi-lane streets compatible movements can share the lock, while conflicting traffic waits. When the downstream block fills, released cars stop behind the queue and can physically obstruct the crossing. Amber corner markers identify these blockages.
+Gridlock is a one-thumb directional traffic game. Every swipe is a single global command. Continuous Flow chooses the vertical or horizontal green phase and advances eligible groups in both of its travel directions across the board. Single release sends eligible groups in the individual swiped direction. Mint arrows show the active phase. Brackets surround eligible cars. Every crossing holds a reservation until its last rear bumper clears. On multi-lane streets compatible movements can share the lock, while conflicting traffic waits. When the downstream block fills, released cars stop behind the queue and can physically obstruct the crossing. Amber corner markers identify these blockages.
 
 ## Levels
 
@@ -56,7 +68,7 @@ The neighborhoods have distinct scenery including a farm village, suburbs, skysc
 
 Maple Street has two opposing lanes on each street, separated by yellow paint. In Continuous Flow both directions of the selected axis pass simultaneously. Single release serves the named approach.
 
-Station Square adds a one-way approach with painted left and right arrows and curb signs. One vertical green sends both turns into the two-way main street. A right-turning car joins the eastbound through queue at the next light. A full receiving block holds that turn behind its stop while the left lane keeps moving. An amber stop bar and a downstream clearing hint identify the held exit. Both turn lanes share the entrance's traffic budget using seeded half-rate arrival schedules. The same global gesture controls every signal.
+Station Square adds a one-way approach with fixed turn signs beside the curbs. One vertical green sends both turns into the two-way main street. A right-turning car joins the eastbound through queue at the next light. A full receiving block holds that turn behind its stop while the left lane keeps moving. An amber stop bar and a downstream clearing hint identify the held exit. Both turn lanes share the entrance's traffic budget using seeded half-rate arrival schedules. The same global gesture controls every signal.
 
 ## Timed crossings and terrain
 

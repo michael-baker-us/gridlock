@@ -95,7 +95,7 @@ func advance(m) -> void:
 		surge_count += 1
 		next_extra = m.tick + 150
 		surge_due = m.tick + 1080 + posmod(m.seed_value,240)
-		surge_left = 2 + m.difficulty + mini(leg,2)
+		surge_left = 2 + int(m.difficulty > 0) + mini(leg,2)
 		m.events.append({"kind":"surge","lane":surge_lane,"crossing":m.roads[surge_lane].crossings[0]})
 	if surge_left > 0 and m.tick >= next_extra:
 		if not m.lane_enabled(surge_lane) or m.tick - surge_start > 600:
@@ -105,7 +105,10 @@ func advance(m) -> void:
 				var taxi = m.lanes[surge_lane].back()
 				if taxi.role == "": taxi.role = "taxi"
 			surge_left -= 1
-			next_extra = m.tick + 45
+			next_extra = m.tick + (90 if m.difficulty > 0 else 45)
+			# Never stack a second departure on a train or stadium wave.
+			if m.difficulty > 0:
+				m.due[surge_lane] = maxi(m.due[surge_lane], next_extra)
 
 func holds(car, tick: int) -> bool:
 	if car.segment != 0: return false
@@ -149,10 +152,17 @@ func mission_won(m) -> bool:
 				cycles = count
 				if m.cleared > gate_trips: milestone += 1
 				gate_trips = m.cleared
-		34: milestone = mini(m.safe_closures,m.local_gates[0].cycle)
+		34:
+			# Safety is sampled on closing. Credit it only on reopening,
+			# even if an earlier cycle was unsafe.
+			if m.local_gates[0].cycle > cycles:
+				cycles = m.local_gates[0].cycle
+				milestone = m.safe_closures
 		44:
-			if m.tick%2700 == 1: gate_trips = m.cleared
-			milestone = m.cleared-gate_trips
+			# Finishes for this tick have already been counted.
+			milestone = m.cleared - gate_trips
+			if m.tick % 2700 == 0:
+				gate_trips = m.cleared
 		57,64: milestone = priority
 	return milestone >= MISSIONS[m.level][2]
 
@@ -168,7 +178,9 @@ func monitor(m) -> void:
 				lane = i
 	if lane >= 0 and m.tick >= incident_ready and blocked == 0:
 		incident_lane = lane
-		incident_until = m.tick+90
+		# Even a full Rush queue has about 54 ticks left at 85%.
+		# Leave enough time for a held green to resume service.
+		incident_until = m.tick + 30
 		incident_ready = m.tick+1200
 		m.events.append({"kind":"incident","lane":lane,"crossing":m.roads[lane].crossings[0]})
 	stage = 3 if m.failed_lane >= 0 and not m.overloaded else (2 if blocked > 0 or worst >= 0.75 else (1 if worst >= 0.2 or m.spillback else 0))

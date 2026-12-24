@@ -63,6 +63,8 @@ var departing: Array[CarVisual] = []
 var exit_paths: Array[Curve3D] = []
 var camera: Camera3D
 var board: Traffic
+const RoadArrows = preload("res://scripts/road_arrows.gd")
+var road_arrows: RoadArrows
 const CityLife = preload("res://scripts/streetscapes/city_life.gd")
 var activity: CityLife
 var reflections: MultiMeshInstance3D
@@ -276,6 +278,9 @@ func _ready() -> void:
 			_build_tram_tracks()
 		_decorate()
 		_batch_static()
+	road_arrows = RoadArrows.new()
+	add_child(road_arrows)
+	road_arrows.setup(board)
 	_build_gate_visuals()
 	_build_local_gate_visuals()
 	_build_exit_paths()
@@ -688,12 +693,6 @@ func _mark_stops(lane: int) -> void:
 				var dash := box(self, mark + Vector3(0, 0.09, 0), Vector3(0.20, 0.014, 0.045), PAINT)
 				dash.rotation.y = atan2(-tangent.x, -tangent.z)
 				dash.rotation.x = asin(tangent.y)
-		if (board.level in [Traffic.RETURN_ROAD, Traffic.SPIRAL] and lane == 0) or not board.tour.is_empty():
-			# The direction at the stop is the control, even when the road
-			# turns just upstream. Paint one matching arrow on its tangent.
-			_paint_arrow(board.world(lane, stop - 0.65) + Vector3(0, 0.091, 0), Traffic.DIRECTIONS[board.direction_at(lane, segment)])
-		else:
-			_road_arrow(lane, stop - board.capacity_for(lane, segment) * Traffic.UNIT * 0.77)
 		if board.level >= 2 and road.crossings[segment] != board.roundabout and road.crossings[segment] not in board.gate_crossings:
 			var progress := board.clearance_for(lane, segment) + (0.28 if road.route != null else 0.26)
 			var tangent := board.heading_at(lane, progress)
@@ -730,12 +729,6 @@ func _build_shaped_street(lane: int) -> void:
 		if cursor < limits.y:
 			_road_ribbon(lane, cursor, limits.y, 0.065, side * 0.96, 0.09, CURB)
 	_mark_stops(lane)
-	for progress in range(-24, -7, 5):
-		if road.stops.front() + progress >= limits.x:
-			_road_arrow(lane, road.stops.front() + progress)
-	for progress in range(3, 24, 5):
-		if road.clearances.back() + progress < limits.y:
-			_road_arrow(lane, road.clearances.back() + progress)
 
 func _build_overpass() -> void:
 	var road := board.roads[0]
@@ -899,14 +892,6 @@ func _build_streets() -> void:
 			if cursor < limits.y:
 				_road_curb(lane, cursor, limits.y, normal * side * 0.96, horizontal)
 		_mark_stops(lane)
-		# Sparse paint continues into the approaches beyond the marked queues.
-		for progress in range(-24, -7, 5):
-			if road.stops.front() + progress >= limits.x:
-				_road_arrow(lane, road.stops.front() + progress)
-		var last: float = road.stops.back()
-		for progress in range(5, 26, 5):
-			if last + progress < limits.y and (not _uses_roundabout(lane) or absf(last + progress - _roundabout_progress(lane)) > ROUNDABOUT_RADIUS + 0.6):
-				_road_arrow(lane, last + progress)
 	for crossing in range(board.crossing_count()):
 		if crossing == board.roundabout or crossing in board.gate_crossings or board.automatic_crossing(crossing):
 			continue
@@ -957,20 +942,11 @@ func _build_divided_streets() -> void:
 			var at := board.world(lane, stop)
 			var normal := heading.cross(Vector3.UP)
 			_street_stripe(at - normal * 0.55, at + normal * 0.55, PAINT, 0.09)
-			var mark := board.world(lane, stop - 0.85)
 			if road.receiver >= 0:
 				var turn: Vector3 = road.route_tail
-				_street_stripe(mark - heading * 0.34, mark + heading * 0.15, PAINT, 0.10)
-				_paint_arrow(mark + heading * 0.15 + turn * 0.15 + Vector3(0, 0.092, 0), turn, 0.72)
-				# Small repeat arrow remains visible behind the opening queue.
-				var repeat := board.world(lane, stop - 3.3)
-				_street_stripe(repeat - heading * 0.34, repeat + heading * 0.15, PAINT, 0.10)
-				_paint_arrow(repeat + heading * 0.15 + turn * 0.15 + Vector3(0, 0.092, 0), turn, 0.72)
 				var sign_at := board.world(lane, stop - 1.45) + turn * 1.22
 				box(self, sign_at + Vector3(0, 0.16, 0), Vector3(0.63, 0.24, 0.63), Color("#47696b"))
 				_paint_arrow(sign_at + Vector3(0, 0.287, 0), turn, 0.72)
-			else:
-				_paint_arrow(mark + Vector3(0, 0.092, 0), heading, 0.80)
 
 func _street_stripe(from: Vector3, to: Vector3, color: Color, width: float) -> void:
 	if from.distance_to(to) < 0.01:
@@ -989,13 +965,6 @@ func _paint_arrow(at: Vector3, direction: Vector3, scale_value: float = 1.0) -> 
 		var tip := box(self, at + (direction * 0.17 + normal * side * 0.10) * scale_value, Vector3(0.085, 0.013, 0.30) * scale_value, PAINT)
 		tip.rotation.y = stem.rotation.y + side * PI / 4.0
 		tip.rotation.x = stem.rotation.x
-
-func _road_arrow(lane: int, progress: float) -> void:
-	var road := board.roads[lane]
-	var direction: Vector3 = Traffic.DIRECTIONS[road.direction]
-	if road.route != null or (road.bend != null and progress <= road.bend_end):
-		direction = board.heading_at(lane, progress)
-	_paint_arrow(_street_position(lane, progress) + Vector3(0, 0.091, 0), direction)
 
 func _cylinder(parent: Node3D, position: Vector3, radius: float, height: float, color: Color, segments: int = 28) -> MeshInstance3D:
 	var key := Vector3(radius, height, segments)
@@ -1239,8 +1208,6 @@ func _build_tour_obstacles() -> void:
 				box(root, Vector3(1.04, 0.49, 0), Vector3(0.22, 0.11, 0.56), GLASS)
 			"convert":
 				if board.tour.get("special","") == "reverse":
-					for z in [-3.0,3.0]:
-						_paint_arrow(center+Vector3(0,0.11,z),Vector3.FORWARD,0.75)
 					# A moving barrier machine makes the lane change visible.
 					box(root,Vector3(0,0.44,0),Vector3(0.70,0.68,1.05),Color("#e8b759"))
 					box(root,Vector3(0,0.8,0),Vector3(0.58,0.18,0.55),Color("#7b9394"))
@@ -1575,12 +1542,6 @@ func _roundabout() -> void:
 		var at := center + Vector3(cos(angle) * 1.18 * board.circle_scale, 0.098, sin(angle) * 1.18 * board.circle_scale)
 		var mark := box(self, at, Vector3(0.055, 0.012, 0.25), PAINT)
 		mark.rotation.y = -angle
-	# A single painted one-way arrow on the front part of the carriageway
-	# shows the same direction as the actual shared circulatory lane.
-	var arrow_angle := PI * 0.75
-	var radial := Vector3(cos(arrow_angle), 0, sin(arrow_angle))
-	var direction := Vector3(-sin(arrow_angle), 0, cos(arrow_angle)) * board.circle_direction
-	_paint_arrow(center + radial * Traffic.ROUNDABOUT_LANE_RADIUS * board.circle_scale + Vector3(0, 0.104, 0), direction, 0.82)
 
 func _road_curb(lane: int, start: float, finish: float, offset: Vector3, horizontal: bool) -> void:
 	var road := board.roads[lane]
@@ -2565,6 +2526,7 @@ func _set_brake(node: CarVisual, stopped: bool) -> void:
 	node.solid.mesh = _vehicle_mesh(node.units, node.tint, stopped,node.livery)
 
 func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: float = 0.0) -> void:
+	road_arrows.sync(model)
 	if activity: activity.sync(self,model,reduced_motion)
 	if weather==TownConditions.Weather.SNOW:
 		atmosphere_material.set_shader_parameter("snow",0.26+0.74*smoothstep(0.0,2700.0,model.tick))

@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 26
+const TUNING_VERSION := 27
 const SCORE_VERSION := 4
 const City = preload("res://scripts/tour_play.gd")
 var city := City.new()
@@ -22,6 +22,7 @@ const QUEUE_LIMITS := [1500, 1200, 900]
 const ALERT_FRACTION := 0.5
 const TOUR_ALERT := 0.15
 const SPILL_FRACTION := 0.20
+const SHARED_MERGES := [22, 36, 49, 51, 53, 58]
 const OUTLET_TICKS := 300
 const CRITICAL_FRACTION := 0.75
 const DT := 1.0 / 60.0
@@ -384,6 +385,7 @@ var signal_mode := 0
 var queue_overload := true
 var overloaded := false
 var spillback := false
+var relief_until := 0
 var due: Array[int] = []
 var upcoming: Array[int] = []
 var rng := RandomNumberGenerator.new()
@@ -436,6 +438,26 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		# more than one phase. Reserve recovery time at every difficulty.
 		if level in [55, 56, 66]:
 			queue_limit += 450
+		if difficulty > 0:
+			# Single releases need a separate swipe for the opposing lane.
+			if not keep_flowing:
+				queue_limit += 450
+			# A merge can require two successive gaps in the same block.
+			if level in SHARED_MERGES:
+				queue_limit += 1200
+			elif level in [26, 38, 60, 64, 66]:
+				queue_limit += 900
+			# Leave an extra phase to drain conflicting approaches at
+			# a rotary, timed closure or a reversible street.
+			if difficulty == ArrivalDirector.Difficulty.RUSH_HOUR:
+				if tour.circle >= 0 or not tour.gates.is_empty() or tour.has("special"):
+					queue_limit += 450
+				if not keep_flowing:
+					queue_limit += 450
+				elif level == 22:
+					# Rio has three turns into one two-way avenue. Both
+					# through lanes compete for the middle gap on green.
+					queue_limit += 600
 		_build_tour_layout()
 		city.setup(self,mode,leg)
 	else:
@@ -1354,6 +1376,14 @@ func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Veh
 	# During district congestion a through driver can commit before the
 	# next block drains. Transfers and special junctions still need a gap.
 	var through := spillback and roads[lane].receiver < 0 and not tour.has("special")
+	# On linked parallel streets, opposing queues can trap both
+	# connectors while another intersection stays empty. Require
+	# downstream space on Rotterdam, Lagos and Harderwijk.
+	if level in [34, 60, 63]:
+		through = false
+	# Keep a gap for turning traffic on the shared mainline.
+	if difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and level in SHARED_MERGES:
+		through = false
 	var room := CAPACITY if through else _exit_units(lane, segment)
 	if crossing == shared_crossing:
 		room = mini(room,3)
@@ -1538,7 +1568,12 @@ func _grant_compatible(direction: int, automatic: bool) -> int:
 			plan.cars = _lane_candidates(crossing, plan.lane, automatic)
 			if plan.cars.is_empty():
 				continue
-		var saved := queue_pressure(plan.lane, plan.segment) >= CRITICAL_FRACTION
+		var amount := queue_pressure(plan.lane, plan.segment)
+		var saved := amount >= CRITICAL_FRACTION
+		# Only a real release of a congested approach speeds up
+		# partial drainage. Repeating an empty swipe earns nothing.
+		if spillback and difficulty > 0 and amount >= SPILL_FRACTION:
+			relief_until = tick + 90
 		pressure[plan.lane][plan.segment] = 0
 		for car in plan.cars:
 			car.granted = true
@@ -1663,7 +1698,7 @@ func _move() -> void:
 			# One open junction lets the front of each exit trickle away.
 			# A fully stalled network has no such automatic escape.
 			if spillback and car.stalled and is_equal_approx(car.front, outlet_for(lane)) and blocked_count() < crossing_count():
-				car.exit_wait += 1
+				car.exit_wait += 3 if tick < relief_until else 1
 			if distance < 0.00001:
 				car.speed = 0.0
 			leader = car
@@ -1921,7 +1956,12 @@ func pressure_limit(lane: int, segment: int) -> int:
 	if closure != null:
 		var budget := queue_limit if tour.is_empty() else maxi(1500, queue_limit)
 		return budget + closure.duration * (2 if level == TRAM and difficulty == ArrivalDirector.Difficulty.RUSH_HOUR else 3) + GATE_WARNING_TICKS * 2
-	return queue_limit + gate_duration * 3 + GATE_WARNING_TICKS * 2 if crossing in gate_crossings else queue_limit
+	if crossing not in gate_crossings:
+		return queue_limit
+	# The second queue at Harbor has only one way out. Leave room
+	# for the full queue during the warning before the long lift.
+	var warning_load := 5 if gate_kind == DRAWBRIDGE and difficulty == ArrivalDirector.Difficulty.RUSH_HOUR else 2
+	return queue_limit + gate_duration * 3 + GATE_WARNING_TICKS * warning_load
 
 func _record_exit_hold(lane: int, segment: int) -> void:
 	var relief := held_exit_direction(lane, segment)
@@ -1977,10 +2017,15 @@ func _pressure() -> void:
 			# the swipe direction but only a real grant clears this meter.
 			var before: int = pressure[lane][segment]
 			var load := mini(stopped + outside, CAPACITY)
+			# A full receiving block needs a separate downstream release.
+			# Charge a waiting queue once while it has no exit. Timed
+			# barriers continue to charge every stopped space.
+			if difficulty > 0 and not tour.is_empty() and exit_held_since[lane][segment] >= 0 and not gate_blocked(crossing,lane):
+				load = 1
 			# A delayed response tightens the queue budget on higher settings.
 			# A red crossing or gate still obeys the ordinary pressure rules.
 			if priority_wait and difficulty>0 and before < limit * CRITICAL_FRACTION and not gate_blocked(crossing,lane):
-				load += 8
+				load += 2
 			pressure[lane][segment] = mini(before + load, limit)
 			# Full bars still drive spillback and warnings in gridlock-only play.
 			if queue_overload and pressure[lane][segment] >= limit:

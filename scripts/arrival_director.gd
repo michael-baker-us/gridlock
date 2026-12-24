@@ -49,8 +49,11 @@ func next(lane: int, tick: int) -> Vector2i:
 			interval *= 1.75 if level == 22 else 1.55
 		# A second merge on the same carriageway needs space for vans
 		# to clear the short block before the next feeder group arrives.
-		if level in [22, 36, 49, 51, 53, 58]:
+		if level in Traffic.SHARED_MERGES:
 			interval *= 1.32 if difficulty == Difficulty.NORMAL else 1.52
+		# Give the receiving block time to empty before the next turn.
+		if difficulty == Difficulty.RUSH_HOUR and spec[0] == "T":
+			interval *= 1.10 if level == 53 else 1.20
 		# Allow the crossing to drain before sending a new surge to the
 		# middle of a gated corridor or the outside of the hairpin.
 		if level in [23, 25, 32, 44, 45, 48, 50, 60, 64, 68]:

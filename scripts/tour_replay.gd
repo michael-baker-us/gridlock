@@ -16,7 +16,8 @@ func capture(m: Traffic) -> void:
 	for g in m.local_gates:
 		gates.append([g.state,g.started,g.due,g.deadline])
 	frames.append({"cars":cars,"gates":gates,"tick":m.tick,"phase":m.phase.current(m.tick) if m.continuous_flow else (-1 if m.commands.is_empty() else m.commands.back().y),
-		"blocks":m.blocked_crossings.duplicate(),"last":m.city.last_block})
+		"command":Vector2i(-1,-1) if m.commands.is_empty() else m.commands.back(),
+		"conversion":m.conversion_state, "blocks":m.blocked_crossings.duplicate(),"last":m.city.last_block})
 	if frames.size()>76: frames.pop_front()
 
 func begin(m: Traffic) -> void:
@@ -32,6 +33,12 @@ func update(town: Town, dt: float, reduced: bool) -> bool:
 		index = next
 		var frame := frames[index]
 		view.tick = frame.tick
+		view.phase.target = frame.phase
+		view.commands.clear()
+		if frame.command.y >= 0:
+			view.commands.append(frame.command)
+		view.conversion_state = frame.conversion
+		view.blocked_crossings.assign(frame.blocks)
 		for lane in view.lanes: lane.clear()
 		for data in frame.cars:
 			var c := Traffic.Vehicle.new()

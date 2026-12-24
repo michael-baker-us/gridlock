@@ -52,6 +52,46 @@ func outlet() -> void:
 		m._move()
 	check(van.front > m.outlet_for(1), "An open intersection lets partial spillback drain")
 
+func linked_blocks() -> void:
+	for level in [34, 60, 63]:
+		var m := Traffic.new(1736, level, 1, false)
+		m.spillback = true
+		m.lanes[0].clear()
+		for i in range(m.capacity_for(0, 1)):
+			var car := m._add_vehicle(0, 1, m.stop_for(0, 1) - i * Traffic.UNIT)
+			car.segment = 1
+		var waiting := m._add_vehicle(0, 1, m.stop_for(0))
+		var crossing := m.roads[0].crossings[0]
+		check(m._lane_candidates(crossing, 0, false).is_empty(), "Keep a connector clear when the middle block is full")
+		m.lanes[0].pop_front()
+		check(waiting in m._lane_candidates(crossing, 0, false), "A free space restores service to the connector")
+
+func recovery_window() -> void:
+	var m := Traffic.new(42, 21, 2, true)
+	m.due.fill(999999)
+	for lane in m.lanes:
+		lane.clear()
+	for i in range(Traffic.CAPACITY):
+		m._admit(0, 1, true)
+	m.pressure[0][0] = ceili(m.pressure_limit(0, 0) * 0.85)
+	m.city.monitor(m)
+	m.swipe(Traffic.NORTH)
+	for step in range(30):
+		m.step()
+	check(m.pressure[0][0] == 0 and not m.overloaded, "A timely green saves a full queue after an incident")
+	m = Traffic.new(42, 21, 2, true)
+	m.spillback = true
+	m.swipe(Traffic.NORTH)
+	check(m.relief_until == 0, "An ordinary grant gives no outlet relief")
+	m = Traffic.new(42, 21, 2, true)
+	m.spillback = true
+	m.pressure[0][0] = m.queue_limit / 4
+	m.swipe(Traffic.NORTH)
+	check(m.relief_until == 90, "Serving a backed-up lane speeds partial drainage")
+	m.tick += 1
+	m.swipe(Traffic.NORTH)
+	check(m.relief_until == 90, "Repeating a command cannot extend the window")
+
 func full_bars() -> void:
 	for flow in [false, true]:
 		for level in [0, WorldTour.FIRST]:
@@ -141,9 +181,11 @@ func _initialize() -> void:
 	tokyo()
 	pressure_sources()
 	outlet()
-	chicago(200, true)
-	chicago(60, false)
-	chicago(200, true, false)
-	chicago(60, false, false)
+	linked_blocks()
+	recovery_window()
+	chicago(180, true)
+	chicago(90, false)
+	chicago(180, true, false)
+	chicago(90, false, false)
 	print("Spillback: %d checks, %d failures" % [checks, failures])
 	quit(int(failures > 0))
