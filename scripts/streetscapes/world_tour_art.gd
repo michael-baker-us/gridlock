@@ -149,6 +149,10 @@ func _eixample() -> void:
 			_block(wing,Vector3.ZERO,Vector3(width,h,0.98),[SANDSTONE,Color("#c8a58a"),Color("#e1c6a1"),BRICK][(i+j)%4],floors)
 			for floor in range(1,floors):
 				town.box(wing,Vector3(0,floor*h/floors,0.53),Vector3(width-0.16,0.07,0.22),STEEL)
+				if (j+floor+i)%3 == 1:
+					town.box(wing,Vector3(0,floor*h/floors+0.08,0.55),Vector3(width*0.7,0.12,0.18),Color("#43835a"))
+					for pot in [-1,0,1]:
+						town.box(wing,Vector3(pot*0.22,floor*h/floors+0.16,0.58),Vector3(0.16,0.10,0.14),Color("#ee5260"))
 			town.box(wing,Vector3(0,h+0.08,0),Vector3(width-0.05,0.10,0.94),Color("#a46a53"))
 			town.box(wing,Vector3(0,0.23,0.49),Vector3(width-0.12,0.23,0.05),Color("#6d8b83"))
 			if j%2==0:
@@ -156,8 +160,11 @@ func _eixample() -> void:
 				town.box(wing,Vector3(0.53,h+0.14,0),Vector3(0.29,0.16,0.46),Color("#e4d2ab"))
 				town.box(wing,Vector3(0,0.48,0.53),Vector3(1.23,0.09,0.16),Color("#307e69") if i%2 else Color("#bb4333"))
 		town._cylinder(group,Vector3(0,0.18,0),0.50,0.24,Color("#83a27b"))
-		for x in [-0.52,0.52]:
-			town.box(group,Vector3(x,0.36,0.58),Vector3(0.29,0.56,0.29),Color("#7d9d69"))
+		for corner in [Vector3(-0.52,0,0.56),Vector3(0.5,0,-0.48),Vector3(0.4,0,0.55)]:
+			var crown := minf(height-0.34,0.74+corner.x*0.3)
+			town.box(group,corner+Vector3.UP*crown*0.5,Vector3(0.11,crown,0.11),BRICK)
+			town._ellipsoid(group,corner+Vector3.UP*crown,Vector3(0.84,0.68,0.79),Color("#429461") if corner.z>0 else Color("#89b84d"))
+		town.box(group,Vector3(0,0.32,0),Vector3(0.61,0.04,0.61),Color("#53bec2"))
 
 func _promenade() -> void:
 	var coast := float(board.tour.water)
@@ -220,7 +227,7 @@ func _screen_district(feature: String) -> void:
 	_block(group,Vector3(0,0.07,-0.1),Vector3(lot.x-0.45,3.1,lot.y-0.6),Color("#b9c8c7"),4)
 	for i in range(4):
 		var tint: Color = [Color("#e4a665"),Color("#91c4c3"),Color("#dc7772"),Color("#556681")][i]
-		town.box(group,Vector3(0,0.87+i*0.56,lot.y/2-0.12),Vector3(lot.x-0.7,0.43,0.08),tint)
+		town.box(group,Vector3(0,0.87+i*0.56,lot.y/2-0.12),Vector3(lot.x-0.7,0.43,0.08),tint).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
 		town.box(group,Vector3(-0.23,0.87+i*0.56,lot.y/2-0.066),Vector3(0.58,0.10,0.025),Color("#fff1c8"))
 	if feature == "times":
 		for i in range(3):
@@ -431,17 +438,17 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 		elif feature in ["shibuya","times"]:
 			for f in range(mini(floors,5)):
 				var sign: Color = [Color("#d97668"),Color("#79abae"),Color("#e2b960"),Color("#748baf")][(f+variant)%4]
-				town.box(group,base+Vector3(width*0.18,(f+0.48)*h/floors,depth/2+0.04),Vector3(width*0.48,0.32,0.04),sign)
-				town.box(group,base+Vector3(width*0.18,(f+0.48)*h/floors,depth/2+0.07),Vector3(width*0.20,0.08,0.015),Color("#fff0c6"))
+				town.box(group,base+Vector3(width*0.18,(f+0.48)*h/floors,depth/2+0.04),Vector3(width*0.48,0.32,0.04),sign).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
+				town.box(group,base+Vector3(width*0.18,(f+0.48)*h/floors,depth/2+0.07),Vector3(width*0.20,0.08,0.015),Color("#fff0c6")).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
 		else:
 			for f in range(floors):
 				glass(group,base+Vector3(0,(f+0.53)*h/floors,depth/2+0.03),Vector3(width-0.32,0.34,0.025))
 		if feature in ["shibuya","times","doubletram"]:
 			var sign_color: Color = [Color("#d13a53"),Color("#328eb0"),Color("#ed9e37")][variant%3]
 			for side in [-1,1]:
-				town.box(group,base+Vector3(side*(width/2+0.043),h*0.58,0),Vector3(0.066,h*0.54,depth*0.8),sign_color)
+				town.box(group,base+Vector3(side*(width/2+0.043),h*0.58,0),Vector3(0.066,h*0.54,depth*0.8),sign_color).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
 				for j in range(3):
-					town.box(group,base+Vector3(side*(width/2+0.081),h*(0.46+j*0.12),0),Vector3(0.02,h*0.055,depth*(0.52-j*0.12)),Color("#ffebba"))
+					town.box(group,base+Vector3(side*(width/2+0.081),h*(0.46+j*0.12),0),Vector3(0.02,h*0.055,depth*(0.52-j*0.12)),Color("#ffebba")).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
 		if feature in ["towerbridge","times","river","smart","doubletram","shibuya","airport","railstation","cable"]:
 			# Recessed plant, rooftop terraces and signs break up continuous slabs.
 			var rim: Color = [SLATE,STEEL,Color("#435867")][variant%3]
@@ -459,6 +466,7 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 		if feature in ["bica","arches","hotel","eixample","lombard"]:
 			for side in [-1,1]:
 				var roof_panel := town.box(group,base+Vector3(0,h+0.16,side*depth*0.25),Vector3(width+0.08,0.07,depth*0.53),Color("#a76650"))
+				roof_panel.set_meta("weather_surface",TownConditions.Surface.TERRACOTTA)
 				roof_panel.rotation.x=side*0.27
 		elif feature=="arch":
 			town.box(group,base+Vector3(0,h+0.15,0),Vector3(width*0.92,0.22,depth*0.82),Color("#485c71"))
@@ -472,6 +480,14 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 				var cloth: Color = Color("#f1dbac") if i%2==0 else Color("#b96d57")
 				town.box(group,base+Vector3((i-3)*width/7,0.79,depth/2+0.11),Vector3(width/7+0.015,0.10,0.29),cloth)
 	_roofline(group,feature,base+Vector3.UP*(h+0.13),width,depth,variant)
+	# Keep a clear door and a canopy over the end of the sidewalk.
+	if width > 2.0 and variant%3 != 1 and height > 1.2:
+		var corner := Vector3(-width*0.4,0.05,size.y/2-0.27)
+		town.box(group,corner+Vector3.UP*0.09,Vector3(0.51,0.18,0.49),SANDSTONE)
+		town.box(group,corner+Vector3.UP*0.43,Vector3(0.10,0.77,0.10),Color("#875c42"))
+		var leaf := Color("#e9ae39") if feature=="shibuya" else Color("#4e9c64")
+		town._ellipsoid(group,corner+Vector3.UP*0.81,Vector3(0.61,0.65,0.56),leaf)
+		town._ellipsoid(group,corner+Vector3(0.10,1,0),Vector3(0.38,0.32,0.37),leaf.lightened(0.21))
 	# Varied storefront bays and entrances have actual paving and people.
 	for i in range(maxi(1,floori(width/1.3))):
 		var count := maxi(1,floori(width/1.3))
@@ -1010,7 +1026,7 @@ func _district_row(group: Node3D, h: float, variant: int) -> void:
 		town.box(group,Vector3(-0.34,top+0.28,-0.33),Vector3(1.63,0.25,1.13),tint.darkened(0.16))
 		if feature in ["times","shibuya","doubletram"]:
 			for i in range(3):
-				town.box(group,Vector3(0.33,top*(i+0.5)/3,0.94),Vector3(1.87,top*0.29,0.12),[Color("#db4369"),Color("#2e93b8"),Color("#ffbd41")][(variant+i)%3])
+				town.box(group,Vector3(0.33,top*(i+0.5)/3,0.94),Vector3(1.87,top*0.29,0.12),[Color("#db4369"),Color("#2e93b8"),Color("#ffbd41")][(variant+i)%3]).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
 	else:
 		for s in [-1,1]:
 			town.box(group,Vector3(0,top+0.21,-0.23+s*0.55),Vector3(2.9,0.09,1.2),roof).rotation.x=s*0.24
@@ -1021,6 +1037,18 @@ func _district_row(group: Node3D, h: float, variant: int) -> void:
 # Roof uses follow the district. Each course is inside the site's original
 # silhouette, including its fallback height beside the near approach.
 func _roofline(group: Node3D, feature: String, at: Vector3, w: float, d: float, i: int) -> void:
+	if feature in ["shibuya","times","doubletram","monorail","cable","railstation","smart","river"]:
+		for side in [-1,1]:
+			town.box(group,at+Vector3(w*0.47*side,0.015,0),Vector3(0.08,0.16,d*0.95),STEEL)
+		if i%2==0:
+			town.box(group,at+Vector3(w*0.29,0.07,0),Vector3(w*0.21,0.14,d*0.76),SLATE)
+			for panel in range(4):
+				glass(group,at+Vector3(w*0.29,0.15,(panel-1.5)*d*0.18),Vector3(w*0.18,0.04,d*0.15))
+	if feature in ["eixample","bica","arches","hotel","lombard","obelisk"]:
+		town.box(group,at+Vector3(0,0.13,0),Vector3(w,0.08,0.13),Color("#e49b6c"))
+		if i%3==2:
+			for j in range(3):
+				town.box(group,at+Vector3(w*(0.19+j*0.09),0.14,0.25*d),Vector3(0.09,0.085,d*0.38),Color("#ffdfa0"))
 	if i%5==2: return
 	match feature:
 		"towerbridge","tram","octagon","streetcar","arch","eixample","bica","hotel","lombard","arches","obelisk":

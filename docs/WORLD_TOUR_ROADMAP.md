@@ -1,4 +1,4 @@
-# Gridlock World Tour · 1.40 roadmap
+# Gridlock World Tour · 1.41 roadmap
 
 The goal is a first minute worth replaying. Let players see patterns forming in the city, anticipate the next signal and measure improvement on a familiar route. Keep one-thumb input, silent visual cues, the original roads, offline saves and the uncluttered playfield.
 
@@ -10,13 +10,17 @@ The goal is a first minute worth replaying. Let players see patterns forming in 
 | P1 | City Survival | Stay in any one of 48 cities, escalate at 30, 60, 120, 180 and 300 seconds, pause, retry and compare times locally. |
 | P1 | Living cities | Extend existing walkers, cranes, station, boats, flocks, window lights and rain with activity tied to the scene and event clock. |
 | P1 | Title | Show real moving traffic and personal bests. Browsing, idling and starting must preserve the actual opening state. |
-| P2 | Networks | Offer eight objectives that depend on the road layout. Include a second working rotary and metered toll approaches. |
+| P2 | Networks | Offer twelve objectives that depend on the road layout. Include a second working rotary and metered toll approaches. |
 | P2 | Mastery | Earn individual city medals, inspect the regional collection and compare against a saved best drive during play. |
 | P3 | Events | Drive a seeded five-city weekly rally, race local records and unlock seasonal cosmetics. Preserve Sunday retries across midnight. |
 
 ## Release checks
 
 Exercise both control modes, both loss preferences, saves, pauses and retries. Run the source and exported Web suites, inspect compact portrait captures and test touch flows in browsers. Record measurements in [the release log](ROADMAP.md). Confirm heat, smoothness, thumb comfort and cue recognition on physical iPhones with players before claiming device or enjoyment targets.
+
+## Build 56 delivery
+
+[Streets in motion](WORLD_TOUR_141.md) tracks the visual research, all four follow-up workstreams and their checks. Watch for twin ticks on a queue bar in Busy or Rush Hour. They mean that crossing has a group waiting on red and the bar is filling faster. Select its axis to stop the extra pressure. Stay green long enough to get the group through.
 
 ## Build 55 delivery
 
@@ -36,7 +40,7 @@ A busy approach can change during a drive. Watch the cars arriving behind the qu
 
 ### Network trials
 
-Open **Arcade → Network trials** and use the page control to see all eight. Each has fixed traffic for repeat attempts. Five trials use existing networks with route-specific objectives. Swindon, Highway Merge and Coastal Loop have trial-only changes. Their regular versions remain available.
+Open **Arcade → Network trials** and use the page control to see all twelve. Each has fixed traffic for repeat attempts. Five trials use existing networks with route-specific objectives. Swindon, Highway Merge and Coastal Loop have trial-only changes. Their regular versions remain available. Page three has four new networks with their own geometry.
 
 | Trial | Road | What earns progress |
 | --- | --- | --- |
@@ -48,6 +52,10 @@ Open **Arcade → Network trials** and use the page control to see all eight. Ea
 | Toll plaza | Highway Merge | Finish six from each feeder. Cars wait at the booths and need a gap to merge. |
 | Tidal lane | Auckland | Complete six trips using the lane in its reversed direction. |
 | Coastal ring | Coastal Loop | Take six cars around three bends and across the elevated exit. Two routes cut through the island. |
+| Market hairpin | Market halls | Bring seven cars around both turns. The shortcuts meet in the courtyard. |
+| Sky braid | Elevated crossing | Clear six trips over and six under. The ramps meet traffic at four different lights. |
+| Orchard bypass | Country rotary | Send six vehicles through the circle and six around the bypass. |
+| Nested bends | Lakeside | Complete five trips on each loop. Watch the different return times along the four-stop spine. |
 
 ### Come back and improve
 

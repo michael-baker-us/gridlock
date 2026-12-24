@@ -52,6 +52,8 @@ class CarVisual:
 	var lane := 0
 	var exit_offset := 0.0
 	var length := 0.72
+	var local_shadow: Transform3D
+	var local_beam: Transform3D
 	var last_frame := 0
 	var police_marker: Node3D
 	var tow_marker: Node3D
@@ -88,6 +90,8 @@ var scenery_skipped: Array[Dictionary] = []
 var scenery_bounds_errors := PackedStringArray()
 var force_procedural := false
 var baked_scenery := false
+static var shadow_texture: ImageTexture
+var drift_frame := -1
 var shadow_material: StandardMaterial3D
 var vertex_material: StandardMaterial3D
 var atmosphere_material: ShaderMaterial
@@ -207,14 +211,16 @@ func _wheel(parent: Node3D, pos: Vector3) -> void:
 	cap.rotation_degrees.x = 10
 
 func _make_shadow_material() -> void:
-	var pixels := Image.create_empty(48, 48, false, Image.FORMAT_RGBA8)
-	for y in range(48):
-		for x in range(48):
-			var radius := (Vector2(x, y) - Vector2(23.5, 23.5)).length() / 23.5
-			var opacity := clampf((1.0 - radius) * 1.9, 0.0, 1.0)
-			pixels.set_pixel(x, y, Color(1, 1, 1, opacity * opacity))
+	if not shadow_texture:
+		var pixels := Image.create_empty(48, 48, false, Image.FORMAT_RGBA8)
+		for y in range(48):
+			for x in range(48):
+				var radius := (Vector2(x, y) - Vector2(23.5, 23.5)).length() / 23.5
+				var opacity := clampf((1.0 - radius) * 1.9, 0.0, 1.0)
+				pixels.set_pixel(x, y, Color(1, 1, 1, opacity * opacity))
+		shadow_texture = ImageTexture.create_from_image(pixels)
 	shadow_material = StandardMaterial3D.new()
-	shadow_material.albedo_texture = ImageTexture.create_from_image(pixels)
+	shadow_material.albedo_texture = shadow_texture
 	shadow_material.albedo_color = Color(0.10, 0.18, 0.18, 0.52)
 	shadow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	shadow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -248,10 +254,18 @@ func _ready() -> void:
 	sun.rotation_degrees = Vector3(-48, -31, 0)
 	sun.light_color = Color("#fff3dd")
 	sun.light_energy = 1.15
-	sun.shadow_enabled = false
+	# Fixed orthographic framing needs only one directional shadow map.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 64.0
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.1
+	sun.shadow_blur = 0.8
+	sun.shadow_enabled = true
 	add_child(sun)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.near = 1.0
+	camera.far = 76.0
 	camera.size = CAMERA_SIZE
 	var yaw := deg_to_rad(CAMERA_YAW)
 	var elevation := deg_to_rad(CAMERA_ELEVATION)
@@ -263,7 +277,7 @@ func _ready() -> void:
 	camera.look_at(CAMERA_TARGET)
 	_prepare_scenery_bounds()
 
-	if not force_procedural and board.second_circle < 0 and not board.is_coastal_ring():
+	if not force_procedural:
 		baked_scenery = _load_baked_scenery()
 	if not baked_scenery:
 		_build_landscape()
@@ -272,6 +286,8 @@ func _ready() -> void:
 			_build_overpass()
 		elif board.level == Traffic.SPIRAL:
 			_build_raised_decks([0,3,4], {0:1})
+		elif board.custom_network() and board.level == 9:
+			_braid_viaduct()
 		elif board.is_coastal_ring():
 			_build_raised_decks([0,2], {0:2,2:1})
 		if board.level == 1:
@@ -306,6 +322,11 @@ func _ready() -> void:
 static func scenery_path(level: int) -> String:
 	return "res://assets/neighborhoods/level-%d.scn" % (level + 1)
 
+static func board_scenery_path(model: Traffic) -> String:
+	if model.is_coastal_ring() or model.custom_network() or model.second_circle >= 0:
+		return "res://assets/neighborhoods/trial-%d.scn" % model.level
+	return scenery_path(model.level)
+
 static func prefetch_scenery(level: int) -> void:
 	if OS.has_feature("web") or level < 0 or level >= Traffic.LEVEL_COUNT:
 		return
@@ -322,7 +343,7 @@ static func finish_prefetch() -> void:
 		pending_scenery.erase(path)
 
 func _load_baked_scenery() -> bool:
-	var path := scenery_path(board.level)
+	var path := board_scenery_path(board)
 	if not ResourceLoader.exists(path):
 		return false
 	var resource: PackedScene
@@ -777,6 +798,29 @@ func _deck_fascia(lane: int, start: float, end: float) -> void:
 					_triangle(surface, previous, previous - below, point - below)
 			previous = point
 	_mesh(self, Vector3.ZERO, surface.commit(), _material(Color("#91b2b8") if board.level == Traffic.SPIRAL else Color("#99a5a8")))
+
+func _braid_viaduct() -> void:
+	for lane in [0,2,3]:
+		var limits := _road_limits(lane)
+		var end := limits.y if lane == 0 else board.stop_for(lane,1)
+		_deck_fascia(lane,limits.x,end)
+		for side in [-1,1]:
+			var cursor := limits.x
+			for i in board.segment_count(lane):
+				var stop := board.stop_for(lane,i)
+				_road_ribbon(lane,cursor,stop-0.20,0.065,side*0.98,0.21,Color("#f4c65a"))
+				cursor = board.clearance_for(lane,i)+0.20
+			if cursor < end:
+				_road_ribbon(lane,cursor,end,0.065,side*0.98,0.21,Color("#f4c65a"))
+		# Keep the central underpass and both of its sightlines clear.
+		var distance := limits.x
+		while distance < end:
+			var at := board.world(lane,distance)
+			if at.y > 0.7 and (lane != 0 or absf(at.z)>2.5) and _visible_scenery(at):
+				support_bounds.append(Rect2(Vector2(at.x,at.z)-Vector2.ONE*0.44,Vector2.ONE*0.88))
+				box(self,Vector3(at.x,(at.y-0.25)*0.5,at.z),Vector3(0.52,at.y-0.25,0.52),Color("#77939a"))
+				box(self,Vector3(at.x,0.08,at.z),Vector3(0.86,0.16,0.86),Color("#ebe0c3"))
+			distance += 4.2
 
 func _build_raised_decks(lanes: Array[int], ramps: Dictionary) -> void:
 	# The ascending road remains one continuous ribbon from the lower
@@ -1749,7 +1793,7 @@ func _build_landmarks() -> void:
 			_conservatory(position)
 
 func _decorate() -> void:
-	_build_landmarks()
+	if not board.custom_network(): _build_landmarks()
 	if board.level == Traffic.GARAGE:
 		_build_garage()
 	if board.level == Traffic.INCIDENT:
@@ -1763,14 +1807,16 @@ func _decorate() -> void:
 		for i in range(3):
 			box(self, at + Vector3(-0.68, 0.17, -0.8 + i * 0.8), Vector3(0.17, 0.28, 0.17), Color("#e3a052"))
 	var art: Variant
-	if not board.tour.is_empty():
+	if board.custom_network():
+		art = preload("res://scripts/streetscapes/trial_district.gd").new(self)
+	elif not board.tour.is_empty():
 		art = WorldTourArt.new(self)
 	else:
 		art = NeighborhoodArt.new(self)
 	art.build()
 	art.finish_planting()
 	scenery_skipped = art.skipped_sites
-	scenery_composition = NeighborhoodArt.COMPOSITIONS[board.level]
+	scenery_composition = Traffic.City.TRIALS[board.level][0] if board.custom_network() else NeighborhoodArt.COMPOSITIONS[board.level]
 	scenery_sites = art.footprints
 	scenery_access = art.access_links
 	scenery_rejected = art.rejected
@@ -2360,21 +2406,22 @@ func _vehicle_mesh(units: int, tint: Color, stopped: bool, livery: Array = []) -
 	if vehicle_variants.has(key):
 		return vehicle_variants[key]
 	if not vehicle_templates.has(body):
-		vehicle_templates[body] = _make_vehicle_template(units,style)
-	var template: ArrayMesh = vehicle_templates[body]
-	var arrays := template.surface_get_arrays(0)
-	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	var roof := tint.lightened(0.20)
-	var brake := BRAKE_ON if stopped else BRAKE_OFF
-	for index in range(colors.size()):
-		if colors[index] == BODY_SLOT:
-			colors[index] = tint
-		elif colors[index] == TourFleet.TRIM:
-			colors[index] = trim
-		elif colors[index] == ROOF_SLOT:
-			colors[index] = roof
-		elif colors[index] == BRAKE_SLOT:
-			colors[index] = brake
+		# Read back and classify marker vertices just once per body shape.
+		var source := _make_vehicle_template(units,style).surface_get_arrays(0)
+		var markers: PackedColorArray = source[Mesh.ARRAY_COLOR]
+		var slots := [BODY_SLOT,TourFleet.TRIM,ROOF_SLOT,BRAKE_SLOT]
+		var indices := [[],[],[],[]]
+		for i in markers.size():
+			var slot := slots.find(markers[i])
+			if slot >= 0: indices[slot].append(i)
+		vehicle_templates[body] = {"arrays":source,"indices":indices}
+	var template: Dictionary = vehicle_templates[body]
+	var arrays: Array = template.arrays.duplicate()
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR].duplicate()
+	var paint := [tint,trim,tint.lightened(0.2),BRAKE_ON if stopped else BRAKE_OFF]
+	for slot in paint.size():
+		for index in template.indices[slot]:
+			colors[index] = paint[slot]
 	arrays[Mesh.ARRAY_COLOR] = colors
 	var variant := ArrayMesh.new()
 	variant.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -2408,6 +2455,8 @@ func _make_atmosphere() -> void:
 		var part := item as MeshInstance3D
 		if part.visible and part.material_override == vertex_material:
 			town_solids.append(part)
+			if part.name == "TownScenery":
+				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	atmosphere_material = ShaderMaterial.new()
 	atmosphere_material.shader = WEATHER_SHADER
 	vehicle_weather_material = ShaderMaterial.new()
@@ -2429,6 +2478,10 @@ func set_conditions(time_choice: int, weather_choice: int) -> void:
 	sun.rotation_degrees = lighting.angle
 	sun.light_color = lighting.sun
 	sun.light_energy = lighting.energy
+	# Compatibility adds light in sRGB. Protect the pale paving and
+	# sun-facing facades from clipping without dimming night traffic.
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		sun.light_energy *= 0.84 if time_choice == TownConditions.TimeOfDay.NIGHT else 0.62
 	var snow := 1.0 if weather == TownConditions.Weather.SNOW else 0.0
 	var wet := 1.0 if weather == TownConditions.Weather.RAIN else 0.0
 	var cloud := 0.0 if weather == TownConditions.Weather.CLEAR else 1.0
@@ -2440,8 +2493,9 @@ func set_conditions(time_choice: int, weather_choice: int) -> void:
 		material.set_shader_parameter("wet", wet)
 		material.set_shader_parameter("cloud", cloud)
 		material.set_shader_parameter("lamps", lamp_strength)
+	sun.shadow_opacity = lerpf(0.85, 0.38, cloud)
 	var shaded := snow > 0.0 or wet > 0.0 or cloud > 0.0 or lamp_strength > 0.0
-	var current: Material = atmosphere_material if shaded else vertex_material
+	var current: Material = atmosphere_material
 	active_vehicle_material = vehicle_weather_material if shaded else vertex_material
 	for obstacle in tour_obstacles.values():
 		if obstacle is Scramble:
@@ -2457,25 +2511,11 @@ func set_conditions(time_choice: int, weather_choice: int) -> void:
 	lamp_glows.multimesh.visible_instance_count = lamp_positions.size() if lights_on else 0
 	var headlight_material := headlights.material_override as StandardMaterial3D
 	headlight_material.albedo_color.a = lamp_strength * 0.22
-	if not lights_on:
+	# Dispatch scenes have their own vehicles and no road shadow batch.
+	if not lights_on or vehicle_shadows == null:
 		headlights.multimesh.visible_instance_count = 0
 	else:
-		_update_headlights()
-
-func _update_headlights() -> void:
-	if not lights_on:
-		return
-	var instances := headlights.multimesh
-	var total := vehicles.size() + departing.size()
-	if total > instances.instance_count:
-		instances.instance_count = maxi(total, instances.instance_count * 2)
-	var index := 0
-	for collection in [active_cars, departing]:
-		for node: CarVisual in collection:
-			var pool_transform := Transform3D(Basis.from_scale(Vector3(0.88, 1.0, 1.55)), Vector3(0, -0.004, -node.length / 2.0 - 0.47))
-			instances.set_instance_transform(index, node.transform * pool_transform)
-			index += 1
-	instances.visible_instance_count = total
+		_update_vehicle_lighting()
 
 func _make_vehicle_shadows() -> void:
 	var plane := PlaneMesh.new()
@@ -2492,18 +2532,23 @@ func _make_vehicle_shadows() -> void:
 	vehicle_shadows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(vehicle_shadows)
 
-func _update_vehicle_shadows() -> void:
+func _update_vehicle_lighting() -> void:
 	var instances := vehicle_shadows.multimesh
-	var total := vehicles.size() + departing.size()
+	var beams := headlights.multimesh
+	var total := active_cars.size() + departing.size()
 	if total > instances.instance_count:
 		instances.instance_count = maxi(total, instances.instance_count * 2)
+	if lights_on and total > beams.instance_count:
+		beams.instance_count = maxi(total, beams.instance_count * 2)
 	var index := 0
 	for collection in [active_cars, departing]:
 		for node: CarVisual in collection:
-			var local_shadow := Transform3D(Basis.from_scale(Vector3(0.96, 1, node.length + 0.42)), Vector3(0.035, -0.009, 0.045))
-			instances.set_instance_transform(index, node.transform * local_shadow)
+			var pose := node.transform
+			instances.set_instance_transform(index, pose * node.local_shadow)
+			if lights_on: beams.set_instance_transform(index, pose * node.local_beam)
 			index += 1
 	instances.visible_instance_count = total
+	if lights_on: beams.visible_instance_count = total
 
 func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	var node: CarVisual
@@ -2528,7 +2573,7 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		add_child(node)
 		node.rig = Node3D.new()
 		node.add_child(node.rig)
-		node.solid = _mesh(node.rig, Vector3.ZERO, _vehicle_mesh(car.units, car.tint, car.speed < 0.2,livery), active_vehicle_material)
+		node.solid = _mesh(node.rig, Vector3.ZERO, null, active_vehicle_material)
 	node.solid.material_override = active_vehicle_material
 	if beacon and node.police_marker == null:
 		node.police_marker = Node3D.new()
@@ -2549,6 +2594,8 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		node.tow_marker.visible = car.service == 2
 	node.lane = car.lane
 	node.length = car.length
+	node.local_shadow = Transform3D(Basis.from_scale(Vector3(0.96, 1, node.length + 0.42)), Vector3(0.035, -0.009, 0.045))
+	node.local_beam = Transform3D(Basis.from_scale(Vector3(0.88, 1.0, 1.55)), Vector3(0, -0.004, -node.length / 2.0 - 0.47))
 	node.tint = car.tint
 	if board.city.seasonal_color >= 0 and car.role.is_empty() and car.id%3==0 and car.service==0:
 		node.tint = DriveRecords.Passport.COLORS[board.city.seasonal_color]
@@ -2568,8 +2615,10 @@ func _set_brake(node: CarVisual, stopped: bool) -> void:
 
 func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: float = 0.0) -> void:
 	if model.city.mode != "preview": road_arrows.sync(model)
-	if weather in [TownConditions.Weather.OVERCAST,TownConditions.Weather.RAIN] and (model.tick%4 == 0 or reduced_motion):
-		atmosphere_material.set_shader_parameter("drift",0.0 if reduced_motion else float(model.tick)/60.0)
+	var stamp := 0 if reduced_motion else model.tick/3
+	if stamp != drift_frame:
+		drift_frame = stamp
+		atmosphere_material.set_shader_parameter("drift",stamp*0.05)
 	if activity: activity.sync(self,model,reduced_motion)
 	if weather==TownConditions.Weather.SNOW:
 		atmosphere_material.set_shader_parameter("snow",0.26+0.74*smoothstep(0.0,2700.0,model.tick))
@@ -2629,8 +2678,7 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 	for id in retired_ids: vehicles.erase(id)
 	if delta > 0.0:
 		_advance_departures(delta)
-	_update_vehicle_shadows()
-	_update_headlights()
+	_update_vehicle_lighting()
 
 func clear_vehicles() -> void:
 	active_cars.clear()

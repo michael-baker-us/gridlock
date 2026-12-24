@@ -196,6 +196,13 @@ func _draw_pressure(lane: int, segment: int, pressure: float) -> void:
 		var mark := path[floori(index)].lerp(path[ceili(index)], fmod(index, 1.0))
 		draw_circle(mark, 4.5, INK)
 		draw_circle(mark, 3.0 if pressure >= Traffic.SPILL_FRACTION else 1.5, tint if pressure >= Traffic.SPILL_FRACTION else CREAM)
+	if model.urgent_queues.has(Vector2i(lane,segment)):
+		var span := across * (1.3 if game.reduced_motion else 1.3 + 0.22*sin(model.tick*0.16))
+		var along := (path[last-1]-path[last]).normalized()
+		for offset in [0,5]:
+			var at: Vector2 = fill[last]+along*offset
+			draw_line(at-span,at+span,INK,4,true)
+			draw_line(at-span,at+span,CREAM,2,true)
 	if pressure >= Traffic.CRITICAL_FRACTION:
 		draw_circle(path[-1], 8, INK)
 		label(path[-1] + Vector2(0, 4), "!", 13, CREAM, true, true)
@@ -689,7 +696,7 @@ func _city_status(m: Traffic) -> void:
 	elif city.mode == "trial":
 		var target: int = Traffic.City.TRIALS[m.level][2]
 		text = "%d / %d"%[city.milestone,target]
-		if m.level in [14,55,66,68]:
+		if m.level in [9,10,11,14,55,66,68]:
 			text = "%d/%d  ·  %d/%d"%[mini(city.trial_counts[0],target),target,mini(city.trial_counts[1],target),target]
 	elif city.mode == "week":
 		text = "%d / 5  ·  %s"%[game.leg+1,m.tour.name]

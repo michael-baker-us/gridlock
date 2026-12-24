@@ -54,8 +54,6 @@ func build(art: Streetscape) -> void:
 				var b := (i+1)*TAU/18
 				var pt := Vector3(2.16*cos(a),2.76+2.16*sin(a),0.17)
 				_beam(pt,Vector3(2.16*cos(b),2.76+2.16*sin(b),0.17),0.14,IVORY)
-				_beam(Vector3(0,2.76,0.17),pt,0.048,IVORY)
-				_box(pt.x,pt.y-0.31,0.24,0.34,0.31,0.46,GLASS)
 		"Louvre","Giza":
 			var glass := model=="Louvre"
 			_box(0,0,0,5.97,0.12,3.91,STONE if glass else Color("#e1af6a"))
@@ -130,7 +128,7 @@ func build(art: Streetscape) -> void:
 				if i%2==0: Streetscape.person(town,root,Vector3(sin(i)*1.36,0.4+i*0.14,1.35-i*0.29),IVORY,true)
 			for side in [-1,1]:
 				_box(side*2.31,0.12,-1.19,1.08,3.64,0.73,CHARCOAL)
-				for j in range(3): _box(side*2.31,0.34+j*1.12,-0.79,1.0,1.0,0.1,[RED,SKY,GOLD][j])
+				for j in range(3): _box(side*2.31,0.34+j*1.12,-0.79,1.0,1.0,0.1,[RED,SKY,GOLD][j]).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
 		"MASP":
 			_terrace()
 			_box(0,1.58,0,4.57,1.47,2.42,GLASS)
@@ -169,9 +167,6 @@ func _cable(sugar: bool) -> void:
 		_box(2.28,0.19,0,0.23,2.74,0.24,CHARCOAL)
 	for s in [-1,1]:
 		_beam(Vector3(-1.28,3.51,0.64*s),Vector3(2.38,2.69,0.64*s),0.056,CHARCOAL)
-		var x: float = 0.66+s*0.65
-		_box(x,2.2-0.24*x,0.64*s,0.89,0.84,0.74,GOLD if sugar else COPPER)
-		_box(x,2.51-0.24*x,0.64*s,0.9,0.36,0.76,GLASS)
 
 func _houses(kind: String) -> void:
 	_terrace()
@@ -347,9 +342,9 @@ func _tower(kind: String) -> void:
 		"ShibuyaCylinder":
 			_box(-0.69,0.2,-0.48,3.66,3.33,1.87,GLASS)
 			_drum(0.76,0.24,0.26,1.46,4.08,SILVER,24)
-			for i in range(6): _drum(0.76,0.63+i*0.59,0.26,1.48,0.16,SKY,24)
-			_drum(0.76,4.12,0.26,1.51,0.82,Color("#ed3672"),24)
-			for i in range(3): _box(-1.63,0.46+i*0.98,0.47,1.57,0.82,0.09,[GOLD,RED,COPPER][i])
+			for i in range(6): _drum(0.76,0.63+i*0.59,0.26,1.48,0.16,SKY,24).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
+			_drum(0.76,4.12,0.26,1.51,0.82,Color("#ed3672"),24).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
+			for i in range(3): _box(-1.63,0.46+i*0.98,0.47,1.57,0.82,0.09,[GOLD,RED,COPPER][i]).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
 		_:
 			var airport := kind=="ControlTower"
 			_taper(0,0.26,0,0.56,0.31,3.64,IVORY)

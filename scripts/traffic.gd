@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 28
+const TUNING_VERSION := 29
 const SCORE_VERSION := 4
 const City = preload("res://scripts/tour_play.gd")
 var city := City.new()
@@ -391,6 +391,9 @@ var queue_overload := true
 var overloaded := false
 var spillback := false
 var relief_until := 0
+var urgent_queues := {}
+var short_service_window := false
+var partial_relief := false
 var due: Array[int] = []
 var upcoming: Array[int] = []
 var rng := RandomNumberGenerator.new()
@@ -469,6 +472,13 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 					# Rio has three turns into one two-way avenue. Both
 					# through lanes compete for the middle gap on green.
 					queue_limit += 600
+		# Paired demand and timed streets can hold another approach beyond
+		# one green. Preserve room for the turn or closure to clear.
+		short_service_window = level in SHARED_MERGES or tour.circle >= 0 or not tour.gates.is_empty() or level in [34,42]
+		# Long turns, staggered streets and shared tunnels can strand
+		# the second car even with the correct green held continuously.
+		partial_relief = difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and keep_flowing \
+			and not short_service_window and level not in [31,44,55,56,59,66] and mode not in ["mission","trial"]
 		_build_tour_layout()
 		city.setup(self,mode,leg)
 	else:
@@ -548,7 +558,45 @@ func _add_slanted_road(direction: int, crossings: Array[int]) -> void:
 func is_coastal_ring() -> bool:
 	return level == 7 and city.mode == "trial"
 
+func custom_network() -> bool:
+	return city.mode == "trial" and level in [8,9,10,11]
+
+func _build_trial() -> void:
+	match level:
+		8:
+			# A U route changes axis twice. The two shortcuts cross in the courtyard.
+			centers = [Vector3(0,0,7), Vector3(7,0,0), Vector3(0,0,-7), Vector3.ZERO]
+			_add_turning_road([EAST,NORTH,WEST], [0,1,2], {0:3.3,1:3.3})
+			_add_road(NORTH, [0,3,2])
+			_add_road(EAST, [3,1])
+		9:
+			# Two opposing S curves trade banks at different heights. Only
+			# the four ramp ends require reservations. The middle stays open.
+			centers = [Vector3(-5,2.6,8), Vector3(5,0,8), Vector3(5,2.6,-8), Vector3(-5,0,-8)]
+			_add_turning_road([NORTH,NORTH], [0,2])
+			_add_turning_road([SOUTH,SOUTH], [3,1])
+			_add_turning_road([EAST,EAST], [0,1])
+			_add_turning_road([WEST,WEST], [2,3])
+		10:
+			# Two spokes end at one rotary. A third route cuts across the
+			# outside of the curve, so it competes at both approach signals.
+			centers = [Vector3(0,0,8), Vector3(-8,0,0), Vector3.ZERO]
+			roundabout = 2
+			_add_road(NORTH, [0,2])
+			_add_road(EAST, [1,2])
+			_add_turning_road([WEST,NORTH], [0,1], {0:3.8})
+		11:
+			# A shared spine crosses each loop twice. The outer trip needs
+			# a much longer lead than the inner one to catch a return green.
+			centers = [Vector3(0,0,10), Vector3(0,0,3.7), Vector3(0,0,-3.7), Vector3(0,0,-10)]
+			_add_turning_road([EAST,WEST], [0,3], {0:12.5})
+			_add_turning_road([EAST,WEST], [1,2], {0:4.3})
+			_add_road(NORTH, [0,1,2,3])
+
 func _build_layout() -> void:
+	if custom_network():
+		_build_trial()
+		return
 	if is_coastal_ring():
 		# Follow the coast clockwise, then climb onto a westbound exit
 		# above the inbound lane. The two straight routes share the island.
@@ -1017,6 +1065,7 @@ func entry_for(lane: int) -> float:
 
 func entry_length(lane: int) -> float:
 	if is_coastal_ring(): return 25.0
+	if custom_network(): return 28.0
 	if tour.is_empty():
 		return ENTRY_LENGTHS[level][lane]
 	# The outer turn on a left-driving divided waterfront is closest
@@ -1026,7 +1075,7 @@ func entry_length(lane: int) -> float:
 	return 24.0
 
 func exit_for(lane: int) -> float:
-	return roads[lane].clearances.back() + (23.0 if multi_lane() or is_coastal_ring() else 3.2)
+	return roads[lane].clearances.back() + (23.0 if multi_lane() or is_coastal_ring() or custom_network() else 3.2)
 
 func linear_world(lane: int, progress: float) -> Vector3:
 	var road := roads[lane]
@@ -1571,7 +1620,7 @@ func _grant_groups(direction: int, automatic: bool) -> int:
 	for i in range(plans.size()):
 		var plan := plans[i]
 		var saved_queue := queue_pressure(plan.lane, plan.segment) >= CRITICAL_FRACTION
-		pressure[plan.lane][plan.segment] = 0
+		_release_pressure(plan)
 		for car in plan.cars:
 			car.granted = true
 		var owner := owners[crossings[i]]
@@ -1599,7 +1648,7 @@ func _grant_compatible(direction: int, automatic: bool) -> int:
 		# partial drainage. Repeating an empty swipe earns nothing.
 		if spillback and difficulty > 0 and amount >= SPILL_FRACTION:
 			relief_until = tick + 90
-		pressure[plan.lane][plan.segment] = 0
+		_release_pressure(plan)
 		for car in plan.cars:
 			car.granted = true
 		var existing: Reservation = null
@@ -2013,7 +2062,28 @@ func _record_exit_hold(lane: int, segment: int) -> void:
 		exit_held_since[lane][segment] = -1
 		events.append({"kind": "exit_open", "lane": lane, "segment": segment, "crossing": roads[lane].crossings[segment], "receiver": roads[lane].receiver if roads[lane].receiver >= 0 else lane, "wait_ticks": tick - since})
 
+func _release_pressure(plan: Reservation) -> void:
+	# A brief gap lets the lead out. If at least two stopped spaces
+	# remain behind it, the queue still has some of its original wait.
+	var remaining := 0
+	# A critical save always buys a completely fresh recovery window.
+	if partial_relief and pressure[plan.lane][plan.segment] > 0 and queue_pressure(plan.lane,plan.segment) < CRITICAL_FRACTION:
+		for car: Vehicle in lanes[plan.lane]:
+			if car.segment == plan.segment and not car.granted and car.speed < 0.2 and not plan.cars.has(car):
+				remaining += car.units
+	pressure[plan.lane][plan.segment] = pressure[plan.lane][plan.segment] / 2 if remaining >= 2 else 0
+
+func rush_demand(lane: int, segment: int, waiting: int, crossing: int) -> bool:
+	if difficulty == 0 or not continuous_flow or tour.is_empty() or local_gates.size() > 1 or tick <= 360:
+		return false
+	if waiting < 2 or same_phase(direction_at(lane,segment),green_direction) or same_phase(direction_at(lane,segment),phase.pending):
+		return false
+	if local_gate(crossing) != null or blocked_crossings[crossing] or exit_held_since[lane][segment] >= 0:
+		return false
+	return city.mode not in ["mission","trial"] and lane != hook_lane and (owners[crossing] != null or not _lane_candidates(crossing,lane,false).is_empty())
+
 func _pressure() -> void:
+	urgent_queues.clear()
 	var first_busy := -1
 	spillback = false
 	for lane in range(lane_count()):
@@ -2066,12 +2136,16 @@ func _pressure() -> void:
 			# A red crossing or gate still obeys the ordinary pressure rules.
 			if priority_wait and difficulty>0 and before < limit * CRITICAL_FRACTION and not gate_blocked(crossing,lane):
 				load += 2
-			# Peak demand on a red commuter approach. Never accelerate a
-			# closed gate, a blocked exit, or a queue already in the red.
-			if difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and continuous_flow and city.commuter and tick > 360 and load >= 3 and before < limit * CRITICAL_FRACTION:
-				var heading := direction_at(lane,segment)
-				if not is_green(heading) and not changing_phase() and local_gate(crossing) == null and exit_held_since[lane][segment] < 0 and Traffic.same_phase(heading,city.commute_axis):
-					load += 5
+			# At peak demand, count people waiting behind the stop line.
+			# Once the player calls for that axis the normal clock resumes,
+			# even before amber ends or the previous reservation clears.
+			if before >= limit * (0.28 if short_service_window else TOUR_ALERT) and before < limit * (0.82 if short_service_window else 0.97) and rush_demand(lane, segment, stopped, crossing):
+				urgent_queues[Vector2i(lane,segment)] = true
+				var peak := same_phase(direction_at(lane,segment),city.commute_axis)
+				var weight := (24 if peak else 13) if difficulty == 2 else (6 if peak else 2)
+				if changing_phase(): weight += weight / 2
+				if owners[crossing] != null: weight = weight * 2 / 3
+				load += roundi(weight * limit / 1800.0)
 			pressure[lane][segment] = mini(before + load, limit)
 			# Full bars still drive spillback and warnings in gridlock-only play.
 			if queue_overload and pressure[lane][segment] >= limit:

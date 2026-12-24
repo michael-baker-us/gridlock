@@ -1,5 +1,28 @@
 # Roadmap
 
+## Version 1.41.0 · Build 56
+
+[Streets in motion](WORLD_TOUR_141.md) includes the design references, before and after screenshots, the four new trials and the balance study. [Network trial objectives](WORLD_TOUR_ROADMAP.md#network-trials) now cover twelve routes.
+
+| Focus | Delivery | Evidence |
+| --- | --- | --- |
+| Difficulty | Faster pressure on busy red approaches. Twin marks show the extra pressure. A critical save always resets the clock. | [934 of 960 clears](review/gridlock-1.41.0-rush.csv) with a queue-aware driver. Across six matched rhythms, [fixed switching](review/gridlock-1.41.0-cadence.csv) cleared 203 of 288 attempts, down from 262. |
+| Roads | Market hairpin, Sky braid, Orchard bypass and Nested bends live on page three of Network trials. | 72 clears across both controls and all difficulties on all twelve trials. The Web pack validated 158,552 ticks. |
+| Living environments | Directional shadows, illuminated signs, tile and glass details, gardens, water, cable cars, a moving wheel and district pedestrians. | All 48 cities passed scenery, fleet and landmark checks. Sampled street activity peaked at 105 instances. |
+| Performance | Prebuild six alternate networks, reuse vehicle data and the contact shadow texture, and update car shadows and lights together. | [Packaged frame timings](review/gridlock-1.41.0-stress.json) and [release measurements](RELEASE.md). |
+
+### Verification
+
+- The [weekly timing check](review/gridlock-1.41.0-timing.csv) passed on seed 2547. The driver reading queues cleared 47 cities. The varying driver cleared 28. The strongest fixed rhythm cleared 42. The biggest change between neighboring timings was ten cities.
+- All 16 release suites passed on source and Web. The roadmap fixture passed 2,899 checks. The corruption fixture deliberately produced two configuration parse errors. The playtest summary test passed.
+- Traffic passed 3,823 checks, scenery 197,371, conditions 5,669, playtest telemetry 1,475, new routes 162 and two-lane roads 29. Targeted timed-gate coverage included 720 policy drives and 120 endurance drives with 356,230 validated ticks. The full multi-seed policy and endurance matrix for every board and control setting was not repeated.
+- The rendered layout, Tokyo scramble, standard, left-thumb, projected-axis and responsiveness suites passed. Chromium and WebKit exercised Arcade, City Survival, Twin Circles, a weekly rally, Passport, Tokyo loss and replay, a PNG download and Endless Tour. Both browsers reached the third page, opened Sky braid and Nested bends and returned through pause.
+- After the final scenery pass, both native and Web exports baked 75 road scenes and three dispatch scenes. The four new routes loaded baked geometry in both packs. The full Web release suite and both browser checks of the new page passed again.
+
+**Frame pacing** · The 15-minute Mac run recorded 96.76% below 18 ms, with p95 of 17.62 ms. A 1.02-second stall during the opening did not recur in the [two-minute repeat](review/gridlock-1.41.0-repeat.json), which peaked at 57.48 ms. Isolating that stall remains open.
+
+**Still open** · Use the [phone checklist](DEVICE_TEST.md) to measure iPhone frame pacing and thermals, test Safari and native gestures, and observe whether players recognize the faster queue cue. The fixed rhythms remain viable on some cities. Human difficulty, enjoyment and return play are unmeasured.
+
 ## Version 1.40.0 · Build 55
 
 The [World Tour roadmap](WORLD_TOUR_ROADMAP.md) covers all nine implemented milestones. Open **Arcade** for City Survival, eight Network trials, a weekly rally through five cities and seasonal rewards. The title demonstrates traffic on the selected road. The HUD compares your progress with your best drive and animates points into the score. [Approved rules](GAME_DESIGN.md) describe the new arrival patterns, pressure and records.

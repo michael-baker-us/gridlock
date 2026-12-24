@@ -13,7 +13,44 @@ func check(ok: bool, label: String) -> void:
 func _initialize() -> void:
 	call_deferred("_run")
 
+func peak_traffic() -> void:
+	var traffic := Traffic.new(1725,21,2,true)
+	var members: Array[Traffic.Vehicle] = []
+	traffic.lanes[0].clear()
+	for i in 3:
+		var car := Traffic.Vehicle.new()
+		car.units = 1
+		car.stalled = true
+		car.front = traffic.stop_for(0,0)-i*Traffic.UNIT
+		traffic.lanes[0].append(car)
+		if i == 0: members.append(car)
+	var heading := traffic.direction_at(0,0)
+	var key := Vector2i(0,0)
+	traffic.tick = 360
+	traffic.pressure[0][0] = 900
+	traffic._pressure()
+	check(not traffic.urgent_queues.has(key),"Protect the opening")
+	traffic.tick += 1
+	traffic._pressure()
+	check(traffic.urgent_queues.has(key) and traffic.pressure[0][0]>906,"Stopped group drives urgency")
+	traffic.phase.pending = heading
+	traffic._pressure()
+	check(not traffic.urgent_queues.has(key),"Buffered response relieves accelerated demand")
+	traffic.pressure[0][0] = 900
+	var batch := Traffic.Reservation.new(0,0,members)
+	traffic._release_pressure(batch)
+	check(traffic.pressure[0][0] == 450,"A partial release retains half the delay")
+	traffic.lanes[0].pop_back()
+	traffic._release_pressure(batch)
+	check(traffic.pressure[0][0] == 0,"Drain the group to reset the clock")
+	check(not Traffic.new(1725,21,2,false).partial_relief and not Traffic.new(1725,21,0,true).partial_relief,"Single and Normal keep full relief")
+	var gated := Traffic.new(1725,23,2,true)
+	var crossing := gated.local_gates[0].crossing
+	gated.tick = 700
+	check(not gated.rush_demand(0,0,3,crossing) and not gated.partial_relief,"Timed gates retain ordinary pressure")
+
 func rules() -> void:
+	peak_traffic()
 	for level in range(21,69):
 		var drive := Traffic.new(2001,level,0,true,false,"survival")
 		check(drive.goal() == 0 and not drive.queue_overload, "Survival stays in %d" % level)
@@ -44,6 +81,12 @@ func rules() -> void:
 	var coast := Traffic.new(42,7,0,true,true,"trial")
 	check(coast.crossing_count() == 5 and coast.segment_count(0) == 4 and coast.centers[3].y > 2.0, "Ring climbs to an elevated fourth stop")
 	check(Traffic.new(42,7).crossing_count() == 4, "Original island stays intact")
+	var market := Traffic.new(42,8,0,true,true,"trial")
+	check(market.direction_at(0,0)==Traffic.EAST and market.direction_at(0,1)==Traffic.NORTH and market.direction_at(0,2)==Traffic.WEST,"Hairpin changes phase twice")
+	var braid := Traffic.new(42,9,0,true,true,"trial")
+	check(braid.centers[0].y > 2 and braid.centers[3].y == 0 and braid.crossing_count()==4,"Separate decks need no central light")
+	check(Traffic.new(42,10,0,true,true,"trial").is_circle(2),"Orchard rotary")
+	check(Traffic.new(42,11,0,true,true,"trial").segment_count(2)==4,"Loops share a four-stop spine")
 	for level in Traffic.City.TRIALS:
 		var trial := Traffic.new(23001+level,level,0,true,true,"trial")
 		var paid := false
@@ -158,6 +201,9 @@ func _run() -> void:
 	game._menu_action("leave_arcade")
 	game._menu_action("arcade")
 	game._menu_action("trials")
+	for page in [1,2,0]:
+		game._menu_action("trial_page")
+		check(game.trial_page == page,"Trial page %d" % page)
 	game._menu_action("trial_68")
 	check(game.model.second_circle==3 and game.town.board==game.model,"Trial builds both rotaries")
 	game.queue_free()

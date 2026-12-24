@@ -1309,7 +1309,7 @@ func _menu_action(action: String) -> void:
 		mission_page = 1-mission_page
 	elif action.begins_with("mission_"):
 		_start_arcade("mission",int(action.trim_prefix("mission_")))
-	elif action == "trial_page": trial_page = 1-trial_page
+	elif action == "trial_page": trial_page = (trial_page + 1) % (Traffic.City.TRIALS.size() / 4)
 	elif action.begins_with("trial_"):
 		_start_arcade("trial",int(action.trim_prefix("trial_")))
 	elif action == "paint":

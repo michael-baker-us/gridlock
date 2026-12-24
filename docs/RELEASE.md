@@ -1,4 +1,31 @@
-# Gridlock 1.40.0
+# Gridlock 1.41.0
+
+## Streets in motion · Build 56
+
+[Play the game](https://michael-baker-us.github.io/gridlock/?v=1.41.0) · [City comparisons and new networks](WORLD_TOUR_141.md) · [Verification](ROADMAP.md)
+
+Godot 4.7.2 exported single-threaded Compatibility Web, Mobile macOS and the unsigned iOS Xcode project. The Mac signature check passed. Xcode built the unsigned Release target for generic iOS hardware. The exporter reported a missing boot splash fullsize setting. Xcode warned about empty generated camera, microphone and photo usage strings. The build has no new permission requests. A physical phone and signing are still needed for device acceptance.
+
+At 390 × 844 on Apple M3, the Web pack under desktop Compatibility measured p95 of 33.21 ms from synthetic touch-down to a frame callback, 17.27 ms from a traffic grant to that callback and 18.97 ms from retry to motion. These measurements exclude hardware touch and display scanout.
+
+### Frame pacing on Apple M3
+
+The packaged release started in Barcelona on Normal with Continuous Flow and seed 1725. The Mobile renderer ran at 390 × 844. The 15-minute run had 53,919 measured frame intervals, 53,949 simulation ticks, 1,565 crossing releases and zero losses. No thermal warning was recorded by macOS at the final check.
+
+| Run | Median | p95 | p99 | Maximum | Below 18 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [1.38.1, 15 minutes](review/gridlock-1.38.1-stress.json) | 16.67 ms | 18.32 ms | 20.31 ms | 108.52 ms | 91.94% |
+| [1.41, 15 minutes](review/gridlock-1.41.0-stress.json) | 16.67 ms | 17.62 ms | 20.16 ms | 1,020.10 ms | 96.76% |
+| [1.40, 2 minutes](review/gridlock-1.40.0-stress.json) | 16.68 ms | 17.51 ms | 18.87 ms | 48.84 ms | 98.60% |
+| [1.41, opening repeated for 2 minutes](review/gridlock-1.41.0-repeat.json) | 16.67 ms | 17.29 ms | 18.89 ms | 57.48 ms | 98.79% |
+
+The higher fraction under 18 ms is encouraging. A 1.02-second stall early in the long run remains unexplained. Repeating the opening with FPS logging did not reproduce it. The interval summary does not identify the responsible frame or distinguish OS scheduling, loading and rendering stalls. Keep the maximum visible in reports and profile the opening and city changes on device. The different builds have different content and these measurements cannot isolate individual optimizations.
+
+To repeat the sustained Mobile renderer check on the packaged Mac app, close other builds and run the following command from the repository root. The game warms up for three seconds and writes progress once a minute.
+
+```sh
+build/release-1.41.0/macos/Gridlock.app/Contents/MacOS/Gridlock --audio-driver Dummy --resolution 390x844 -- --level=22 --seed=1725 --continuous-flow --stress-seconds=900 --stress-report="$PWD/build/stress-141.json"
+```
 
 ## World Tour · Build 55
 

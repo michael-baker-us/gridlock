@@ -14,10 +14,16 @@ func _run() -> void:
 		push_error("Unable to create neighborhood asset directory")
 		quit(1)
 		return
-	for level in range(Traffic.LEVEL_COUNT):
+	var layouts := range(Traffic.LEVEL_COUNT)
+	for id in Traffic.City.TRIALS:
+		var trial := Traffic.new(1701,id,0,true,true,"trial")
+		if Town.board_scenery_path(trial) != Town.scenery_path(id):
+			layouts.append(id)
+	for index in layouts.size():
+		var level: int = layouts[index]
 		var started := Time.get_ticks_msec()
 		var town := Town.new()
-		town.board = Traffic.new(1701, level)
+		town.board = Traffic.new(1701,level,0,false,true,"trial" if index >= Traffic.LEVEL_COUNT else "")
 		town.force_procedural = true
 		root.add_child(town)
 		if not town.scenery_bounds_errors.is_empty():
@@ -51,7 +57,7 @@ func _run() -> void:
 		var packed := PackedScene.new()
 		var pack_error := packed.pack(scenery)
 		if pack_error == OK:
-			pack_error = ResourceSaver.save(packed, Town.scenery_path(level), ResourceSaver.FLAG_COMPRESS)
+			pack_error = ResourceSaver.save(packed, Town.board_scenery_path(town.board), ResourceSaver.FLAG_COMPRESS)
 		scenery.free()
 		town.queue_free()
 		await process_frame

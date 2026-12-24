@@ -1,5 +1,11 @@
 # Art direction
 
+## Light and movement · 1.41
+
+The [visual study](WORLD_TOUR_141.md) compares the same traffic, camera and time at phone size. The main light casts a single orthographic shadow over the batched neighborhood. A short camera depth range keeps the shadows on the visible board. Cool lower floors, brighter roof edges, changing glass and tiled roofs establish scale. The Compatibility renderer needs less direct light to keep pavement and roof detail visible in daylight. Keep moving cars, paint and the warning marks readable in shade and precipitation.
+
+Build moving landmark parts in the six-by-four local parcel and transform them with the baked lot. Keep the cabin level as the wheel turns and both cable cars attached to the actual slopes. The same batch draws passengers, umbrellas and shoreline activity. Sample at 20 Hz from the simulation clock. Freeze decorative motion under Reduced Motion. Preserve crossing reservations and make background pedestrians visually separate from playable crossings.
+
 ## World Tour locations
 
 Each World Tour board reserves a landmark site before adding ordinary lots. [TourLandmarks](../scripts/streetscapes/tour_landmarks.gd) builds the silhouettes, and WorldTourArt adds the surrounding district. Keep queue sightlines clear and use local rooflines, terrain, planting and street furniture to make the district recognizable at phone size. See the [48-board scenery review](WORLD_TOUR_SCENERY.md).

@@ -3,7 +3,7 @@ extends RefCounted
 ## Presentation presets. Seeded choices never consume the traffic RNG.
 enum TimeOfDay { AUTO, MORNING, DAY, SUNSET, NIGHT }
 enum Weather { AUTO, CLEAR, OVERCAST, RAIN, SNOW, FOG }
-enum Surface { SCENERY, ASPHALT, MARKING, WATER, WINDOW, LAMP, HEADLIGHT, TAILLIGHT }
+enum Surface { SCENERY, ASPHALT, MARKING, WATER, WINDOW, LAMP, HEADLIGHT, TAILLIGHT, DISPLAY, BEACON, TERRACOTTA }
 
 const TIME_NAMES := ["Auto", "Morning", "Day", "Sunset", "Night"]
 const WEATHER_NAMES := ["Auto", "Clear", "Overcast", "Rain", "Snow", "Fog"]
@@ -25,11 +25,11 @@ static func weather_for(choice: int, seed_value: int) -> int:
 	return WEATHER_WEIGHTS[random.randi_range(0, WEATHER_WEIGHTS.size() - 1)]
 
 static func lighting(time_of_day: int, weather: int) -> Dictionary:
-	var ambient := Color("#e5eff3")
+	var ambient := Color("#bdd6ff")
 	var sun := Color("#fff3dd")
-	var fill := 0.59
-	var energy := 1.15
-	var angle := Vector3(-48, -31, 0)
+	var fill := 0.46
+	var energy := 1.45
+	var angle := Vector3(-43, 54, 0)
 	var lamps := 0.0
 	match time_of_day:
 		TimeOfDay.MORNING:
@@ -37,13 +37,13 @@ static func lighting(time_of_day: int, weather: int) -> Dictionary:
 			sun = Color("#ffd1a3")
 			fill = 0.68
 			energy = 1.23
-			angle = Vector3(-28, -75, 0)
+			angle = Vector3(-34, -82, 0)
 		TimeOfDay.SUNSET:
 			ambient = Color("#b5c5ee")
 			sun = Color("#ffa96b")
 			fill = 0.67
 			energy = 1.23
-			angle = Vector3(-24, 55, 0)
+			angle = Vector3(-29, 61, 0)
 			lamps = 0.42
 		TimeOfDay.NIGHT:
 			ambient = Color("#b4cef5")

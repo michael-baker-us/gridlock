@@ -21,6 +21,10 @@ const TRIALS := {
 	14: ["Toll plaza", "Merge 6 from each toll lane", 6],
 	38: ["Tidal lane", "6 trips on the reversed lane", 6],
 	7: ["Coastal ring", "Guide 6 cars around the island", 6],
+	8: ["Market hairpin", "Bring 7 cars back around the market", 7],
+	9: ["Sky braid", "6 trips over and 6 trips under", 6],
+	10: ["Orchard bypass", "6 exits each from circle and bypass", 6],
+	11: ["Nested bends", "5 trips on each return loop", 5],
 }
 const SURVIVAL_STEPS := [1800, 3600, 7200, 10800, 18000]
 const DEMAND := [1.0, 0.90, 0.80, 0.70, 0.58, 0.46]
@@ -39,7 +43,10 @@ var toll_ready := [0,0]
 func trial_trip(m, car, crossing: int) -> void:
 	var lane: int = car.origin_lane
 	match m.level:
-		7: milestone += int(lane == 0)
+		7,8: milestone += int(lane == 0)
+		10:
+			trial_counts[int(lane == 2)] += 1
+			milestone = mini(trial_counts[0],trial_counts[1])
 		13: milestone += int(lane == 1)
 		18: milestone += int(lane == 0)
 		38: milestone += int(lane == 3)
@@ -47,7 +54,7 @@ func trial_trip(m, car, crossing: int) -> void:
 			if crossing in [1,3]:
 				trial_counts[int(crossing == 3)] += 1
 				milestone = mini(trial_counts[0],trial_counts[1])
-		14,55,66:
+		9,11,14,55,66:
 			if lane < 2:
 				trial_counts[lane] += 1
 				milestone = mini(trial_counts[0],trial_counts[1])

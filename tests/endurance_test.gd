@@ -11,7 +11,7 @@ func curved_overlap(run: Traffic, a: Traffic.Vehicle, b: Traffic.Vehicle) -> boo
 	var na := ha.cross(Vector3.UP)
 	var nb := hb.cross(Vector3.UP)
 	var difference := run.world(a.lane, pa) - run.world(b.lane, pb)
-	if run.level in [Traffic.SKYWAY, Traffic.SPIRAL] or run.is_coastal_ring() or WorldTour.contains(run.level):
+	if run.level in [Traffic.SKYWAY, Traffic.SPIRAL] or run.is_coastal_ring() or run.custom_network() or WorldTour.contains(run.level):
 		# The taller van body and vehicle pitch must fit below the deck.
 		if absf(difference.y) >= 0.82 + absf(ha.y) * a.length / 2.0 + absf(hb.y) * b.length / 2.0:
 			return false

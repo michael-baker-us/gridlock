@@ -260,6 +260,10 @@ func _sagrada_familia() -> void:
 			for k in range(5):
 				_drum(x,1.3+k*0.45,z,0.38-k*0.035,0.10,Color("#75513c"))
 			_spire(x,h+0.24,z,0.22,0.64,COPPER)
+			_drum(x,h+0.58,z,0.18,0.13,GOLD)
+			_oval(x,h+0.88,z,0.23,0.26,0.23,RED if absf(x)>1 else GOLD)
+			for side in [-1,1]:
+				_beam(Vector3(x+side*0.36,0.28,z+row*0.19),Vector3(x+side*0.13,h+0.13,z+row*0.13),0.082,STONE)
 	_taper(0,1.6,0,0.80,0.12,4.55,IVORY)
 	_box(0,6,0,0.17,0.94,0.17,IVORY)
 	_box(0,6.49,0,0.80,0.17,0.17,IVORY)
@@ -297,12 +301,12 @@ func _lattice(japan: bool) -> void:
 			for z in [-1,1]:
 				var foot := Vector3(x*a,y,z*a)
 				var end := Vector3(x*b,top,z*b)
-				_beam(foot,end,0.17-k*0.024,tint)
+				_beam(foot,end,0.17-k*0.024,tint).set_meta("weather_surface",TownConditions.Surface.BEACON)
 				if k>0 or japan:
-					_beam(foot,Vector3(-end.x,top,end.z),0.045,tint)
-					_beam(foot,Vector3(end.x,top,-end.z),0.045,tint)
+					_beam(foot,Vector3(-end.x,top,end.z),0.045,tint).set_meta("weather_surface",TownConditions.Surface.BEACON)
+					_beam(foot,Vector3(end.x,top,-end.z),0.045,tint).set_meta("weather_surface",TownConditions.Surface.BEACON)
 		if k!=2:
-			_box(0,top-0.14,0,b*2.40,0.18,b*2.40,metal)
+			_box(0,top-0.14,0,b*2.40,0.18,b*2.40,metal).set_meta("weather_surface",TownConditions.Surface.BEACON)
 			if japan: _box(0,top,0,b*2.50,0.19,b*2.50,GLASS)
 	if not japan:
 		for side in [-1,1]:
@@ -310,7 +314,7 @@ func _lattice(japan: bool) -> void:
 				var a := i*PI/10
 				_beam(Vector3(cos(a)*1.28,0.86+sin(a)*0.92,side*1.18),Vector3(cos(a+PI/10)*1.28,0.86+sin(a+PI/10)*0.92,side*1.18),0.14,metal)
 	for i in range(6):
-		_drum(0,5.68+i*0.21,0,0.104-i*0.011,0.22,IVORY if japan and i%2==0 else metal)
+		_drum(0,5.68+i*0.21,0,0.104-i*0.011,0.22,IVORY if japan and i%2==0 else metal).set_meta("weather_surface",TownConditions.Surface.BEACON)
 
 func _tokyo_tower() -> void:
 	_lattice(true)
@@ -772,12 +776,12 @@ func _one_times_square() -> void:
 	for i in range(5):
 		var y := 0.19+i*1.06
 		var tint: Color = [Color("#ef4564"),Color("#4983bf"),GOLD,COPPER,RED][i]
-		_box(0,y,0.98,2.29,0.93,0.12,tint)
+		_box(0,y,0.98,2.29,0.93,0.12,tint).set_meta("weather_surface",TownConditions.Surface.BEACON)
 		for s in [-1,1]:
-			_box(s*1.23,y,-0.3,0.13,0.91,2.28,tint.darkened(0.15))
+			_box(s*1.23,y,-0.3,0.13,0.91,2.28,tint.darkened(0.15)).set_meta("weather_surface",TownConditions.Surface.BEACON)
 			_box(s*0.39,y+0.39,1.08,0.83,0.15,0.05,IVORY).rotation.z=s*0.54*(-1 if i%2 else 1)
 	_box(0,5.57,-0.11,0.1,1.37,0.1,SILVER)
-	_oval(0,6.36,-0.11,0.99,0.99,0.99,Color("#60d6e0"))
+	_oval(0,6.36,-0.11,0.99,0.99,0.99,Color("#60d6e0")).set_meta("weather_surface",TownConditions.Surface.BEACON)
 	for i in range(6): _box(0,0,1.89-i*0.15,3.4,0.12+i*0.13,0.16,RED)
 
 func _oval_scoreboard() -> void:

@@ -1,6 +1,12 @@
 extends MultiMeshInstance3D
 ## Moving details share a single draw call. Positions come from the same site
 ## reservations and paved entrances as the baked or procedural buildings.
+const District := preload("res://scripts/streetscapes/tour_district.gd")
+var landmark := ""
+var parcel := Transform3D.IDENTITY
+var parcel_scale := 1.0
+var parcel_yaw := 0.0
+var raining := false
 var links := []
 var harbor := {}
 var platform := {}
@@ -28,14 +34,20 @@ func build(town: Town) -> void:
 	var cube := BoxMesh.new()
 	cube.size = Vector3.ONE
 	multimesh.mesh = cube
-	multimesh.instance_count = 224
+	multimesh.instance_count = 288
 	multimesh.visible_instance_count = 0
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material_override = material
+	var companion: String = District.PLACES.get(town.board.tour.get("name",""),"")
 	var lots := {}
 	for site in town.scenery_sites:
 		lots[site.id] = site
+		if site.role == companion:
+			landmark = companion
+			parcel_scale = site.size.x/6.0
+			parcel_yaw = site.yaw
+			parcel = Transform3D(Basis(Vector3.UP,parcel_yaw).scaled(Vector3.ONE*parcel_scale),site.position)
 		match site.role:
 			"Quay": harbor = site
 			"GreenRail": platform = site
@@ -61,6 +73,56 @@ func person(at: Vector3, index: int, seconds: float) -> void:
 	block(at+Vector3.UP*(0.24+bob),Vector3(0.20,0.20,0.16),Traffic.PALETTE[index%6])
 	block(at+Vector3.UP*(0.42+bob),Vector3.ONE*0.16,Color("#ce8762") if index%2 else Color("#f7c48d"))
 
+	if raining and index%3 != 0:
+		block(at+Vector3.UP*(0.55+bob),Vector3(0.39,0.06,0.39),GOLD if index%2 else IVORY,0.7)
+		block(at+Vector3.UP*(0.61+bob),Vector3(0.28,0.07,0.28),Traffic.PALETTE[index%6],0.7)
+
+# Match the local six-by-four frame used by the district mesh, including
+# its rotation and scale. Animated pieces stay attached on baked boards.
+func prop(at: Vector3, size: Vector3, tint: Color, tilt := 0.0) -> void:
+	block(parcel*at,size*parcel_scale,tint,parcel_yaw,tilt)
+
+func landmark_life(t: float) -> void:
+	match landmark:
+		"Sugarloaf","CableStation":
+			for side in [-1,1]:
+				var x: float = 0.59+side*1.04*sin(t*0.46+0.7)
+				var hook := Vector3(x,3.51-(x+1.28)*0.82/3.66,0.64*side)
+				prop(hook-Vector3.UP*0.13,Vector3(0.07,0.29,0.07),SLATE)
+				prop(hook-Vector3.UP*0.63,Vector3(0.86,0.77,0.73),GOLD if landmark=="Sugarloaf" else Color("#ea5540"))
+				prop(hook-Vector3.UP*0.52,Vector3(0.88,0.34,0.76),SLATE)
+				prop(hook-Vector3.UP*0.25,Vector3(0.94,0.09,0.82),IVORY)
+		"GreatWheel":
+			var hub := Vector3(0,2.76,0.17)
+			for i in 18:
+				var a := i*TAU/18+t*0.22
+				var radial := Vector3(cos(a),sin(a),0)*2.16
+				prop(hub+radial*0.5,Vector3(2.16,0.05,0.05),IVORY,a)
+				var cabin := hub+radial+Vector3(0,-0.16,0.11)
+				prop(cabin,Vector3(0.35,0.32,0.47),Color("#297598"))
+				prop(cabin+Vector3.UP*0.14,Vector3(0.39,0.07,0.50),GOLD if i%3==0 else IVORY)
+		"RedSteps":
+			for i in 3:
+				var step := pingpong(t*1.24+i*4.8,9)
+				person(parcel*Vector3(0.48+i*0.48,0.4+roundf(step)*0.14,1.35-step*0.29),i+1,t)
+		"LakeTorii","Waitemata","StarFerry","PortHercule","LondonArch","CoastLight","CanalLock":
+			for i in 4:
+				person(parcel*Vector3(2.54*sin(t*0.23+i*0.66),0.23,1.74),i,t)
+			for i in 6:
+				prop(Vector3(2.41*sin(t*0.45+2.4*i),0.11,1.16-i*0.41),Vector3(0.42,0.02,0.07),IVORY)
+		"ArcDeTriomf","MedinaGate","Belem","MASP","HeritageTram","SuburbanRail","ElevatedLoop","MarketTrain","CarRapide","QueenStreetcar","TransMilenio","RailwayStation","OshodiTerminal","ShibuyaCylinder","ElizabethTower","CasaRosada","RafflesCity","BoKaap","OvalPavilion","CanalGables":
+			var commuters := landmark in ["MarketTrain","ElevatedLoop","SuburbanRail","TransMilenio","QueenStreetcar","CarRapide","HeritageTram","OshodiTerminal"]
+			for i in 6:
+				var walk := t*(0.39 if commuters else 0.24)+i*0.47
+				var x := (-1 if i%2 else 1)*2.54*sin(walk)
+				person(parcel*Vector3(x,0.16,1.48+0.33*(i%2)),i,t)
+		"GiraffeFamily","MountainLodge","Giza","PampaSpiral","AlpineChurch","BanffSprings","ValleySwingBridge":
+			for i in 2:
+				var a := t*0.74+i*0.53
+				var bird := Vector3(2.3*cos(a),3.9+0.25*sin(3*a),1.44*sin(a))
+				for wing in [-1,1]:
+					prop(bird+Vector3.RIGHT*wing*0.16,Vector3(0.36,0.055,0.15),SLATE,wing*sin(9*t+i)*0.52)
+
 func sync(town: Town, m: Traffic, reduced: bool) -> void:
 	var stamp := 0 if reduced else m.tick/3
 	var hour: int = local_hour if local_hour>=0 else [12,8,13,19,23][town.time_of_day]
@@ -72,6 +134,16 @@ func sync(town: Town, m: Traffic, reduced: bool) -> void:
 	open = hour>=8 and hour<22
 	used = 0
 	var t := stamp*0.05
+	raining = town.weather == TownConditions.Weather.RAIN
+	landmark_life(t)
+	if landmark == "Sugarloaf":
+		# Cross the full shoreline, inside the two rows of sailing boats.
+		for i in 2:
+			var at := Vector3(fposmod(1.8*t+33+i*7,64)-32,-0.16,float(m.tour.water)-4.6-1.2*i+0.36*sin(t+i))
+			block(at,Vector3(1.16,0.09,0.34),GOLD if i else IVORY)
+			person(at+Vector3.UP*0.04,i*3,t)
+			for side in [-1,1]:
+				block(at+Vector3(-0.74,0,side*0.20),Vector3(0.72,0.04,0.053),IVORY,side*0.25)
 	for i in links.size():
 		var path: Dictionary = links[i]
 		var door: Vector3 = path.door

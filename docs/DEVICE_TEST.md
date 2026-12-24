@@ -1,6 +1,6 @@
 # iPhone device acceptance
 
-Open `build/release-1.40.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.41.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
@@ -37,6 +37,8 @@ Open `build/release-1.40.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Try a short horizontal drag, then browse with Reduced motion on | The short drag returns to the original city. Reduced motion switches immediately on release. |
 | Leave the title untouched, then tap Swipe up to play | The title waits. Tapping sends the same single upward command as swiping up. A ring highlights the urgent queue before Queue Overload and the failed road remains highlighted. |
 | Serve the highlighted queue before the curb bar fills | The swipe releases the indicated queue and clears its bar. Unserved queues retain their progress. |
+| Compare sunny Barcelona, rainy Tokyo at night and the Sky braid ramps in native and Safari | Watch for clipped white roofs, flicker, hard-to-see bars and any frame hitch at the first turn or retry. Log temperature and battery over 15 minutes. |
+| Try Busy and Rush Hour without a tutorial | Ask what the double queue ticks mean and whether switching or holding a green helped. Check the same sequence with Reduced Motion. |
 | Watch a waiting queue at an occupied crossing or a closed gate | Single-release pressure holds while the crossing is occupied. In Continuous Flow, the opposing red queue builds pressure while the selected green direction is moving. Physical spillback pauses pressure at ordinary occupied crossings. Draining and closed gates charge stopped traffic in both modes and can cause Queue Overload. Pausing freezes the gate and bars. |
 | Cause spillback into one Downtown junction | Amber corner markers appear around the blockage. A clearing swipe drains the downstream block. |
 | Cause all Downtown intersections to block and settle | All four intersections are marked red, the result explains that no swipe can clear traffic, and the board freezes. |

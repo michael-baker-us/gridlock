@@ -31,6 +31,7 @@ func _run() -> void:
 	var districts := {}
 	var fleets := {}
 	var activity_count := 0
+	var peak_life := 0
 	for board in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
 		game.level = board
 		game._reset("test",1725)
@@ -80,6 +81,19 @@ func _run() -> void:
 			failures += 1
 			continue
 		districts[partner] = true
+		var life := town.activity
+		var scene := Traffic.new(1725,board,2,true)
+		scene.city.seasonal_color = 0
+		scene.tick = 420
+		life.sync(town,scene,false)
+		peak_life = maxi(peak_life,life.used)
+		if life.landmark != partner or life.used >= life.multimesh.instance_count or life.last!=140:
+			push_error("Street activity detached or clipped in "+city)
+			failures += 1
+		life.sync(town,scene,true)
+		if life.last!=0:
+			push_error("Street motion continues in "+city)
+			failures += 1
 		var other: Dictionary = lots.front()
 		var foot := Vector2(other.position.dot(camera.x),other.position.dot(camera.y))
 		if not frame.has_point(foot) or not frame.has_point(foot+Vector2(0,other.height*camera.y.y)) or other.size.x < frame.size.x*0.18 or art._hides_approach(other.position,other.size,other.yaw,other.height):
@@ -109,6 +123,7 @@ func _run() -> void:
 				or art._hides_approach(base,site.size,site.yaw,site.height) or not town.scenery_bounds_errors.is_empty():
 			push_error("Check landmark framing and road clearance in " + city)
 			failures += 1
+	print("Peak street instances sampled: ",peak_life)
 	print("Reserved sites along walks and terrain features: ",activity_count)
 	print("World tour scenery: %d landmarks, %d companion scenes, %d fleets, %d errors" % [seen.size(),districts.size(),fleets.size(),failures])
 	quit(int(failures>0 or seen.size()!=WorldTour.COUNT))

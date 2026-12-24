@@ -53,6 +53,7 @@ func primary(action: String, name: String, detail: String = "") -> void:
 	footer = item(action, name, detail, "primary")
 
 func board_title() -> String:
+	if game.arcade.get("kind","") == "trial": return game.arcade.title
 	return Traffic.LEVEL_NAMES[game.level] if game.special == null else SpecialShift.TITLES[SpecialShift.KEYS.find(game.special.key)]
 
 func mode_summary() -> String:
@@ -211,7 +212,7 @@ func arcade_page(page: String) -> void:
 		var city: String = Traffic.LEVEL_NAMES[board]
 		if not times.is_empty(): city += " · " + Book.clock(times[0][0])
 		add_row([item("survival","City Survival",city,"stack"),item("endless","Endless Tour","Until gridlock","stack")])
-		add_row([item("missions","City missions","8 city goals","stack"),item("trials","Network trials","8 road layouts","stack")])
+		add_row([item("missions","City missions","8 city goals","stack"),item("trials","Network trials","%d road layouts"%Traffic.City.TRIALS.size(),"stack")])
 		for kind in ["week","season"]:
 			var c := Book.challenge(game.browsed_date,kind)
 			var done: bool = book.badges.has(Book.ladder(m,c.id))
@@ -221,7 +222,7 @@ func arcade_page(page: String) -> void:
 	elif page == "trials":
 		title = "Network trials"
 		subtitle = "Choose a road challenge"
-		chapter_controls = [item("trial_page","%d / 2 ›"%(game.trial_page+1),"","choice")]
+		chapter_controls = [item("trial_page","%d / %d ›"%[game.trial_page+1,Traffic.City.TRIALS.size()/4],"","choice")]
 		for index in range(game.trial_page*4,game.trial_page*4+4):
 			var id: int = Traffic.City.TRIALS.keys()[index]
 			var spec: Array = Traffic.City.TRIALS[id]
@@ -351,7 +352,8 @@ func pause() -> void:
 			var progress_local := "%s · %d/%d" % [DriveRecords.goal_text(model.level), model.get(model.tour.skill), model.tour.target]
 			note(progress_local, 27)
 			if game.daily_date.is_empty():
-				if model.difficulty>0: note("Serve ringed vehicles before they wait",27)
+				if model.difficulty>0:
+					note("Twin ticks mean a faster filling queue" if model.continuous_flow and not model.tour.is_empty() and model.city.mode not in ["mission","trial"] else "Serve ringed vehicles before they wait",27)
 				else: note("Gold %d · Quick trips stop under 2s" % DriveRecords.gold(model.level,model.difficulty,model.continuous_flow),27)
 			else:
 				note("Finish to earn today’s stamp", 23)
