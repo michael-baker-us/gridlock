@@ -1,6 +1,6 @@
-# Gridlock World Tour 1.34.0
+# Gridlock World Tour 1.35.0
 
-[Play Gridlock World Tour](https://michael-baker-us.github.io/gridlock/?v=1.34.0) · [See all 48 districts and driving tips](docs/WORLD_TOUR_REVIEW.md)
+[Play Gridlock World Tour](https://michael-baker-us.github.io/gridlock/?v=1.35.0) · [See all 48 districts and driving tips](docs/WORLD_TOUR_REVIEW.md)
 
 Keep traffic moving through 48 destinations with one thumb. Start in Barcelona, time the lifting bridges in Chicago or thread through Mae Klong’s railway market. One swipe turns both directions of a road axis green across the entire board.
 
@@ -8,7 +8,11 @@ Keep traffic moving through 48 destinations with one thumb. Start in Barcelona, 
 
 ## World Tour
 
-**New in 1.34** · Open **Tour map → Cards** for today’s city, the past seven days, and four marks per stop. Clear a city for Visit, finish its challenge for Local, beat the points target for Gold or clear Rush Hour for Rush. Gold uses the selected difficulty and control mode. [See the postcards and test results](docs/TOUR_1_34.md).
+**New in 1.35** · In a World Tour city, open **Settings → Time & weather** and switch on **Live**. The course uses the destination’s local clock, sunrise, sunset and current weather. The switch stays on as you change cities and play Tour dailies. Tap it again to restore your presets, or choose a preset to leave Live.
+
+Gridlock uses the selected course’s map coordinates without asking for GPS. [Open-Meteo](https://open-meteo.com/en/docs) provides current model estimates, adapted to Gridlock’s lighting and weather presets under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Live needs a connection. If data is unavailable, play continues with your saved presets or Auto. Bonus and Specials use those settings throughout.
+
+Open **Tour map → Cards** for today’s city, the past seven days, and four marks per stop. Clear a city for Visit, finish its challenge for Local, beat the points target for Gold or clear Rush Hour for Rush. Gold uses the selected difficulty and control mode. [See the postcards and test results](docs/TOUR_1_34.md).
 
 Build a streak by keeping each car’s total stopped time below two seconds. Every three quick trips raise the next multiplier, up to **4×**. Watch for the final rush when the car meter passes its white mark. [Scoring, play data and design review](docs/SCORE_AND_DIFFICULTY_REVIEW.md)
 
@@ -28,7 +32,7 @@ Choose **Bonus → Specials** for the boat locks at Canal Steps, railway passing
 
 ## Play
 
-Open `build/release-1.34.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.34.0/Gridlock-macOS.zip`.
+Open `build/release-1.35.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.35.0/Gridlock-macOS.zip`.
 
 - Swipe up from the title or tap the yellow button to send the first upward command. During play, swipe up, down, left or right to direct traffic. Swipes along the projected road axes also work.
 - Watch the bars along the curbs. The more cars waiting, the faster a bar fills. At halfway, a prompt highlights the urgent queue. Release that queue before the bar fills or the run ends in **Queue Overload**. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the closing countdown and hold traffic upstream when the gate queue is filling.
@@ -70,7 +74,7 @@ Open `build/release-1.34.0/macos/Gridlock.app` on this Mac or use the archive `b
 - After a loss or clear, tap **Same seed** to compare against your last attempt, including a loss. Your decisions can change later arrival times. Swipe up to retry with fresh traffic or advance.
 - Clear Market Corner to unlock **Today's drive** in Bonus, a date-seeded Normal challenge with its own scores, nonstop records and stamps. Daily retries use the same seed, and returning restores the exact paused road, title or results. Tour dailies use a separate calendar and are available immediately.
 
-Desktop controls are mouse drag, arrow keys or WASD. Escape pauses or goes back. Tab selects menu controls and Enter activates the selection. The game uses Godot 4.7.2 stable, the Mobile renderer, original block-built 3D geometry and bundled audio, and runs offline.
+Desktop controls are mouse drag, arrow keys or WASD. Escape pauses or goes back. Tab selects menu controls and Enter activates the selection. The game uses Godot 4.7.2 stable, the Mobile renderer, original block-built 3D geometry and bundled audio. Ordinary gameplay runs offline.
 
 ## Play in a web browser
 
@@ -121,6 +125,7 @@ godot --headless --path . --script tests/progression_test.gd -- --flow
 godot --headless --path . --script tests/level_route_test.gd
 godot --headless --path . --script tests/rewards_test.gd
 godot --headless --path . --script tests/conditions_test.gd
+godot --headless --path . --script tests/live_conditions_test.gd
 python3 tests/summarize_playtests_test.py
 godot --headless --path . --script tests/endurance_test.gd
 godot --headless --path . --script tests/policy_test.gd
@@ -137,14 +142,14 @@ The [release screenshots](docs/TOUR_1_34.md) use the exported Web pack. See [Pla
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.34.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.35.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.34.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.35.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default; add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.34.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.34.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.35.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.35.0/verification/stress-repeat.json"
 ```
 
 ## Design

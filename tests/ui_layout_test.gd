@@ -97,6 +97,12 @@ func run() -> void:
 			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs and hud.menus.footer_bounds == footer, "Settings keeps the exact sheet and tabs")
 			game._menu_action("conditions")
 			check_page("Conditions %s" % resolution)
+			if level == WorldTour.FIRST:
+				game.live._retry_after[level] = int(Time.get_unix_time_from_system()) + 120
+				game._menu_action("live_city")
+				check_page("Live conditions %s" % resolution)
+				check(hud.menus.actions.has("city_source") and hud.menus.actions.has("live_city"),"Live attribution and switch fit")
+				game._menu_action("live_city")
 			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs and hud.menus.footer_bounds == footer, "Weather keeps the exact sheet and tabs")
 			game._menu_action("run_tab")
 			check_page("Run %s" % resolution)

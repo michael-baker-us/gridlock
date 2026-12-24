@@ -1,4 +1,12 @@
-# Gridlock 1.34.0
+# Gridlock 1.35.0
+
+## Live city conditions
+
+Build 49 adds an optional Live switch to Time & weather. [Open-Meteo](https://open-meteo.com/en/docs) supplies model data adapted to five game weather presets and four lighting presets under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source button links to the [provider licence and attribution](https://open-meteo.com/en/licence).
+
+The static Pages build and native apps make a direct HTTPS request only when Live is selected for a real course. It contains the course coordinates. As with any direct connection the provider receives the request IP. No device location, save file or traffic commands are sent. There is no API key or server to configure. This release assumes noncommercial use under the [free service terms](https://open-meteo.com/en/terms). Revisit the service plan before enabling ads, subscriptions or other commercial distribution. A paid API key belongs behind a service controlled by the publisher.
+
+The offline test suite injects responses without requiring the external service. For a live check enable Live, compare Barcelona and Tokyo, then remove network access and try a new city. [Device checks](DEVICE_TEST.md) cover background changes, saved preferences and returning from Tour dailies.
 
 ## Version 1.34 city postcards and continuous signals
 

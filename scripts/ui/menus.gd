@@ -372,7 +372,7 @@ func settings() -> void:
 	title = "Settings"
 	subtitle = "Sound and appearance apply immediately"
 	add_row([item("sound", "Sound " + ("on" if game.sound_enabled else "off")), item("haptics", "Haptics " + ("on" if game.haptics_enabled else "off"))])
-	add_row([item("motion", "Reduced motion", "On" if game.reduced_motion else "Off", "stack"), item("conditions", "Time & weather", game.condition_summary() + "  ›", "stack")])
+	add_row([item("motion", "Reduced motion", "On" if game.reduced_motion else "Off", "stack"), item("conditions", "Time & weather", ("Live · " + board_title() if game.using_live() else game.condition_summary()) + "  ›", "stack")])
 	if not game.daily_date.is_empty():
 		note("Today's drive fixes controls and traffic.")
 	else:
@@ -394,15 +394,27 @@ func settings() -> void:
 func conditions() -> void:
 	eyebrow = "PREFERENCES"
 	title = "Time & weather"
-	subtitle = game.condition_summary()
+	var city: bool = game.special == null and WorldTour.contains(game.level)
+	var active: bool = game.using_live()
+	subtitle = "Choose a preset to leave Live" if active else game.condition_summary()
+	if city:
+		if active:
+			eyebrow = "CITY CONDITIONS"
+			chapter_controls = [item("city_source", "Open-Meteo", "CC BY 4.0", "source")]
+		add_row([item("live_city", "Live · " + board_title(), game.live_status(), "live")])
+	# On compact devices move each label onto its Auto button.
+	var caption := 20 if city else 27
+	var compact := city and row_height > 52
 	for is_weather in [false, true]:
-		note("Weather" if is_weather else "Time of day", 27)
+		if not compact: note("Weather" if is_weather else "Time of day", caption)
 		var options: Array = TownConditions.WEATHER_NAMES if is_weather else TownConditions.TIME_NAMES
 		var selected: int = game.weather_choice if is_weather else game.time_choice
 		for start in range(0, options.size(), 3):
 			var group := []
 			for i in range(start, mini(start + 3, options.size())):
-				group.append(choice(("weather_" if is_weather else "time_") + str(i), options[i], i == selected))
+				var name: String = options[i]
+				if compact and i == 0: name = "Auto sky" if is_weather else "Auto time"
+				group.append(choice(("weather_" if is_weather else "time_") + str(i), name, not active and i == selected))
 			add_row(group)
 	# The Settings tab remains at the same location and returns directly to preferences.
 
@@ -612,7 +624,7 @@ func _button(rect: Rect2, key: String, fill := Color("#fffefa"), travel := 3.0) 
 	return paint.keycap(face,fill,side,motion.pressure(key),travel,false,game.reduced_motion)
 
 func _toggle(face: Rect2, key: String) -> void:
-	var on: bool = game.sound_enabled if key=="sound" else game.haptics_enabled
+	var on: bool = game.live_enabled if key=="live_city" else (game.sound_enabled if key=="sound" else game.haptics_enabled)
 	var pos := Vector2(face.end.x-26,face.get_center().y)
 	paint.panel(Rect2(pos-Vector2(17,10),Vector2(34,20)),Color("#087258") if on else Color("#687775"),10)
 	var slide := motion.switch_left if motion.switch_key==key and not game.reduced_motion else 0.0
@@ -734,6 +746,18 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 			paint.draw_line(arrow-dir*11,arrow+dir*11,INK,2.5,true)
 			scaled_label(Vector2(arrow.x+19,center.y-3),data.name,16,rect.size.x-46,INK)
 			scaled_label(Vector2(arrow.x+19,center.y+14),data.detail,14,rect.size.x-46,MUTED,false,false)
+		"source":
+			var face := _button(rect,data.action)
+			var mid := face.get_center()
+			scaled_label(mid+Vector2(0,-2),data.name,13,face.size.x-6,INK,true)
+			scaled_label(mid+Vector2(0,12),data.detail,11,face.size.x-6,MUTED,true,false)
+		"live":
+			var face := _button(rect,data.action,Color("#dcf3e0") if game.live_enabled else Color("#fffefa"))
+			var x := face.position.x+11
+			var y := face.get_center().y
+			scaled_label(Vector2(x,y-2),data.name,17,face.size.x-68,INK)
+			scaled_label(Vector2(x,y+15),data.detail,14,face.size.x-68,MUTED,false,false)
+			_toggle(face,data.action)
 		"level", "special", "stack":
 			var current: bool = data.style=="level" and data.icon==game.level
 			var face := _button(rect,data.action,Color("#dcf3e0") if current else Color("#fffefa"))

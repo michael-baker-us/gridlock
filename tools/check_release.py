@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ("streak", "world_tour", "tour_home", "tour_map", "tour_progress",
-          "interaction", "ui_navigation", "rewards", "progression", "special_integration")
+          "interaction", "ui_navigation", "live_conditions", "rewards", "progression", "special_integration")
 
 
 def check(engine, pack, suite):

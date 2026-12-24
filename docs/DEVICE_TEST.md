@@ -1,9 +1,12 @@
 # iPhone device acceptance
 
-Open `build/release-1.34.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.35.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
+| Enable Live from Barcelona, browse quickly to Tokyo and start immediately | Both clock and scene match the selected destination. Check again in Safari and native iOS. No GPS prompt appears. |
+| Switch Live off and on with the weather service unreachable | Your previous settings return. Starting and pausing still work, and no late reply replaces a manual choice. |
+| Start a Tour daily from Pause, leave it and try a Special | Each real stop uses its own weather. Fictional settings do not replace the Tour preference. |
 | Play Busy and Rush Hour and reverse during amber | The committed axis goes green first. A single queued change follows. Repeating the committed axis cancels that change. |
 | Pause Tokyo during WALK, open Tour → Cards and play today’s city, background the app, then return | The original camera, vehicles, pressure, score, signal and crossing countdown remain frozen until Resume. Repeat from title and results. |
 | Earn Local and Gold, switch control modes, relaunch and skip one calendar day | Visit and Local persist, Gold follows the mode, missed days do not remove earlier stamps. |
@@ -47,7 +50,7 @@ Test at least 50 strokes from each grip on compact and large iPhones, including 
 
 ## Local release status
 
-Build 48 compiles unsigned for a generic iPhone. Device acceptance remains open. Compare cold and warm launch through first playable input. In Safari record transferred bytes and time to the first responsive frame. Record peak and settled memory after browsing ten cities, entering and leaving the map ten times, and returning from a daily with a road held in memory.
+Build 49 compiles unsigned for a generic iPhone. Device acceptance remains open. Compare cold and warm launch through first playable input. In Safari record transferred bytes and time to the first responsive frame. Record peak and settled memory after browsing ten cities, entering and leaving the map ten times, and returning from a daily with a road held in memory.
 
 For each hardware session, record the phone model and OS, grip and stroke counts, correct intended directional releases, double releases, grip changes, p95 first touch response and retry motion, cold launch time, 15-minute frame intervals, temperature/energy observations, airplane-mode lifecycle outcomes and any version-specific regressions. Record permission and signing errors separately from observed gameplay findings.
 

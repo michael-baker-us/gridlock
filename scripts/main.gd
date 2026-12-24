@@ -52,6 +52,10 @@ var reduced_motion := false
 var difficulty: int = ArrivalDirector.Difficulty.NORMAL
 var continuous_flow := true
 var requested_flow := -1
+const LiveConditions = preload("res://scripts/live_conditions.gd")
+var live := LiveConditions.new()
+var live_enabled := false
+var live_minute := -1
 var time_choice := TownConditions.TimeOfDay.AUTO
 var weather_choice := TownConditions.Weather.AUTO
 var requested_time := -1
@@ -135,6 +139,10 @@ func _ready() -> void:
 	_configure_run()
 	get_tree().auto_accept_quit = false
 	_load()
+	add_child(live)
+	live.changed.connect(_apply_conditions)
+	if requested_time >= 0 or requested_weather >= 0:
+		live_enabled = false
 	if requested_flow >= 0:
 		continuous_flow = requested_flow == 1
 	if requested_time >= 0:
@@ -267,8 +275,9 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	elif seed_override < 0:
 		run_seed += 1
 	var next_model := Traffic.new(seed, level, difficulty, continuous_flow)
-	var selected_time := TownConditions.time_for(time_choice, seed)
-	var selected_weather := TownConditions.weather_for(weather_choice, seed)
+	var conditions := _conditions_for(seed)
+	var selected_time := conditions.x
+	var selected_weather := conditions.y
 	if rebuild:
 		# Resource loading can service queued drawing callbacks. Keep the old
 		# model, camera and HUD consistent until the new town is ready.
@@ -316,6 +325,7 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	score_pulse = 0.0
 	town.sync(model, 1.0, reduced_motion)
 	resetting = false
+	live.select(level if using_live() else -1, at_title)
 	_update_safe_area()
 	Town.prefetch_scenery(LevelRoute.next_board(level))
 	if playtest != null:
@@ -393,6 +403,8 @@ func _load() -> void:
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", reduced_motion)
 	var stored_difficulty: Variant = config.get_value("settings", "difficulty", ArrivalDirector.Difficulty.NORMAL)
 	var stored_flow: Variant = config.get_value("settings", "continuous_flow", true)
+	var stored_live: Variant = config.get_value("settings", "live_city", false)
+	live_enabled = stored_live is bool and stored_live
 	var stored_time: Variant = config.get_value("settings", "time_of_day", TownConditions.TimeOfDay.AUTO)
 	var stored_weather: Variant = config.get_value("settings", "weather", TownConditions.Weather.AUTO)
 	var stored_directions: Variant = config.get_value("player", "global_directions", 0)
@@ -444,6 +456,7 @@ func _save() -> void:
 	config.set_value("settings", "reduced_motion", reduced_motion)
 	config.set_value("settings", "difficulty", difficulty if daily_date.is_empty() else ordinary_difficulty)
 	config.set_value("settings", "continuous_flow", continuous_flow)
+	config.set_value("settings", "live_city", live_enabled)
 	config.set_value("settings", "time_of_day", time_choice)
 	config.set_value("settings", "weather", weather_choice)
 	var temporary := save_path + ".%d.tmp" % OS.get_process_id()
@@ -625,6 +638,38 @@ func _physics_process(_delta: float) -> void:
 	if save_dirty and (terminal or Time.get_ticks_msec() - last_save_ms >= 450):
 		_save()
 
+func using_live() -> bool:
+	return live_enabled and special == null and WorldTour.contains(level)
+
+func _conditions_for(seed_value: int) -> Vector2i:
+	if using_live():
+		var now := int(Time.get_unix_time_from_system())
+		var sample := live.sample_for(level, now)
+		if not sample.is_empty():
+			return Vector2i(LiveConditions.light_at(sample, now), sample.weather)
+	return Vector2i(TownConditions.time_for(time_choice, seed_value), TownConditions.weather_for(weather_choice, seed_value))
+
+func live_status() -> String:
+	if not using_live(): return "Match local time and weather"
+	var now := int(Time.get_unix_time_from_system())
+	var sample := live.sample_for(level, now)
+	if not sample.is_empty():
+		return "%s local · %s" % [LiveConditions.clock_at(sample, now), condition_summary()]
+	return "Checking local conditions…" if live.loading else "Unavailable · using " + condition_summary()
+
+func _refresh_conditions() -> void:
+	live_minute = int(Time.get_unix_time_from_system()) / 60
+	live.select(level if using_live() else -1)
+	_apply_conditions()
+
+func _apply_conditions() -> void:
+	if resetting or town == null or model == null or special != null: return
+	var choice := _conditions_for(model.seed_value)
+	if town.time_of_day != choice.x or town.weather != choice.y:
+		town.set_conditions(choice.x, choice.y)
+		_update_precipitation()
+	hud.queue_redraw()
+
 func condition_summary() -> String:
 	if special != null:
 		return "%s · %s" % [TownConditions.TIME_NAMES[special_town.time_of_day], TownConditions.WEATHER_NAMES[special_town.weather]]
@@ -643,8 +688,7 @@ func _change_conditions() -> void:
 		_save()
 		hud.queue_redraw()
 		return
-	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
-	_update_precipitation()
+	_refresh_conditions()
 	_save()
 	hud.queue_redraw()
 
@@ -652,6 +696,9 @@ func _process(delta: float) -> void:
 	if resetting or model == null or not window_active:
 		return
 	if suspended or at_title:
+		# Only refresh the visible city clock. Driving keeps its start conditions.
+		if suspended and menu == "conditions" and using_live() and int(Time.get_unix_time_from_system()) / 60 != live_minute:
+			_refresh_conditions()
 		Engine.max_fps = 60 if finger != -2 or hud.motion.animating() else 30
 		return
 	if special != null:
@@ -783,6 +830,7 @@ func _exit_tree() -> void:
 		playtest.close()
 
 func _resume() -> void:
+	if using_live() and not at_title and not is_terminal(): _refresh_conditions()
 	suspended = false
 	menu = "pause"
 	pending_difficulty = special.difficulty if special != null else difficulty
@@ -880,7 +928,7 @@ func _restore_road() -> void:
 	loss_hold = 0.0
 	add_child(town)
 	town.camera.current = true
-	town.set_conditions(TownConditions.time_for(time_choice, model.seed_value), TownConditions.weather_for(weather_choice, model.seed_value))
+	_refresh_conditions()
 	_update_precipitation()
 	suspended = not at_title and not is_terminal()
 	menu = "pause"
@@ -1009,6 +1057,7 @@ func _open_menu(page: String) -> void:
 		_prepare_menu()
 		suspended = true
 	menu = page
+	if page == "conditions" and using_live(): _refresh_conditions()
 	focus_action = ""
 	Engine.max_fps = 30
 	hud.queue_redraw()
@@ -1029,7 +1078,7 @@ func _finish_settings() -> void:
 
 func _menu_action(action: String) -> void:
 	focus_action = ""
-	if action in ["sound","haptics"]: hud.motion.switch(action)
+	if action in ["sound","haptics","live_city"]: hud.motion.switch(action)
 	if action in ["previous_stop", "next_stop"]:
 		_browse_title(1 if action == "next_stop" else -1)
 	elif action == "dismiss":
@@ -1052,6 +1101,11 @@ func _menu_action(action: String) -> void:
 		tour_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 	elif action == "conditions":
 		_open_menu(action)
+	elif action == "live_city" and special == null and WorldTour.contains(level):
+		live_enabled = not live_enabled
+		_change_conditions()
+	elif action == "city_source":
+		OS.shell_open(LiveConditions.SOURCE)
 	elif special != null and _special_menu_action(action):
 		pass
 	elif action == "specials" and daily_date.is_empty() and special == null:
@@ -1113,9 +1167,11 @@ func _menu_action(action: String) -> void:
 					_resume()
 			_:
 				if action.begins_with("time_"):
+					if using_live(): live_enabled = false
 					time_choice = clampi(int(action.trim_prefix("time_")), 0, TownConditions.TIME_NAMES.size() - 1)
 					_change_conditions()
 				elif action.begins_with("weather_"):
+					if using_live(): live_enabled = false
 					weather_choice = clampi(int(action.trim_prefix("weather_")), 0, TownConditions.WEATHER_NAMES.size() - 1)
 					_change_conditions()
 				elif action in ["single", "continuous"] and daily_date.is_empty():
@@ -1271,6 +1327,7 @@ func _attempt(direction: int, source: String) -> void:
 	if at_title:
 		hud.motion.finish_browse()
 		at_title = false
+		if using_live(): _refresh_conditions()
 		Engine.max_fps = 60
 	if special != null:
 		_special_attempt(direction)
@@ -1443,6 +1500,7 @@ func _start_special(key: String, seed_override: int = -1, mode_override: int = -
 	if special != null:
 		launch_reason = "difficulty_change" if mode_override >= 0 else ("same_seed" if seed == special.seed_value else "new_shift")
 	if special == null:
+		live.select(-1)
 		_park_road()
 	else:
 		_end_special_log("restart")

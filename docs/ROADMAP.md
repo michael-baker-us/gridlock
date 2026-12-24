@@ -1,5 +1,19 @@
 # Roadmap
 
+## Version 1.35 live time and weather
+
+Build 49 adds opt-in destination time and weather in World Tour, including the daily city. The [design](GAME_DESIGN.md#live-world-tour-conditions--135) describes the snapshot, preset mapping and fallback. The [service notes](RELEASE.md#live-city-conditions) cover attribution and hosting.
+
+| Barcelona at 03:45 | Tokyo at 11:45 |
+| --- | --- |
+| ![Live overcast night](review/ui/live-barcelona.png) | ![Live clear day](review/ui/live-tokyo.png) |
+
+Both captures use [Open-Meteo](https://open-meteo.com/en/docs) model data adapted to the game’s presets under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Verified all 48 coordinate pairs with the service. The offline fixture passed 120 live-condition checks and the existing atmosphere fixture passed 5,669 checks. Source and Web pack passed the eleven release suites. The layout fixture passed 644,631 checks across five sizes. One packed interaction run logged a headless dummy texture initialization error. It did not recur on a full rerun or three additional interaction runs. WebKit and Chromium switched from Barcelona to Tokyo and back to a manual preset. Blocking the weather endpoint in WebKit showed the saved fallback and allowed play. Mac signature verification and unsigned iPhone compilation passed.
+
+Still open · Verify on physical iPhones, including Safari, background and resume, poor reception and daylight transitions.
+
 ## Version 1.34 city postcards and continuous signals
 
 Build 48 keeps scoring version 3 and advances traffic tuning to 24. The [implementation record](TOUR_1_34.md) covers the daily city, four marks per stop, exact in-session return from detours, committed amber changes, arrival forecasts, Special efficiency targets and release tests. Five portrait sizes passed 634,746 layout checks. All 96 repeat-command pairs matched.

@@ -96,8 +96,24 @@ Today's drive unlocks after Market Corner, picks an unlocked Park Avenue or Bake
 
 ## Atmosphere choices · 1.12
 
-Pause → Time & weather selects Morning, Day, Sunset or Night and Clear, Overcast, Rain, Snow or Fog independently. Auto varies the presentation with each new traffic seed. A manual change updates the current town immediately while time is paused and is remembered locally. Both selections can be applied to any of the nineteen neighborhoods and any difficulty or control mode. Weather is a visual variation at this stage, so acceleration, safety, gate timing, pressure limits, difficulty and point records remain consistent.
+Pause → Time & weather selects Morning, Day, Sunset or Night and Clear, Overcast, Rain, Snow or Fog independently. Auto varies the presentation with each new traffic seed. A manual change updates the current town immediately while time is paused and is remembered locally. Both selections can be applied to any neighborhood and any difficulty or control mode. Weather is a visual variation at this stage, so acceleration, safety, gate timing, pressure limits, difficulty and point records remain consistent.
 
+
+### Live World Tour conditions · 1.35
+
+The city switch is opt-in, persists locally and covers all 48 destinations and their Tour dailies. The selection is independent of the daily schedule. A city preview waits 450 ms before requesting conditions, so a fast sequence of swipes can skip intermediate requests. Starting immediately bypasses that delay. The road can start before the network responds. A response only updates the matching scene. During driving the game holds that reading. The next start, resume or visit to Time & weather checks freshness and recalculates daylight. The clock in the open sheet updates each minute.
+
+The service requests the course’s latitude and longitude, automatic time zone, current weather code and daylight flag, and local sunrise and sunset as Unix timestamps. It computes the destination clock from the UTC instant plus the returned offset, including fractional hours. The first two hours after sunrise use Morning, the last hour before sunset uses Sunset and the remaining daylight uses Day. Night applies outside sunrise to sunset. Without solar events the service uses the daylight flag.
+
+| WMO codes from [Open-Meteo](https://open-meteo.com/en/docs) | Game preset |
+| --- | --- |
+| 0, 1 | Clear |
+| 2, 3 | Overcast |
+| 45, 48 | Fog |
+| 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99 | Rain |
+| 71, 73, 75, 77, 85, 86 | Snow |
+
+A city’s sample is usable for 15 minutes from the provider timestamp, within its local calendar day. Requests time out after six seconds. Invalid or unavailable readings use the saved manual or Auto settings. The service waits at least 45 seconds before retrying a failed city. It holds responses in memory only. Switching off Live restores the player’s settings. Selecting any manual or Auto preset also leaves Live. Fictional locations never request weather. Traffic, score, replay and queue clocks remain independent of lighting and weather.
 
 ## Experimental routes · 1.15
 
