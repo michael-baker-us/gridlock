@@ -34,7 +34,7 @@ func return_road() -> void:
 		check(car.segment == 2 and not car.granted and run.cleared == 0, "The same vehicle reaches the downbound approach")
 		check(run.swipe(Traffic.SOUTH) == 1, "Down serves the final stop")
 		advance(run, 240)
-		check(car.scored and run.cleared == 1 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points, "The return trip earns one final clearance")
+		check(car.scored and run.cleared == 1 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points + run.streak_points, "The return trip earns one final clearance")
 	var rolling := empty_run(Traffic.RETURN_ROAD)
 	var car := rolling._add_vehicle(0, 1, rolling.stop_for(0))
 	rolling.swipe(Traffic.NORTH)
@@ -97,10 +97,10 @@ func transfers() -> void:
 		var id := first.id
 		advance(run, 180)
 		check(first.lane == target and first.id == id and first in run.lanes[target] and first not in run.lanes[0], "One stable vehicle moves into the receiving lane")
-		check(run.cleared <= 1 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points, "Transfer itself adds no duplicate score")
+		check(run.cleared <= 1 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points + run.streak_points, "Transfer itself adds no duplicate score")
 		run.swipe(run.direction_at(target, 0))
 		advance(run, 300)
-		check(first.scored and run.cleared == 1 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points, "Receiving road scores the original trip exactly once")
+		check(first.scored and run.cleared == 1 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points + run.streak_points, "Receiving road scores the original trip exactly once")
 
 func independent_closures() -> void:
 	var tram := empty_run(Traffic.TRAM)
@@ -137,7 +137,7 @@ func spiral() -> void:
 		check(car.segment == segment and not car.scored, "The spiral trip retains its identity at each stop")
 		check(run.swipe(run.direction_at(0, segment)) == 1, "Each floor accepts the appropriate directional swipe")
 		advance(run, 360)
-	check(car.scored and run.cleared == 1 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points, "A complete lower-to-upper trip scores once after its fourth stop")
+	check(car.scored and run.cleared == 1 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points + run.streak_points, "A complete lower-to-upper trip scores once after its fourth stop")
 	var flow := empty_run(Traffic.SPIRAL)
 	var rolling := flow._add_vehicle(0, 2, flow.stop_for(0))
 	flow.swipe(Traffic.NORTH)
@@ -148,7 +148,7 @@ func spiral() -> void:
 	two_decks._add_vehicle(3, 1, two_decks.stop_for(3))
 	check(two_decks.swipe(Traffic.EAST) == 2 and two_decks.owners[1] != null and two_decks.owners[2] != null, "Both decks accept simultaneous independent cross traffic")
 	advance(two_decks, 180)
-	check(two_decks.cleared == 2 and two_decks.score == 10 * two_decks.cleared + two_decks.wait_points + two_decks.nonstop_points, "Two overlapping streets clear independently")
+	check(two_decks.cleared == 2 and two_decks.score == 10 * two_decks.cleared + two_decks.wait_points + two_decks.nonstop_points + two_decks.streak_points, "Two overlapping streets clear independently")
 	var last_height := run.world(0, run.clearance_for(0, 1)).y
 	var ascending := true
 	for offset in range(1, 121):

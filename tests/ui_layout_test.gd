@@ -85,6 +85,12 @@ func run() -> void:
 			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs and hud.menus.footer_bounds == footer, "Specials keeps the exact sheet and tabs")
 			game._menu_action("settings")
 			check_page("Settings %s" % resolution)
+			if level == WorldTour.FIRST:
+				game.pending_flow = true
+				game.pending_difficulty = ArrivalDirector.Difficulty.RUSH_HOUR
+				check_page("Rush Hour settings %s" % resolution)
+				game.pending_difficulty = game.difficulty
+				game.pending_flow = game.continuous_flow
 			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs and hud.menus.footer_bounds == footer, "Settings keeps the exact sheet and tabs")
 			game._menu_action("conditions")
 			check_page("Conditions %s" % resolution)
@@ -95,6 +101,10 @@ func run() -> void:
 			game.model.failed_lane=0
 			game.model.failed_segment=0
 			check_page("Result %d %s" % [level,resolution])
+			if level == WorldTour.FIRST:
+				game.replay_result = {"score": 1234, "wait_ticks": 321}
+				check_page("Replay result %s" % resolution)
+				game.replay_result = {}
 		for key in SpecialShift.KEYS:
 			game._start_special(key,1725)
 			check_page(key + " running")

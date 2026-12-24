@@ -55,7 +55,14 @@ func next(lane: int, tick: int) -> Vector2i:
 			interval *= 1.14
 		if level in [53, 58] and difficulty == Difficulty.RUSH_HOUR:
 			interval *= 1.09
-		if level in [55,66]:
+		# A staged turn, short receiving block or shared bottleneck needs
+		# space to recover between bursts when the signals change slowly.
+		if difficulty == Difficulty.RUSH_HOUR:
+			if level in [34, 68]:
+				interval *= 1.12
+			elif level in [26, 48, 55, 56, 66]:
+				interval *= 1.24
+		if level in [55, 66]:
 			interval *= 1.40
 	var generator := randomizers[lane]
 	var pattern: Array = PATTERNS[patterns[lane]]

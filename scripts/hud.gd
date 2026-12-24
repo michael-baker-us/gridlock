@@ -10,6 +10,7 @@ var menus: StreetMenus
 var motion := StreetMotion.new()
 var readout_rect := Rect2()
 var notice_rect := Rect2()
+var protected_areas: Array[Rect2] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,6 +76,7 @@ func _draw() -> void:
 	if game == null or game.model == null or game.town == null:
 		return
 	readout_rect = Rect2()
+	protected_areas.clear()
 	notice_rect = Rect2()
 	menus.sync_layers()
 	if game.special != null:
@@ -92,6 +94,7 @@ func _draw() -> void:
 			_draw_blocked_crossing(crossing, AMBER)
 		if crossing in model.gate_crossings and model.started and (model.gate_state != Traffic.OPEN or model.gate_due - model.tick <= 180):
 			var badge := Rect2(junction(crossing) + Vector2(-45, -26), Vector2(90, 18))
+			protected_areas.append(badge)
 			panel(badge, INK, 6)
 			var status := "CLOSING"
 			if model.gate_state == Traffic.CLOSED:
@@ -125,6 +128,7 @@ func _draw() -> void:
 					status = "CLEARING"
 				else:
 					status = "WALK %ds" % ceili(model.closure_remaining(closure.crossing) / 60.0)
+			protected_areas.append(badge)
 			panel(badge, INK, 6)
 			label(badge.get_center() + Vector2(0, 4), status, 12, AMBER, true, true)
 	if model.level == Traffic.INCIDENT:
@@ -133,6 +137,7 @@ func _draw() -> void:
 				if car.service != 0 and not car.scored:
 					var at := screen(car.lane, car.front - car.length / 2.0) + Vector2(0, -22)
 					var badge := Rect2(at - Vector2(21, 8), Vector2(42, 16))
+					protected_areas.append(badge)
 					panel(badge, INK, 6)
 					label(at + Vector2(0, 4), "POLICE" if car.service == 1 else "TOW", 10, MINT, true, true)
 	if game.is_terminal():
@@ -145,6 +150,7 @@ func _draw() -> void:
 		menus.draw_backdrop()
 		return
 	_draw_feedback()
+	_draw_awards()
 	_draw_scoreboard(size.x)
 	_draw_direction_hint(size.x, size.y)
 	if game.finger != -2 and not game.committed and game.preview_direction < 0:
@@ -165,11 +171,15 @@ func _draw_queue(lane: int, segment: int) -> void:
 	var gate := model.local_gate(model.roads[lane].crossings[segment])
 	if gate != null and gate.kind == "walk":
 		straight_shoulder -= 6.0
-	if not model.automatic_crossing(model.roads[lane].crossings[segment]) and model.is_green(model.direction_at(lane, segment)) and not model.gate_blocked(model.roads[lane].crossings[segment],lane) and model.failed_lane < 0 and not model.completed:
+	if not model.automatic_crossing(model.roads[lane].crossings[segment]) and Traffic.same_phase(model.green_direction,model.direction_at(lane, segment)) and not model.gate_blocked(model.roads[lane].crossings[segment],lane) and model.failed_lane < 0 and not model.completed:
 		var marker := screen(lane, stop) + straight_normal * straight_shoulder
 		var along := road_direction(lane, stop - 0.05)
 		draw_line(marker - along * 7, marker + along * 7, INK, 8, true)
-		draw_line(marker - along * 6, marker + along * 6, AMBER if model.held_exit_direction(lane, segment) >= 0 else MINT, 4, true)
+		if model.changing_phase():
+			for side in [-1,1]:
+				draw_line(marker+along*side*2, marker+along*side*6, AMBER, 4, true)
+		else:
+			draw_line(marker - along * 6, marker + along * 6, AMBER if model.held_exit_direction(lane, segment) >= 0 else MINT, 4, true)
 	for i in range(capacity):
 		var progress := stop - (i + 0.5) * Traffic.UNIT
 		var heading := road_direction(lane, progress) if bent else -outward
@@ -180,6 +190,8 @@ func _draw_queue(lane: int, segment: int) -> void:
 		draw_line(at - heading * 5, at + heading * 5, color, 3.2, true)
 	var pressure := model.queue_pressure(lane, segment)
 	if pressure > 0.0 and model.failed_lane < 0 and not model.completed:
+		if pressure >= Traffic.ALERT_FRACTION:
+			protected_areas.append(Rect2(screen(lane,stop-0.4)-Vector2(21,21),Vector2(42,42)))
 		_draw_pressure(lane, segment, pressure)
 
 func _draw_pressure(lane: int, segment: int, pressure: float) -> void:
@@ -251,9 +263,9 @@ func _draw_available_groups(crossing: int) -> void:
 			var stop := model.stop_for(lane, segment)
 			var at := screen(lane, stop)
 			var across := road_normal(lane, stop - 0.04) * 8
-			var tint := AMBER if held else (MINT if previewed else Color(CREAM, 0.84))
+			var tint := AMBER if held or (previewed and model.changing_phase()) else (MINT if previewed else Color(CREAM, 0.84))
 			draw_line(at - across, at + across, INK, 5, true)
-			if held:
+			if tint == AMBER:
 				draw_dashed_line(at - across, at + across, tint, 3, 5, true, true)
 			else:
 				draw_line(at - across, at + across, tint, 3, true)
@@ -269,7 +281,7 @@ func _draw_available_groups(crossing: int) -> void:
 		var orth := (p2 - p1).normalized().orthogonal()
 		var previewed := Traffic.same_phase(selected, direction) if model.continuous_flow else selected == direction
 		var bracket := MINT if previewed else Color(CREAM, 0.84)
-		if model.spill_risk(group) > 0:
+		if model.spill_risk(group) > 0 or (previewed and model.changing_phase()):
 			bracket = AMBER
 		for side in [-1, 1]:
 			if model.roads[first.lane].curves_between(last.rear, first.front):
@@ -308,69 +320,131 @@ func _draw_feedback() -> void:
 			else:
 				for offset in [-5, 5]:
 					draw_line(at + Vector2(offset - 3, 4), at + Vector2(offset + 3, -4), MINT, 3, true)
+		elif kind == "release":
+			for i in range(4):
+				var start := i * PI/2 + PI/8
+				draw_arc(junction(crossing),radius,start,start+PI/4,10,Color(tint,pulse),3.5,true)
 		else:
 			draw_arc(junction(crossing), radius, 0, TAU, 48, Color(tint, pulse), 3.5, true)
 
-func _readout(primary: String, secondary: String, axis: int = -1, urgent: bool = false, car: bool = false) -> void:
-	var left := 14.0
-	var top := safe_top + 5.0
-	var max_width := pause_rect().position.x - left - 8
-	var primary_width := bold.get_string_size(primary, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
-	var secondary_width := bold.get_string_size(secondary, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var icon_width := 25.0 if car else 0.0
-	var axis_width := 24.0 if axis >= 0 else 0.0
-	var divider := 17.0 if not secondary.is_empty() else 0.0
-	var width := minf(max_width, maxf(229.0 if car else 212.0, 24 + icon_width + primary_width + divider + secondary_width + axis_width))
-	readout_rect = Rect2(left, top, width, StreetLayout.HEADER_HEIGHT)
+func _draw_awards() -> void:
+	var placed: Array[Rect2] = []
+	var model: Traffic = game.model
+	if game.awards.is_empty():
+		return
+	# Choose an anchor once per award. A passing car must never cause
+	# the number to jump to the opposite side of the junction.
+	var cars: Array[Rect2] = []
+	if game.awards.values().any(func(award: Dictionary) -> bool: return not award.has("anchor")):
+		for lane in model.lanes:
+			for car: Traffic.Vehicle in lane:
+				var radius := 16 if car.units == 2 else 11
+				cars.append(Rect2(screen(car.lane,car.front-car.length/2),Vector2.ZERO).grow(radius))
+	var exits: Array = game.awards.keys()
+	exits.reverse()
+	for crossing in exits:
+		if placed.size() == 3:
+			break
+		var award: Dictionary = game.awards[crossing]
+		var text := "+%d" % award.points
+		var extra := 14 if award.nonstop else 0
+		var width := bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14 + extra
+		var rise: float = 0.0 if game.reduced_motion else 10.0 * (1.0 - award.time / game.AWARD_SECONDS)
+		var center := junction(crossing)
+		# Keep the road centre, timers, other junctions and critical queues clear.
+		var offsets := [Vector2(0,-46), Vector2(0,53), Vector2(58,0), Vector2(-58,0), Vector2(0,-70), Vector2(0,76)]
+		if award.has("anchor"):
+			offsets = [award.anchor]
+		for offset in offsets:
+			var box := Rect2((center + offset - Vector2(width/2, 11 + rise)).round(), Vector2(width,22))
+			if box.position.y < safe_top + 50 or box.end.y > size.y - safe_bottom - 48 or box.position.x < 4 or box.end.x > size.x - 4:
+				continue
+			if placed.any(func(rect: Rect2) -> bool: return rect.grow(3).intersects(box)):
+				continue
+			var blocked := protected_areas.any(func(rect: Rect2) -> bool: return rect.grow(3).intersects(box))
+			for i in range(model.crossing_count()):
+				if box.grow(24).has_point(junction(i)):
+					blocked = true
+					break
+			if blocked:
+				continue
+			if not award.has("anchor") and cars.any(func(rect: Rect2) -> bool: return rect.intersects(box.grow_individual(0,10,0,0))):
+				continue
+			award.anchor = offset
+			placed.append(box)
+			panel(box, INK, 7)
+			var color := StreetLayout.YELLOW if award.boosted else MINT
+			label(box.position + Vector2(7,16),text,16,color,false,true)
+			if award.nonstop:
+				for dx in [7,12]:
+					var at := box.end - Vector2(dx,11)
+					draw_line(at+Vector2(-2,4),at+Vector2(2,-4),MINT,2.5,true)
+			break
+
+func _header(width: float) -> void:
+	var available := pause_rect().position.x - 22.0
+	readout_rect = Rect2(14, safe_top + 5, minf(width,available), StreetLayout.HEADER_HEIGHT)
 	panel(Rect2(readout_rect.position+Vector2(0,2),readout_rect.size),Color(INK,0.30),11)
 	panel(readout_rect, INK, 11)
-	# The goal meter lives inside the counter and never takes swipe input.
-	if car and game.model.goal()>0:
-		var left_edge := readout_rect.position+Vector2(12,readout_rect.size.y-3)
-		var track := readout_rect.size.x-24
-		var fraction := clampf(float(game.model.cleared)/game.model.goal(),0,1)
-		draw_line(left_edge,left_edge+Vector2.RIGHT*track,Color("#426065"),2)
-		if fraction>0:
-			draw_line(left_edge,left_edge+Vector2.RIGHT*track*fraction,StreetLayout.YELLOW,2)
-	var x := left + 12
-	var center_y := readout_rect.get_center().y - (1 if car else 0)
-	if car:
-		var at := Vector2(x + 9, center_y)
-		draw_colored_polygon(PackedVector2Array([at+Vector2(-10,7),at+Vector2(-10,-1),at+Vector2(-6,-8),at+Vector2(6,-8),at+Vector2(10,-1),at+Vector2(10,7)]), StreetLayout.YELLOW)
-		draw_rect(Rect2(at+Vector2(-5,-5),Vector2(10,5)),INK)
-		for side in [-1,1]:
-			draw_rect(Rect2(at+Vector2(side*7-1,2),Vector2(3,2)),INK)
-		x += icon_width
-	var available := width - 24 - icon_width - axis_width - divider
-	var first_width := minf(primary_width, available if secondary.is_empty() else available * 0.57)
-	fit_label(Vector2(x, center_y + 7), primary, 21, first_width, AMBER if urgent else CREAM)
-	x += first_width
-	if not secondary.is_empty():
-		draw_line(Vector2(x+8, center_y-9),Vector2(x+8,center_y+9),Color("#7b9296"),1)
-		x += divider
-		fit_label(Vector2(x, center_y+5),secondary,16,available-first_width,MINT)
-	if axis >= 0:
-		var at := Vector2(readout_rect.end.x - 13, center_y)
-		var direction := Vector2.UP if Traffic.same_phase(axis, Traffic.NORTH) else Vector2.RIGHT
-		draw_line(at - direction * 9, at + direction * 9, MINT, 2.5, true)
-		for sign_value in [-1, 1]:
-			var end: Vector2 = at + direction * 9 * sign_value
-			var base: Vector2 = end - direction * 5 * sign_value
-			draw_polyline(PackedVector2Array([base + direction.orthogonal()*5,end,base-direction.orthogonal()*5]),MINT,2.5,true)
+
+func _shift_readout(primary: String, secondary: String, urgent: bool) -> void:
+	var primary_width := bold.get_string_size(primary, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	var secondary_width := bold.get_string_size(secondary, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_header(maxf(212, 41 + primary_width + secondary_width))
+	var available := readout_rect.size.x - 41
+	var first := minf(primary_width, available * 0.57)
+	var at := readout_rect.position + Vector2(12,19)
+	fit_label(at + Vector2(0,7),primary,21,first,AMBER if urgent else CREAM)
+	at.x += first
+	draw_line(at+Vector2(8,-9),at+Vector2(8,9),Color("#7b9296"),1)
+	fit_label(at+Vector2(17,5),secondary,16,available-first,MINT)
 
 func _draw_scoreboard(_width: float) -> void:
 	var model: Traffic = game.model
-	var axis := model.green_direction if model.continuous_flow else -1
+	var axis_width := 34 if model.continuous_flow else 0
+	_header(253 + axis_width)
+	var left := readout_rect.position.x
+	var y := readout_rect.get_center().y
+	var pulse := 0 if game.reduced_motion else roundi(3.0 * game.score_pulse / 0.24)
+	var usable := readout_rect.size.x - axis_width - 52
+	var divider := left + roundf(usable * 0.54)
+	var at := Vector2(left+18,y-1)
+	draw_colored_polygon(PackedVector2Array([at+Vector2(-10,7),at+Vector2(-10,-1),at+Vector2(-6,-8),at+Vector2(6,-8),at+Vector2(10,-1),at+Vector2(10,7)]),StreetLayout.YELLOW)
+	draw_rect(Rect2(at+Vector2(-5,-5),Vector2(10,5)),INK)
+	for side in [-1,1]:
+		draw_rect(Rect2(at+Vector2(side*7-1,2),Vector2(3,2)),INK)
+	var count := "%d/%d" % [model.cleared,model.goal()] if model.goal() > 0 else str(model.cleared)
+	fit_label(Vector2((left+31+divider)/2,y+6), count,20+pulse,divider-left-35,CREAM,true)
 	if model.goal() > 0:
-		_readout("%d / %d" % [model.cleared,model.goal()], "%d pts" % model.score, axis, false, true)
-	else:
-		_readout("%d pts" % model.score, "", axis)
-	if game.score_pulse > 0 and not game.reduced_motion:
-		var text := "+%d" % game.score_gain
-		var at := readout_rect.position + Vector2(10, readout_rect.size.y + 17 + roundf(8*game.score_pulse))
-		var gain_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		panel(Rect2(at - Vector2(5,14),Vector2(gain_width+10,20)), INK,4)
-		label(at, text, 14, MINT)
+		var start := Vector2(left+10,y+15)
+		var length := divider - left - 17
+		draw_line(start,start+Vector2.RIGHT*length,Color("#506974"),3)
+		var fraction := clampf(float(model.cleared)/model.goal(),0,1)
+		if fraction > 0:
+			draw_line(start,start+Vector2.RIGHT*length*fraction,StreetLayout.YELLOW,3)
+		if not model.tour.is_empty():
+			draw_line(start+Vector2(length*2/3,-2),start+Vector2(length*2/3,2),CREAM,2)
+	draw_line(Vector2(divider,y-10),Vector2(divider,y+10),Color("#547078"),1)
+	var badge := Rect2(left+usable+3,y-15,43,30)
+	var score_color := StreetLayout.YELLOW if model.multiplier() > 1 else MINT
+	fit_label(Vector2((divider+badge.position.x)/2,y+7), "%d pts" % model.score,20+pulse,badge.position.x-divider-8,score_color,true)
+	panel(badge,score_color,8)
+	label(badge.get_center()+Vector2(0,4),"%d×" % model.multiplier(),18,INK,true,true)
+	for i in range(Traffic.CARS_PER_TIER):
+		var filled := model.multiplier() == Traffic.MAX_MULTIPLIER or i < model.streak % Traffic.CARS_PER_TIER
+		draw_rect(Rect2(badge.position+Vector2(6+i*11,23),Vector2(9,3)),INK if filled else Color(INK,0.23))
+	if model.green_direction >= 0:
+		var center := Vector2(readout_rect.end.x-20,y)
+		var axis := Vector2.UP if Traffic.same_phase(model.green_direction,Traffic.NORTH) else Vector2.RIGHT
+		var color := AMBER if model.changing_phase() else MINT
+		if model.changing_phase():
+			var progress: float = 1.0 - float(model.green_at - model.tick) / Traffic.CHANGE_TICKS[model.difficulty]
+			draw_arc(center,14,-PI/2,TAU*progress-PI/2,28,color,2,true)
+		draw_line(center-axis*9,center+axis*9,color,2.5,true)
+		for side in [-1,1]:
+			var end: Vector2 = center+axis*9*side
+			var base: Vector2 = end-axis*5*side
+			draw_polyline(PackedVector2Array([base+axis.orthogonal()*5,end,base-axis.orthogonal()*5]),color,2.5,true)
 
 func _draw_controls() -> void:
 	var center := pause_rect().get_center()
@@ -438,9 +512,6 @@ func direction_hint() -> Dictionary:
 			title = "Swipe up/down for both turns" if model.continuous_flow else "Swipe up for both turns"
 			heading = Traffic.NORTH
 		return {"title": title, "detail": "Traffic starts in %ds" % ceili(model.start_delay * Traffic.DT), "direction": heading, "tint": MINT}
-	var lane_relief := model.relief_direction() if model.multi_lane() else -1
-	if lane_relief >= 0:
-		return {"title": "Swipe %s to clear the exit" % (Traffic.phase_name(lane_relief) if model.continuous_flow else Traffic.NAMES[lane_relief]), "detail": "A lane is waiting for space", "direction": lane_relief, "tint": AMBER}
 	var urgent := model.urgent_queue()
 	if urgent.x >= 0:
 		var heading := model.direction_at(urgent.x, urgent.y)
@@ -465,6 +536,9 @@ func direction_hint() -> Dictionary:
 						break
 			return {"title": "Swipe %s to drain the exit" % Traffic.NAMES[exit_heading], "detail": "Waiting for space ahead", "direction": exit_heading, "tint": tint, "queue": urgent}
 		return {"title": "Swipe %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": tint, "queue": urgent}
+	var lane_relief := model.relief_direction() if model.multi_lane() else -1
+	if lane_relief >= 0:
+		return {"title": "Swipe %s to clear the exit" % (Traffic.phase_name(lane_relief) if model.continuous_flow else Traffic.NAMES[lane_relief]), "detail": "A lane is waiting for space", "direction": lane_relief, "tint": AMBER, "exit": true}
 	if model.blocked_count() > 0:
 		var relief := model.relief_direction()
 		return {"title": "%d of %d intersections blocked" % [model.blocked_count(), model.crossing_count()], "detail": "Swipe %s to free the exit" % Traffic.NAMES[relief] if relief >= 0 else "Waiting for traffic to clear", "direction": relief, "tint": AMBER}
@@ -485,6 +559,12 @@ func direction_hint() -> Dictionary:
 			var eta: int = model.due[lane] - model.tick
 			if eta <= 120 and model.wave_counts[lane] % (3 + model.difficulty) == 0:
 				return {"title":"Arrival wave · %ds" % ceili(maxi(0,eta)/60.0),"detail":"Leave space at the next light","direction":-1,"tint":AMBER}
+	if game.amber_notice > 0 and model.changing_phase():
+		return {"title": "Wait for green before switching", "detail": "", "direction": -1, "tint": AMBER}
+	if game.rush_notice > 0:
+		return {"title": "Final rush · %d cars left" % maxi(0,model.goal()-model.cleared), "detail": "", "direction": -1, "tint": AMBER}
+	if game.streak_notice > 0 and model.multiplier() > 1:
+		return {"title": "%d× · Keep stops under 2s per car" % model.multiplier(), "detail": "", "direction": -1, "tint": MINT, "streak": true}
 	if game.feedback_time > 0:
 		return {"title": game.feedback_text, "detail": "", "direction": game.feedback_direction, "tint": AMBER if game.feedback_warning else MINT, "crossing": game.feedback_crossing if game.feedback_warning else -1}
 	if game.batch_pulse > 0 and game.last_batch > 1:
@@ -573,7 +653,7 @@ func _draw_direction_hint(_width: float, _height: float) -> void:
 		return
 	var model: Traffic = game.model
 	var urgent: bool = hint.has("queue") or hint.tint == AMBER or hint.tint == RED.lightened(0.2)
-	if not urgent and model.started:
+	if not urgent and model.started and not hint.has("streak"):
 		if game.feedback_time > 0 or game.batch_pulse > 0:
 			return
 		if game.learned_directions == 15 and game.learned_multi and (model.roundabout < 0 or game.learned_roundabout):
@@ -591,13 +671,18 @@ func _draw_direction_hint(_width: float, _height: float) -> void:
 		draw_arc(at, 17, 0, TAU, 30, hint.tint, 2.5, true)
 		if model.gate_blocked(model.roads[queue.x].crossings[queue.y],queue.x):
 			title = "Hold upstream · " + title
+		elif Traffic.same_phase(hint.direction, model.green_direction):
+			title = "Wait for green" if model.changing_phase() else "Keep %s green" % Traffic.phase_name(hint.direction)
 		elif hint.direction >= 0:
 			title = ("Clear exit · swipe %s" if hint.detail == "Waiting for space ahead" else "Swipe %s") % (Traffic.phase_name(hint.direction) if model.continuous_flow else Traffic.NAMES[hint.direction])
 	elif hint.get("crossing", -1) >= 0:
 		draw_arc(junction(hint.crossing), 16, 0, TAU, 24, hint.tint, 3, true)
-	if model.blocked_count() > 0 and hint.direction >= 0 and not hint.has("queue"):
-		title = "Clear exit · swipe " + (Traffic.phase_name(hint.direction) if model.continuous_flow else Traffic.NAMES[hint.direction])
-	_message(title, AMBER if urgent else CREAM)
+	if not hint.has("queue") and hint.direction >= 0 and (hint.get("exit", false) or model.blocked_count() > 0):
+		if Traffic.same_phase(hint.direction,model.green_direction):
+			title = "Wait for green" if model.changing_phase() else "Keep %s green" % Traffic.phase_name(hint.direction)
+		else:
+			title = "Clear exit · swipe " + (Traffic.phase_name(hint.direction) if model.continuous_flow else Traffic.NAMES[hint.direction])
+	_message(title, MINT if hint.has("streak") else (AMBER if urgent else CREAM))
 
 func _special_legend(shift: SpecialShift) -> String:
 	match shift.key:
@@ -612,7 +697,7 @@ func _draw_special() -> void:
 		menus.draw_backdrop()
 		return
 	var remaining := maxf(0, (shift.deadline - shift.tick) / 60.0)
-	_readout("%.1fs" % remaining, "%d / %d %s" % [shift.cleared, shift.units.size(), shift.noun()], -1, remaining < 10)
+	_shift_readout("%.1fs" % remaining, "%d / %d %s" % [shift.cleared, shift.units.size(), shift.noun()], remaining < 10)
 	var camera: Camera3D = game.special_town.camera
 	if not shift.terminal():
 		var directions := [Traffic.NORTH, Traffic.SOUTH] if index == 0 else ([Traffic.NORTH, Traffic.WEST, Traffic.EAST] if index == 1 else [Traffic.EAST, Traffic.NORTH])

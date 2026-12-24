@@ -1,4 +1,8 @@
-# Gridlock 1.32.0
+# Gridlock 1.33.0
+
+## Streaks and Rush Hour
+
+Build 47 introduces scoring version 3 and traffic tuning 23. World Tour adds timed signal changes in Busy and Rush Hour, faster arrivals in the last third and revised queue pressure. Road scores now reward consecutive quick trips. The new record table preserves earlier scores separately. [Review and verification](SCORE_AND_DIFFICULTY_REVIEW.md)
 
 ## Tokyo pedestrian crossing
 

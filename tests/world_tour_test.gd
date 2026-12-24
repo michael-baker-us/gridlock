@@ -74,6 +74,18 @@ func shared_tunnel() -> void:
 			break
 	check(granted.size()==2 and model.cleared==2,"Both ends are served without a new swipe")
 
+	var convoy := Traffic.new(1725,55,2,true)
+	quiet(convoy)
+	convoy.swipe(Traffic.NORTH)
+	for i in range(2):
+		var car := convoy._add_vehicle(0,1,convoy.stop_for(0,1)-1.2*i)
+		car.segment = 1
+	var other := convoy._add_vehicle(1,1,convoy.stop_for(1,1))
+	other.segment = 1
+	convoy.step()
+	var batch := convoy.reservations_at(convoy.shared_crossing)
+	check(batch.size()==1 and batch[0].cars.size()==2 and not other.granted,"Held green admits the whole waiting tunnel convoy before reversing")
+
 func reversal() -> void:
 	var model := Traffic.new(1725,38,0,true)
 	quiet(model)

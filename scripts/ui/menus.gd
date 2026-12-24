@@ -211,13 +211,18 @@ func pause() -> void:
 			add_row([item("","Up / down","Vertical green","axis",0),item("","Left / right","Horizontal green","axis",1)],58)
 		else:
 			note("Swipe to send traffic in that direction.",42)
-		note("Clear queues before their bars fill.",36)
 		if game.daily_date.is_empty():
-			note("Short waits and nonstop runs earn more points.",36)
+			if model.continuous_flow and not model.tour.is_empty() and model.difficulty > 0:
+				note("Wait for green before switching again.",30)
+			else:
+				note("Clear queues before their bars fill.",30)
+		note("3 quick trips raise the multiplier, up to 4×.",30)
+		note("Stay under 2s stopped per trip to keep it.",30)
 		add_row([item("sound","Sound "+("on" if game.sound_enabled else "off")), item("conditions","Time & weather","›")])
 		if not game.daily_date.is_empty():
 			add_row([item("leave_daily", "Return to road", "›")])
-	note("Tap outside or swipe down to close.",30)
+	if game.daily_date.is_empty():
+		note("Tap outside or swipe down to close.",30)
 	if not game.at_title:
 		primary("resume", "Resume")
 
@@ -236,8 +241,10 @@ func levels() -> void:
 			state = "Clear " + Traffic.LEVEL_NAMES[LevelRoute.track_neighbor(index, -1)]
 		else:
 			var record: int = game.records.best(index, game.difficulty, game.continuous_flow)
-			var classic: int = game._bests_for(game.difficulty, game.continuous_flow)[index]
-			state += " · Best %d" % record if record > 0 else (" · Classic %d" % classic if classic > 0 else "")
+			var classic: int = game.records.previous_best(index, game.difficulty, game.continuous_flow)
+			if classic == 0:
+				classic = game._bests_for(game.difficulty, game.continuous_flow)[index]
+			state += " · Best %d" % record if record > 0 else (" · Previous %d" % classic if classic > 0 else "")
 		add_row([item("level_%d" % index if available else "", Traffic.LEVEL_NAMES[index], state, "level", index)], maxf(row_height, 62.0))
 	var daily_ready: bool = game.level_available(1)
 	var entry: Dictionary = game.records.days.get(game.browsed_date, {})
@@ -272,7 +279,9 @@ func map_levels() -> void:
 	])
 	var detail: String = data.district + " · " + data.country
 	var best: int = game.records.best(board,game.difficulty,game.continuous_flow)
+	var previous: int = game.records.previous_best(board,game.difficulty,game.continuous_flow)
 	if best>0: detail += " · Best %d" % best
+	elif previous>0: detail += " · Previous %d" % previous
 	var verb := "Choose " if game.at_title else ("Resume " if board==game.level and not game.is_terminal() else "Play ")
 	primary("level_%d" % board,verb+data.name,detail)
 
@@ -286,7 +295,8 @@ func world_levels() -> void:
 	for board in LevelRoute.page_levels(game.tour_page):
 		var data := WorldTour.data(board)
 		var best: int = game.records.best(board, game.difficulty, game.continuous_flow)
-		var detail: String = data.district + (" · %d pts" % best if best > 0 else " · " + data.country)
+		var previous: int = game.records.previous_best(board,game.difficulty,game.continuous_flow)
+		var detail: String = data.district + (" · %d pts" % best if best > 0 else (" · Previous %d" % previous if previous > 0 else " · " + data.country))
 		add_row([item("level_%d" % board, data.name, detail, "level", board)], maxf(row_height, 62.0))
 	var jumps: Array = [item("world_map", "Map", "", "choice")]
 	var names := ["First", "Streets", "Water", "Heights", "Transit", "Open", "Rush", "Feats"]
@@ -329,6 +339,8 @@ func settings() -> void:
 		for i in range(3):
 			options.append(choice("difficulty_%d" % i, ArrivalDirector.DIFFICULTY_NAMES[i], game.pending_difficulty == i))
 		add_row(options)
+		if not is_special and game.pending_flow and WorldTour.contains(game.level) and game.pending_difficulty > 0:
+			note("Wait %.2fs for green between switches." % (Traffic.CHANGE_TICKS[game.pending_difficulty]/60.0),30)
 	var changed: bool = game.pending_difficulty != game.special.difficulty if is_special else game.settings_changed() and game.daily_date.is_empty()
 	if changed:
 		primary("special_apply" if is_special else "apply", "Restart with changes")
@@ -378,10 +390,16 @@ func result() -> void:
 	if on_tour:
 		subtitle += "   ·   %d / %d stops cleared" % [tour_cleared(), WorldTour.COUNT]
 	add_row([item("", "%d points" % model.score, "", "score")], 58)
-	note("New best" if model.score > game.starting_best and (model.completed or model.goal() == 0) else "Best %d" % game.best, 30)
-	note("%d car pts + %d short wait + %d Nonstop" % [model.cleared * Traffic.CLEAR_POINTS, model.wait_points, model.nonstop_points], 32)
-	if game.classic_best() > 0:
-		note("Classic record %d" % game.classic_best(), 28)
+	var record := "Best %d" % game.best if game.best > 0 else "Finish to set a best"
+	if model.score > game.starting_best and (model.completed or model.goal() == 0):
+		record = "New best +%d" % (model.score - game.starting_best) if game.starting_best > 0 else "First record"
+	if game.starting_best == 0 and game.classic_best() > 0:
+		record += " · Previous rules %d" % game.classic_best()
+	note(record, 28)
+	var breakdown := item("", "", "", "stats")
+	breakdown.values = [["CARS",str(model.cleared*Traffic.CLEAR_POINTS)],["SHORT WAIT",str(model.wait_points)],["NONSTOP",str(model.nonstop_points)],["STREAK",str(model.streak_points)]]
+	add_row([breakdown],58)
+	note("Best streak · %d cars    /    %d Nonstop" % [model.longest_streak,model.nonstop],28)
 	if not game.replay_result.is_empty():
 		note("Replay %+d pts · %+.1fs waiting" % [model.score - int(game.replay_result.score), (model.cleared_wait_ticks - int(game.replay_result.wait_ticks)) / 60.0], 28)
 	if not model.completed:

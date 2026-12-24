@@ -1,5 +1,15 @@
 # Roadmap
 
+## Version 1.33 scoring and traffic
+
+[Design review](SCORE_AND_DIFFICULTY_REVIEW.md) · [Phone captures](review/ui/score.png) · [1,872-run comparison](review/gridlock-1.33-balance.csv)
+
+The revised World Tour adds an amber interval on Busy and Rush Hour, a final surge, tighter queue limits and a shared-tunnel convoy fix. Scoring version 3 uses a capped quick-trip multiplier. The HUD shows grouped point gains at exits, car progress, the selected phase and the next multiplier. Previous scores remain archived.
+
+On seed 1725 the 45-tick controller cleared 42/48 Rush Hour cities in each mode. All twelve misses cleared on the same seed when the timing changed. The bundled Web game passed 46 streak and signal checks, 1,291 Tour checks, 575,061 layout checks at five phone sizes, 1,037 interaction checks and 1,324 playtest checks. Browser checks covered the Tokyo walk cycle at 390 × 844 in WebKit and Chromium. Web, macOS and unsigned iPhone exports succeeded.
+
+Still open · Test whether first-time players understand amber and streak loss, compare voluntary same-traffic retries and check readability during rain and darkness on a physical iPhone. The fixed-interval policy and long endurance sweeps are separate from the two-seed comparison. Neither full sweep was completed for this build.
+
 ## Version 1.32 Tokyo scramble
 
 [Recorded crossing cycle](review/world/tokyo-walk.gif) from the Web export. The new renderer test checked 12 walkers through two crossing cycles, including spacing, vehicle clearance, sidewalk arrivals and Reduced motion. All 36,944 checks passed with the Web, macOS and iOS game packs loaded in the desktop renderer. The World Tour suite passed 1,290 checks including a late van, a held green and Single Release. Tokyo and Kruger cleared all 12 seed 1725 runs across both control modes and three difficulties, with geometry checked every tick.

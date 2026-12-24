@@ -50,4 +50,6 @@ Version 1.11.0 exposes the review's feedback, results, mastery, neighborhood and
 
 Version 5 logs record explicit start reasons, the prior outcome, active result-to-choice milliseconds, zero-grant green choices, daily date and nonstop totals. The summarizer reports voluntary retries and replays against observed losses and clears. Older logs lack reliable retry intent. Collect player feedback about the new goal and whether they deliberately replay. Actual voluntary return visits and retention still require participants.
 
-Version 1.20 logs schema 6 with scoring version 2, per-trip awards, total base, wait and Nonstop points, cleared stopped ticks, capped trips and unfinished stopped ticks. The summarizer groups scores by scoring version as well as difficulty and controls. Use the same traffic to compare score comprehension, repeat attempts and whether players attend to long queues.
+Version 1.33 uses schema 6 with scoring version 3. Score events include the quick-trip flag, multiplier and extra points. Run summaries add streak points and the longest streak. Check whether a player can describe the three quick trips, spot amber and recover after switching too soon.
+
+Version 1.20 introduced schema 6 with scoring version 2, per-trip awards, total base, wait and Nonstop points, cleared stopped ticks, capped trips and unfinished stopped ticks. The summarizer groups scores by scoring version as well as difficulty and controls. Use the same traffic to compare score comprehension, repeat attempts and whether players attend to long queues.

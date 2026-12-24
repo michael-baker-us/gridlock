@@ -39,8 +39,11 @@ var learned_multi := false
 var learned_roundabout := false
 var save_dirty := false
 var last_save_ms := 0
-var score_gain := 0
-var score_nonstop_gain := 0
+const AWARD_SECONDS := 0.72
+var awards := {}
+var rush_notice := 0.0
+var amber_notice := 0.0
+var streak_notice := 0.0
 var previous_result: Dictionary = {}
 var replay_result: Dictionary = {}
 var score_pulse := 0.0
@@ -294,8 +297,10 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	ring_kinds.fill("")
 	last_batch = 0
 	batch_pulse = 0.0
-	score_gain = 0
-	score_nonstop_gain = 0
+	awards.clear()
+	rush_notice = 0.0
+	amber_notice = 0.0
+	streak_notice = 0.0
 	score_pulse = 0.0
 	town.sync(model, 1.0, reduced_motion)
 	resetting = false
@@ -310,7 +315,10 @@ func _result_key() -> Array:
 	return [model.level, model.seed_value, model.difficulty, model.continuous_flow, daily_date, Traffic.SCORE_VERSION]
 
 func classic_best() -> int:
-	return _bests_for(difficulty, continuous_flow)[level] if daily_date.is_empty() else records.classic_daily_best(daily_date, continuous_flow)
+	if not daily_date.is_empty():
+		return records.classic_daily_best(daily_date, continuous_flow)
+	var previous := records.previous_best(level, difficulty, continuous_flow)
+	return previous if previous > 0 else _bests_for(difficulty, continuous_flow)[level]
 
 func _bests_for(mode: int, flow: bool = false) -> Array[int]:
 	if flow:
@@ -453,7 +461,13 @@ func _physics_process(_delta: float) -> void:
 		var direction := stress.command(model)
 		if direction >= 0:
 			_attempt(direction, "stress")
+	var rushing := model.final_rush()
+	var first_tier := model.longest_streak < Traffic.CARS_PER_TIER
 	model.step()
+	if first_tier and model.multiplier() > 1:
+		streak_notice = 1.5
+	if not rushing and model.final_rush():
+		rush_notice = 1.8
 	if not model.started and model.start_delay % 60 == 0:
 		hud.queue_redraw()
 	var terminal := false
@@ -497,12 +511,15 @@ func _physics_process(_delta: float) -> void:
 			_cue("loss")
 			hud.queue_redraw()
 		elif kind == "score":
-			if score_pulse <= 0:
-				score_gain = 0
-				score_nonstop_gain = 0
-				score_pulse = 0.5
-			score_gain += int(event.value)
-			score_nonstop_gain += int(event.get("nonstop", false))
+			score_pulse = 0.24
+			# Group convoy finishes at the same exit, with a bounded lifetime.
+			var award: Dictionary = awards.get(event.crossing, {})
+			if award.is_empty() or award.time < 0.2:
+				award = {"points": 0, "time": AWARD_SECONDS, "boosted": false, "nonstop": false}
+				awards[event.crossing] = award
+			award.points += event.value
+			award.boosted = award.boosted or event.multiplier > 1
+			award.nonstop = award.nonstop or (mastery_enabled and event.nonstop)
 			if mastery_enabled and event.get("nonstop", false):
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "nonstop"
@@ -584,6 +601,13 @@ func _process(delta: float) -> void:
 	for crossing in range(model.crossing_count()):
 		animating = animating or ring_pulses[crossing] > 0
 		ring_pulses[crossing] = maxf(0.0, ring_pulses[crossing] - delta * 3.0)
+	for crossing in awards.keys():
+		awards[crossing].time -= delta
+		if awards[crossing].time <= 0:
+			awards.erase(crossing)
+	rush_notice = maxf(0, rush_notice - delta)
+	amber_notice = maxf(0, amber_notice - delta)
+	streak_notice = maxf(0, streak_notice - delta)
 	score_pulse = maxf(0.0, score_pulse - delta)
 	batch_pulse = maxf(0.0, batch_pulse - delta * 1.65)
 	var running := model.started and model.failed_lane < 0 and not model.completed
@@ -1156,9 +1180,16 @@ func _attempt(direction: int, source: String) -> void:
 			ready.append(crossing)
 			lane_grants += groups.size()
 	var before := model.commands.size()
+	var interrupted := model.changing_phase() and not Traffic.same_phase(direction, model.green_direction)
 	var accepted := model.swipe(direction)
 	var selected := model.commands.size() > before
-	if selected:
+	if selected and model.changing_phase():
+		# A pending choice has no releases yet. Only coach an interrupted switch.
+		if interrupted:
+			amber_notice = 1.2
+		_cue("ready")
+		hud.queue_redraw()
+	elif selected:
 		if accepted > 0:
 			learned_directions |= 1 << direction
 			if model.continuous_flow:

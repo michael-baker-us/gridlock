@@ -184,7 +184,7 @@ func _run() -> void:
 				saw_departure = saw_departure or not town.departing.is_empty()
 			check(seen.size() == entering.size(), "Every spawned van drives through the visible street")
 			check((saw_departure or model.multi_lane()) and town.departing.is_empty(), "Vehicles coast off screen then retire at level %d" % (level + 1))
-			check(model.score == model.cleared * 10 + model.wait_points + model.nonstop_points, "Visual extension does not affect scoring")
+			check(model.score == model.cleared * 10 + model.wait_points + model.nonstop_points + model.streak_points, "Visual extension does not affect scoring")
 			town.clear_vehicles()
 			check(town.vehicle_shadows.multimesh.visible_instance_count == 0, "Reset removes every pooled vehicle shadow")
 	game.queue_free()

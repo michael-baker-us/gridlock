@@ -60,7 +60,7 @@ func _initialize() -> void:
 		check(left.scored and left.lane == 3 and right.lane == 2 and right.segment == 1 and not right.scored, "Turn handoff retains IDs, scores only the final stop and shares the through lane")
 		run.swipe(Traffic.EAST)
 		advance(run, 240)
-		check(right.scored and run.cleared == 2 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points, "Second real stop scores the right-turning car exactly once")
+		check(right.scored and run.cleared == 2 and run.score == 10 * run.cleared + run.wait_points + run.nonstop_points + run.streak_points, "Second real stop scores the right-turning car exactly once")
 
 		var full := fresh(Traffic.STATION, flow)
 		var free_turn := add_waiting(full, 0)

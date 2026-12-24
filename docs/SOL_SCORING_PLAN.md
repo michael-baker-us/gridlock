@@ -1,5 +1,7 @@
 # Gridlock · Give every car a score
 
+> Historical scoring version 2. The [1.33 review](SCORE_AND_DIFFICULTY_REVIEW.md) covers the current streak rules, records and play data.
+
 **Implementation brief for Sol** · Reviewed against 1.19.0, revision `41f6033`, traffic tuning 21. Implemented in 1.20.0 with scoring version 2. The observations below describe the 1.19 baseline.
 
 **Keep the goal in cars. Make the score measure how well the player moved them.** Give every car 10 points for finishing, up to 10 for a short wait, and 5 for driving through multiple crossings without stopping between them. That gives the player two worthwhile choices on a busy board. They can hold a green to keep a line moving or switch early to protect the points in a growing queue.

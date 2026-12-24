@@ -163,6 +163,8 @@ def main():
         scored = [run for run in runs if "wait_points" in run]
         if scored:
             print(f"  Wait bonus {sum(run['wait_points'] for run in scored)} · Nonstop bonus {sum(run['nonstop_points'] for run in scored)}")
+            if any('streak_points' in run for run in scored):
+                print(f"  Streak bonus {sum(run.get('streak_points', 0) for run in scored)} · Longest streak {max(run.get('longest_streak', 0) for run in scored)}")
             print(f"  Cleared stopped seconds {sum(run['cleared_wait_ticks'] for run in scored) / 60:.1f} · capped trips {sum(run['wait_capped'] for run in scored)} · unfinished stopped seconds {sum(run['remaining_wait_ticks'] for run in scored) / 60:.1f}")
         if runs and tuning >= 5:
             print(f"  Levels completed {sum(run['reason'] == 'complete' for run in runs)}")

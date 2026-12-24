@@ -131,6 +131,7 @@ func end_run(model: Traffic, reason: String) -> void:
 	_record(model, {
 		"type": "run_end", "reason": reason, "score": model.score,
 		"base_points": model.cleared * Traffic.CLEAR_POINTS, "wait_points": model.wait_points,
+		"longest_streak": model.longest_streak, "streak_points": model.streak_points,
 		"nonstop_points": model.nonstop_points, "cleared_wait_ticks": model.cleared_wait_ticks,
 		"wait_capped": model.wait_capped, "remaining_wait_ticks": model.remaining_wait_ticks(),
 		"failed_lane": model.failed_lane, "overloaded": model.overloaded, "cleared": model.cleared, "first_swipe_ms": first_swipe_ms,

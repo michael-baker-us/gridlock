@@ -2,8 +2,12 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 22
-const SCORE_VERSION := 2
+const TUNING_VERSION := 23
+const SCORE_VERSION := 3
+const QUICK_TICKS := 120
+const CARS_PER_TIER := 3
+const MAX_MULTIPLIER := 4
+const CHANGE_TICKS := [0, 15, 33]
 const CLEAR_POINTS := 10
 const MAX_WAIT_BONUS := 10
 const WAIT_POINT_TICKS := 30
@@ -362,6 +366,7 @@ var exit_held_since: Array[Array] = []
 var queue_limit: int
 var continuous_flow := false
 var green_direction := -1
+var green_at := 0
 var overloaded := false
 var due: Array[int] = []
 var upcoming: Array[int] = []
@@ -370,6 +375,12 @@ var director: ArrivalDirector
 var seed_value: int
 var tick := 0
 var score := 0
+var streak := 0
+var longest_streak := 0
+var streak_points := 0
+var _score_tick := -1
+var _tick_multiplier := 1
+var _tick_broken := false
 var wait_points := 0
 var nonstop_points := 0
 var cleared_wait_ticks := 0
@@ -398,7 +409,12 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		tour = WorldTour.data(level)
 		circle_direction = 1.0 if tour.left else -1.0
 		circle_scale = 1.45 if tour.feature == "arch" else (1.10 if tour.feature == "stadium" else 1.0)
-		queue_limit = [2100, 1900, 1800][difficulty]
+		# Serving one heading per swipe takes longer than serving both.
+		queue_limit = [1350, 1080, 1000][difficulty] if keep_flowing else [1500, 1380, 1300][difficulty]
+		# A shared tunnel, crossover or hairpin can hold the feeder through
+		# more than one phase. Reserve recovery time at every difficulty.
+		if level in [55, 56, 66]:
+			queue_limit += 450
 		_build_tour_layout()
 	else:
 		_build_layout()
@@ -1197,8 +1213,11 @@ static func same_phase(first: int, second: int) -> bool:
 static func phase_name(direction: int) -> String:
 	return "up/down" if direction in [NORTH, SOUTH] else "left/right"
 
+func changing_phase() -> bool:
+	return tick < green_at
+
 func is_green(direction: int) -> bool:
-	return continuous_flow and same_phase(green_direction, direction)
+	return continuous_flow and not changing_phase() and same_phase(green_direction, direction)
 
 ## A Continuous Flow command serves both directions along one axis. Each
 ## Pilot streets admit compatible lane groups under one crossing lock.
@@ -1300,7 +1319,10 @@ func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Veh
 	for car: Vehicle in lanes[lane]:
 		if car.segment != segment or car.granted:
 			continue
-		if follow_green and car.front < stop_for(lane, segment) - UNIT:
+		# Admit a waiting convoy together when the tunnel changes ends.
+		# The lead must still be close and the whole group must fit beyond it.
+		var convoy := crossing == shared_crossing and not result.is_empty()
+		if follow_green and not convoy and car.front < stop_for(lane, segment) - UNIT:
 			break
 		if units + car.units > room:
 			break
@@ -1420,8 +1442,13 @@ func swipe(direction: int) -> int:
 	if continuous_flow:
 		if not roads.any(func(road: Road) -> bool: return road.stop_directions.has(direction) or road.stop_directions.has(OPPOSITE[direction])):
 			return 0
+		# A cross-axis switch in the busier cities has an amber interval.
+		# Existing grants finish safely. Repeating the chosen axis never
+		# delays it, while reversing the decision starts a fresh change.
+		if not tour.is_empty() and green_direction >= 0 and not same_phase(direction, green_direction):
+			green_at = tick + CHANGE_TICKS[difficulty]
 		green_direction = direction
-	var count := _grant_groups(direction, false)
+	var count := 0 if changing_phase() else _grant_groups(direction, false)
 	if count > 0 or continuous_flow:
 		started = true
 		commands.append(Vector2i(tick, direction))
@@ -1592,6 +1619,12 @@ func _move() -> void:
 static func short_wait_bonus(stopped_ticks: int) -> int:
 	return maxi(0, MAX_WAIT_BONUS - int(stopped_ticks / WAIT_POINT_TICKS))
 
+func multiplier() -> int:
+	return mini(MAX_MULTIPLIER, 1 + streak / CARS_PER_TIER)
+
+func final_rush() -> bool:
+	return not tour.is_empty() and cleared * 3 >= goal() * 2
+
 func _score_trip(car: Vehicle, crossing: int) -> void:
 	if car.scored:
 		return
@@ -1602,7 +1635,19 @@ func _score_trip(car: Vehicle, crossing: int) -> void:
 	var rolling := stops >= 2 and not car.stopped_between
 	var wait_bonus := short_wait_bonus(car.stopped_ticks)
 	var nonstop_bonus := NONSTOP_POINTS if rolling else 0
-	var value := CLEAR_POINTS + wait_bonus + nonstop_bonus
+	# Finishes on the same tick use the same incoming multiplier, regardless
+	# of lane iteration order. A late trip breaks the chain for the next tick.
+	if tick != _score_tick:
+		_score_tick = tick
+		_tick_multiplier = multiplier()
+		_tick_broken = false
+	var quick := car.stopped_ticks < QUICK_TICKS
+	var factor := _tick_multiplier if quick else 1
+	_tick_broken = _tick_broken or not quick
+	streak = 0 if _tick_broken else streak + 1
+	var trip := CLEAR_POINTS + wait_bonus + nonstop_bonus
+	var value := trip * factor
+	streak_points += value - trip
 	cleared += 1
 	score += value
 	wait_points += wait_bonus
@@ -1612,6 +1657,7 @@ func _score_trip(car: Vehicle, crossing: int) -> void:
 	nonstop += int(rolling)
 	events.append({"kind": "score", "value": value, "vehicle": car.id,
 		"crossing": crossing, "lane": car.lane, "stops": stops, "nonstop": rolling,
+		"multiplier": factor, "streak_bonus": value - trip, "quick": quick,
 		"base": CLEAR_POINTS, "wait_bonus": wait_bonus, "nonstop_bonus": nonstop_bonus,
 		"stopped_ticks": car.stopped_ticks})
 
@@ -1742,6 +1788,10 @@ func _schedule(lane: int) -> void:
 		return
 	var arrival := director.next(lane, tick)
 	var delay := arrival.x
+	# Tighten regular arrivals for the final third. Authored gate clocks,
+	# convoy schedules and vehicles already on the road stay intact.
+	if final_rush():
+		delay = maxi(1, roundi(delay * 0.84))
 	if tour.has("conversion") and conversion_state == CLOSED and lane in tour.conversion.alternate:
 		delay = maxi(1,roundi(delay*0.78))
 	due[lane] = tick + delay
@@ -1790,7 +1840,8 @@ func pressure_limit(lane: int, segment: int) -> int:
 	# fixed budget applies whether the gate is open, draining or closed.
 	var closure := local_gate(crossing)
 	if closure != null:
-		return queue_limit + closure.duration * (2 if level == TRAM and difficulty == ArrivalDirector.Difficulty.RUSH_HOUR else 3) + GATE_WARNING_TICKS * 2
+		var budget := queue_limit if tour.is_empty() else maxi(1500, queue_limit)
+		return budget + closure.duration * (2 if level == TRAM and difficulty == ArrivalDirector.Difficulty.RUSH_HOUR else 3) + GATE_WARNING_TICKS * 2
 	return queue_limit + gate_duration * 3 + GATE_WARNING_TICKS * 2 if crossing in gate_crossings else queue_limit
 
 func _record_exit_hold(lane: int, segment: int) -> void:
@@ -1909,6 +1960,7 @@ func step() -> void:
 	tick += 1
 	_move()
 	_clear()
+	longest_streak = maxi(longest_streak, streak)
 	for lane in lanes:
 		for car: Vehicle in lane:
 			if car.stalled and car.segment >= 0 and not car.scored and car.service == 0:
@@ -1922,7 +1974,7 @@ func step() -> void:
 		events.append({"kind": "complete", "level": level})
 		return
 	_arrivals()
-	if continuous_flow and green_direction >= 0:
+	if continuous_flow and green_direction >= 0 and not changing_phase():
 		_grant_groups(green_direction, true)
 	_grant_merge()
 	_grant_fork()
