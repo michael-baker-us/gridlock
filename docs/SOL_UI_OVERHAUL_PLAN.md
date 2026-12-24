@@ -1,5 +1,15 @@
 # Gridlock · Interface overhaul for Sol
 
+## Tour navigation in 1.30.0
+
+![World Tour title, destination map and Bonus chapter](review/ui/tour-home.png)
+
+The largest navigation button opens the Tour map and shows cleared stops. The yellow play button pairs the destination with its target. A player can still start immediately by swiping the scene.
+
+Home, Run or Results shares the same first tab position with Tour, Bonus and Settings beside it. Switching between map and list keeps the sheet in place. Bonus groups the original roads, daily challenge and Specials. Daily drives and active dispatch shifts retain their dedicated return controls.
+
+The screenshots and motion clip below show the earlier navigation.
+
 ## iPhone controls in 1.28
 
 ![Gridlock running at portrait phone size, showing the title, an active drive and Pause](review/ui/iphone.png)

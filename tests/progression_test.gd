@@ -88,6 +88,8 @@ func _run() -> void:
 	check(game.continuous_flow and game.model.continuous_flow, "Fresh profile defaults to Continuous Flow")
 	var flow := "--flow" in OS.get_cmdline_user_args()
 	game.continuous_flow = flow
+	check(game.level == WorldTour.FIRST, "Fresh profile starts on the tour")
+	game._select_level(0)
 	game.run_seed = opening_seed
 	game._reset()
 	game.set_process(false)
@@ -95,7 +97,7 @@ func _run() -> void:
 	game.sound_enabled = false
 	game.haptics_enabled = false
 	game.reduced_motion = true
-	check(game.level == 0 and not game.level_available(1) and not game.model.started, "Fresh profile opens the first level")
+	check(game.level == 0 and not game.level_available(1) and not game.model.started, "First bonus level starts with its own unlocks")
 	check(game.level_available(Traffic.ORIGINAL_LEVEL_COUNT) and not game.level_available(Traffic.ORIGINAL_LEVEL_COUNT + 1), "First new neighborhood is available independently")
 	check(game.playtest == null, "Ordinary play does not create playtest logs")
 	var started_at := Time.get_ticks_msec()

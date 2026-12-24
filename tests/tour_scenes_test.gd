@@ -41,8 +41,7 @@ func _run() -> void:
 	game.sound_enabled = false
 	game.haptics_enabled = false
 	game.reduced_motion = true
-	game._menu_action("neighborhoods")
-	game._menu_action("world_map")
+	game._menu_action("tour")
 	await draw_frame()
 	var map: TourMap = game.hud.menus.tour_map
 	var tick: int = game.model.tick

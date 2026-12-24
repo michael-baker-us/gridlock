@@ -1,6 +1,12 @@
-# Gridlock 1.29.0
+# Gridlock 1.30.0
 
-## World Tour districts
+## World Tour home
+
+Build 44 opens in Barcelona or the last chosen Tour city. The [title, map and Bonus screens](review/ui/tour-home.png) show the new navigation. Progress across 48 destinations appears on the title and results. Bonus contains the 21 original roads, daily challenge and Specials. Existing scores and unlocks carry forward. Traffic rules and tuning are unchanged.
+
+The local Web pack is 30,598,876 bytes. Web, macOS and unsigned iOS exports were generated with Godot 4.7.2.
+
+## World Tour districts in 1.29.0
 
 Build 43 adds 75 junctions to the 48 [World Tour stages](WORLD_TOUR_REVIEW.md), with individually designed paths, landscape and vehicle details. Tuning 22 changes the rate of traffic in several districts. Existing scores and saves remain in place. The local Web pack is 30,595,244 bytes, up 6,740,752 bytes from 1.28. The gallery images are documentation and are excluded from the export.
 

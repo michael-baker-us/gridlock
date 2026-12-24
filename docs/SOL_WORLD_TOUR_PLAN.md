@@ -1,5 +1,13 @@
 # Gridlock · World Tour
 
+## Tour home in 1.30.0
+
+The game opens directly on a playable Tour stop. A new profile begins in Barcelona. All 48 destinations are open. The title links directly to the 3D map, and the Tour tab opens it during a drive or from Results. The map and list share a selection. A preview changes the island, while choosing a stop changes the drive.
+
+The last selected Tour and Bonus boards are saved separately. Older profiles keep their selected board in its original section. Existing board IDs, records and unlocks carry over. The last stop directs players to the earliest missed stop if the Tour is incomplete. Earning the final stamp in any city shows **Tour complete**.
+
+The original six chapters, daily drive and three dispatch shifts live in Bonus. The release history below describes earlier menus.
+
 ## Expanded districts in 1.29.0
 
 [Stage review, gallery and driving tips](WORLD_TOUR_REVIEW.md) covers every destination. The 48 stages keep their IDs, goals, map positions and driving sides. Each gains at least one junction, bringing the total from 131 to 206 controlled locations. Some controls represent gates or staged maneuvers. The longest vehicles still need two queue spaces. The Melbourne hook lane retains its dedicated staging rule.

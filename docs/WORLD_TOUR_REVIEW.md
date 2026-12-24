@@ -1,6 +1,6 @@
 # World Tour · 48 districts in Gridlock 1.29
 
-Open **Levels → World Tour** and use the map or list. Each sheet below shows two collections in play order, read left to right. The pictures come from the exported game at 390 × 844, with the HUD hidden and clear daylight selected.
+Open **Tour map** on the title or **Tour** from Pause and use the map or list. Each sheet below shows two collections in play order, read left to right. The pictures come from the exported game at 390 × 844, with the HUD hidden and clear daylight selected.
 
 ## What changed
 

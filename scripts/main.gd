@@ -23,7 +23,9 @@ var hud: StreetHUD
 var audio: GameAudio
 var best := 0
 var starting_best := 0
-var level := 0
+var level := WorldTour.FIRST
+var tour_stop := WorldTour.FIRST
+var bonus_stop := 0
 var available_levels: Array[int] = LevelRoute.initial_access()
 var level_bests: Array[int] = []
 var busy_bests: Array[int] = []
@@ -99,6 +101,7 @@ var ordinary_seed := 0
 var browsed_date := ""
 var menu := "pause"
 var menu_page := 0
+var tour_page := LevelRoute.CHAPTERS.size()
 var pending_difficulty := 0
 var pending_flow := false
 var tap_action := ""
@@ -152,6 +155,8 @@ func _ready() -> void:
 	add_child(audio)
 	at_title = not direct_run and stress == null and playtest == null and requested_level < 0 and requested_special.is_empty()
 	if at_title:
+		# Daily and bonus drives never replace the tour on the next launch.
+		level = tour_stop
 		Engine.max_fps = 30
 	_reset()
 	if requested_special in SpecialShift.KEYS and stress == null:
@@ -341,6 +346,11 @@ func _load() -> void:
 	_load_access(config)
 	var selected: Variant = config.get_value("player", "selected_level", 0)
 	level = selected if selected is int and level_available(selected) else 0
+	# Older profiles have only selected_level. Keep it in its own section.
+	var tour: Variant = config.get_value("player", "tour_stop", level)
+	var bonus: Variant = config.get_value("player", "bonus_stop", level)
+	tour_stop = tour if tour is int and WorldTour.contains(tour) else WorldTour.FIRST
+	bonus_stop = bonus if bonus is int and level_available(bonus) and not WorldTour.contains(bonus) else 0
 	var stored_sound: Variant = config.get_value("settings", "sound", true)
 	var stored_haptics: Variant = config.get_value("settings", "haptics", true)
 	var stored_motion: Variant = config.get_value("settings", "reduced_motion", reduced_motion)
@@ -372,7 +382,14 @@ func _save() -> void:
 	config.set_value("player", "route_version", LevelRoute.SAVE_VERSION)
 	config.set_value("player", "available_levels", available_levels)
 	records.save_to(config)
-	config.set_value("player", "selected_level", level if daily_date.is_empty() else ordinary_level)
+	var current := level if daily_date.is_empty() else ordinary_level
+	if WorldTour.contains(current):
+		tour_stop = current
+	else:
+		bonus_stop = current
+	config.set_value("player", "selected_level", current)
+	config.set_value("player", "tour_stop", tour_stop)
+	config.set_value("player", "bonus_stop", bonus_stop)
 	config.set_value("player", "global_directions", learned_directions)
 	config.set_value("player", "learned_multi", learned_multi)
 	config.set_value("player", "learned_roundabout", learned_roundabout)
@@ -724,6 +741,10 @@ func _unlock_level(index: int) -> void:
 
 func next_destination() -> int:
 	var candidate := LevelRoute.next_board(level)
+	if candidate == -1 and WorldTour.contains(level):
+		# The player can visit the last pin first. Offer a missed stop.
+		for board in range(WorldTour.FIRST, level):
+			if not records.has_clear(board): return board
 	# Players can jump ahead to open routes. If the subsequent board is
 	# locked, send them to its nearest available prerequisite.
 	while candidate >= 0 and not level_available(candidate):
@@ -826,8 +847,10 @@ func _prepare_menu() -> void:
 	# A single overlay session holds staged settings and the current chapter.
 	pending_difficulty = special.difficulty if special != null else difficulty
 	pending_flow = continuous_flow
-	menu_page = LevelRoute.page_of(level)
-	hud.menus.tour_map.start(level)
+	menu_page = LevelRoute.page_of(bonus_stop if WorldTour.contains(level) else level)
+	var destination := level if WorldTour.contains(level) else tour_stop
+	tour_page = LevelRoute.page_of(destination)
+	hud.menus.tour_map.start(destination)
 	browsed_date = today()
 	special_mode = difficulty
 
@@ -874,7 +897,7 @@ func _menu_action(action: String) -> void:
 		inspect_result = action == "inspect"
 	elif hud.menus.map_visible() and (action.begins_with("map_") or action.begins_with("pin_")):
 		hud.menus.tour_map.activate(action)
-		menu_page = LevelRoute.page_of(hud.menus.tour_map.selected)
+		tour_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 	elif action == "conditions":
 		_open_menu(action)
 	elif special != null and _special_menu_action(action):
@@ -890,6 +913,10 @@ func _menu_action(action: String) -> void:
 	else:
 		match action:
 			"resume": _resume()
+			"tour":
+				_open_menu("tour")
+				hud.menus.tour_map.enabled = true
+				tour_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 			"neighborhoods":
 				_open_menu("neighborhoods")
 				today_drive(browsed_date)
@@ -897,14 +924,13 @@ func _menu_action(action: String) -> void:
 					_save()
 			"world_map":
 				var map: TourMap = hud.menus.tour_map
-				if menu_page >= LevelRoute.CHAPTERS.size():
-					var boards := LevelRoute.page_levels(menu_page)
-					if map.selected not in boards: map.focus(boards.front())
+				var boards := LevelRoute.page_levels(tour_page)
+				if map.selected not in boards: map.focus(boards.front())
 				map.enabled = true
-				menu_page = LevelRoute.page_of(map.selected)
+				tour_page = LevelRoute.page_of(map.selected)
 			"world_list":
 				hud.menus.tour_map.enabled = false
-				menu_page = LevelRoute.page_of(hud.menus.tour_map.selected)
+				tour_page = LevelRoute.page_of(hud.menus.tour_map.selected)
 			"settings": _open_menu("settings")
 			"sound": _toggle_sound()
 			"haptics":
@@ -932,8 +958,11 @@ func _menu_action(action: String) -> void:
 				elif action.begins_with("difficulty_") and daily_date.is_empty():
 					pending_difficulty = clampi(int(action.trim_prefix("difficulty_")), 0, 2)
 				elif action.begins_with("page_"):
-					hud.menus.tour_map.enabled = false
-					menu_page = clampi(int(action.trim_prefix("page_")), 0, LevelRoute.page_count() - 1)
+					var page := int(action.trim_prefix("page_"))
+					if menu == "tour":
+						tour_page = clampi(page, LevelRoute.CHAPTERS.size(), LevelRoute.page_count() - 1)
+					else:
+						menu_page = clampi(page, 0, LevelRoute.CHAPTERS.size() - 1)
 				elif action.begins_with("level_"):
 					var index := int(action.trim_prefix("level_"))
 					if index >= 0 and index < Traffic.LEVEL_COUNT and level_available(index):

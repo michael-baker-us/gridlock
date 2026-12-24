@@ -48,16 +48,14 @@ func apply_settings() -> void:
 	tap(game.hud.action_rect(action).get_center())
 
 func neighborhoods(page: int) -> void:
-	tap(game.hud.action_rect("leave_daily" if not game.daily_date.is_empty() else "neighborhoods").get_center())
-	if page >= LevelRoute.CHAPTERS.size():
-		if not game.hud.menus.map_visible():
-			tap(game.hud.action_rect("world_map").get_center())
+	var tour := page >= LevelRoute.CHAPTERS.size()
+	tap(game.hud.action_rect("tour" if tour else "neighborhoods").get_center())
+	if tour:
 		tap(game.hud.action_rect("world_list").get_center())
-	elif game.menu_page >= LevelRoute.CHAPTERS.size():
-		tap(game.hud.action_rect("page_0").get_center())
 	for step in range(LevelRoute.page_count()):
-		if game.menu_page == page: return
-		var next: int = game.menu_page + (1 if page > game.menu_page else -1)
+		var current: int = game.tour_page if tour else game.menu_page
+		if current == page: return
+		var next: int = current + (1 if page > current else -1)
 		var button: Rect2 = game.hud.action_rect("page_%d" % next)
 		if not button.has_area(): break
 		tap(button.get_center())

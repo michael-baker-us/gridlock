@@ -1,5 +1,13 @@
 # Roadmap
 
+## Version 1.30 World Tour home
+
+[The new home screen](review/ui/tour-home.png) starts a new player in Barcelona and returns existing players to their selected Tour city. All 48 stops are playable immediately. Tour and Bonus remember separate boards. The 21 original roads keep their unlock tracks. Bonus also holds Today's drive and the three Specials.
+
+The local Web and macOS exports passed home and save migration (36 checks), navigation (84) and map routing (115,907 across 243 routes). The Web export passed 573,601 layout checks across five screen sizes. Rendered checks covered 48 city previews and 34 motion checks. Both control modes passed Bonus progression. WebKit and Chromium touch runs at 390 × 844 verified choosing New York, visiting Bonus, reloading into New York and pausing a drive.
+
+Physical iPhone testing and human feedback on first-run difficulty and discovery of Bonus remain open.
+
 ## Version 1.29 World Tour districts
 
 The [48-stage review and gallery](WORLD_TOUR_REVIEW.md) pairs the earlier views with captures from the Web export. Every stage has a larger network, two local scenes, specific vehicle profiles and a ground plan tied to the road coordinates. The [design record](SOL_WORLD_TOUR_PLAN.md#expanded-districts-in-1290) explains the timing and compatibility decisions.

@@ -96,8 +96,7 @@ func _run() -> void:
 	game.haptics_enabled = false
 	map = game.hud.menus.tour_map
 	var original: Traffic = game.model
-	tap("neighborhoods")
-	tap("world_map")
+	tap("tour")
 	check(game.hud.menus.map_visible(),"World Tour opens the map")
 	for size in [Vector2i(320,568), Vector2i(320,693), Vector2i(375,667), Vector2i(390,844), Vector2i(430,932)]:
 		root.size = size
@@ -144,7 +143,7 @@ func _run() -> void:
 	check(game.at_title and not game.suspended and game.level==64,"Confirmation prepares London at title")
 	tap("play")
 	tap("pause")
-	tap("neighborhoods")
+	tap("tour")
 	check(game.hud.menus.map_visible() and map.selected==64,"Reopen on current board")
 	locate(27)
 	var model: Traffic = game.model
@@ -152,14 +151,13 @@ func _run() -> void:
 	drag(handle+Vector2(120,12),handle+Vector2(120,110))
 	check(not game.suspended and game.model==model and game.level==64 and model.commands.is_empty(),"Pulling handle keeps London and sends no traffic")
 	tap("pause")
-	tap("neighborhoods")
+	tap("tour")
 	locate(27)
 	tap("level_27")
 	check(not game.suspended and game.level==27 and game.model.commands.is_empty(),"Switch from pause without leaking a swipe")
 	tap("pause")
 	tap("neighborhoods")
-	tap("page_0")
-	check(not game.hud.menus.map_visible() and game.menu_page==0,"Return to City")
+	check(not game.hud.menus.map_visible() and game.menu_page==0,"Bonus starts on Basics")
 	game.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

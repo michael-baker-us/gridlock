@@ -72,6 +72,11 @@ func run() -> void:
 			var overlay: Rect2 = hud.menus.box
 			var tabs: Array[Rect2] = hud.menus.tab_bounds.duplicate()
 			var footer: Rect2 = hud.menus.footer_bounds
+			game._menu_action("tour")
+			check_page("Tour map %d %s" % [level,resolution])
+			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs, "Map keeps the same sheet")
+			game._menu_action("world_list")
+			check_page("Tour list %d %s" % [level,resolution])
 			game._menu_action("neighborhoods")
 			check_page("Levels %d %s" % [level,resolution])
 			check(hud.menus.box == overlay and hud.menus.tab_bounds == tabs and hud.menus.footer_bounds == footer, "Levels keeps the exact sheet and tabs")

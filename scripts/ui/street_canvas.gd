@@ -35,6 +35,21 @@ func fit_label(at: Vector2, value: String, font_size: int, max_width: float, col
 		font_size -= 1
 	label(at, value, font_size, color, centered, heavy)
 
+func tour_pin(at: Vector2, index: int, cleared: bool, selected: bool) -> void:
+	var center := at-Vector2(0,4)
+	var tint := StreetLayout.YELLOW if selected else (MINT if cleared else Color("#ed573e"))
+	for layer in range(2):
+		var ink := INK if layer==0 else tint
+		var p := center+Vector2(0,1-layer)
+		var radius := 19.0-2.0*layer
+		draw_colored_polygon(PackedVector2Array([p+Vector2(-radius*0.72,11),p+Vector2(radius*0.72,11),p+Vector2(0,26-2*layer)]),ink)
+		draw_circle(p,radius,ink,true,-1,true)
+	label(center+Vector2(0,6),"%02d" % (index-WorldTour.FIRST+1),17,INK if selected or cleared else Color.WHITE,true,true)
+	if cleared:
+		var tick := center+Vector2(16,12)
+		draw_circle(tick,9,INK,true,-1,true)
+		draw_polyline(PackedVector2Array([tick+Vector2(-4,0),tick+Vector2(-1,3),tick+Vector2(4,-3)]),MINT,2.4,true)
+
 func landmark(at: Vector2, index: int, earned: bool) -> void:
 	# Small original landmark silhouettes derived from each town's theme.
 	var colors := [Color("#d98167"), Color("#70aaa8"), Color("#8bbabb"), Color("#91b2ca"), Color("#e6aa69"), Color("#b3a498"), Color("#87aa85"), Color("#69c7ca"), Color("#dcb88b"), Color("#94bc78"), Color("#9acac0")]
@@ -97,6 +112,14 @@ func chevron(at: Vector2, direction: int, color: Color, width := 2.5) -> void:
 func dock_icon(at: Vector2, key: String) -> void:
 	match key:
 		"neighborhoods":
+			# Parcel with a ribbon and two folded loops.
+			for side in [-1,1]:
+				var corner := at+Vector2(side*11,-12)
+				draw_polyline(PackedVector2Array([at-Vector2(0,6),corner,corner+Vector2(0,6),at-Vector2(0,6)]),StreetLayout.YELLOW,3,true)
+			panel(Rect2(at-Vector2(13,5), Vector2(26,20)),Color("#ee6754"),3)
+			panel(Rect2(at-Vector2(15,7), Vector2(30,7)),Color("#ff9775"),2)
+			draw_rect(Rect2(at-Vector2(3,7),Vector2(6,22)),StreetLayout.YELLOW)
+		"tour":
 			# Folded road map and pin.
 			for i in range(3):
 				var a := at+Vector2(i*10-15,-6+4*(i%2))
@@ -119,3 +142,14 @@ func dock_icon(at: Vector2, key: String) -> void:
 				draw_line(at+v*8,at+v*14,blue,5,true)
 			draw_circle(at,11,blue,true,-1,true)
 			draw_circle(at,5,INK,true,-1,true)
+
+func tour_badge(at: Vector2) -> void:
+	# A short destination sign tucked into the logo's extruded edge.
+	var sign_rect := Rect2(at-Vector2(100,18),Vector2(200,36))
+	panel(Rect2(sign_rect.position+Vector2(0,4),sign_rect.size),Color("#0a202a"),9)
+	panel(sign_rect,INK,9)
+	for side in [-1,1]:
+		for row in range(3):
+			var start := at+Vector2(67*side,5*(row-1))
+			draw_line(start,start+Vector2(side*(20-4*row),0),StreetLayout.YELLOW,2.6,true)
+	label(at+Vector2(0,7),"WORLD TOUR",18,MINT,true,true)

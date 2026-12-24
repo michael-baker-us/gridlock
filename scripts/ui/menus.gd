@@ -66,8 +66,8 @@ func current_tab() -> String:
 	if not game.suspended:
 		return "run_tab"
 	match game.menu:
-		"neighborhoods": return "neighborhoods"
-		"specials": return "specials"
+		"tour": return "tour"
+		"neighborhoods", "specials": return "neighborhoods"
 		"settings", "special_settings", "conditions": return "special_settings" if game.special != null else "settings"
 	return "run_tab"
 
@@ -76,7 +76,7 @@ func build_tabs() -> void:
 	if game.special != null or not game.daily_date.is_empty():
 		tabs = [item("run_tab", name), item("special_settings" if game.special != null else "settings", "Settings")]
 	else:
-		tabs = [item("run_tab", name), item("neighborhoods", "Levels"), item("specials", "Specials"), item("settings", "Settings")]
+		tabs = [item("run_tab", name), item("tour", "Tour"), item("neighborhoods", "Bonus"), item("settings", "Settings")]
 	for tab in tabs:
 		tab.style = "tab_selected" if tab.action == current_tab() else "tab"
 
@@ -109,6 +109,9 @@ func layout() -> void:
 	build_tabs()
 	var page: String = game.menu if game.suspended else "pause"
 	match page:
+		"tour":
+			if tour_map.enabled: map_levels()
+			else: world_levels()
 		"neighborhoods": levels()
 		"specials": specials()
 		"settings", "special_settings": settings()
@@ -134,9 +137,9 @@ func layout() -> void:
 	var heading_top := box.position.y + 22.0 + row_height
 	if not chapter_controls.is_empty():
 		var right := box.end.x - 24.0
-		var target := row_height
+		var target := row_height if chapter_controls.size()==2 else row_height*1.5
 		for i in range(chapter_controls.size()):
-			var rect := Rect2(right - (2 - i) * target - (1 - i) * 6.0, heading_top + 14.0, target, target)
+			var rect := Rect2(right - (chapter_controls.size() - i) * target - (chapter_controls.size() - 1 - i) * 6.0, heading_top + 14.0, target, row_height)
 			chapter_bounds.append(rect)
 			var action: String = chapter_controls[i].action
 			if not action.is_empty():
@@ -174,14 +177,17 @@ func layout_title() -> void:
 	var w := minf(hud.size.x - 48.0, 440.0)
 	var dock_height := maxf(68, row_height)
 	var dock := Rect2((hud.size.x - w) / 2, hud.size.y - hud.safe_bottom - dock_height - 6, w, dock_height)
-	var labels := ["neighborhoods", "specials", "settings"]
-	for i in range(3):
-		actions[labels[i]] = Rect2(dock.position + Vector2(i * w / 3, 0), Vector2(w / 3, dock.size.y))
+	var side := roundf(w * 0.26)
+	actions["tour"] = Rect2(dock.position, Vector2(w - 2 * side, dock.size.y))
+	actions["neighborhoods"] = Rect2(dock.end.x - 2 * side, dock.position.y, side, dock.size.y)
+	actions["settings"] = Rect2(dock.end.x - side, dock.position.y, side, dock.size.y)
 	var width := minf(w, 290.0)
 	actions["play"] = Rect2((hud.size.x - width) / 2, dock.position.y - 86, width, 74)
 
 func pause() -> void:
 	eyebrow = "READY" if game.at_title else "PAUSED"
+	if game.special == null and game.daily_date.is_empty():
+		eyebrow += "   /   " + ("WORLD TOUR   %02d / %d" % [game.level - WorldTour.FIRST + 1, WorldTour.COUNT] if WorldTour.contains(game.level) else "BONUS")
 	title = board_title()
 	subtitle = mode_summary()
 	var stats := item("", "", "", "stats")
@@ -191,7 +197,7 @@ func pause() -> void:
 		add_row([stats],66)
 		note(hud._special_legend(shift),36)
 		note(SpecialShift.LESSONS[SpecialShift.KEYS.find(shift.key)],36)
-		add_row([item("special_return","Return to town","›"),item("sound","Sound "+("on" if game.sound_enabled else "off"))])
+		add_row([item("special_return","Return to road","›"),item("sound","Sound "+("on" if game.sound_enabled else "off"))])
 		add_row([item("conditions","Time & weather","›")])
 	else:
 		var model: Traffic = game.model
@@ -207,19 +213,13 @@ func pause() -> void:
 			note("Short waits and nonstop runs earn more points.",36)
 		add_row([item("sound","Sound "+("on" if game.sound_enabled else "off")), item("conditions","Time & weather","›")])
 		if not game.daily_date.is_empty():
-			add_row([item("leave_daily", "Return to town", "›")])
-	note("Tap the town or swipe down to close.",30)
+			add_row([item("leave_daily", "Return to road", "›")])
+	note("Tap outside or swipe down to close.",30)
 	if not game.at_title:
 		primary("resume", "Resume")
 
 func levels() -> void:
-	if map_visible():
-		map_levels()
-		return
-	if game.menu_page >= LevelRoute.CHAPTERS.size():
-		world_levels()
-		return
-	eyebrow = "NEIGHBORHOODS   %d / %d" % [game.menu_page + 1, LevelRoute.CHAPTERS.size()]
+	eyebrow = "BONUS ROADS   %d / %d" % [game.menu_page + 1, LevelRoute.CHAPTERS.size()]
 	title = LevelRoute.CHAPTERS[game.menu_page]
 	var cleared: int = LevelRoute.ORDER.filter(func(board): return Traffic.GOALS[board] > 0 and game.records.has_clear(board)).size()
 	subtitle = "%d / %d cleared" % [cleared, Traffic.CITY_LEVEL_COUNT - 1]
@@ -242,10 +242,10 @@ func levels() -> void:
 	if daily_ready and not entry.is_empty():
 		var best_today: int = game.records.daily_best(game.browsed_date, game.continuous_flow)
 		daily_note = ("Best %d pts"%best_today) if best_today>0 else Traffic.LEVEL_NAMES[entry.level]
-	add_row([item("daily" if daily_ready else "", "Today's drive", daily_note, "stack"), item("world_map", "World Tour", "Explore map", "stack")])
+	add_row([item("daily" if daily_ready else "", "Today's drive", daily_note, "stack"), item("specials", "Specials  ›", "Boat, train, plane", "stack")])
 
 func map_visible() -> bool:
-	return game.suspended and game.menu == "neighborhoods" and tour_map.enabled
+	return game.suspended and game.menu == "tour" and tour_map.enabled
 
 func tour_cleared() -> int:
 	var cleared := 0
@@ -259,7 +259,7 @@ func map_levels() -> void:
 	eyebrow = "%d / %d CLEARED" % [tour_cleared(), WorldTour.COUNT]
 	title = "World Tour"
 	subtitle = "Tap a number to zoom" if tour_map.zoom == 1.0 else "Tap a pin or drag the map"
-	chapter_controls = [item("page_0", "City", "", "choice"),item("world_list", "List", "", "choice")]
+	chapter_controls = [item("world_list", "List", "", "choice")]
 	add_row([
 		item("map_minus" if tour_map.zoom>1 else "", "−", "", "map_tool"),
 		item("map_plus" if tour_map.zoom<TourMap.MAX_ZOOM else "", "+", "", "map_tool"),
@@ -274,18 +274,18 @@ func map_levels() -> void:
 	primary("level_%d" % board,verb+data.name,detail)
 
 func world_levels() -> void:
-	var page: int = game.menu_page - LevelRoute.CHAPTERS.size()
+	var page: int = game.tour_page - LevelRoute.CHAPTERS.size()
 	var group: int = page / 2
 	eyebrow = "WORLD TOUR   %d / %d" % [group + 1, WorldTour.SETS.size()]
 	title = WorldTour.SETS[group]
 	subtitle = "%d / %d cleared · %d/2" % [tour_cleared(), WorldTour.COUNT, page % 2 + 1]
-	chapter_controls = [item("page_%d" % (game.menu_page - 1) if page > 0 else "", "‹", "", "choice"), item("page_%d" % (game.menu_page + 1) if game.menu_page + 1 < LevelRoute.page_count() else "", "›", "", "choice")]
-	for board in LevelRoute.page_levels(game.menu_page):
+	chapter_controls = [item("page_%d" % (game.tour_page - 1) if page > 0 else "", "‹", "", "choice"), item("page_%d" % (game.tour_page + 1) if game.tour_page + 1 < LevelRoute.page_count() else "", "›", "", "choice")]
+	for board in LevelRoute.page_levels(game.tour_page):
 		var data := WorldTour.data(board)
 		var best: int = game.records.best(board, game.difficulty, game.continuous_flow)
 		var detail: String = data.district + (" · %d pts" % best if best > 0 else " · " + data.country)
 		add_row([item("level_%d" % board, data.name, detail, "level", board)], maxf(row_height, 62.0))
-	var jumps: Array = [item("world_map", "Map", "", "choice"),item("page_0", "City", "", "choice")]
+	var jumps: Array = [item("world_map", "Map", "", "choice")]
 	var names := ["First", "Streets", "Water", "Heights", "Transit", "Open", "Rush", "Feats"]
 	for index in range(WorldTour.SETS.size()):
 		if index != group:
@@ -295,7 +295,7 @@ func world_levels() -> void:
 
 
 func specials() -> void:
-	eyebrow = "DISPATCH"
+	eyebrow = "BONUS   /   DISPATCH"
 	title = "Specials"
 	subtitle = "One swipe per dispatch"
 	var options := []
@@ -360,12 +360,20 @@ func result() -> void:
 		note(shift.summary(), 32)
 		if not game.special_prior.is_empty():
 			note("Replay %+d points" % (shift.score - int(game.special_prior.score)), 28)
-		add_row([item("same_seed", "Same traffic"), item("special_return", "Return to town")])
+		add_row([item("same_seed", "Same traffic"), item("special_return", "Return to road")])
 		add_row([item("inspect", "View scene")])
 		primary("advance", "New shift", "Swipe up")
 		return
-	title = "Neighborhood clear" if model.completed else ("Queue overload" if model.overloaded else "Gridlock")
+	var on_tour: bool = WorldTour.contains(game.level) and game.daily_date.is_empty()
+	var victory := "Bonus cleared" if game.daily_date.is_empty() else "Daily cleared"
+	if on_tour:
+		var count := tour_cleared()
+		eyebrow = "WORLD TOUR   /   " + eyebrow
+		victory = "Tour complete" if count==WorldTour.COUNT and not game.starting_clear else "Stop cleared"
+	title = victory if model.completed else ("Queue overload" if model.overloaded else "Gridlock")
 	subtitle = "%d / %d cars" % [model.cleared, model.goal()] if model.goal() > 0 else "%d cars" % model.cleared
+	if on_tour:
+		subtitle += "   ·   %d / %d stops cleared" % [tour_cleared(), WorldTour.COUNT]
 	add_row([item("", "%d points" % model.score, "", "score")], 58)
 	note("New best" if model.score > game.starting_best and (model.completed or model.goal() == 0) else "Best %d" % game.best, 30)
 	note("%d car pts + %d short wait + %d Nonstop" % [model.cleared * Traffic.CLEAR_POINTS, model.wait_points, model.nonstop_points], 32)
@@ -385,7 +393,7 @@ func result() -> void:
 		note(reason, 36)
 	elif not game.starting_clear:
 		note("Daily stamp earned" if not game.daily_date.is_empty() else "Landmark earned", 28)
-	add_row([item("same_seed", "Same traffic"), item("inspect", "View scene") if game.daily_date.is_empty() else item("leave_daily", "Return to town")])
+	add_row([item("same_seed", "Same traffic"), item("inspect", "View scene") if game.daily_date.is_empty() else item("leave_daily", "Return to road")])
 	var destination: int = game.next_destination() if model.completed and game.daily_date.is_empty() else -1
 	primary("advance", "Next · " + Traffic.LEVEL_NAMES[destination] if destination >= 0 else ("Replay" if model.completed or not game.daily_date.is_empty() else "Retry"), "Swipe up")
 
@@ -450,7 +458,7 @@ func draw_sheet() -> void:
 	var heading_top := box.position.y + 22.0 + row_height
 	var title_width := box.size.x - 48.0
 	if not chapter_bounds.is_empty():
-		title_width -= 2.0 * row_height + 12.0
+		title_width = chapter_bounds.front().position.x - x - 6.0
 	for i in range(chapter_controls.size()):
 		draw_item(chapter_bounds[i],chapter_controls[i])
 	scaled_label(Vector2(x, heading_top + 18 * text_scale), eyebrow, 13, title_width, MUTED)
@@ -472,15 +480,28 @@ func draw_title() -> void:
 	paint = motion.title
 	var w := minf(hud.size.x - 36.0, 440)
 	var h := w * LOGO.get_height() / LOGO.get_width()
-	paint.draw_texture_rect(LOGO, Rect2((hud.size.x - w) / 2, hud.safe_top + 34, w, h), false)
+	var top: float = hud.safe_top + 21.0
+	paint.draw_texture_rect(LOGO, Rect2((hud.size.x - w) / 2, top, w, h), false)
+	paint.tour_badge(Vector2(hud.size.x/2,top+h+12))
 	var goal: int = game.model.goal()
-	draw_item(actions.play, item("play", "Swipe to play", "%s · %s" % [board_title(), "%d cars" % goal if goal > 0 else "Endless"], "primary"))
-	for key in ["neighborhoods","specials","settings"]:
+	var place := board_title()
+	if WorldTour.contains(game.level):
+		place += ", " + str(WorldTour.data(game.level).country)
+	else:
+		place = "Bonus · " + place
+	draw_item(actions.play, item("play", "Swipe to play", "%s · %s" % [place, "%d cars" % goal if goal > 0 else "Endless"], "primary"))
+	for key in ["tour","neighborhoods","settings"]:
 		var rect: Rect2 = actions[key]
-		var name: String = {"neighborhoods":"Levels","specials":"Specials","settings":"Settings"}[key]
-		var face := paint.keycap(rect.grow_individual(-3,0,-3,0),Color("#21464e"),Color("#0c222a"),motion.pressure(key),5,true,game.reduced_motion)
-		paint.dock_icon(face.get_center()+Vector2(0,-10),key)
-		scaled_label(face.get_center()+Vector2(0,21), name, 16, face.size.x-6, PAPER, true)
+		var tint := Color("#086c65") if key=="tour" else Color("#21464e")
+		var face := paint.keycap(rect.grow_individual(-3,0,-3,0),tint,Color("#0c222a"),motion.pressure(key),5,true,game.reduced_motion)
+		if key == "tour":
+			paint.dock_icon(Vector2(face.position.x+25,face.get_center().y),key)
+			var pos := Vector2(face.position.x+47,face.get_center().y)
+			scaled_label(pos+Vector2(0,-2),"Tour map",18,face.size.x-52,PAPER)
+			scaled_label(pos+Vector2(0,15),"%d / %d cleared" % [tour_cleared(), WorldTour.COUNT],14,face.size.x-52,StreetCanvas.MINT)
+		else:
+			paint.dock_icon(face.get_center()+Vector2(0,-10),key)
+			scaled_label(face.get_center()+Vector2(0,21), "Bonus" if key=="neighborhoods" else "Settings", 16, face.size.x-6, PAPER, true)
 		if game.focus_action==key: paint.draw_rect(rect.grow(-2),YELLOW,false,2)
 
 func _button(rect: Rect2, key: String, fill := Color("#fffefa"), travel := 3.0) -> Rect2:
@@ -575,7 +596,9 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 			var x := face.position.x+10
 			var right := face.end.x-9
 			if data.icon>=0:
-				if data.style=="level":
+				if data.style=="level" and WorldTour.contains(data.icon):
+					paint.tour_pin(Vector2(face.position.x+29,center.y),data.icon,game.records.has_clear(data.icon),current)
+				elif data.style=="level":
 					paint.landmark(Vector2(face.position.x+29,center.y), data.icon, game.records.has_clear(data.icon))
 				else:
 					paint.special_icon(Vector2(face.position.x+34,center.y), data.icon)

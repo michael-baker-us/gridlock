@@ -60,7 +60,7 @@ func run() -> void:
 	game.window_active = true
 	game.sound_enabled = false
 	game.haptics_enabled = false
-	check(game.at_title and not game.model.started, "Cold launch waits for input")
+	check(game.at_title and game.level==WorldTour.FIRST and not game.model.started, "Cold launch waits in Barcelona")
 	var seed: int = game.model.seed_value
 	var delay: int = game.model.start_delay
 	var camera_size: float = game.town.camera.size
@@ -175,7 +175,7 @@ func run() -> void:
 	check(game.daily_date == "2026-12-20" and game.daily_date != browsed, "Daily launch respects browsed date")
 	tap("pause")
 	tap("leave_daily")
-	check(game.daily_date.is_empty() and game.level == 0, "Leave daily")
+	check(game.daily_date.is_empty() and game.level == WorldTour.FIRST, "Leave daily")
 	game.model.failed_lane = 0
 	game.model.failed_segment = 0
 	game.model.overloaded = true
