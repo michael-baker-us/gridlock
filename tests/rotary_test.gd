@@ -84,13 +84,14 @@ func congested_exit(flow: bool) -> void:
 		m.step()
 		if not flow and van.front > m.outlet_for(lane) and not next.granted and not next.scored:
 			m.swipe(Traffic.EAST)
-		if van.stalled and is_equal_approx(van.front, m.outlet_for(lane)):
-			released = van.scored and m.owners[m.roundabout] == null and not next.granted
+		if van.front <= m.outlet_for(lane) and van.scored:
+			released = m.owners[m.roundabout] == null and not next.granted
+			inside_stall = inside_stall or van.front <= van.previous
 		for car: Traffic.Vehicle in [van, next]:
 			if car.rear < road.turn_end:
 				inside_stall = inside_stall or (car.front > road.turn_start and car.stalled)
 				early_score = early_score or car.scored
-	check(released and van.exit_wait == 30, "Van frees the ring before its half-second outlet wait")
+	check(released, "The van frees the ring while still using both spaces in the exit pocket")
 	check(not inside_stall and not early_score, "Neither vehicle stops inside or scores early")
 	check(m.cleared == 2 and m.owners[m.roundabout] == null, "Both trips finish exactly once")
 

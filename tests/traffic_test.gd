@@ -195,14 +195,9 @@ func continuous_flow_rules() -> void:
 				held.step()
 				if held.failed_lane >= 0 or held.completed:
 					break
-			# These two-way approaches can physically fill every exit before
-			# the first red queue expires. Pin the loss type for this seed.
-			var jam := (level in [81,99,111] and difficulty > 0) or (level == 74 and difficulty == 2)
-			check(held.failed_lane >= 0 and held.overloaded != jam, "Holding one light ends level %d mode %d with the expected loss" % [level + 1, difficulty])
-			if jam:
-				check(held.blocked_count()==held.crossing_count(), "Every crossing contains a stopped car")
-				for heading in Traffic.DIRECTIONS.size():
-					check(not held.available(heading), "No swipe can relieve this gridlock")
+			# Holding one green leaves red queues unserved. A free road
+			# beyond the final crossing must never manufacture gridlock.
+			check(held.failed_lane >= 0 and held.overloaded, "Holding one light overloads level %d mode %d" % [level + 1, difficulty])
 	for level in [4, 5]:
 		var gated := Traffic.new(61, level, ArrivalDirector.Difficulty.NORMAL, true)
 		quiet(gated)

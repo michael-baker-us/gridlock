@@ -1,5 +1,5 @@
 extends SceneTree
-## Exercise the real simulation. The two Chicago traces differ only in timing.
+## Exercise exit movement, recoverable spillback and genuine cyclic gridlock.
 var checks := 0
 var failures := 0
 
@@ -28,32 +28,68 @@ func pressure_sources() -> void:
 	m.step()
 	check(not m.spillback and m.pressure[1][0] > 0, "Relief needs a real grant and leaves unrelated pressure intact")
 
-func outlet() -> void:
-	var m := Traffic.new(1725, 25, 2, true)
-	m.due.fill(999999)
-	for lane in m.lanes:
-		lane.clear()
-	m.spillback = true
-	var ahead := m._add_vehicle(1, 1, m.outlet_for(1) + 0.5)
-	ahead.segment = m.segment_count(1)
-	ahead.scored = true
-	m._move()
-	check(ahead.front > ahead.previous, "Cars already beyond a jam depart normally")
-	m.lanes[1].clear()
-	var van := m._add_vehicle(1, 2, m.outlet_for(1))
-	van.segment = m.segment_count(1) - 1
-	van.granted = true
-	m.blocked_crossings.fill(true)
-	for i in range(Traffic.OUTLET_TICKS + 1):
-		m._move()
-	check(van.stalled and van.exit_wait == 0, "A completely blocked district has no automatic outlet")
-	m.blocked_crossings[0] = false
-	for i in range(Traffic.OUTLET_TICKS + 1):
-		m._move()
-	check(van.front > m.outlet_for(1), "An open intersection lets partial spillback drain")
+func outlets() -> void:
+	# Force the worst congestion on every real exit. Include scored cars
+	# and long vans whose tails still own the crossing at the stripes.
+	for level in Traffic.LEVEL_COUNT:
+		var m := Traffic.new(1725, level, 2, true, false)
+		for cars in m.lanes:
+			cars.clear()
+		m.spillback = WorldTour.contains(level)
+		m.blocked_crossings.fill(true)
+		for units in [1, 2]:
+			for lane in m.lane_count():
+				if m.is_feeder(lane):
+					continue
+				var car := m._add_vehicle(lane, units, m.outlet_for(lane))
+				car.segment = m.segment_count(lane)
+				car.scored = car.rear >= m.clearance_for(lane, car.segment - 1)
+				if not car.scored:
+					car.segment -= 1
+					car.granted = true
+			m._move()
+			for lane in m.lane_count():
+				if m.is_feeder(lane):
+					continue
+				var car: Traffic.Vehicle = m.lanes[lane].front()
+				check(car.front > car.previous and not car.stalled, "%s lane %d, size %d leaves a blocked district" % [Traffic.LEVEL_NAMES[level], lane, units])
+				m.lanes[lane].clear()
+
+func las_vegas() -> void:
+	var level := Traffic.LEVEL_NAMES.find("Las Vegas")
+	for overload in [true, false]:
+		var m := Traffic.new(1725, level, 2, true, overload)
+		var congested := false
+		for t in 4800:
+			if t % 120 == 0:
+				m.swipe((t / 120) % 2)
+			m.step()
+			congested = congested or m.spillback
+			if m.completed or m.failed_lane >= 0:
+				break
+		check(congested and m.completed and m.failed_lane < 0, "Las Vegas recovers from the tick 340 exit freeze and finishes")
+	var single := Traffic.new(1725, level, 2, false, false)
+	var directions := [Traffic.NORTH, Traffic.EAST, Traffic.SOUTH, Traffic.WEST]
+	var trapped := false
+	for t in 6000:
+		if t % 90 == 0:
+			single.swipe(directions[(t / 90) % 4])
+		single.step()
+		trapped = trapped or single.blocked_count() > 0
+		if single.completed or single.failed_lane >= 0:
+			break
+	check(single.completed and not trapped, "Single releases leave room for opposite lanes to exit the Strip")
+	var held := Traffic.new(1725, level, 2, true, false)
+	held.swipe(Traffic.NORTH)
+	for t in 1372:
+		held.step()
+	var before := held.cleared
+	for t in 600:
+		held.step()
+	check(held.cleared > before and held.failed_lane < 0, "Both directions keep draining on a held Las Vegas green")
 
 func linked_blocks() -> void:
-	for level in [34, 60, 63]:
+	for level in [34, 60, 63, Traffic.LEVEL_NAMES.find("Las Vegas")]:
 		var m := Traffic.new(1736, level, 1, false)
 		m.spillback = true
 		m.lanes[0].clear()
@@ -65,6 +101,50 @@ func linked_blocks() -> void:
 		check(m._lane_candidates(crossing, 0, false).is_empty(), "Keep a connector clear when the middle block is full")
 		m.lanes[0].pop_front()
 		check(waiting in m._lane_candidates(crossing, 0, false), "A free space restores service to the connector")
+
+# Trace only links that can admit traffic beyond downstream capacity.
+# A closed loop shorter than the board can freeze play without a result.
+func short_loop(edges: Array, start: int, current: int, visited: Array) -> bool:
+	for next: int in edges[current]:
+		if next == start and visited.size() < edges.size():
+			return true
+		if not visited.has(next) and short_loop(edges, start, next, visited + [next]):
+			return true
+	return false
+
+func tour_loops() -> void:
+	for level in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
+		var m := Traffic.new(1725, level)
+		var edges := []
+		for crossing in m.crossing_count():
+			edges.append([])
+		for lane in m.lane_count():
+			if not m.allows_spillback(lane):
+				continue
+			var path := m.roads[lane].crossings
+			for i in range(path.size() - 1):
+				edges[path[i]].append(path[i + 1])
+		for start in m.crossing_count():
+			check(not short_loop(edges, start, start, [start]), "%s has an unprotected partial loop at %d" % [Traffic.LEVEL_NAMES[level], start])
+
+	# Berlin used to leave one empty crossing with no releases. Lima can
+	# still block the full perimeter with the very same swipe sequence.
+	for name in ["Berlin", "Lima"]:
+		var m := Traffic.new(1725, Traffic.LEVEL_NAMES.find(name), 2, false, false)
+		var headings := [Traffic.NORTH, Traffic.EAST, Traffic.SOUTH, Traffic.WEST]
+		for t in 9000:
+			if t % 90 == 0:
+				m.swipe(headings[(t / 90) % 4])
+			m.step()
+			if m.failed_lane >= 0 or m.completed:
+				break
+		if name == "Berlin":
+			check(m.completed, "The Berlin connector stays clear and all 92 trips finish")
+		else:
+			check(m.failed_lane >= 0 and not m.overloaded and m.blocked_count() == 6, "Lima can still lock all six junctions")
+			for cars in m.lanes:
+				for car: Traffic.Vehicle in cars:
+					check(not car.scored, "No scored vehicle is holding the Lima gridlock")
 
 func recovery_window() -> void:
 	var m := Traffic.new(42, 21, 2, true)
@@ -114,7 +194,7 @@ func full_bars() -> void:
 
 func tokyo() -> void:
 	# Hold the same green. The first full bar ends the standard drive.
-	# The second drive must survive that tick and still lose to gridlock.
+	# With overload off, the green must continue serving the open road.
 	var standard := Traffic.new(1725, 23, 2, true)
 	var relaxed := Traffic.new(1725, 23, 2, true, false)
 	standard.swipe(Traffic.NORTH)
@@ -130,10 +210,9 @@ func tokyo() -> void:
 		relaxed.step()
 		if relaxed.failed_lane >= 0:
 			break
-	check(relaxed.tick > standard.tick and relaxed.failed_lane >= 0 and not relaxed.overloaded, "Later gridlock still ends the drive")
-	check(relaxed.blocked_count() == relaxed.crossing_count(), "Tokyo is physically blocked at every crossing")
+	check(relaxed.failed_lane < 0 and relaxed.cleared > standard.cleared, "Tokyo keeps serving green traffic after the first full red bar")
 
-func chicago(cadence: int, expect_gridlock: bool, overload := true) -> void:
+func chicago(cadence: int, overload: bool) -> void:
 	var m := Traffic.new(1725, 25, 2, true, overload)
 	var partial := false
 	var recovered := false
@@ -154,11 +233,23 @@ func chicago(cadence: int, expect_gridlock: bool, overload := true) -> void:
 			recovered = true
 		if m.failed_lane >= 0 or m.completed:
 			break
-	check(warned and partial and recovered, "A warning and a recoverable physical backup precede the result")
-	if not expect_gridlock:
-		check(m.completed and loss.is_empty(), "Earlier changes finish the same Chicago traffic")
-		return
-	check(m.failed_lane >= 0 and not m.overloaded and loss == "gridlock", "Normal swipes produce genuine World Tour gridlock")
+	check(warned, "Pressure warnings remain active")
+	if cadence == 180:
+		check(partial and recovered, "Slower swipes give a recoverable physical backup")
+	else:
+		check(not partial, "Earlier changes keep Chicago crossings moving")
+	check(m.completed and loss.is_empty(), "Chicago finishes through congestion at both swipe cadences")
+
+func cyclic_gridlock() -> void:
+	# Downtown's four streets can still trap each other inside the board.
+	var m := Traffic.new(1725, 3)
+	for t in 10800:
+		if t % 36 == 0:
+			m.swipe((t / 36) % 4)
+		m.step()
+		if m.failed_lane >= 0:
+			break
+	check(m.failed_lane >= 0 and not m.overloaded and m.blocked_count() == m.crossing_count(), "A real cycle still ends the run")
 	check(m.deadlock_ticks == Traffic.DEADLOCK_CONFIRM_TICKS, "The complete network settled before loss")
 	for crossing in range(m.crossing_count()):
 		var inside := false
@@ -180,12 +271,14 @@ func _initialize() -> void:
 	full_bars()
 	tokyo()
 	pressure_sources()
-	outlet()
+	outlets()
+	las_vegas()
 	linked_blocks()
+	tour_loops()
 	recovery_window()
-	chicago(180, true)
-	chicago(90, false)
-	chicago(180, true, false)
-	chicago(90, false, false)
+	for overload in [true, false]:
+		chicago(180, overload)
+		chicago(90, overload)
+	cyclic_gridlock()
 	print("Spillback: %d checks, %d failures" % [checks, failures])
 	quit(int(failures > 0))

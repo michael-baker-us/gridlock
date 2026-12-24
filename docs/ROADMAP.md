@@ -1,5 +1,17 @@
 # Roadmap
 
+## Version 1.50.0 · Build 66
+
+[Matched Las Vegas screens](RELEASE.md#open-exits--build-66) · [Every road and control mode](review/exit-audit.csv) · [Phone checks](DEVICE_TEST.md)
+
+- In Las Vegas, Continuous Flow with two-second changes used to freeze at tick 340 after one trip. A five-second outlet wait stopped counting when the final junction backed up. A long van could still occupy the intersection. A shorter version of the same rule applied to circles. Tuning 32 replaces both stops with a rolling speed limit. The same drive now finishes all 92 trips with either Queue Overload setting.
+- Divided lanes reserve downstream space, including cars already granted. Six one-way layouts also reserve space on one link to prevent a shorter cycle from leaving an empty, unreachable crossing. During development, the extended Berlin replay found a stall at 59 cars. The final replay completes all 92 in 7,347 ticks. A new test checks every Tour junction for such cycles.
+- Replayed Rush Hour seed 1725 on each Web pack with Queue Overload off. The [audit](../tests/exit_sweep.gd) cycles up, right, down, left every 180 ticks in Continuous Flow and 90 in Single Release. Run it with `godot --headless --path . --main-pack build/web/game.pck --script tests/exit_sweep.gd -- /tmp/exits.csv`. Each exit stop counts one tick with the lead car stalled beyond its last line on a road leaving the board. This excludes transfers. The two modes cover 121 roads and 497 exits. Separate fixtures place both vehicle sizes at every exit.
+- Across 242 drives per version, 1.49 recorded 105,594 stopped lead-car ticks on 96 roads. Version 1.50 recorded zero over 1,114,990 simulation ticks. Gridlock losses fell from 55 to one. Single Release in Lima still fills all six crossings with no legal release or scored vehicle left. At 9,000 steps 224 drives had finished and 17 were running. Extending those 17 cleared all 15 remaining finite drives. Both endless Coastal Loop runs kept scoring. CSV follow-up columns show the extended results. This fixed input comparison does not measure player difficulty.
+- In targeted testing, all 60 Las Vegas endurance runs passed 190,156 ticks of geometry, reservation and scoring checks across both modes and three difficulties. Of 18 additional policy runs, the first-available policy overloaded one red queue on Rush Hour. All 72 network trials passed 142,454 validated ticks. The full legacy policy and endurance matrices were not repeated.
+- All 18 release suites passed 360,712 checks each on source and Web, including 1,607 spillback checks. The damaged-save test triggers two expected parse errors. Traffic passed 6,389 checks, conditions 12,718, playtest 1,475, level route 297 and the Python summary test passed. Web passed 1,196,533 UI layout and 454,354 scenery checks. WebKit and Chromium both started, scored, paused and resumed. Three rendered swipe runs passed. Desktop synthetic p95 was 32.4 ms from input to frame, 17.7 ms from grant to frame and 18.4 ms from retry to motion.
+- The Mac archive and unsigned iOS build passed. Both native packs passed the exit, rotary, World Tour and scenery placement suites on desktop Godot. The exporter still warns about the boot splash property. A physical iPhone and human playtesting remain open for traffic readability and balance, especially with Queue Overload off.
+
 ## Version 1.49.0 · Build 65
 
 [Activity preview](review/life/streets.mp4) · [Seasonal routes and sources](CITY_LIFE.md) · [Device checks](DEVICE_TEST.md)

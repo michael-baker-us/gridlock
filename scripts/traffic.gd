@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 31
+const TUNING_VERSION := 32
 const SCORE_VERSION := 4
 const City = preload("res://scripts/tour_play.gd")
 var city := City.new()
@@ -28,9 +28,7 @@ const ALERT_FRACTION := 0.5
 const TOUR_ALERT := 0.15
 const SPILL_FRACTION := 0.20
 const SHARED_MERGES := [22, 36, 49, 51, 53, 58, 75, 78, 86, 97, 101, 112, 116]
-const OUTLET_TICKS := 300
 const ROTARY_OUTLET_UNITS := 2
-const ROTARY_OUTLET_TICKS := 30
 const CRITICAL_FRACTION := 0.75
 const DT := 1.0 / 60.0
 const NORTH := 0
@@ -318,7 +316,6 @@ class Vehicle:
 	var service_cycle := -1
 	var destination := 0
 	var stalled := false
-	var exit_wait := 0
 	var length: float:
 		get: return units * UNIT - GAP
 	var rear: float:
@@ -1438,6 +1435,18 @@ func swipe_groups(crossing: int, direction: int, follow_green: bool = false) -> 
 			groups.append(Reservation.new(lane, segment, members))
 	return groups
 
+# Keep a path out of shorter loops. A car on a divided street can pin
+# the opposite direction at the far end of a block. On one-way networks
+# the authored connector breaks a cycle that bypasses part of the board.
+func allows_spillback(lane: int) -> bool:
+	var road := roads[lane]
+	if road.receiver >= 0 or road.divided or tour.has("special"):
+		return false
+	if lane == tour.get("keep_clear_lane", -1) or level in [34, 60, 63] or tour.get("plan", "") == "twin":
+		return false
+	# Keep a gap for turning traffic on the shared mainline.
+	return difficulty != ArrivalDirector.Difficulty.RUSH_HOUR or level not in SHARED_MERGES
+
 func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Vehicle]:
 	var result: Array[Vehicle] = []
 	if not lane_enabled(lane) or gate_blocked(crossing,lane) or blocked_crossings[crossing]:
@@ -1464,17 +1473,7 @@ func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Veh
 		if not _compatible(crossing, lane, owner.lane) or (owner.lane == lane and not follow_green):
 			return result
 	var units := 0
-	# During district congestion a through driver can commit before the
-	# next block drains. Transfers and special junctions still need a gap.
-	var through := spillback and roads[lane].receiver < 0 and not tour.has("special")
-	# On linked parallel streets, opposing queues can trap both
-	# connectors while another intersection stays empty. Require
-	# downstream space on Rotterdam, Lagos and Harderwijk.
-	if level in [34, 60, 63] or tour.get("plan","") == "twin":
-		through = false
-	# Keep a gap for turning traffic on the shared mainline.
-	if difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and level in SHARED_MERGES:
-		through = false
+	var through := spillback and allows_spillback(lane)
 	var room := CAPACITY if through else _exit_units(lane, segment)
 	if spillback and is_circle(crossing):
 		# Reserve the pocket beyond this exit before adding more traffic
@@ -1769,14 +1768,18 @@ func _limit(car: Vehicle) -> float:
 	var next := car.segment + int(car.granted)
 	if next < segment_count(car.lane):
 		return stop_for(car.lane, next)
-	# A queue beyond a rotary must drain promptly while any junction is
-	# open, since a single follower can otherwise pin the entire ring.
-	if spillback and roads[car.lane].receiver < 0:
-		var boundary := outlet_for(car.lane)
-		var wait := ROTARY_OUTLET_TICKS if roads[car.lane].turn != null else OUTLET_TICKS
-		if car.front <= boundary and car.exit_wait < wait:
-			return boundary
 	return exit_for(car.lane) + car.length + 1.0
+
+# Congestion slows the last space of the exit, but an open road can never
+# become a stop line. Keep actual bumper and receiving-lane limits separate.
+func _outlet_speed(car: Vehicle) -> float:
+	var distance := outlet_for(car.lane) - car.front
+	if distance <= 0.0:
+		return car.max_speed
+	var speed := UNIT * (2.0 if roads[car.lane].turn != null else 1.0)
+	if tick < relief_until:
+		speed *= 3.0
+	return sqrt(speed * speed + 2.0 * BRAKE * maxf(0.0, distance - UNIT))
 
 func _move() -> void:
 	for lane in range(lane_count()):
@@ -1802,6 +1805,8 @@ func _move() -> void:
 						limit = minf(limit, ahead.rear + offset - GAP)
 			var room := maxf(0.0, limit - car.front)
 			var target := minf(car.max_speed, sqrt(2.0 * BRAKE * room))
+			if spillback and roads[lane].receiver < 0 and car.segment + int(car.granted) == segment_count(lane):
+				target = minf(target, _outlet_speed(car))
 			var acceleration := 7.5 if car.units == 1 else 5.0
 			car.speed = move_toward(car.speed, target, (BRAKE if target < car.speed else acceleration) * DT)
 			var distance := minf(room, car.speed * DT)
@@ -1810,10 +1815,6 @@ func _move() -> void:
 				car.segment = 0
 				occupied += car.units
 			car.stalled = limit - car.front <= STALL_EPSILON
-			# One open junction lets the front of each exit trickle away.
-			# A fully stalled network has no such automatic escape.
-			if spillback and car.stalled and is_equal_approx(car.front, outlet_for(lane)) and blocked_count() < crossing_count():
-				car.exit_wait += 3 if tick < relief_until else 1
 			if distance < 0.00001:
 				car.speed = 0.0
 			leader = car

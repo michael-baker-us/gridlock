@@ -1,4 +1,17 @@
-# Gridlock 1.49.0
+# Gridlock 1.50.0
+
+## Open exits · Build 66
+
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.50.0) · [Exit audit](review/exit-audit.csv) · [Verification](ROADMAP.md)
+
+A queue on the other side of town could stop a car leaving Las Vegas, then freeze its departure when the last intersection filled. Cars now slow down through the exit stripes and keep driving when the road ahead is open. On divided streets a group now waits for enough room downstream so the opposite lane can still get out. Six cities reserve space inside short loops so a blocked district cannot strand the rest of the board. Real queues, full receiving lanes and cyclic gridlocks still matter. Traffic tuning advances to 32. Existing records, score version 4 and controls carry over. The same swipes can have different results from earlier builds.
+
+The same Las Vegas drive at tick 340 with Rush Hour, Continuous Flow and Queue Overload off. The older build called Gridlock after one trip. The updated build has cleared ten and continues through all 92.
+
+<p>
+  <img src="review/exits/vegas-before.png" width="35%" alt="Build 65 ends the Las Vegas drive with red corners around all three junctions">
+  <img src="review/exits/vegas-after.png" width="35%" alt="Build 66 has cleared ten cars at the same point in the drive">
+</p>
 
 ## Seasonal flights and stadium games · Build 65
 
