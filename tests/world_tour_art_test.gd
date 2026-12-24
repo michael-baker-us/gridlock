@@ -44,8 +44,11 @@ func _run() -> void:
 			pic.resize(195,422,Image.INTERPOLATE_LANCZOS)
 			pic.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(pic,Rect2i(0,0,195,422),Vector2i(1+(index%6)*198,1+((index%12)/6)*425))
-			if index%12 == 11:
+			if index%12 == 11 or index == WorldTour.COUNT - 1:
+				if index%12 < 6:
+					sheet.crop(198*(index%6+1),425)
 				sheet.save_png(output.path_join("districts-%02d.png" % (1+index/12)))
+				sheet.fill(Color("#142e36"))
 		var town: Town = game.town
 		var city: String = Traffic.LEVEL_NAMES[board]
 		var activity := town.scenery_sites.filter(func(record: Dictionary) -> bool: return record.role.begins_with("Walk"))

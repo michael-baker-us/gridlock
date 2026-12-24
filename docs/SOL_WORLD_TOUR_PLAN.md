@@ -1,5 +1,9 @@
 # Gridlock · World Tour
 
+## 100 stops in 1.44.0
+
+The [complete route and driving guide](WORLD_TOUR_100.md) supersedes the earlier scope. The original eight collections retain their order and IDs. Nine new collections follow, with four destinations in the final collection. The map, List, daily rotation, Endless Tour, weekly starting cities, Live weather and regional passport now include all 100 destinations. The [design notes](GAME_DESIGN.md) cover the new traffic tuning and vehicle migration.
+
 ## Tokyo crossing in 1.32.0
 
 [Watch the Shibuya signal cycle](review/world/tokyo-walk.gif). Twelve pedestrians wait off the carriageway at the four marked corners. The painted diagonals and walking paths share their axes. The two waves follow separate sides of each stripe and use the center at different times. They remain on the arrival sidewalk when the signal reopens.

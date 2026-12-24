@@ -389,8 +389,8 @@ func frontage_fallback_height(kind: String, height: float) -> float:
 
 func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, variant: int) -> void:
 	var feature: String = board.tour.feature
-	var modern := feature in ["towerbridge","smart","ferry","brt","shibuya","times","monorail","doubletram","river","viaduct","highpark","airport","palm","cable","rio","harbour","terminals","railstation"]
-	var historic := feature in ["eixample","arch","obelisk","tram","bica","arches","hotel","lombard","octagon","streetcar","cycle","gondola","market","railmarket"]
+	var modern: bool = (board.tour.has("walk") and board.tour.kind in ["city","works"]) or feature in ["towerbridge","smart","ferry","brt","shibuya","times","monorail","doubletram","river","viaduct","highpark","airport","palm","cable","rio","harbour","terminals","railstation"]
+	var historic: bool = (board.tour.has("walk") and board.tour.kind in ["shops","homes","coast"]) or feature in ["eixample","arch","obelisk","tram","bica","arches","hotel","lombard","octagon","streetcar","cycle","gondola","market","railmarket"]
 	if not modern and not historic:
 		super.frontage_lot(group,size,kind,height,variant)
 		return
@@ -422,6 +422,8 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 		"market","railmarket": tint = [Color("#bd8b65"),Color("#dfc2a0"),Color("#c9a278")][variant%3]
 		"tram","octagon","streetcar": tint = [Color("#bd8e69"),Color("#b27a63"),Color("#d4c2a6")][variant%3]
 		_: tint = [Color("#c8c9b8"),Color("#b5c9cc"),Color("#a9b7ad")][variant%3]
+	if board.tour.has("colors"):
+		tint = tint.lerp(Color(board.tour.colors[variant%2]),0.26 if modern else 0.49)
 	roof = tint.darkened(0.26)
 	if feature in ["market","viaduct","brt","terminals"]:
 		roof = tint.lightened(0.05)
@@ -900,7 +902,9 @@ func planting_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> v
 func _shoreline() -> void:
 	if footprints.size()<2: return
 	var site_info: Dictionary = footprints[1]
-	if site_info.role not in ["GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","CoastLight","LakeTorii","GoldenGate","ValleySwingBridge","LondonArch"]:
+	if footprints[0].role in ["Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks"]:
+		site_info = footprints[0]
+	if site_info.role not in ["Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks","Junks","Dhows","Feluccas","Longtails","Lagoon","HarbourBridge","ChainBridge","Riverboat","Earnslaw","CanadaPlace","GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","CoastLight","LakeTorii","GoldenGate","ValleySwingBridge","LondonArch"]:
 		return
 	var yaw: float = site_info.yaw
 	var anchor: Vector3 = site_info.position
@@ -950,7 +954,7 @@ func _in_silhouette(at: Vector3, h: float) -> bool:
 # tall screen. Small plots beside the traffic stay low and share the curb.
 func _fill_district() -> void:
 	var feature: String = board.tour.feature
-	var natural := feature in ["pass","cedars","safari","desert","skerries","tunnel","wildbridge","spiralrail","stacks"]
+	var natural: bool = (board.tour.has("walk") and board.tour.kind in ["farm","forest","park"]) or feature in ["pass","cedars","safari","desert","skerries","tunnel","wildbridge","spiralrail","stacks"]
 	var suburbs := feature in ["stadium","oval","magic","cycle","railmarket","runway","aqueduct","diamond"]
 	var frame := town.scenery_focus
 	var basis := town.camera.global_basis
@@ -975,7 +979,7 @@ func _fill_district() -> void:
 		var size := Vector2(3.02,2.91)
 		if not conflicts(at,size,0.0,0.28).is_empty(): continue
 		var h := 1.96+0.29*(variant%4)
-		if natural: h = 1.55+0.54*(variant%5)
+		if natural: h = 1.72+0.54*(variant%5)
 		elif suburbs: h=1.63+0.26*(variant%3)
 		elif board.tour.kind=="city" and at.dot(basis.y)>frame.get_center().y: h+=1.3+(variant%3)*0.96
 		if _hides_approach(at,size,0,h) or not conflicts(at,size,0,h).is_empty(): h=0.46
@@ -1002,7 +1006,7 @@ func _fill_district() -> void:
 
 func _district_row(group: Node3D, h: float, variant: int) -> void:
 	var feature: String = board.tour.feature
-	var glazed := feature in ["shibuya","times","airport","railstation","smart","harbour","doubletram","monorail","river","cable","highpark","palm"]
+	var glazed: bool = (board.tour.has("walk") and board.tour.kind=="city") or feature in ["shibuya","times","airport","railstation","smart","harbour","doubletram","monorail","river","cable","highpark","palm"]
 	var earth := feature in ["market","viaduct","brt","gondola","terminals"]
 	var walls := [Color("#d8b486"),Color("#b96952"),Color("#d89062"),Color("#eed6b0")]
 	if glazed: walls = [Color("#618999"),Color("#4b7587"),Color("#83afb6"),Color("#8c9399")]

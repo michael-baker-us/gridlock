@@ -17,7 +17,59 @@ const PLACES := {
 	"New York":"RedSteps", "Adelaide":"OvalPavilion", "Cairo":"Giza",
 	"Lagos":"OshodiTerminal", "Singapore":"ControlTower", "São Paulo":"MASP",
 	"Harderwijk":"CanalGables", "London":"ElizabethTower", "Gibraltar":"Airfield",
-	"Springfield":"ServiceStation", "Kuala Lumpur":"MenaraKL", "Swindon":"CanalLock"
+	"Springfield":"ServiceStation", "Kuala Lumpur":"MenaraKL", "Swindon":"CanalLock",
+	"Rome": "Forum",
+	"Agra": "AgraFort",
+	"Petra": "Siq",
+	"Chichén Itzá": "Cenote",
+	"Machu Picchu": "Urubamba",
+	"Beijing": "ImperialGate",
+	"Sydney": "HarbourBridge",
+	"Istanbul": "Galata",
+	"Amsterdam": "Mill",
+	"Venice": "Campanile",
+	"Panama City": "AmericasSpan",
+	"Vancouver": "CanadaPlace",
+	"Shanghai": "ShanghaiTower",
+	"Seoul": "Namsan",
+	"Kyoto": "ToriiPath",
+	"Bangkok": "Longtails",
+	"Siem Reap": "Bayon",
+	"Hạ Long": "Junks",
+	"Athens": "Odeon",
+	"Berlin": "Fernsehturm",
+	"Prague": "TynChurch",
+	"Vienna": "PraterWheel",
+	"Budapest": "ChainBridge",
+	"Copenhagen": "RoundTower",
+	"Los Angeles": "HillSign",
+	"Las Vegas": "NeonStrip",
+	"Washington DC": "ObeliskPool",
+	"Mexico City": "BellasArtes",
+	"Havana": "Morro",
+	"New Orleans": "Riverboat",
+	"Nairobi": "Acacias",
+	"Victoria Falls": "GorgeBridge",
+	"Zanzibar": "Dhows",
+	"Tunis": "Carthage",
+	"Luxor": "Feluccas",
+	"Accra": "Jamestown",
+	"Reykjavík": "Harpa",
+	"Grand Canyon": "Watchtower",
+	"Kathmandu": "Durbar",
+	"Mount Fuji": "Chureito",
+	"Cappadocia": "Chimneys",
+	"Queenstown": "Earnslaw",
+	"Santiago": "Andes",
+	"Cartagena": "SanFelipe",
+	"Iguazú": "ForestTrain",
+	"Rapa Nui": "RanoKau",
+	"Lima": "CliffPark",
+	"Tahiti": "Lagoon",
+	"Moscow": "Spasskaya",
+	"Abu Dhabi": "Etihad",
+	"Bali": "RiceFields",
+	"Niagara Falls": "Skylon",
 }
 const SKY := Color("#77cae2")
 const LEAF := Color("#6e9f55")
@@ -137,6 +189,7 @@ func build(art: Streetscape) -> void:
 				_box(0,1.55,s*1.19,4.6,0.18,0.13,SILVER)
 				for t in [-1,1]: _box(t*2.58,0.16,s*1.19,0.34,3.04,0.35,RED)
 				for i in range(8): _box((i-3.5)*0.56,1.75,s*1.21,0.06,1.28,0.06,SILVER)
+		_: _monument(model)
 
 func _gate(kind: String) -> void:
 	_terrace()

@@ -149,8 +149,8 @@ func tour_day(date: String) -> Dictionary:
 	if prior is Dictionary and prior.get("level") is int and WorldTour.contains(prior.level) and prior.get("seed") is int and prior.seed > 0:
 		return prior
 	var ordinal := floori(Time.get_unix_time_from_datetime_string(date + "T00:00:00") / 86400.0)
-	# Coprime step visits each of the original 48 cities once in 48 days.
-	var entry := {"version": 1, "level": WorldTour.FIRST + posmod(ordinal * 17, 48),
+	# Coprime step visits each city once per complete rotation.
+	var entry := {"version": 1, "level": WorldTour.FIRST + posmod(ordinal * 17, WorldTour.COUNT),
 		"seed": 1 + posmod(ordinal * 104729 + 3769, 2147483646)}
 	days[stamp] = entry
 	return entry

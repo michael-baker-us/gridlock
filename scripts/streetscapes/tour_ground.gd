@@ -75,7 +75,57 @@ func _entrance(i: int,style: String,width: float,to: Array) -> void:
 	var anchor: Vector3 = art.footprints[i].position
 	_walk(style,width,[anchor.x,anchor.z]+to)
 
+# Follow the outer sidewalks of the actual streets, including bends.
+# A short path from each entrance ends at the nearest sampled sidewalk.
+func _district_paths() -> void:
+	var colors: Array = board.tour.colors
+	_colors(colors[0],colors[1],colors[2])
+	var style: String = board.tour.walk
+	var outer := "flowers"
+	match board.tour.kind:
+		"city","works": outer = "tactile" if style != "tactile" else "arcade"
+		"farm","forest": outer = "ridge" if style != "ridge" else "hike"
+		"coast": outer = "palm" if style != "palm" else "pier"
+		"shops","homes": outer = "terrace" if style != "terrace" else "tile"
+	if board.tour.plan == "quay":
+		_surf(0.6)
+		var z := float(board.tour.water)+2.7
+		_walk(style,1.35,[-32,z,32,z])
+	var paths := PackedVector3Array()
+	for lane in board.lane_count():
+		if board.tour.roads[lane][0]=="T": continue
+		var limits := town._road_limits(lane)
+		for side in [-1,1]:
+			if board.tour.roads[lane][2] and (side == 1) == board.tour.left: continue
+			var line := []
+			var p := maxf(-34,limits.x)
+			while p <= minf(52,limits.y):
+				var at := board.world(lane,p) + board.heading_at(lane,p).cross(Vector3.UP)*float(side)*2.55
+				if absf(at.y)<0.1 and art._land(at,0.4):
+					line.append_array([at.x,at.z])
+					paths.append(at)
+				elif not line.is_empty():
+					if line.size()>=4: _walk(outer,0.92,line)
+					line=[]
+				p+=2.1
+			if line.size()>=4: _walk(style if lane==0 else outer,0.92,line)
+	for index in 2:
+		var lot := art.footprints[index]
+		var door: Vector3 = lot.position+Vector3.BACK.rotated(Vector3.UP,lot.yaw)*(lot.size.y*0.5+0.45)
+		var closest := door
+		var best := INF
+		for candidate in paths:
+			var dist := door.distance_squared_to(candidate)
+			if dist < best:
+				best=dist
+				closest=candidate
+		if best>0.04 and best<INF:
+			_entrance(index,style,1.25,[door.x,door.z,closest.x,closest.z])
+
 func _layout(city: String) -> void:
+	if board.tour.has("walk"):
+		_district_paths()
+		return
 	match city:
 		"Barcelona":
 			_colors("d95831","197f75","719642")
@@ -464,7 +514,10 @@ func _walk(style: String,width: float,coords: Array) -> void:
 				p+=normal*width*side*(0.56 if water or natural else 0.33)
 			var at := Vector3(p.x,0,p.y)
 			if not town._visible_scenery(at): continue
-			_stop(at,yaw,style,serial,width)
+			var detail := style
+			if board.tour.has("walk") and serial%3==0 and style in ["terrace","souk","arcade","tile","pier"]:
+				detail="garden" if serial%2==0 else "flowers"
+			_stop(at,yaw,detail,serial,width)
 		next-=length
 
 # Activity beside a walk is a reserved site, with the same clearance and
@@ -613,6 +666,20 @@ func _surf(swell: float) -> void:
 			_band(points.slice(k,k+2+(k+row*2)%3),0.08+swell*0.09,Color("#daefdc"),-0.216)
 
 	# Small offshore sailing dinghies sit beyond the last breakers.
+	if board.tour.get("plan","")=="quay":
+		var start: Vector3 = board.centers[0].lerp(board.centers[-1],0.5)
+		for i in 5:
+			var at := Vector3(start.x+3+i*4.8,-0.17,coast-4-3*(i%3))
+			if board.tour.feature in ["BayKarsts","TahitianPeaks"]:
+				var h := 2.35+1.34*sin(i*1.9)
+				town._cylinder(town,at+Vector3.UP*h*0.44,1.21,h,shade.darkened(0.24),7)
+				town._ellipsoid(town,at+Vector3.UP*h*0.84,Vector3(2.43,1.29,2.28),evergreen)
+			else:
+				town._ellipsoid(town,at,Vector3(2.91,0.58,0.92),iron)
+				town.box(town,at+Vector3.UP*0.41,Vector3(1.86,0.4,0.78),linen)
+				town.box(town,at+Vector3.UP*0.63,Vector3(1.92,0.11,0.82),accent)
+				for s in [-1,1]:
+					town.box(town,at+Vector3(-1.66,0.04,s*0.48),Vector3(1.78,0.03,0.11),linen).rotation.y=s*0.33
 	if board.tour.feature=="rio":
 		for pos in [Vector3(11,-0.17,-21),Vector3(16,-0.17,-23),Vector3(22,-0.17,-21.5)]:
 			town.box(town,pos,Vector3(1.9,0.31,0.56),linen)
@@ -657,7 +724,7 @@ func _grounds() -> void:
 		var center: Vector3 = lot.position
 		var size: Vector2 = lot.size
 		var yaw: float = lot.yaw
-		var style := "garden"
+		var style: String = board.tour.get("walk","garden")
 		match lot.role:
 			"Hummingbird","PampaSpiral","AtlantisPalm","BurjAlArab": continue
 			"GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","GoldenGate","ValleySwingBridge","LondonArch","LakeTorii","CoastLight": style="pier"
@@ -690,7 +757,7 @@ func _grounds() -> void:
 # Small gaps left along the actual curb after the street walls have been
 # built. Follow the local road tangent, including along the hairpins.
 func finish() -> void:
-	var style := "garden"
+	var style: String = board.tour.get("walk","garden")
 	match board.tour.feature:
 		"desert","pass","skerries","stacks","safari","cedars","wildbridge","tunnel","spiralrail": style="hike"
 		"hotel","lombard","arches","aqueduct","eixample": style="flowers"

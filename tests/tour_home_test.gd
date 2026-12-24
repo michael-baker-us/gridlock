@@ -171,7 +171,7 @@ func run() -> void:
 	for board in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
 		game.records.clears[str(board)] = true
 	game.hud.menus.layout()
-	check(game.hud.menus.title == "Tour complete" and game.next_destination() == -1, "All 48 stamps finish the tour")
+	check(game.hud.menus.title == "Tour complete" and game.next_destination() == -1, "All 100 stamps finish the tour")
 	await close()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Tour home: %d checks, %d errors" % [checks,errors])

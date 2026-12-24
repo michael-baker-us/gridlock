@@ -1,4 +1,10 @@
-# Gridlock 1.43.1
+# Gridlock 1.44.0
+
+## 100 World Tour stops · Build 60
+
+[Play the release](https://michael-baker-us.github.io/gridlock/?v=1.44.0) · [Route guide](WORLD_TOUR_100.md) · [Verification](ROADMAP.md)
+
+Swipe right once from Barcelona to reach Niagara Falls. Rome starts the nine new collections at stop 49. Every addition includes a landmark, a companion scene, colors for local vehicles, a driving goal and six Gold targets. The regional passport preserves previously earned rides and supports longer regions. On compact screens, closely spaced pins can spread out with leader lines to their real locations.
 
 ## Rotary exits · Build 59
 

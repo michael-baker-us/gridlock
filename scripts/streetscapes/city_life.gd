@@ -105,23 +105,23 @@ func landmark_life(t: float) -> void:
 			for i in 3:
 				var step := pingpong(t*1.24+i*4.8,9)
 				person(parcel*Vector3(0.48+i*0.48,0.4+roundf(step)*0.14,1.35-step*0.29),i+1,t)
-		"LakeTorii","Waitemata","StarFerry","PortHercule","LondonArch","CoastLight","CanalLock":
+		"Junks","Dhows","Longtails","Feluccas","Lagoon","ObeliskPool","LakeTorii","Waitemata","StarFerry","PortHercule","LondonArch","CoastLight","CanalLock":
 			for i in 4:
 				person(parcel*Vector3(2.54*sin(t*0.23+i*0.66),0.23,1.74),i,t)
 			for i in 6:
 				prop(Vector3(2.41*sin(t*0.45+2.4*i),0.11,1.16-i*0.41),Vector3(0.42,0.02,0.07),IVORY)
-		"ArcDeTriomf","MedinaGate","Belem","MASP","HeritageTram","SuburbanRail","ElevatedLoop","MarketTrain","CarRapide","QueenStreetcar","TransMilenio","RailwayStation","OshodiTerminal","ShibuyaCylinder","ElizabethTower","CasaRosada","RafflesCity","BoKaap","OvalPavilion","CanalGables":
-			var commuters := landmark in ["MarketTrain","ElevatedLoop","SuburbanRail","TransMilenio","QueenStreetcar","CarRapide","HeritageTram","OshodiTerminal"]
-			for i in 6:
-				var walk := t*(0.39 if commuters else 0.24)+i*0.47
-				var x := (-1 if i%2 else 1)*2.54*sin(walk)
-				person(parcel*Vector3(x,0.16,1.48+0.33*(i%2)),i,t)
-		"GiraffeFamily","MountainLodge","Giza","PampaSpiral","AlpineChurch","BanffSprings","ValleySwingBridge":
+		"Chimneys","Andes","RanoKau","RiceFields","CliffPark","Acacias","HillSign","Urubamba","Siq","Cenote","GorgeBridge","GiraffeFamily","MountainLodge","Giza","PampaSpiral","AlpineChurch","BanffSprings","ValleySwingBridge":
 			for i in 2:
 				var a := t*0.74+i*0.53
 				var bird := Vector3(2.3*cos(a),3.9+0.25*sin(3*a),1.44*sin(a))
 				for wing in [-1,1]:
 					prop(bird+Vector3.RIGHT*wing*0.16,Vector3(0.36,0.055,0.15),SLATE,wing*sin(9*t+i)*0.52)
+		_:
+			var commuters := landmark in ["MarketTrain","ElevatedLoop","SuburbanRail","TransMilenio","QueenStreetcar","CarRapide","HeritageTram","OshodiTerminal"]
+			for i in 6:
+				var walk := t*(0.39 if commuters else 0.24)+i*0.47
+				var x := (-1 if i%2 else 1)*2.54*sin(walk)
+				person(parcel*Vector3(x,0.16,1.48+0.33*(i%2)),i,t)
 
 func sync(town: Town, m: Traffic, reduced: bool) -> void:
 	var stamp := 0 if reduced else m.tick/3

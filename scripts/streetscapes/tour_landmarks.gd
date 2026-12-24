@@ -1,20 +1,7 @@
 class_name TourLandmarks
-extends RefCounted
+extends "res://scripts/streetscapes/tour_monuments.gd"
 ## Original architectural miniatures. Local +Z is the front of the building.
 ## Every model occupies a 6 by 4 lot, scaled with its reserved sightline.
-const IVORY := Color("#fff1cd")
-const STONE := Color("#d8c5a5")
-const CHARCOAL := Color("#33404c")
-const GLASS := Color("#306081")
-const COPPER := Color("#398879")
-const GOLD := Color("#edab36")
-const RED := Color("#c74732")
-const BRICK := Color("#aa5642")
-const PINE := Color("#376254")
-const SEA := Color("#4aa7bf")
-const SILVER := Color("#c3d5d8")
-const BRONZE := Color("#446561")
-
 # City → model, maximum height in local units.
 const MODELS := {
 	"Barcelona": ["SagradaFamilia", 7.0],
@@ -65,10 +52,60 @@ const MODELS := {
 	"Springfield": ["Route66", 5.0],
 	"Kuala Lumpur": ["Petronas", 7.0],
 	"Swindon": ["SwindonWorks", 3.5],
+	"Rome": ["Colosseum", 4.8],
+	"Agra": ["TajMahal", 4.8],
+	"Petra": ["Treasury", 4.8],
+	"Chichén Itzá": ["Kukulkan", 4.8],
+	"Machu Picchu": ["SunTerraces", 4.8],
+	"Beijing": ["GreatWall", 4.8],
+	"Sydney": ["OperaHouse", 4.8],
+	"Istanbul": ["HagiaSophia", 4.8],
+	"Amsterdam": ["CanalRow", 4.8],
+	"Venice": ["Rialto", 4.8],
+	"Panama City": ["CanalLocks", 4.8],
+	"Vancouver": ["ScienceWorld", 4.8],
+	"Shanghai": ["PearlTower", 6.4],
+	"Seoul": ["PalaceGate", 4.8],
+	"Kyoto": ["YasakaPagoda", 6.4],
+	"Bangkok": ["WatArun", 6.4],
+	"Siem Reap": ["AngkorWat", 4.8],
+	"Hạ Long": ["BayKarsts", 4.8],
+	"Athens": ["Parthenon", 4.8],
+	"Berlin": ["Brandenburg", 4.8],
+	"Prague": ["CharlesBridge", 4.8],
+	"Vienna": ["ViennaOpera", 4.8],
+	"Budapest": ["Parliament", 4.8],
+	"Copenhagen": ["Nyhavn", 4.8],
+	"Los Angeles": ["Griffith", 4.8],
+	"Las Vegas": ["VegasSphere", 4.8],
+	"Washington DC": ["Capitol", 4.8],
+	"Mexico City": ["Angel", 6.4],
+	"Havana": ["Capitolio", 4.8],
+	"New Orleans": ["StLouis", 4.8],
+	"Nairobi": ["KICC", 6.4],
+	"Victoria Falls": ["Falls", 4.8],
+	"Zanzibar": ["WonderHouse", 4.8],
+	"Tunis": ["BlueVillage", 4.8],
+	"Luxor": ["LuxorPylons", 4.8],
+	"Accra": ["BlackStar", 4.8],
+	"Reykjavík": ["Hallgrim", 6.4],
+	"Grand Canyon": ["Canyon", 4.8],
+	"Kathmandu": ["Boudha", 4.8],
+	"Mount Fuji": ["Fuji", 4.8],
+	"Cappadocia": ["Balloons", 4.8],
+	"Queenstown": ["Remarkables", 4.8],
+	"Santiago": ["Costanera", 6.4],
+	"Cartagena": ["ClockGate", 4.8],
+	"Iguazú": ["Iguazu", 4.8],
+	"Rapa Nui": ["Moai", 4.8],
+	"Lima": ["Huaca", 4.8],
+	"Tahiti": ["TahitianPeaks", 4.8],
+	"Moscow": ["Basil", 4.8],
+	"Abu Dhabi": ["GrandMosque", 4.8],
+	"Bali": ["SplitGate", 4.8],
+	"Niagara Falls": ["Horseshoe", 4.8],
 }
 
-var town: Town
-var root: Node3D
 var _preview := false
 
 func build(art: Streetscape) -> void:
@@ -143,7 +180,7 @@ func assemble(model: String) -> void:
 		"Route66": _route66()
 		"Petronas": _petronas()
 		"SwindonWorks": _swindon_works()
-		_: push_error("Missing landmark model for " + model)
+		_: _monument(model)
 
 ## Use the fixed bake camera. Favor a large silhouette in the upper third,
 ## with an inland foreground option on coastlines. Exact street and queue
@@ -176,6 +213,8 @@ func _reserve(art: Streetscape, model: String, height: float, secondary := false
 	var candidates: Array[Dictionary] = []
 	for scale_factor: float in [1.0, 0.84, 0.70, 0.55, 0.42, 0.32]:
 		var scale := target * scale_factor
+		if not secondary and art.board.tour.has("walk"):
+			scale = maxf(scale, frame.size.x*0.051)
 		var rise := height * scale * basis.y.y / frame.size.y
 		for row in range(-14, 15):
 			var v := row * 0.025
@@ -202,48 +241,6 @@ func _reserve(art: Streetscape, model: String, height: float, secondary := false
 			if not art.conflicts(at,size,yaw,h).is_empty() or art._hides_approach(at,size,yaw,h): continue
 			return art.site(model,at,size,h,yaw)
 	return null
-
-# Building courses and columns are measured from their bottom edge.
-func _box(x: float, y: float, z: float, w: float, h: float, d: float, tint: Color) -> MeshInstance3D:
-	return town.box(root, Vector3(x,y+h/2,z),Vector3(w,h,d),tint)
-
-func _drum(x: float, y: float, z: float, radius: float, h: float, tint: Color, sides: int = 16) -> MeshInstance3D:
-	return town._cylinder(root, Vector3(x,y+h/2,z),radius,h,tint,sides)
-
-func _taper(x: float, y: float, z: float, bottom: float, top: float, h: float, tint: Color, sides: int = 10) -> MeshInstance3D:
-	var shape := CylinderMesh.new()
-	shape.bottom_radius = bottom
-	shape.top_radius = top
-	shape.height = h
-	shape.radial_segments = sides
-	shape.rings = 0
-	return town._mesh(root,Vector3(x,y+h/2,z),shape,town._material(tint))
-
-func _oval(x: float, y: float, z: float, w: float, h: float, d: float, tint: Color) -> MeshInstance3D:
-	return town._ellipsoid(root,Vector3(x,y,z),Vector3(w,h,d),tint)
-
-func _beam(a: Vector3, b: Vector3, width: float, tint: Color) -> MeshInstance3D:
-	var part := town.box(root,(a+b)/2,Vector3(width,width,a.distance_to(b)),tint)
-	part.look_at(root.to_global(b),Vector3.RIGHT if absf((b-a).normalized().y)>0.99 else Vector3.UP)
-	return part
-
-func _terrace(tint: Color = STONE) -> void:
-	town.rounded(root,Vector3(0,0.047,0),Vector3(5.94,0.094,3.92),tint,0.08)
-	for i in range(3):
-		_box(0,0.09+i*0.06,-i*0.13,4.8-i*0.38,0.065,3.3-i*0.42,IVORY.darkened(0.18-i*0.05))
-
-func _windows(x: float,y: float,z: float,w: float,n: int,h: float = 0.36) -> void:
-	for i in range(n):
-		_box(x+w*((i+0.5)/n-0.5),y,z,w*0.60/n,h,0.045,GLASS).set_meta("weather_surface",TownConditions.Surface.WINDOW)
-
-func _clock(x: float,y: float,z: float,r: float) -> void:
-	_drum(x,y-0.04,z,r,0.08,IVORY,20).rotation.x=PI/2
-	_box(x,y,z+0.05,0.048,r*0.8,0.03,CHARCOAL)
-	_box(x,y-0.02,z+0.05,r*1.25,0.05,0.03,CHARCOAL).rotation.z=-0.55
-
-func _spire(x: float,y: float,z: float, radius: float,h: float,tint: Color) -> void:
-	_taper(x,y,z,radius,0.045,h*0.88,tint,8)
-	_oval(x,y+h*0.89,z,0.18,h*0.21,0.18,GOLD)
 
 func _sagrada_familia() -> void:
 	_terrace(Color("#8fa678"))

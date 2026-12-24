@@ -240,15 +240,13 @@ func arcade_page(page: String) -> void:
 			add_row([item("mission_%d"%id,Traffic.LEVEL_NAMES[id]+(" · Done" if done else ""),spec[1],"stack")],maxf(62,row_height))
 		primary("arcade","Arcade")
 	elif page == "passport":
-		var pages := []
-		for r in Book.REGIONS.size():
-			for offset in range(0,Book.REGIONS.values()[r].size(),4): pages.append(r*3+offset/4)
+		var pages := Book.pages()
 		var at := pages.find(game.passport_page)
-		var region: int = game.passport_page/3
-		var start: int = game.passport_page%3*4
+		var region := Book.region(game.passport_page)
 		var ids: Array = Book.REGIONS.values()[region]
+		var start := ids.find(game.passport_page)
 		title = Book.REGIONS.keys()[region]
-		eyebrow = "PASSPORT   %d / 48"%book.stamps.size()
+		eyebrow = "PASSPORT   %d / %d" % [book.stamps.size(), WorldTour.COUNT]
 		subtitle = "%d / %d  ·  %s"%[book.collected(region),ids.size(),Book.RIDES[region]]
 		chapter_controls = [item("region_%d"%pages[at-1],"‹","","choice"),item("region_%d"%pages[(at+1)%pages.size()],"›","","choice")]
 		for id in ids.slice(start,start+4):
@@ -440,7 +438,7 @@ func postcards() -> void:
 	var data := WorldTour.data(board)
 	var marks := item("", "", "", "medals")
 	marks.earned = records.marks(board, mode, flow)
-	eyebrow = "POSTCARDS   /   %d OF 48" % tour_cleared()
+	eyebrow = "POSTCARDS   /   %d OF %d" % [tour_cleared(), WorldTour.COUNT]
 	title = data.name
 	subtitle = mode_summary()
 	chapter_controls = [item("world_map", "Map", "", "choice"), item("world_list", "List", "", "choice")]
@@ -478,10 +476,12 @@ func world_levels() -> void:
 		var detail: String = data.district + (" · %d pts" % best if best > 0 else (" · Previous %d" % previous if previous > 0 else " · " + data.country))
 		add_row([item("level_%d" % board, data.name, detail, "level", board)], maxf(row_height, 62.0))
 	var jumps: Array = [item("world_map", "Map", "", "choice")]
-	var names := ["First", "Streets", "Water", "Heights", "Transit", "Open", "Rush", "Feats"]
-	for index in range(WorldTour.SETS.size()):
-		if index != group:
-			jumps.append(item("page_%d" % (LevelRoute.CHAPTERS.size() + index * 2), names[index], "", "choice"))
+	# Keep two rows of thumb-sized shortcuts. Neighbors wrap at both ends.
+	var names := ["First", "Streets", "Water", "Heights", "Transit", "Open", "Rush", "Feats",
+		"Wonders", "Harbors", "East", "Capitals", "Lights", "Africa", "Peaks", "South", "Finale"]
+	for delta in [-3, -2, -1, 1, 2, 3, 4]:
+		var index := posmod(group + delta, WorldTour.SETS.size())
+		jumps.append(item("page_%d" % (LevelRoute.CHAPTERS.size() + index * 2), names[index], "", "choice"))
 	add_row(jumps.slice(0, 4))
 	add_row(jumps.slice(4))
 
@@ -710,8 +710,8 @@ func draw_backdrop() -> void:
 
 # A miniature of the region's actual two-tone reward in the passport.
 func _regional_vehicle(at: Vector2) -> void:
-	var index: int = game.passport_page/3
-	var earned: bool = game.records.book.collected(index) == Book.REGIONS.values()[index].size()
+	var index: int = Book.region(game.passport_page)
+	var earned: bool = game.records.book.unlocked(index)
 	var parts: Array = Book.LIVERIES[index]
 	var body := Color(parts[1]) if earned else Color("#c0ccc5")
 	var trim := Color(parts[2]) if earned else Color("#80938e")

@@ -1,5 +1,11 @@
 # Game design
 
+## World Tour · 1.44.0
+
+[100 destinations](WORLD_TOUR_100.md) occupy stable board IDs 21–120. The first 48 keep their original traffic settings. All 52 additions use the same global gestures, simulation ticks, scoring rules and cosmetic weather. A calendar entry uses a 17-stop step modulo 100. Saved entries take priority. The passport uses four stops per page within each of six regions. A profile from before this expansion keeps a region’s vehicle when it already holds every original stamp in the region.
+
+The new divided avenues and paired boulevards give an additional 450 units of queue pressure budget and use the shorter peak-demand interval. The paired boulevards reserve downstream room on both connectors. The new waterfront merges follow the shared-merge rules, with an additional 1,200 units of pressure budget on Rush Hour Continuous Flow where three feeders compete for two through lanes. Pressure still builds during gate closures. In the paired networks and Beijing, holding one green can stall every intersection before a queue expires. The ordinary physical gridlock test decides the result. All new timing and medal thresholds are provisional.
+
 ## World Tour · 1.41.0
 
 Traffic tuning 29 keeps scoring version 4. The live title runs a disposable traffic model. The first swipe uses the untouched opening model. Reduced motion suppresses the demo and score easing. The counter can ease toward a running score, but awards, saves and terminal totals always use the simulation value.

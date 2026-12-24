@@ -1,4 +1,4 @@
-"""Check a 48-city Rush Hour sweep for large one-tick cliffs."""
+"""Check a 100-city Rush Hour sweep for large one-tick cliffs."""
 import csv
 from pathlib import Path
 import statistics
@@ -8,7 +8,7 @@ import sys
 def sample(folder, policy):
     with (folder / f"{policy}.csv").open() as stream:
         runs = list(csv.DictReader(stream))
-    if (len(runs) != 48 or {int(row["board"]) for row in runs} != set(range(21, 69))
+    if (len(runs) != 100 or {int(row["board"]) for row in runs} != set(range(21, 121))
             or any((row["strategy"], row["difficulty"], row["seed"]) != (str(policy), "2", "2547")
                    for row in runs)):
         raise ValueError(f"Invalid sweep for {policy}")

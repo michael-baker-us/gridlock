@@ -22,7 +22,7 @@ func _run() -> void:
 	game.sound_enabled = false
 	game.haptics_enabled = false
 	var reference_sites: Dictionary = {}
-	for resolution in [Vector2i(320, 568), Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932)]:
+	for resolution in [Vector2i(320, 568), Vector2i(320, 693), Vector2i(375, 667), Vector2i(390, 844), Vector2i(430, 932)]:
 		root.size = resolution
 		await process_frame
 		for level in (range(WorldTour.FIRST, Traffic.LEVEL_COUNT) if "--world-only" in OS.get_cmdline_user_args() else range(Traffic.LEVEL_COUNT)):
@@ -133,7 +133,7 @@ func _run() -> void:
 				var receiver := model.is_receiver(lane)
 				var feeder := model.is_feeder(lane)
 				if not garage_source and not receiver:
-					check(not view.grow(12).has_point(hud.screen(lane, entry)), "Incoming vehicle begins beyond the visible road edge")
+					check(not view.grow(12).has_point(hud.screen(lane, entry)), "Incoming vehicle starts offscreen on board %d lane %d at %s" % [level,lane,resolution])
 				var limits := town._road_limits(lane)
 				if not receiver:
 					check(entry - (2 * Traffic.UNIT - Traffic.GAP) >= limits.x, "An entire incoming van fits on the extended street")
@@ -170,7 +170,7 @@ func _run() -> void:
 			town.sync(model, 1.0, true)
 			for car in entering:
 				if model.level != Traffic.GARAGE or car.lane != Traffic.GARAGE_LANE:
-					check(not view.has_point(town.camera.unproject_position(town.vehicles[car.id].position)), "The complete incoming mesh starts offscreen")
+					check(not view.has_point(town.camera.unproject_position(town.vehicles[car.id].position)), "Incoming mesh starts offscreen on board %d lane %d at %s" % [level,car.lane,resolution])
 			var saw_departure := false
 			for tick in range(1500):
 				if tick % 30 == 0:

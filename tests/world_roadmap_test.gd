@@ -51,7 +51,7 @@ func peak_traffic() -> void:
 
 func rules() -> void:
 	peak_traffic()
-	for level in range(21,69):
+	for level in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
 		var drive := Traffic.new(2001,level,0,true,false,"survival")
 		check(drive.goal() == 0 and not drive.queue_overload, "Survival stays in %d" % level)
 		drive.cleared = 999

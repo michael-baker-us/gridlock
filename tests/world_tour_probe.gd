@@ -11,7 +11,12 @@ func _initialize() -> void:
 		if arg.begins_with("--seed="):
 			seed_value = int(arg.trim_prefix("--seed="))
 	var failures := 0
-	for level in ([26,55,66] if "--advanced" in args else ([38,62,67] if "--conversion" in args else range(WorldTour.FIRST, Traffic.LEVEL_COUNT))):
+	var levels := range(WorldTour.FIRST,Traffic.LEVEL_COUNT)
+	if "--advanced" in args: levels = [26,55,66]
+	elif "--conversion" in args: levels = [38,62,67]
+	elif "--expansion" in args: levels = range(69,Traffic.LEVEL_COUNT)
+	var samples := 0
+	for level in levels:
 		var model := Traffic.new(seed_value, level, difficulty, flow)
 		var result := ""
 		for step in range(10800):
@@ -21,10 +26,11 @@ func _initialize() -> void:
 			model.take_events()
 			if "--every-tick" in args or step % 5 == 0:
 				result = validate(model)
+				samples += 1
 			if not result.is_empty() or model.completed or model.failed_lane >= 0:
 				break
 		var clear := result.is_empty() and model.completed
 		failures += int(not clear)
 		print("%d %s %d/%d @ %d %s" % [level, Traffic.LEVEL_NAMES[level], model.cleared, model.goal(), model.tick, result if not result.is_empty() else ("CLEAR" if model.completed else "FAIL %d/%d" % [model.failed_lane, model.failed_segment])])
-	print("Tour %s difficulty %d: %d/%d clear" % ["Flow" if flow else "Single", difficulty, (3 if "--advanced" in args or "--conversion" in args else Traffic.LEVEL_COUNT-WorldTour.FIRST)-failures, 3 if "--advanced" in args or "--conversion" in args else Traffic.LEVEL_COUNT-WorldTour.FIRST])
+	print("Tour %s difficulty %d: %d/%d clear, %d validated ticks" % ["Flow" if flow else "Single", difficulty, levels.size()-failures, levels.size(), samples])
 	quit(int(failures > 0))

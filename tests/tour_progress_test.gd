@@ -12,15 +12,46 @@ func check(ok: bool, message: String) -> void:
 func _initialize() -> void:
 	call_deferred("run")
 
+func expanded_passport() -> void:
+	var stamps := {}
+	var book := DriveRecords.Passport.new()
+	var regions := DriveRecords.Passport.REGIONS
+	var pages := DriveRecords.Passport.pages()
+	var seen := {}
+	for region in regions.values():
+		for board in region:
+			check(not seen.has(board) and WorldTour.contains(board), "Each stop belongs to exactly one region")
+			seen[board] = true
+			var start := DriveRecords.Passport.page_for(board)
+			check(start in pages and region.find(board)-region.find(start) in range(4), "Passport page includes this stop")
+			if board < 69: stamps[str(board)] = true
+	check(seen.size() == WorldTour.COUNT, "All destinations have passport pages")
+	var config := ConfigFile.new()
+	book.load_from(config,stamps)
+	book.save_to(config)
+	book.load_from(config,{})
+	for index in regions.size():
+		check(book.unlocked(index), "Keep earned regional vehicles after upgrade and reload")
+	var fresh := ConfigFile.new()
+	DriveRecords.Passport.new().save_to(fresh)
+	book.load_from(fresh,stamps)
+	for index in regions.size():
+		check(not book.unlocked(index), "New players collect the entire expanded region")
+	for board in seen: stamps[str(board)] = true
+	book.load_from(fresh,stamps)
+	for index in regions.size():
+		check(book.unlocked(index), "Completing the new region earns its vehicle")
+
 func catalogue() -> void:
+	expanded_passport()
 	var records := DriveRecords.new()
 	var stops := {}
-	for offset in range(48):
+	for offset in range(WorldTour.COUNT):
 		var date := Time.get_date_string_from_unix_time(1767225600 + offset * 86400)
 		var daily := records.tour_day(date)
 		check(daily == records.tour_day(date) and daily.version == 1, "Pinned calendar entry")
 		stops[daily.level] = true
-	check(stops.size() == 48, "One complete rotation before repeating")
+	check(stops.size() == WorldTour.COUNT, "One complete rotation before repeating")
 	for board in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
 		var data := WorldTour.data(board)
 		check(data.name == Traffic.LEVEL_NAMES[board] and data.goal == Traffic.GOALS[board] and data.points.size() == Traffic.CROSSING_COUNTS[board] and data.rate == ArrivalDirector.BASE_INTERVALS[board], "Stable city metadata")

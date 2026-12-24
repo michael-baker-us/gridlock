@@ -1,13 +1,15 @@
-# Gridlock World Tour 1.43.1
+# Gridlock World Tour 1.44.0
 
-**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.43.1)** · [All 48 cities and driving tips](docs/WORLD_TOUR_REVIEW.md) · [Release notes](docs/RELEASE.md)
+**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.44.0)** · [All 100 destinations and driving tips](docs/WORLD_TOUR_100.md) · [Release notes](docs/RELEASE.md)
 
 Keep traffic moving with one thumb. A single swipe gives one axis the green at every intersection. Hold a green long enough to clear a busy street, then switch before the queues on the other roads fill up.
 
+**World Tour now has 100 stops.** Drive beside the Colosseum, climb toward Machu Picchu or time the bridge at Niagara Falls. From Barcelona, swipe right once to jump to stop 100. For the six new Wonders routes, choose **Tour map → List → Transit → Wonders** from Barcelona. [Browse all 17 collections](docs/WORLD_TOUR_100.md).
+
 <p align="center">
-  <img src="docs/review/districts/barcelona-new.png" width="32%" alt="Barcelona in daylight, with cars passing the Sagrada Família and terracotta courtyards">
-  <img src="docs/review/districts/rio-new.png" width="32%" alt="Rio de Janeiro, with traffic along the palm-lined beach and mosaic promenade">
-  <img src="docs/review/districts/tokyo-new.png" width="32%" alt="Tokyo at night, with signs reflecting on wet streets near the pedestrian scramble">
+  <img src="docs/review/tour100/rome.png" width="32%" alt="Rome with the Colosseum and the Roman Forum">
+  <img src="docs/review/tour100/agra.png" width="32%" alt="Agra with the Taj Mahal and Agra Fort">
+  <img src="docs/review/tour100/fuji.png" width="32%" alt="A railway crossing beside Mount Fuji">
 </p>
 
 **Rotary fixes in 1.43.1** · Roads now meet the circle across their full width. In heavy traffic, cars check for space beyond the exit before joining the ring. Keep the green on and they’ll follow as space opens. [See Paris and Twin Circles before and after](docs/RELEASE.md#rotary-exits--build-59).
@@ -16,7 +18,7 @@ Keep traffic moving with one thumb. A single swipe gives one axis the green at e
 
 ## Play
 
-1. **Pick a city.** Swipe left or right on the title screen. All 48 World Tour stops are open from the start.
+1. **Pick a city.** Swipe left or right on the title screen. All 100 World Tour stops are open from the start.
 2. **Swipe up to start.** Up or down gives both vertical directions green. Left or right gives both horizontal directions green. You can also swipe along the angled roads.
 3. **Watch the mint arrows.** With **Continuous Flow** on by default, new cars follow the green through successive intersections until you switch. Cars wait for crossing traffic, backups or closed gates and resume automatically if they still have green.
 4. **Reach the car target.** The top strip counts cars as they clear their last crossing. Swipe up after a clear to continue or after a loss to retry. Tap **Same seed** to replay the same starting traffic. Your choices can change later arrivals.
@@ -60,11 +62,11 @@ The first green is immediate. During a switch the road arrows disappear and an a
 
 ## World Tour
 
-Open **Tour map** on the title screen or **Tour** in Pause or Results. Tap a cluster to zoom, drag to pan and tap a pin to preview a city. Drag sideways to turn the island and tap the yellow button to select it. **World** zooms out and **List** shows the eight collections. Gridlock remembers your last Tour stop, even after a detour into Bonus.
+Open **Tour map** on the title screen or **Tour** in Pause or Results. Tap a cluster to zoom, drag to pan and tap a pin to preview a city. Drag sideways to turn the island and tap the yellow button to select it. **World** zooms out and **List** shows all 17 collections. Gridlock remembers your last Tour stop, even after a detour into Bonus.
 
 Commuter traffic changes direction during a drive. Watch for school stops, deliveries and sudden waves of arrivals. Try timing Chicago’s lifting bridges or the trains at Mae Klong’s railway market. At [Tokyo’s scramble crossing](docs/review/ui/scramble.png), use the other streets while pedestrians cross. Queues keep building during closures, so leave room upstream.
 
-[Explore the 3D map](docs/SOL_WORLD_TOUR_PLAN.md#3d-world-tour-in-1270) · [See all 48 islands](docs/review/world/islands.png) · [Title, map and Bonus screens](docs/review/ui/tour-home.png)
+[Explore the 3D map](docs/SOL_WORLD_TOUR_PLAN.md#3d-world-tour-in-1270) · [See all 100 islands](docs/review/tour100/islands.png) · [Title, map and Bonus screens](docs/review/ui/tour-home.png)
 
 ### Daily drives and Arcade
 
@@ -147,7 +149,7 @@ The workflow downloads and caches the pinned Godot 4.7.2 editor and matching sin
 
 Gridlock uses typed GDScript, original 3D geometry and bundled audio. Native builds use Godot’s Mobile renderer. Open `project.godot` with Godot 4.7.2 stable and press F5 to play from source. Ordinary gameplay works offline.
 
-For build 59, all 17 release suites passed against both the source and exported Web pack. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
+Build 60 includes 100 World Tour stops, 21 Bonus roads and three Specials. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
 
 Run `python3 tools/road_sweep.py --workers 4` after importing the project to run the policy and endurance checks together. The suite stores each seed under `build/road-sweep/`. Repeat the same command to resume an interrupted run. Changing the engine or game scripts starts a fresh set of results.
 
@@ -167,6 +169,9 @@ godot --headless --path . --script tests/tour_home_test.gd
 godot --headless --path . --script tests/world_tour_test.gd
 godot --path . --fixed-fps 60 --script tests/scramble_test.gd
 godot --headless --path . --script tests/world_tour_probe.gd -- --difficulty=2
+godot --headless --path . --script tests/world_tour_probe.gd -- --expansion --every-tick
+godot --headless --path . --script tests/world_tour_probe.gd -- --expansion --every-tick --single
+godot --path . --fixed-fps 60 --script tests/tour_scenes_test.gd -- --gallery
 godot --headless --path . --script tests/world_tour_art_test.gd
 godot --path . --fixed-fps 60 --script tests/world_tour_art_test.gd -- --gallery
 godot --headless --path . --script tests/playtest_test.gd
@@ -202,16 +207,16 @@ The script saves 20 full frames and a brightness CSV under `user://district-stud
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.43.1/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.44.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-On macOS, open `build/release-1.43.1/macos/Gridlock.app` or extract `build/release-1.43.1/Gridlock-macOS.zip`.
+On macOS, open `build/release-1.44.0/macos/Gridlock.app` or extract `build/release-1.44.0/Gridlock-macOS.zip`.
 
-For iPhone, open `build/release-1.43.1/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.44.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default. Add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.43.1/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.43.1/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.44.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.44.0/verification/stress-repeat.json"
 ```
 
 ## Design

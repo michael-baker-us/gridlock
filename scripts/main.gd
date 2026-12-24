@@ -111,7 +111,7 @@ var leg := 0
 var slow_ticks := 0
 var pullback := 0.0
 var card_status := ""
-var passport_page := 0
+var passport_page := WorldTour.FIRST
 var mission_page := 0
 var starting_nonstop := -1
 var starting_clear := false
@@ -1272,7 +1272,7 @@ func _menu_action(action: String) -> void:
 	if action in ["arcade","passport","rankings","card","missions","trials"]:
 		if action=="arcade":
 			card_status = ""
-			passport_page = maxi(0,Passport.region(level))*3
+			passport_page = Passport.page_for(level)
 			mission_page = maxi(0,Traffic.City.MISSIONS.keys().find(level))/4
 		_open_menu(action)
 	elif action.begins_with("region_"):

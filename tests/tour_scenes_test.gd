@@ -63,7 +63,7 @@ func _run() -> void:
 	touch(to,false)
 	check(is_equal_approx(preview.yaw,angle+PI) and game.suspended,"Drag turns the island without closing the sheet")
 	var signatures := {}
-	var gallery := Image.create_empty(6*195,8*138,false,Image.FORMAT_RGB8)
+	var gallery := Image.create_empty(6*195,WorldTour.SETS.size()*138,false,Image.FORMAT_RGB8)
 	for board in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
 		map.focus(board)
 		await draw_frame()

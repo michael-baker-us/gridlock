@@ -1,14 +1,14 @@
 class_name WorldTour
 extends RefCounted
 ## Stable World Tour catalog. Each road uses the board directions N/E/W/S.
-## Location is approximate longitude and latitude in degrees, for the map only.
+## Location is approximate longitude and latitude in degrees, for map pins and live conditions.
 ## T transfers into an existing receiver. H is the staged hook turn.
 
 const FIRST := 21
-const COUNT := 48
-const SETS := ["First stops", "Street patterns", "Waterfronts", "High ground", "Transit streets", "Open roads", "City rush", "Engineering feats"]
+const COUNT := 100
+const SETS := ["First stops", "Street patterns", "Waterfronts", "High ground", "Transit streets", "Open roads", "City rush", "Engineering feats", "New wonders", "Harbor lights", "Eastern routes", "Old capitals", "City lights", "Across Africa", "High horizons", "Southern skies", "Grand finale"]
 # Gold thresholds are indexed by difficulty, Single first then Continuous.
-# See docs/review/1.34-calibration.csv for the five-seed baseline.
+# Baselines in docs/review/1.34-calibration.csv and tour100-calibration.csv.
 const BOARDS := [
 	# 21 · Barcelona
 	{
@@ -592,7 +592,7 @@ const BOARDS := [
 		"tip": "Clear the link before the next circle", "skill": "nonstop", "target": 15,
 		"gold": [1010, 1370, 1500, 2060, 2140, 1650],
 	},
-]
+] + preload("res://scripts/tour_expansion.gd").BOARDS
 
 static func contains(board: int) -> bool:
 	return board >= FIRST and board < FIRST + COUNT

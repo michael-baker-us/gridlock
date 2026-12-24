@@ -1,16 +1,17 @@
 extends RefCounted
 ## Calendar challenges, local high scores and geographic collections.
 const REGIONS := {
-	"Europe":[21,29,32,34,37,41,44,63,64,65,68],
-	"Africa":[24,30,42,46,49,54,59,60],
-	"Asia":[23,35,36,40,43,48,50,61,67],
-	"Oceania":[26,27,38,51,55,58],
-	"North America":[25,31,33,45,53,56,57,66],
-	"South America":[22,28,39,47,52,62],
+	"Europe":[21,29,32,34,37,41,44,63,64,65,68, 69, 76, 77, 78, 87, 88, 89, 90, 91, 92, 105, 117],
+	"Africa":[24,30,42,46,49,54,59,60, 99, 100, 101, 102, 103, 104],
+	"Asia":[23,35,36,40,43,48,50,61,67, 70, 71, 74, 81, 82, 83, 84, 85, 86, 107, 108, 109, 118, 119],
+	"Oceania":[26,27,38,51,55,58, 75, 110, 116],
+	"North America":[25,31,33,45,53,56,57,66, 72, 79, 80, 93, 94, 95, 96, 97, 98, 106, 120],
+	"South America":[22,28,39,47,52,62, 73, 111, 112, 113, 114, 115],
 }
 const RIDES := ["Rally coupe","Safari wagon","City taxi","Surf wagon","Mountain 4×4","Festival cab"]
 const LIVERIES := [["sport","ee4943","ffda35"],["safari","e5c783","804735"],["cab","ffc532","303949"],["wagon","3dbdaa","fff0b1"],["trail","157fc9","f2f7fb"],["cab","ab5ec7","f5dc59"]]
 var stamps := {}
+var legacy_rides := {}
 var ranks := {}
 var personal := {}
 var badges := {}
@@ -61,13 +62,30 @@ func collected(index: int) -> int:
 
 func ride(board: int) -> String:
 	var index := region(board)
-	return RIDES[index] if index >= 0 and collected(index) == REGIONS.values()[index].size() else ""
+	return RIDES[index] if index >= 0 and unlocked(index) else ""
+
+func unlocked(index: int) -> bool:
+	return legacy_rides.has(RIDES[index]) or collected(index) == REGIONS.values()[index].size()
+
+# Each page is identified by its first board, even in a long region.
+static func pages() -> Array[int]:
+	var starts: Array[int] = []
+	for region_boards in REGIONS.values():
+		for offset in range(0, region_boards.size(), 4):
+			starts.append(region_boards[offset])
+	return starts
+
+static func page_for(board: int) -> int:
+	var index := region(board)
+	if index < 0: return WorldTour.FIRST
+	var ids: Array = REGIONS.values()[index]
+	return ids[ids.find(board) / 4 * 4]
 
 static func challenge(date: String, kind: String) -> Dictionary:
 	var day := floori(Time.get_unix_time_from_datetime_string(date+"T00:00:00")/86400.0)
 	var week := floori((day+3)/7.0)
 	var stamp := kind + "/" + str(week)
-	var board := 21+posmod(week*17,48)
+	var board := WorldTour.FIRST + posmod(week * 17, WorldTour.COUNT)
 	var title := "Weekly rally"
 	if kind == "week": stamp = "rally/" + str(week)
 	if kind == "season":
@@ -80,12 +98,12 @@ static func challenge(date: String, kind: String) -> Dictionary:
 	return {"kind":kind,"level":board,"title":title,"id":stamp,"seed":1+posmod(stamp.hash(),2147483646)}
 
 static func destination(seed_value: int, leg: int) -> int:
-	# Shuffle all 47 remaining destinations before returning to Barcelona.
-	var slot := leg%48
+	# Shuffle the remaining destinations before returning to Barcelona.
+	var slot := leg % WorldTour.COUNT
 	if slot == 0: return 21
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value+leg/48*7919
-	var deck := range(22,69)
+	rng.seed = seed_value+leg / WorldTour.COUNT*7919
+	var deck := range(WorldTour.FIRST + 1, Traffic.LEVEL_COUNT)
 	for i in range(deck.size()-1,0,-1):
 		var j := rng.randi_range(0,i)
 		var temp: int = deck[i]
@@ -108,10 +126,24 @@ func load_from(config: ConfigFile, clears: Dictionary) -> void:
 		if not themes[key] is bool or not themes[key]: themes.erase(key)
 	var stored: Variant = config.get_value("passport","theme",-1)
 	theme = stored if stored is int and stored in range(4) and themes.has(str(stored)) else -1
-	for board in range(21,69):
+	for board in range(WorldTour.FIRST, Traffic.LEVEL_COUNT):
 		if clears.get(str(board),false) == true: stamps[str(board)] = true
 
+	# Keep vehicles earned before the regions expanded. Never infer a legacy
+	# unlock from a partial collection saved by a new player.
+	legacy_rides = {}
+	if not config.has_section_key("passport","legacy_rides"):
+		for i in REGIONS.size():
+			var earned := true
+			for board in REGIONS.values()[i]:
+				if board < 69 and not stamps.has(str(board)): earned = false
+			if earned: legacy_rides[RIDES[i]] = true
+	else:
+		var saved: Variant = config.get_value("passport","legacy_rides")
+		if saved is Dictionary: legacy_rides = saved.duplicate()
+
 func save_to(config: ConfigFile) -> void:
+	config.set_value("passport","legacy_rides",legacy_rides)
 	config.set_value("passport","theme",theme)
 	for field in ["stamps","ranks","personal","badges","medals","ghosts","themes"]:
 		config.set_value("passport",field,get(field))

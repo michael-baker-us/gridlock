@@ -15,10 +15,19 @@ func quiet(model: Traffic) -> void:
 		lane.clear()
 
 func _initialize() -> void:
-	check(WorldTour.BOARDS.size() == WorldTour.COUNT and Traffic.LEVEL_COUNT == 69,"Catalog includes all 48 tour destinations")
+	check(WorldTour.BOARDS.size() == WorldTour.COUNT and Traffic.LEVEL_COUNT == 121,"Catalog includes all 100 tour destinations")
+	var networks := {}
+	var pins := {}
 	for level in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
 		var data := WorldTour.data(level)
 		var model := Traffic.new(1725,level)
+		check(not pins.has(data.location), "Unique map pin for " + data.name)
+		pins[data.location] = true
+		if data.has("plan"):
+			var network := str([data.points,data.roads])
+			check(not networks.has(network), "Distinct streets for " + data.name)
+			networks[network] = true
+			check(model.due.min() >= 1, "First traffic release has a valid tick in " + data.name)
 		check(Traffic.LEVEL_NAMES[level]==data.name and Traffic.GOALS[level]==data.goal and model.crossing_count()==Traffic.CROSSING_COUNTS[level],"Consistent catalog ID %d" % level)
 		check(level in LevelRoute.page_levels(LevelRoute.page_of(level)) and level in LevelRoute.initial_access(),"Destination is selectable %d" % level)
 		check(LevelRoute.next_board(level)==(level+1 if level<Traffic.LEVEL_COUNT-1 else -1),"Tour order %d" % level)

@@ -27,7 +27,7 @@ const QUEUE_LIMITS := [1500, 1200, 900]
 const ALERT_FRACTION := 0.5
 const TOUR_ALERT := 0.15
 const SPILL_FRACTION := 0.20
-const SHARED_MERGES := [22, 36, 49, 51, 53, 58]
+const SHARED_MERGES := [22, 36, 49, 51, 53, 58, 75, 78, 86, 97, 101, 112, 116]
 const OUTLET_TICKS := 300
 const ROTARY_OUTLET_UNITS := 2
 const ROTARY_OUTLET_TICKS := 30
@@ -452,7 +452,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		queue_limit = [2250, 1950, 1800][difficulty] if keep_flowing else [2550, 2400, 2250][difficulty]
 		# A shared tunnel, crossover or hairpin can hold the feeder through
 		# more than one phase. Reserve recovery time at every difficulty.
-		if level in [55, 56, 66]:
+		if level in [55, 56, 66] or tour.get("plan","") in ["twin","avenue"]:
 			queue_limit += 450
 		if difficulty > 0:
 			# Single releases need a separate swipe for the opposing lane.
@@ -470,13 +470,16 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 					queue_limit += 450
 				if not keep_flowing:
 					queue_limit += 450
+				elif tour.get("plan","") == "quay":
+					# Three feeders compete for two through lanes on the waterfront.
+					queue_limit += 1200
 				elif level == 22:
 					# Rio has three turns into one two-way avenue. Both
 					# through lanes compete for the middle gap on green.
 					queue_limit += 600
 		# Paired demand and timed streets can hold another approach beyond
 		# one green. Preserve room for the turn or closure to clear.
-		short_service_window = level in SHARED_MERGES or tour.circle >= 0 or not tour.gates.is_empty() or level in [34,42]
+		short_service_window = level in SHARED_MERGES or tour.circle >= 0 or not tour.gates.is_empty() or level in [34,42] or tour.get("plan","") in ["twin","avenue"]
 		# Long turns, staggered streets and shared tunnels can strand
 		# the second car even with the correct green held continuously.
 		partial_relief = difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and keep_flowing \
@@ -526,7 +529,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 			opening = 0
 			due[lane] = 240 + lane * 150 - difficulty * 45
 			match tour.get("pulse", ""):
-				"alternating": due[lane] = 360 + (lane - 2) * 660
+				"alternating": due[lane] = maxi(1, 360 + (lane - 2) * 660)
 				"station": due[lane] = 480
 				"coach":
 					if lane == 2: upcoming[lane] = 2
@@ -1071,6 +1074,12 @@ func entry_length(lane: int) -> float:
 	if custom_network(): return 28.0
 	if tour.is_empty():
 		return ENTRY_LENGTHS[level][lane]
+	# The fourth block shifts the camera toward the outermost quay
+	# feeder. Extend both the physical journey and its asphalt beyond
+	# the tallest portrait crop, including a full van and its shadow.
+	if tour.get("plan","") == "quay" and roads[lane].receiver >= 0:
+		if roads[lane].origin.x < -12.0: return 37.0
+		if roads[lane].origin.x < -8.5: return 28.0
 	# The outer turn on a left-driving divided waterfront is closest
 	# to the portrait camera. Start the whole vehicle past the crop.
 	if tour.left and roads[lane].receiver >= 0 and roads[lane].origin.x < -7.0:
@@ -1456,7 +1465,7 @@ func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Veh
 	# On linked parallel streets, opposing queues can trap both
 	# connectors while another intersection stays empty. Require
 	# downstream space on Rotterdam, Lagos and Harderwijk.
-	if level in [34, 60, 63]:
+	if level in [34, 60, 63] or tour.get("plan","") == "twin":
 		through = false
 	# Keep a gap for turning traffic on the shared mainline.
 	if difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and level in SHARED_MERGES:

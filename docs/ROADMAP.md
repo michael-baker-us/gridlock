@@ -1,5 +1,18 @@
 # Roadmap
 
+## Version 1.44.0 · Build 60
+
+[All 100 stops and driving tips](WORLD_TOUR_100.md) · [100 island previews](review/tour100/islands.png) · [Calibration by traffic mode](review/tour100-calibration.csv)
+
+- World Tour gained 52 destinations across the six passport regions. The 17 collections now contain 391 control points. The new stops start with Rome and finish at Niagara Falls. The first 48 IDs, Bonus and Specials retain their original positions.
+- The catalog checks distinct map pins and street geometry for the additions. On five portrait sizes the map passed 503 selection routes. The 3D preview fixture passed 307 checks on 100 islands. The Web layout sweep passed 1,196,493 checks. The save tests cover preserving regional vehicles and completing the longer collections on new profiles.
+- With a swipe opportunity every 45 ticks, GapPolicy cleared 1,554 of 1,560 calibration drives on the final layouts. Both controls and all three difficulties had at least four clears in five seeds per new destination. Two Zanzibar runs reached the 8,100-tick test limit. The other four misses were on Rush Hour Continuous Flow. These figures describe the automated policy. Human difficulty and long-term engagement remain open.
+- A separate Normal run on seed 1725 checked each simulation tick on all 52 additions. Continuous Flow cleared 52/52 across 175,301 ticks and Single release cleared 52/52 across 179,188 ticks. The checks cover capacity, body overlap, reservations and scoring. The complete all-road multi-policy sweep was outside this expansion.
+- The 17 release suites passed 350,594 checks each on source and on the Web pack. The damaged-save test emits two expected parse errors. Rotaries passed 185 checks, including all five new rotary layouts. Conditions passed 12,574 checks, playtest logging 1,475 and route migration 297. The Python summary fixture passed.
+- The initial viewport sweep found short approaches in Venice, Zanzibar, Cartagena and Tahiti. The extended approaches passed 12,401 checks at five resolutions. The full Web sweep passed 428,694 scenery checks and 6,418 traffic checks. Three rendered input sweeps passed across all 121 roads and were repeated on the four revised approaches. WebKit and Chromium exercised Barcelona → Niagara Falls → Bali and the return to Niagara Falls, then started and scored. WebKit also reached Rome through the list shortcuts.
+- The Web pack contains 100 primary landmarks, 100 companion scenes and 100 local fleet palettes. The same catalog and scenery tests passed on the unsigned iOS pack and the macOS pack using desktop Godot. A headless Mac run reported a null mesh during a vehicle check. Three fresh processes passed the complete art test on the same pack. The cause remains unconfirmed. Mac signature verification and the generic iPhone Release build passed.
+- The Web pack grew from about 34 MiB to 58 MiB. Measure download time, memory use, touch latency, heat, readability and difficulty on [physical iPhones](DEVICE_TEST.md). No device was connected for this release.
+
 ## Version 1.43.1 · Build 59
 
 [Rotary repairs and paired screenshots](RELEASE.md#rotary-exits--build-59) cover the broken road joins, exit storage and the short link in Twin Circles.

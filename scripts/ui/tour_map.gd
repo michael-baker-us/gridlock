@@ -20,6 +20,8 @@ var bounds := Rect2()
 var markers: Array[Dictionary] = []
 var _target := 46.0
 var _layout_key: Array = []
+var _overview_key: Array = []
+var _overview: Array[Dictionary] = []
 var terrain: TourRelief
 var preview: TourPostcard
 var preview_bounds := Rect2()
@@ -160,7 +162,13 @@ func _inside(at: Vector2) -> Vector2:
 	return at.clamp(inset.position, inset.end)
 
 func _build_markers() -> void:
-	markers.clear()
+	# Reuse the expensive full-world clustering when returning from a
+	# region or changing the selection. Labels still depend on selection.
+	var overview := zoom == 1.0 and center == HOME
+	if overview and _overview_key == [bounds,_target]:
+		markers = _overview
+		return
+	markers = []
 	for board in range(WorldTour.FIRST, WorldTour.FIRST + WorldTour.COUNT):
 		var at := project(location(board))
 		if not bounds.has_point(at): continue
@@ -189,6 +197,9 @@ func _build_markers() -> void:
 		left.at = left.at.lerp(right.at, weight)
 		left.boards.append_array(right.boards)
 		markers.remove_at(second)
+	if overview:
+		_overview_key = [bounds,_target]
+		_overview = markers
 
 func _separate_pins() -> void:
 	# London/Swindon and Rotterdam/Harderwijk can be closer than one thumb
@@ -211,7 +222,28 @@ func _separate_pins() -> void:
 				if not blocked:
 					marker.at = at
 					best = distance
+		if best == INF:
+			# On compact screens, earlier offsets can leave fragmented
+			# space. Repack all visible badges onto full-size touch slots.
+			_pack_markers()
+			return
 		occupied.append(_hit_box(marker.at))
+
+func _pack_markers() -> void:
+	var columns := floori(bounds.size.x / (_target + 1))
+	var rows := floori(bounds.size.y / (_target + 1))
+	var step := bounds.size / Vector2(columns, rows)
+	var free := PackedVector2Array()
+	for y in rows:
+		for x in columns:
+			free.append(bounds.position + step * Vector2(x + 0.5, y + 0.5))
+	for marker in markers:
+		var nearest := 0
+		for i in range(1,free.size()):
+			if free[i].distance_squared_to(marker.at) < free[nearest].distance_squared_to(marker.at):
+				nearest = i
+		marker.at = free[nearest]
+		free.remove_at(nearest)
 
 func label_at(at: Vector2) -> String:
 	for label in _labels:

@@ -453,6 +453,16 @@ func _visible_scenery(position: Vector3) -> bool:
 
 func _set_neighborhood_palette() -> void:
 	if not board.tour.is_empty():
+		if board.tour.has("colors"):
+			var foliage := Color(board.tour.colors[2])
+			tree_colors = [foliage.darkened(0.18),foliage,foliage.lightened(0.2)]
+			ground_color = foliage.lightened(0.3)
+			if board.tour.kind in ["city","works","shops"]:
+				ground_color = Color("#a5ada3").lerp(foliage,0.25)
+			if board.tour.kind == "farm":
+				ground_color = Color(board.tour.colors[0]).lerp(Color("#dfb57c"),0.55)
+			pavement_color = Color("#b6b5a7").lerp(Color(board.tour.colors[1]),0.29)
+			return
 		match str(board.tour.feature):
 			"market", "palm": ground_color = Color("#d8bc8b")
 			"desert": ground_color = Color("#b87948")
@@ -532,7 +542,7 @@ func _land_rect(position: Vector3, extent: Vector2) -> void:
 	box(self, position + Vector3(0, -0.24, 0), Vector3(extent.x, 0.44, extent.y), ground_color)
 
 func _has_river() -> bool:
-	return board.level == 1 or board.gate_kind == Traffic.DRAWBRIDGE or (not board.tour.is_empty() and board.tour.feature in ["river", "towerbridge", "skerries"])
+	return board.level == 1 or board.gate_kind == Traffic.DRAWBRIDGE or (not board.tour.is_empty() and (board.tour.feature in ["river", "towerbridge", "skerries"] or board.tour.get("plan","") == "lift"))
 
 func _river_half() -> float:
 	return 2.6 if not board.tour.is_empty() and board.tour.feature == "skerries" else (1.82 if not board.tour.is_empty() and board.tour.feature in ["river", "towerbridge"] else RIVER_HALF)

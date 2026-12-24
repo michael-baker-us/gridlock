@@ -97,7 +97,11 @@ func congested_exit(flow: bool) -> void:
 func _run() -> void:
 	root.size = Vector2i(390, 844)
 	await process_frame
-	for layout in [[2, ""], [6, ""], [10, ""], [10, "trial"], [24, ""], [32, ""], [68, ""], [68, "trial"]]:
+	var layouts := [[2, ""], [6, ""], [10, ""], [10, "trial"], [24, ""], [32, ""], [68, ""], [68, "trial"]]
+	for board in range(69,Traffic.LEVEL_COUNT):
+		if WorldTour.data(board).circle >= 0:
+			layouts.append([board,""])
+	for layout in layouts:
 		var town := Town.new()
 		var m := Traffic.new(23069, layout[0], 0, true, true, layout[1])
 		town.board = m

@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func calendar() -> void:
 	var deck := {}
-	for leg in 48:
+	for leg in WorldTour.COUNT:
 		var city := Book.destination(321,leg)
 		check(WorldTour.contains(city) and not deck.has(city) and city==Book.destination(321,leg),"Seeded deck without repeats")
 		deck[city] = true
