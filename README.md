@@ -1,6 +1,6 @@
-# Gridlock World Tour 1.43.0
+# Gridlock World Tour 1.43.1
 
-**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.43.0)** · [All 48 cities and driving tips](docs/WORLD_TOUR_REVIEW.md) · [Release notes](docs/RELEASE.md)
+**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.43.1)** · [All 48 cities and driving tips](docs/WORLD_TOUR_REVIEW.md) · [Release notes](docs/RELEASE.md)
 
 Keep traffic moving with one thumb. A single swipe gives one axis the green at every intersection. Hold a green long enough to clear a busy street, then switch before the queues on the other roads fill up.
 
@@ -10,7 +10,9 @@ Keep traffic moving with one thumb. A single swipe gives one axis the green at e
   <img src="docs/review/districts/tokyo-new.png" width="32%" alt="Tokyo at night, with signs reflecting on wet streets near the pedestrian scramble">
 </p>
 
-**New in 1.43** · Look for shadows beneath the trees in Barcelona, waves breaking over the shallows in Rio and pools of colored light around Tokyo Tower. [Compare five cities before and after the lighting update](docs/DISTRICT_LIGHT.md).
+**Rotary fixes in 1.43.1** · Roads now meet the circle across their full width. In heavy traffic, cars check for space beyond the exit before joining the ring. Keep the green on and they’ll follow as space opens. [See Paris and Twin Circles before and after](docs/RELEASE.md#rotary-exits--build-59).
+
+**District lighting in 1.43** · Look for shadows beneath the trees in Barcelona, waves breaking over the shallows in Rio and pools of colored light around Tokyo Tower. [Compare five cities before and after the lighting update](docs/DISTRICT_LIGHT.md).
 
 ## Play
 
@@ -145,7 +147,7 @@ The workflow downloads and caches the pinned Godot 4.7.2 editor and matching sin
 
 Gridlock uses typed GDScript, original 3D geometry and bundled audio. Native builds use Godot’s Mobile renderer. Open `project.godot` with Godot 4.7.2 stable and press F5 to play from source. Ordinary gameplay works offline.
 
-For build 58, all 16 release suites passed against both the source and exported Web pack. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
+For build 59, all 17 release suites passed against both the source and exported Web pack. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
 
 Run `python3 tools/road_sweep.py --workers 4` after importing the project to run the policy and endurance checks together. The suite stores each seed under `build/road-sweep/`. Repeat the same command to resume an interrupted run. Changing the engine or game scripts starts a fresh set of results.
 
@@ -154,6 +156,7 @@ The commands below assume the pinned Godot executable is available as `godot` on
 ```sh
 godot --headless --path . --editor --import --quit
 godot --headless --path . --script tests/traffic_test.gd
+godot --headless --path . --script tests/rotary_test.gd
 godot --headless --path . --script tests/road_arrows_test.gd
 godot --headless --path . --script tests/streak_test.gd
 godot --headless --path . --script tests/special_test.gd
@@ -199,16 +202,16 @@ The script saves 20 full frames and a brightness CSV under `user://district-stud
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.43.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.43.1/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-On macOS, open `build/release-1.43.0/macos/Gridlock.app` or extract `build/release-1.43.0/Gridlock-macOS.zip`.
+On macOS, open `build/release-1.43.1/macos/Gridlock.app` or extract `build/release-1.43.1/Gridlock-macOS.zip`.
 
-For iPhone, open `build/release-1.43.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.43.1/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default. Add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.43.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.43.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.43.1/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.43.1/verification/stress-repeat.json"
 ```
 
 ## Design

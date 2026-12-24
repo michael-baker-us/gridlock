@@ -1,5 +1,15 @@
 # Roadmap
 
+## Version 1.43.1 · Build 59
+
+[Rotary repairs and paired screenshots](RELEASE.md#rotary-exits--build-59) cover the broken road joins, exit storage and the short link in Twin Circles.
+
+- The [new fixture](../tests/rotary_test.gd) tests asphalt triangles along both edges of each mouth and under the vehicles. It found gaps on 11 of 18 approaches in the previous public Web pack. All 18 now pass across eight layouts with nine rotaries. The fixture also checks both control modes under spillback and 64 southbound vehicle draws. All 145 checks passed on source and the Web, macOS and iOS packs using desktop Godot.
+- In 64 Rush Hour simulations with Queue overload off, the longest continuous stop inside a ring fell from 241 to 5 ticks. The comparison used four seeds (1725, 1769, 58 and 231), both controls, eight layouts, GapPolicy every 85 ticks and a 4,200-tick limit. Other seeds and driving patterns can still cause genuine backups.
+- The focused road sweep covered six regular layouts, both controls and all three difficulties. The pressure-aware policy cleared 108 of 108 drives. The 36 endurance drives validated 110,929 ticks without an invariant failure. One Crescent Circle drive ended in Queue overload. All 72 network trial drives cleared with 158,552 validated ticks. The full all-road seed sweep was outside this patch.
+- All 17 release suites passed on source and on the Web pack with 143,665 checks each. Traffic passed 3,823 checks, playtest logging 1,475, conditions 7,166 and exported scenery 197,371. The Python playtest summary fixture passed. The damaged-save fixture intentionally logs two parse errors.
+- Reviewed all eight layouts at 390 × 844. WebKit and Chromium opened Twin Circles and drove the Paris mission on the local Web export. The Mac signature and unsigned generic iPhone Release build passed. Physical iPhone driving and readability checks remain [open](DEVICE_TEST.md).
+
 ## Version 1.43.0 · Build 58
 
 [District lighting](DISTRICT_LIGHT.md) includes the research, paired Web captures and brightness measurements. Street materials, water, trees, rooftops and local light now support the district silhouettes. Barcelona, Tokyo and Paris received additional landmark work. Traffic rules and progression are unchanged.

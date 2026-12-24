@@ -1,11 +1,12 @@
 # iPhone device acceptance
 
-Open `build/release-1.43.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.43.1/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
 | Browse three cities and start with one upward swipe | Each demo stops cleanly. The opening cars, points and light match a fresh start. Repeat with Reduced motion. |
 | Play City Survival through a tier change, suspend and resume | The timer and traffic pause together. Check heat and frame intervals on a busy, rainy night. |
+| Hold green through Paris, Cape Town and Twin Circles during a backup | Inspect each exit for gaps at the curb and under the wheels. A van should clear the ring before waiting at the stripes. Switch axes and check the next group enters only after the last rear bumper clears. |
 | Try the Coastal Ring flyover and Twin Circles with either thumb | The lower traffic stays readable. Each rotary advances its own counter. Check visibility near the notch. |
 | Follow the best-drive marker and try a weekly rally retry | Players can explain the marker, see the total after a chain and identify the next city. |
 | Open Arcade, finish Barcelona in Endless, pause and return | The new city slides in with score and streak intact. The original road resumes unchanged. Repeat with Reduced motion. |

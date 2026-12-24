@@ -98,8 +98,10 @@ func _road_clear(at: Vector3, size: Vector2, yaw: float, height: float) -> bool:
 		var gap := Vector2(maxf(0, absf(local.x) - half.x), maxf(0, absf(local.z) - half.y))
 		if gap.length_squared() < 1.15 * 1.15:
 			return false
-	if board.roundabout >= 0:
-		var offset := (board.centers[board.roundabout] - at).rotated(Vector3.UP, -yaw)
+	for circle in [board.roundabout, board.second_circle]:
+		if circle < 0:
+			continue
+		var offset := (board.centers[circle] - at).rotated(Vector3.UP, -yaw)
 		if Vector2(maxf(0, absf(offset.x) - half.x), maxf(0, absf(offset.z) - half.y)).length() < Town.ROUNDABOUT_RADIUS * board.circle_scale + 0.10:
 			return false
 	if not board.tour.is_empty():

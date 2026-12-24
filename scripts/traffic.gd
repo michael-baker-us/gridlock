@@ -29,6 +29,8 @@ const TOUR_ALERT := 0.15
 const SPILL_FRACTION := 0.20
 const SHARED_MERGES := [22, 36, 49, 51, 53, 58]
 const OUTLET_TICKS := 300
+const ROTARY_OUTLET_UNITS := 2
+const ROTARY_OUTLET_TICKS := 30
 const CRITICAL_FRACTION := 0.75
 const DT := 1.0 / 60.0
 const NORTH := 0
@@ -538,10 +540,10 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 
 func _add_road(direction: int, crossings: Array[int], angles: Array[float] = []) -> void:
 	var gate_half := BRIDGE_STOP_HALF if gate_kind == DRAWBRIDGE else RAIL_STOP_HALF
-	var circle := second_circle if crossings.back() == second_circle else roundabout
+	var circle: int = crossings.back() if is_circle(crossings.back()) else -1
 	var road := Road.new(direction, crossings, centers, circle, gate_crossings, gate_half, circle_direction, circle_scale)
 	if not angles.is_empty():
-		road.shape(centers, roundabout, gate_crossings, gate_half, angles)
+		road.shape(centers, circle, gate_crossings, gate_half, angles)
 	roads.append(road)
 
 ## A slanted street joins its junctions in one straight line. Its nominal
@@ -1033,7 +1035,8 @@ func _add_turning_road(directions: Array[int], crossings: Array[int], link_handl
 	var angles: Array[float] = []
 	angles.resize(crossings.size())
 	angles.fill(0.0)
-	road.shape(centers, roundabout, gate_crossings, RAIL_STOP_HALF, angles, link_handles)
+	var circle: int = crossings.back() if is_circle(crossings.back()) else -1
+	road.shape(centers, circle, gate_crossings, RAIL_STOP_HALF, angles, link_handles)
 
 func lane_count() -> int:
 	return roads.size()
@@ -1459,6 +1462,14 @@ func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Veh
 	if difficulty == ArrivalDirector.Difficulty.RUSH_HOUR and level in SHARED_MERGES:
 		through = false
 	var room := CAPACITY if through else _exit_units(lane, segment)
+	if spillback and is_circle(crossing):
+		# Reserve the pocket beyond this exit before adding more traffic
+		# to the ring. Include followers already granted on a held green.
+		room = ROTARY_OUTLET_UNITS
+		var boundary := outlet_for(lane)
+		for ahead: Vehicle in lanes[lane]:
+			if (ahead.segment == segment and ahead.granted) or (ahead.scored and ahead.front <= boundary):
+				room -= ahead.units
 	if crossing == shared_crossing:
 		room = mini(room,3)
 	for car: Vehicle in lanes[lane]:
@@ -1735,17 +1746,21 @@ func _reserve_transfer(car: Vehicle, crossing: int) -> void:
 	events.append({"kind": "release", "phase": phase.switches, "tick": tick, "requested": phase.requested_at, "crossing": crossing, "lane": lane, "direction": direction_at(lane, segment), "cars": 1, "automatic": true, "following": false, "saved_queue": saved, "segment": segment})
 
 func outlet_for(lane: int) -> float:
-	return roads[lane].clearances.back() + UNIT
+	var road := roads[lane]
+	# Leave room for a van or two cars and the wider curved following gap.
+	var space := ROTARY_OUTLET_UNITS * UNIT + ROUNDABOUT_GAP if road.turn != null else UNIT
+	return road.clearances.back() + space
 
 func _limit(car: Vehicle) -> float:
 	var next := car.segment + int(car.granted)
 	if next < segment_count(car.lane):
 		return stop_for(car.lane, next)
-	# Surrounding blocks back up to one car length beyond each final
-	# crossing. Never pull departing traffic back into the playable area.
-	if spillback and roads[car.lane].receiver < 0 and car.exit_wait < OUTLET_TICKS:
+	# A queue beyond a rotary must drain promptly while any junction is
+	# open, since a single follower can otherwise pin the entire ring.
+	if spillback and roads[car.lane].receiver < 0:
 		var boundary := outlet_for(car.lane)
-		if car.front <= boundary:
+		var wait := ROTARY_OUTLET_TICKS if roads[car.lane].turn != null else OUTLET_TICKS
+		if car.front <= boundary and car.exit_wait < wait:
 			return boundary
 	return exit_for(car.lane) + car.length + 1.0
 
@@ -1996,7 +2011,11 @@ func _schedule(lane: int) -> void:
 		delay = maxi(1,roundi(delay*0.78))
 	if not tour.is_empty(): delay = city.gap(self,lane,delay)
 	due[lane] = tick + delay
-	upcoming[lane] = 1 if lane == hook_lane else arrival.y
+	# The short southbound link in Twin Circles fits only one space. A
+	# two-space arrival could never get a grant there without spillback.
+	var road := roads[lane]
+	var short_link: bool = road.turn != null and road.capacities.min() < 2
+	upcoming[lane] = 1 if lane == hook_lane or short_link else arrival.y
 
 func _arrivals() -> void:
 	for lane in range(lane_count()):

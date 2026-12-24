@@ -403,11 +403,12 @@ func fit_board(viewport: Vector2, top: float, bottom: float) -> void:
 				var projected := Vector2(point.dot(right), point.dot(up))
 				minimum = minimum.min(projected)
 				maximum = maximum.max(projected)
-	if board.roundabout >= 0:
-		# Keep the entire controlled roundabout in the portrait composition.
+	for circle in [board.roundabout, board.second_circle]:
+		if circle < 0:
+			continue
 		for i in range(16):
 			var angle := i * TAU / 16.0
-			var point := board.centers[board.roundabout] + Vector3(cos(angle), 0, sin(angle)) * (ROUNDABOUT_RADIUS * board.circle_scale + 0.30)
+			var point := board.centers[circle] + Vector3(cos(angle), 0, sin(angle)) * (ROUNDABOUT_RADIUS * board.circle_scale + 0.30)
 			var projected := Vector2(point.dot(right), point.dot(up))
 			minimum = minimum.min(projected)
 			maximum = maximum.max(projected)
@@ -651,8 +652,27 @@ func _roundabout_progress(lane: int) -> float:
 	var road := board.roads[lane]
 	return (board.centers[road.crossings.back()] - road.origin).dot(Traffic.DIRECTIONS[road.direction])
 
+func _street_spans(lane: int, limits: Vector2) -> Array[Vector2]:
+	var road := board.roads[lane]
+	if road.turn == null:
+		return [limits]
+	# Extend both full-width mouths under the circular mesh, including its
+	# polygonal rim. The stop line sits farther out on the larger rings.
+	var inset := (Traffic.ROUNDABOUT_EDGE - ROUNDABOUT_RADIUS) * road.circle_scale + 0.34
+	return [Vector2(limits.x, road.turn_start + inset), Vector2(road.turn_end - inset, limits.y)]
+
 func _street_position(lane: int, progress: float) -> Vector3:
-	return board.world(lane, progress) if board.roads[lane].route != null else board.linear_world(lane, progress)
+	var road := board.roads[lane]
+	# Inside the rim the car bends, but the pavement continues straight
+	# under the disc. Beyond the rim use the vehicle's actual arc length.
+	if road.turn != null and progress >= road.turn_start and progress <= road.turn_end:
+		var edge := road.turn_start if progress < (road.turn_start + road.turn_end) * 0.5 else road.turn_end
+		return board.world(lane, edge) + road.turn_heading * (progress - edge)
+	return board.world(lane, progress)
+
+func _street_normal(lane: int, progress: float) -> Vector3:
+	var tangent := _street_position(lane, progress + 0.03) - _street_position(lane, progress - 0.03)
+	return tangent.cross(Vector3.UP).normalized()
 
 # Signed distance across the asphalt. Taper it to zero through junctions
 # so overlapping roads never paint a gutter across someone else's path.
@@ -685,7 +705,7 @@ func _road_ribbon(lane: int, start: float, finish: float, half_width: float, off
 	for i in range(count + 1):
 		var progress := lerpf(start, finish, float(i) / count)
 		var center := _street_position(lane, progress) + Vector3.UP * height
-		var normal := (_street_position(lane, progress + 0.03) - _street_position(lane, progress - 0.03)).cross(Vector3.UP).normalized()
+		var normal := _street_normal(lane, progress)
 		var left := center + normal * (offset - half_width)
 		var right := center + normal * (offset + half_width)
 		if gutter:
@@ -761,11 +781,7 @@ func _mark_stops(lane: int) -> void:
 func _build_shaped_street(lane: int) -> void:
 	var road := board.roads[lane]
 	var limits := _road_limits(lane)
-	var spans: Array[Vector2] = [limits]
-	if road.turn != null:
-		# Match the rotary's circular surface, leaving its central island clear.
-		spans = [Vector2(limits.x, road.turn_start + 0.52), Vector2(road.turn_end - 0.52, limits.y)]
-	for span in spans:
+	for span in _street_spans(lane, limits):
 		_road_ribbon(lane, span.x, span.y, 1.065, 0.0, 0.05, pavement_color)
 		_road_ribbon(lane, span.x, span.y, 0.78, 0.0, 0.08, ROAD)
 	for side in [-1, 1]:
@@ -811,7 +827,7 @@ func _deck_fascia(lane: int, start: float, end: float) -> void:
 		var count := ceili((end - start) / 0.4)
 		for i in range(count + 1):
 			var progress := lerpf(start, end, float(i) / count)
-			var point: Vector3 = board.world(lane, progress) + board.heading_at(lane, progress).cross(Vector3.UP).normalized() * side * 1.02
+			var point: Vector3 = _street_position(lane, progress) + _street_normal(lane, progress) * side * 1.02
 			if i > 0:
 				var below := Vector3.UP * 0.28
 				if side == 1:
@@ -1183,9 +1199,7 @@ func _build_tour_streets() -> void:
 	for lane in range(board.lane_count()):
 		var road: Traffic.Road = board.roads[lane]
 		var limits := _road_limits(lane)
-		var spans: Array[Vector2] = [limits]
-		if road.turn != null:
-			spans = [Vector2(limits.x, road.turn_start + 0.52), Vector2(road.turn_end - 0.52, limits.y)]
+		var spans := _street_spans(lane, limits)
 		for segment in range(road.crossings.size()):
 			var closure := board.local_gate(road.crossings[segment])
 			if closure != null and closure.kind == "bridge":
@@ -1205,8 +1219,17 @@ func _build_tour_streets() -> void:
 				if not is_inf(raised_start) and (at.y < 0.38 or p + 0.25 > span.y):
 					if p - raised_start > 0.5:
 						_deck_fascia(lane, raised_start, p)
-						for side in [-1, 1]:
-							_road_ribbon(lane, raised_start, p, 0.065, side * 0.94, 0.19, Color("#a9b8b3"))
+						# Keep raised guardrails out of the circulating lane.
+						var rail_start := raised_start
+						var rail_end := p
+						if road.turn != null:
+							if span.x < road.turn_start:
+								rail_end = minf(rail_end, road.turn_start)
+							else:
+								rail_start = maxf(rail_start, road.turn_end)
+						if rail_end > rail_start:
+							for side in [-1, 1]:
+								_road_ribbon(lane, rail_start, rail_end, 0.065, side * 0.94, 0.19, Color("#a9b8b3"))
 						var pier := raised_start + 2.5
 						while pier < p - 1.0:
 							var foot := board.world(lane, pier)

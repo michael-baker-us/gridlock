@@ -1,4 +1,19 @@
-# Gridlock 1.43.0
+# Gridlock 1.43.1
+
+## Rotary exits · Build 59
+
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.43.1) · [Test results](ROADMAP.md) · [Rotary regression test](../tests/rotary_test.gd)
+
+The exit road now starts where the curved driving path ends. The approaches extend under the rim, and the elevated guardrails stop outside the circulating lane. The screenshots below show the exported Web packs at 390 × 844.
+
+| 1.43.0 | 1.43.1 |
+| --- | --- |
+| ![Paris with pale gaps at both roads beyond the arch](review/rotaries/paris-before.png) | ![Paris with continuous asphalt on both sides of the arch](review/rotaries/paris-after.png) |
+| ![Twin Circles with missing asphalt at the outer exits](review/rotaries/twin-before.png) | ![Twin Circles with all four exits connected](review/rotaries/twin-after.png) |
+
+During a backup, each rotary checks for space beyond the exit before admitting more vehicles. A van can clear the ring before it waits, and traffic at a congested rotary exit drains in half a second while another junction is open. Short cars now use the one-space southbound link in Twin Circles. The control modes, scoring and ordinary intersection timing stay the same.
+
+The Web export, locally signed Mac app and unsigned iOS project built with Godot 4.7.2. The Mac signature check and generic iPhone Release compilation passed. [On-device checks](DEVICE_TEST.md) remain open.
 
 ## District lighting · Build 58
 
