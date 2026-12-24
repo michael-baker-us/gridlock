@@ -2,6 +2,7 @@ extends Node3D
 
 var save_path := "user://gridlock.cfg"
 const SWIPE := 24.0
+enum TitleGesture { PENDING, BROWSE, START, IGNORE }
 const COS_35 := 0.819152
 const CARDINALS := [Vector2.UP, Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN]
 const BEST_KEYS := ["level_bests", "busy_bests", "rush_hour_bests"]
@@ -77,6 +78,7 @@ var quitting := false
 var resetting := false
 var playtest: PlaytestSession
 var stress: StressRun
+var title_gesture := TitleGesture.PENDING
 var touch_started_suspended := false
 var touch_started_overlay := false
 var menu_gesture_cancelled := false
@@ -236,7 +238,7 @@ func _configure_run() -> void:
 		generator.randomize()
 		run_seed = generator.randi_range(1, 2147483647)
 
-func _reset(reason: String = "launch", seed_override: int = -1) -> void:
+func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0) -> void:
 	if resetting:
 		return
 	resetting = true
@@ -263,7 +265,9 @@ func _reset(reason: String = "launch", seed_override: int = -1) -> void:
 		next_town.time_of_day = selected_time
 		next_town.weather = selected_weather
 		add_child(next_town)
-		if town != null:
+		if title_step != 0 and not reduced_motion:
+			hud.motion.slide_town(town, next_town, title_step)
+		elif town != null:
 			remove_child(town)
 			town.queue_free()
 		town = next_town
@@ -792,13 +796,31 @@ func _leave_daily() -> void:
 	_save()
 	_resume()
 
-func _select_level(index: int) -> void:
+func _browse_title(step: int) -> void:
+	if not at_title or suspended:
+		return
+	var target := level
+	if WorldTour.contains(level):
+		target = WorldTour.FIRST + posmod(level - WorldTour.FIRST + step, WorldTour.COUNT)
+	else:
+		var slot := LevelRoute.ORDER.find(level)
+		for distance in range(1, LevelRoute.ORDER.size()):
+			var board: int = LevelRoute.ORDER[posmod(slot + step * distance, LevelRoute.ORDER.size())]
+			if level_available(board):
+				target = board
+				break
+	if target != level:
+		_select_level(target, step)
+	else:
+		hud.motion.return_town()
+
+func _select_level(index: int, title_step := 0) -> void:
 	if not level_available(index) or not daily_date.is_empty():
 		return
 	if index != level or is_terminal():
 		level = index
 		save_dirty = true
-		_reset("level_select")
+		_reset("level_select", -1, title_step)
 	_resume()
 
 func settings_changed() -> bool:
@@ -855,6 +877,7 @@ func _prepare_menu() -> void:
 	special_mode = difficulty
 
 func _open_menu(page: String) -> void:
+	if at_title: hud.motion.finish_browse()
 	if not suspended:
 		_prepare_menu()
 		suspended = true
@@ -880,11 +903,14 @@ func _finish_settings() -> void:
 func _menu_action(action: String) -> void:
 	focus_action = ""
 	if action in ["sound","haptics"]: hud.motion.switch(action)
-	if action == "dismiss":
+	if action in ["previous_stop", "next_stop"]:
+		_browse_title(1 if action == "next_stop" else -1)
+	elif action == "dismiss":
 		_dismiss_menu()
 	elif action == "run_tab":
 		_open_menu("pause")
 	elif action == "play" and at_title:
+		hud.motion.finish_browse()
 		at_title = false
 		_resume()
 	elif action == "pause":
@@ -970,7 +996,11 @@ func _menu_action(action: String) -> void:
 	hud.queue_redraw()
 
 func _cancel_touch(confirmed := false) -> void:
-	if hud and hud.motion: hud.motion.release(confirmed)
+	if hud and hud.motion:
+		hud.motion.release(confirmed)
+		if title_gesture == TitleGesture.BROWSE:
+			hud.motion.return_town()
+	title_gesture = TitleGesture.PENDING
 	if suspended: Engine.max_fps = 30
 	finger = -2
 	preview_direction = -1
@@ -1016,10 +1046,29 @@ func _begin(at: Vector2, id: int) -> void:
 		touch_preview = true
 		preview_yaw = hud.menus.tour_map.preview.yaw
 		hud.menus.tour_map.preview.turn_left = 0.0
-	if (suspended and not touch_started_result) or (at_title and not tap_action.is_empty() and tap_action != "play"):
+	if suspended and not touch_started_result:
 		committed = true
 	preview_direction = -1
 	hud.queue_redraw()
+
+# The title uses screen axes. Projected road directions only apply during a run.
+func _drag_title(movement: Vector2, id: int) -> void:
+	if menu_gesture_cancelled:
+		return
+	if title_gesture == TitleGesture.PENDING:
+		if movement.length() < 12.0:
+			return
+		if absf(movement.x) > absf(movement.y) * 1.15:
+			title_gesture = TitleGesture.BROWSE
+		elif absf(movement.y) > absf(movement.x) * 1.15:
+			title_gesture = TitleGesture.START if movement.y < 0 else TitleGesture.IGNORE
+		else:
+			return
+	if title_gesture == TitleGesture.BROWSE:
+		hud.motion.pull_town(movement.x)
+	elif title_gesture == TitleGesture.START and -movement.y >= SWIPE and -movement.y > absf(movement.x):
+		committed = true
+		_attempt(Traffic.NORTH, "drag" if id == -1 else "touch")
 
 func _drag(at: Vector2, id: int) -> void:
 	if finger != id:
@@ -1054,6 +1103,9 @@ func _drag(at: Vector2, id: int) -> void:
 			return
 	elif committed or suspended:
 		return
+	elif at_title:
+		_drag_title(movement, id)
+		return
 	touch_moved = touch_moved or movement.length() >= SWIPE
 	preview_direction = -1 if movement.length() < 7.0 else _direction_for_swipe(movement.normalized())
 	hud.queue_redraw()
@@ -1078,6 +1130,7 @@ func _direction_for_swipe(direction: Vector2) -> int:
 
 func _attempt(direction: int, source: String) -> void:
 	if at_title:
+		hud.motion.finish_browse()
 		at_title = false
 		Engine.max_fps = 60
 	if special != null:
@@ -1147,6 +1200,15 @@ func _end(id: int, cancelled: bool = false, at: Vector2 = Vector2.INF) -> void:
 	if finger != id:
 		return
 	var action := tap_action
+	if title_gesture == TitleGesture.BROWSE:
+		var distance := at.x - origin.x
+		if not cancelled and not menu_gesture_cancelled and absf(distance) >= SWIPE:
+			title_gesture = TitleGesture.PENDING
+			_cancel_touch()
+			_browse_title(1 if distance < 0 else -1)
+		else:
+			_cancel_touch()
+		return
 	if not cancelled and touch_started_overlay and not touch_started_map and not (touch_preview and touch_moved) and not menu_gesture_cancelled and (not touch_started_result or is_terminal()):
 		var movement := at - origin
 		var threshold := StreetLayout.touch_size(get_viewport()) * 1.1
@@ -1222,7 +1284,9 @@ func _input(event: InputEvent) -> void:
 			_menu_action("play")
 		elif not suspended:
 			var direction: int = {KEY_W: Traffic.NORTH, KEY_UP: Traffic.NORTH, KEY_D: Traffic.EAST, KEY_RIGHT: Traffic.EAST, KEY_A: Traffic.WEST, KEY_LEFT: Traffic.WEST, KEY_S: Traffic.SOUTH, KEY_DOWN: Traffic.SOUTH}.get(event.keycode, -1)
-			if direction >= 0:
+			if at_title and direction in [Traffic.WEST, Traffic.EAST]:
+				_browse_title(1 if direction == Traffic.EAST else -1)
+			elif direction >= 0 and (not at_title or direction == Traffic.NORTH):
 				_attempt(direction, "keyboard")
 
 func _start_special(key: String, seed_override: int = -1, mode_override: int = -1) -> void:

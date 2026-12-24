@@ -1,4 +1,10 @@
-# Gridlock 1.30.0
+# Gridlock 1.31.0
+
+## Swipe to browse
+
+Build 45 adds horizontal browsing and an upward start gesture to the [title screen](review/ui/tour-home.png). The logo and controls stay in place while the streets slide. The arrows also work by tap. Reduced motion removes the slide. Gameplay, scoring and saves retain the 1.30 rules.
+
+The local Web pack is 30,598,540 bytes.
 
 ## World Tour home
 

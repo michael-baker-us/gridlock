@@ -181,8 +181,11 @@ func layout_title() -> void:
 	actions["tour"] = Rect2(dock.position, Vector2(w - 2 * side, dock.size.y))
 	actions["neighborhoods"] = Rect2(dock.end.x - 2 * side, dock.position.y, side, dock.size.y)
 	actions["settings"] = Rect2(dock.end.x - side, dock.position.y, side, dock.size.y)
-	var width := minf(w, 290.0)
-	actions["play"] = Rect2((hud.size.x - width) / 2, dock.position.y - 86, width, 74)
+	var arrow := maxf(50, StreetLayout.touch_size(hud.get_viewport()))
+	var y := dock.position.y - 86.0
+	actions["play"] = Rect2(dock.position.x + arrow, y, w - 2 * arrow, 74)
+	actions["previous_stop"] = Rect2(dock.position.x, y, arrow, 74)
+	actions["next_stop"] = Rect2(dock.end.x - arrow, y, arrow, 74)
 
 func pause() -> void:
 	eyebrow = "READY" if game.at_title else "PAUSED"
@@ -486,10 +489,19 @@ func draw_title() -> void:
 	var goal: int = game.model.goal()
 	var place := board_title()
 	if WorldTour.contains(game.level):
-		place += ", " + str(WorldTour.data(game.level).country)
+		var country: String = WorldTour.data(game.level).country
+		var detail := "%s, %s · %d cars" % [place, country, goal]
+		if paint.font.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= actions.play.size.x - 24:
+			place += ", " + country
 	else:
 		place = "Bonus · " + place
-	draw_item(actions.play, item("play", "Swipe to play", "%s · %s" % [place, "%d cars" % goal if goal > 0 else "Endless"], "primary"))
+	for step in [-1, 1]:
+		var action := "previous_stop" if step < 0 else "next_stop"
+		var box_rect: Rect2 = actions[action]
+		var face := paint.keycap(box_rect.grow_individual(-3,-5,-3,-5),Color("#21464e"),INK,motion.pressure(action),5,true,game.reduced_motion)
+		paint.chevron(face.get_center(), step, YELLOW, 4)
+		if game.focus_action == action: paint.draw_rect(box_rect.grow(-2), YELLOW, false, 2)
+	draw_item(actions.play, item("play", "Swipe up to play", "%s · %s" % [place, "%d cars" % goal if goal > 0 else "Endless"], "primary"))
 	for key in ["tour","neighborhoods","settings"]:
 		var rect: Rect2 = actions[key]
 		var tint := Color("#086c65") if key=="tour" else Color("#21464e")
@@ -536,10 +548,7 @@ func draw_item(rect: Rect2, data: Dictionary) -> void:
 		"primary":
 			var face := paint.keycap(rect.grow(-1),YELLOW,Color("#e08a23"),depth,6,true,game.reduced_motion)
 			center = face.get_center()
-			var pad := 29.0 if data.action=="play" else 10.0
-			if data.action=="play":
-				for side in [-1,1]:
-					paint.chevron(center+Vector2(side*(face.size.x/2-20),0),side,Color("#aa5d18"),3)
+			var pad := 10.0
 			scaled_label(center+Vector2(0,7 if data.detail.is_empty() else -1),data.name,22,face.size.x-2*pad,INK,true)
 			if not data.detail.is_empty():
 				scaled_label(center+Vector2(0,18),data.detail,15,face.size.x-2*pad,INK,true,false)

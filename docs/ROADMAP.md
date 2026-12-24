@@ -1,5 +1,11 @@
 # Roadmap
 
+## Version 1.31 title gestures
+
+Players can browse all 48 Tour cities or their unlocked Bonus roads from the title and swipe up to start. Confirmed gestures move one board. A cancelled drag preserves the current board and seed.
+
+The exported Web pack passed 63 home and save checks, 84 navigation checks, 1,037 interaction checks and 573,711 layout checks across five portrait sizes. A rendered motion test passed 44 checks, including camera movement, cancellation and rapid changes. WebKit and Chromium passed browsing in both directions, wrapping, reloading and starting Rio de Janeiro. Confirm thumb comfort and slide smoothness on a physical iPhone during [device testing](DEVICE_TEST.md).
+
 ## Version 1.30 World Tour home
 
 [The new home screen](review/ui/tour-home.png) starts a new player in Barcelona and returns existing players to their selected Tour city. All 48 stops are playable immediately. Tour and Bonus remember separate boards. The 21 original roads keep their unlock tracks. Bonus also holds Today's drive and the three Specials.

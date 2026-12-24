@@ -18,7 +18,9 @@ Open `build/release-1.16.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Reload after switching control mode | Continuous Flow stays selected and its best scores remain independent of the single-release mode. |
 | Swipe right or down on Bakery District | Traffic reaches the roundabout approach, then enters on the matching swipe when the circle is free. Both routes clear safely. |
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |
-| Leave the title untouched, then tap Swipe to play | The title waits. After tapping, traffic starts following the three-second countdown. A directional warning precedes Queue Overload and the failed road remains highlighted. |
+| Swipe left, right, then up while the city is sliding | Each sideways swipe changes one stop. The title stays fixed. Up starts the selected city with its camera centered. The next horizontal swipe directs traffic. |
+| Try a short horizontal drag, then browse with Reduced motion on | The short drag returns to the original city. Reduced motion switches immediately on release. |
+| Leave the title untouched, then tap Swipe up to play | The title waits. After tapping, traffic starts following the three-second countdown. A directional warning precedes Queue Overload and the failed road remains highlighted. |
 | Follow the warning before the curb bar fills | The swipe releases the indicated queue and clears its bar. Unserved queues retain their progress. |
 | Watch a waiting queue at an occupied crossing or a closed gate | Single-release pressure holds while the crossing is occupied. In Continuous Flow, the opposing red queue builds pressure while the selected green direction is moving. Physical spillback pauses pressure at ordinary occupied crossings. Draining and closed gates charge stopped traffic in both modes, show closing and reopening countdowns, and can cause Queue Overload. Pausing freezes the countdown and bars. |
 | Cause spillback into one Downtown junction | Amber corner markers and a recoverable blockage count appear. A clearing swipe drains the downstream block. |

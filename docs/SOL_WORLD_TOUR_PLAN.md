@@ -1,5 +1,9 @@
 # Gridlock · World Tour
 
+## Browsing from the title in 1.31.0
+
+Swipe left for the next stop or right for the previous stop. The title follows map order and wraps between Barcelona and Swindon. Each selection becomes the saved Tour stop and the starting selection in the map. Bonus roads cycle separately in chapter order, skipping locked roads. Swipe up to start the selected board.
+
 ## Tour home in 1.30.0
 
 The game opens directly on a playable Tour stop. A new profile begins in Barcelona. All 48 destinations are open. The title links directly to the 3D map, and the Tour tab opens it during a drive or from Results. The map and list share a selection. A preview changes the island, while choosing a stop changes the drive.

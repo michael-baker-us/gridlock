@@ -1,5 +1,11 @@
 # Gridlock · Interface overhaul for Sol
 
+## Title gestures in 1.31.0
+
+A sideways drag on the title moves the streets under a stationary logo and controls. Release to change one board. A short drag or cancelled touch returns the streets to center. Swipe up to play immediately, even during a transition. Tapping the yellow button retains the countdown. The arrows on either side provide a tap alternative, with the same press feedback as the dock. Reduced motion switches boards without panning.
+
+The title uses screen directions. During play the original directional swipes still work along the screen axes and the projected roads. An open menu handles its own gestures.
+
 ## Tour navigation in 1.30.0
 
 ![World Tour title, destination map and Bonus chapter](review/ui/tour-home.png)

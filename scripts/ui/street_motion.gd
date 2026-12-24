@@ -12,6 +12,9 @@ var _game: Node3D
 var _press: Tween
 var _slide: Tween
 var _intro: Tween
+var _browse: Tween
+var _outgoing: TextureRect
+var _pull := 0.0
 var _tab: Tween
 var _target := Rect2()
 var _open := false
@@ -35,7 +38,7 @@ func setup(owner: Control, game: Node3D) -> void:
 func animating() -> bool:
 	return (_press and _press.is_running()) or (_slide and _slide.is_running()) \
 		or (_tab and _tab.is_running()) or (_intro and _intro.is_running()) \
-		or (_switch and _switch.is_running())
+		or (_switch and _switch.is_running()) or (_browse and _browse.is_running())
 
 func offset() -> Vector2:
 	if _hud.menus.overlay_visible(): return sheet.position if _open else Vector2.ZERO
@@ -164,3 +167,71 @@ func select_tab(rect: Rect2) -> void:
 func _shift(rect: Rect2) -> void:
 	indicator = rect
 	if _open: sheet.queue_redraw()
+
+# Move the town independently of the title and dock. A drag can be reversed
+# without constructing another board or advancing the traffic seed.
+func _pan(camera: Camera3D, pixels: float) -> void:
+	camera.h_offset = -pixels * camera.size / maxf(1.0, _hud.size.y)
+	_hud.queue_redraw()
+
+func pull_town(distance: float) -> void:
+	if _game.reduced_motion: return
+	if _browse: finish_browse()
+	var limit := _hud.size.x * 0.18
+	_set_pull(limit * tanh(distance / maxf(1.0, limit)))
+
+func return_town() -> void:
+	if is_zero_approx(_pull): return
+	_browse = _hud.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_browse.tween_method(_set_pull, _pull, 0.0, 0.14)
+	_browse.tween_callback(finish_browse)
+
+func _set_pull(value: float) -> void:
+	_pull = value
+	_pan(_game.town.camera, value)
+
+func slide_town(previous: Town, current: Town, step: int) -> void:
+	var start := _pull
+	finish_browse()
+	# Render the departing city once, without a GPU readback or a second
+	# running simulation. The incoming camera pans into its normal framing.
+	_outgoing = TextureRect.new()
+	_outgoing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_outgoing.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_outgoing.size = _hud.size
+	_hud.add_child(_outgoing)
+	_hud.move_child(_outgoing, 0)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.size = Vector2i(_hud.size * clampf(_hud.get_viewport().get_stretch_transform().get_scale().x, 1.0, 2.0))
+	view.msaa_3d = _hud.get_viewport().msaa_3d
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_outgoing.add_child(view)
+	previous.reparent(view, false)
+	previous.camera.current = true
+	_outgoing.texture = view.get_texture()
+	var edge := ColorRect.new()
+	edge.color = Color(StreetLayout.INK, 0.5)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.size = Vector2(3, _hud.size.y)
+	edge.position.x = _hud.size.x - 3 if step > 0 else 0
+	_outgoing.add_child(edge)
+	_outgoing.position.x = start
+	_browse = _hud.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_browse.tween_method(_slide_frame.bind(current.camera, step), start, -step * _hud.size.x, 0.28)
+	_browse.tween_callback(finish_browse)
+
+func _slide_frame(x: float, camera: Camera3D, step: int) -> void:
+	_outgoing.position.x = roundf(x)
+	_pan(camera, _outgoing.position.x + step * _hud.size.x)
+
+func finish_browse() -> void:
+	if _browse:
+		_browse.kill()
+		_browse = null
+	if _outgoing:
+		_outgoing.hide()
+		_outgoing.queue_free()
+		_outgoing = null
+	_pull = 0.0
+	_pan(_game.town.camera, 0.0)

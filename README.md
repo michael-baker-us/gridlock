@@ -1,6 +1,6 @@
-# Gridlock World Tour 1.30.0
+# Gridlock World Tour 1.31.0
 
-[Play Gridlock World Tour](https://michael-baker-us.github.io/gridlock/?v=1.30.0) · [See all 48 districts and driving tips](docs/WORLD_TOUR_REVIEW.md)
+[Play Gridlock World Tour](https://michael-baker-us.github.io/gridlock/?v=1.31.0) · [See all 48 districts and driving tips](docs/WORLD_TOUR_REVIEW.md)
 
 Keep traffic moving through 48 destinations with one thumb. Start in Barcelona, time the lifting bridges in Chicago or thread through Mae Klong’s railway market. One swipe turns both directions of a road axis green across the entire board.
 
@@ -8,7 +8,7 @@ Keep traffic moving through 48 destinations with one thumb. Start in Barcelona, 
 
 ## World Tour
 
-Swipe on the streets to start. The title shows your city, country, car target and cleared stops. On your next visit, Gridlock opens at your last selected Tour stop, even after a detour into Bonus.
+**Swipe left** on the title to see the next city, **right** to go back and **up** to play. The arrows beside the yellow button also change cities. You can go straight from the last stop to the first. On your next visit, Gridlock opens at your last selected Tour stop, even after a detour into Bonus.
 
 Tap **Tour map** on the title or **Tour** in Pause or Results. All 48 stops are open from the start. Tap a numbered cluster to zoom, drag to pan and tap a pin to preview the city. Turn the island with a sideways drag or the circular arrow. Tap the yellow button to choose your stop. **World** zooms back out and **List** shows the eight collections. Checkmarks mark cleared stops.
 
@@ -16,15 +16,15 @@ Tap **Tour map** on the title or **Tour** in Pause or Results. All 48 stops are 
 
 ## Bonus
 
-Open **Bonus** for the 21 original roads in six chapters. Twenty have a clear target and one is endless. Bonus remembers your last chapter and keeps your previous unlocks and scores. Clear Market Corner to unlock **Today's drive**.
+Open **Bonus** for the 21 original roads in six chapters. Twenty have a clear target and one is endless. Swiping across the title on a Bonus road cycles through unlocked Bonus roads in chapter order. Bonus remembers your last chapter and keeps your previous unlocks and scores. Clear Market Corner to unlock **Today's drive**.
 
 Choose **Bonus → Specials** for the boat locks at Canal Steps, railway passing loops at Pine Pass and runway scheduling at Beacon Field. Each shift has its own dispatch rules, difficulty and records. **Return to road** restores your drive.
 
 ## Play
 
-Open `build/release-1.30.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.30.0/Gridlock-macOS.zip`.
+Open `build/release-1.31.0/macos/Gridlock.app` on this Mac or use the archive `build/release-1.31.0/Gridlock-macOS.zip`.
 
-- Swipe up, down, left or right from a comfortable thumb position. Swipes along the projected road axes also work. The title waits for input. Swipe on the town to send traffic, or tap Swipe to play for the three-second countdown.
+- Swipe up from the title to send the first traffic command or tap the yellow button for the three-second countdown. During play, swipe up, down, left or right to direct traffic. Swipes along the projected road axes also work.
 - Watch the bars along the curbs. The more cars waiting, the faster a bar fills. At halfway, a prompt highlights the urgent queue. Release that queue before the bar fills or the run ends in **Queue Overload**. A bridge or railway closure keeps charging waiting traffic in either control mode. Watch the closing countdown and hold traffic upstream when the gate queue is filling.
 - Each ready group traveling on the selected phase advances with the same gesture. Painted road arrows show travel direction and brackets identify available traffic. Occupied intersections hold their reservations until cars clear. Amber brackets warn when a release may overfill the next block.
 - **Continuous Flow** is the default. Swipe up or down to turn both vertical directions green. Swipe left or right to turn both horizontal directions green. Cars entering in either green direction flow automatically through successive intersections. They wait for active crossing traffic, backups or closed gates, then resume while green. Use Settings to select Single release for independent directional swipes. The control preferences and existing records persist locally.
@@ -125,18 +125,18 @@ godot --path . --script tests/responsiveness_test.gd
 godot --path . --resolution 390x844 --script tests/capture_previews.gd
 ```
 
-The screenshots in `build/release-1.30.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
+The screenshots in `build/release-1.31.0/screenshots/` are captured from the real renderer. See [Playtest guide](docs/PLAYTEST.md) for isolated logging and seed options.
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.30.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.31.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-For iPhone, open `build/release-1.30.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.31.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default; add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.30.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.30.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.31.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.31.0/verification/stress-repeat.json"
 ```
 
 ## Design

@@ -38,6 +38,85 @@ func tap(key: String) -> void:
 		event.pressed = pressed
 		game._input(event)
 
+func touch(at: Vector2, pressed: bool, cancelled := false, index := 0) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = at
+	event.index = index
+	event.pressed = pressed
+	event.canceled = cancelled
+	game._input(event)
+
+func drag(at: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.position = at
+	game._input(event)
+
+func swipe(delta: Vector2, origin := Vector2(200, 425)) -> void:
+	touch(origin, true)
+	drag(origin + delta)
+	touch(origin + delta, false)
+
+func browse() -> void:
+	var home := WorldTour.FIRST
+	var last := Traffic.LEVEL_COUNT - 1
+	var seed: int = game.model.seed_value
+	var pos := Vector2(200, 425)
+	swipe(Vector2(18, 0))
+	swipe(Vector2(0, 94))
+	swipe(Vector2(-62, -62))
+	touch(pos, true)
+	drag(pos + Vector2(70, 0))
+	touch(pos, false, true)
+	touch(pos, true)
+	drag(pos + Vector2(-73, 5))
+	touch(pos, true, false, 1)
+	touch(pos + Vector2(-73, 5), false)
+	touch(pos, false, false, 1)
+	touch(pos, true)
+	drag(pos + Vector2(-75, 0))
+	touch(pos + Vector2(-5, -120), false)
+	check(game.at_title and game.level == home and game.model.seed_value == seed, "Short, diagonal, downward, cancelled and reversed drags stay home")
+	swipe(Vector2(96, 15))
+	check(game.level == last and game.tour_stop == last, "Right wraps to the final stop")
+	swipe(Vector2(-90, -6), game.hud.action_rect("play").get_center())
+	check(game.level == home, "Left on the start button wraps forward")
+	touch(pos, true)
+	drag(pos - Vector2(31, 0))
+	drag(pos - Vector2(124, 10))
+	check(game.level == home and game.town.camera.h_offset == 0, "Reduced motion holds the current city until release")
+	touch(pos - Vector2(165, 10), false)
+	check(game.level == home + 1 and game.at_title and game.model.tick == 0 and game.model.commands.is_empty(), "Long swipe changes one city without playing")
+	tap("next_stop")
+	check(game.level == home + 2 and game.town.camera.h_offset == 0, "Next arrow selects Tokyo")
+	tap("previous_stop")
+	check(game.level == home + 1, "Previous arrow returns to Rio")
+	tap("settings")
+	swipe(Vector2(-100, 3))
+	check(game.suspended and game.level == home + 1, "Sheet gestures stay in the sheet")
+	tap("dismiss")
+	await close()
+	await launch()
+	check(game.level == home + 1, "Reload restores the browsed city")
+	tap("neighborhoods")
+	tap("level_0")
+	swipe(Vector2(-90, 0))
+	check(game.level == Traffic.ORIGINAL_LEVEL_COUNT and not game.level_available(1), "Bonus follows chapter order and skips locked roads")
+	swipe(Vector2(90, 0))
+	check(game.level == 0 and game.tour_stop == home + 1, "Bonus stays separate")
+	tap("tour")
+	check(game.hud.menus.tour_map.selected == home + 1, "Map opens at the browsed city")
+	tap("level_%d" % (home + 1))
+	game.reduced_motion = false
+	swipe(Vector2(80, 2))
+	await process_frame
+	swipe(Vector2(4, -76), game.hud.action_rect("tour").get_center())
+	check(not game.at_title and game.model.started and game.model.commands.size() == 1, "Up over the dock starts the selected city once")
+	check(game.level == home and is_zero_approx(game.town.camera.h_offset), "Starting mid-slide centers the new board immediately")
+	swipe(Vector2(-90, 0))
+	check(game.level == home and game.model.commands.size() == 2, "In play, horizontal swipes operate traffic")
+	await close()
+	await launch()
+
 func close() -> void:
 	game.queue_free()
 	await process_frame
@@ -46,6 +125,7 @@ func run() -> void:
 	root.size = Vector2i(390,844)
 	await launch()
 	check(game.level == WorldTour.FIRST, "Start in Barcelona")
+	await browse()
 	tap("tour")
 	check(game.hud.menus.map_visible(), "Title opens the map directly")
 	tap("world_list")
