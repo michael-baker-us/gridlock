@@ -1,8 +1,16 @@
 # Game design
 
+## Local arrivals · 1.45.0
+
+Traffic tuning 30 keeps scoring version 4. [Each destination](TOUR_STREETS.md) has a repeating sequence of three arrival groups. The first vehicle takes the lead approach, the last takes the answering approach and any middle vehicles use the lead. Both approaches can be the same. The first two pairs of lane indices differ across all 100 stops. The service clock uses the existing simulation ticks and draws no traffic randomness. Same-seed retries reproduce the new pattern. Timing from older releases can differ.
+
+The first group is announced internally after 420–599 ticks, or at tick 180 for Addis Ababa and Adelaide. The first car attempts entry 150 ticks later. Following vehicles wait at least the local headway of 55–118 ticks from successful entry. The base period is 17–25 seconds plus 0–239 seeded ticks, shortened by 105 ticks per Survival tier. The nominal group expires after 600 ticks if traffic prevents entry. Closed approaches cannot spawn vehicles. Each successful extra arrival delays regular departures on that lane by at least its headway on Busy and Rush Hour. The ordinary queues, local closures and offscreen spawn checks apply throughout.
+
+People at the matching curb provide a quiet cue during a burst. A nearby paved entrance can substitute when the street is elevated, steep or crowded. The visual does not affect the simulation. Tuning remains provisional pending human testing.
+
 ## World Tour · 1.44.0
 
-[100 destinations](WORLD_TOUR_100.md) occupy stable board IDs 21–120. The first 48 keep their original traffic settings. All 52 additions use the same global gestures, simulation ticks, scoring rules and cosmetic weather. A calendar entry uses a 17-stop step modulo 100. Saved entries take priority. The passport uses four stops per page within each of six regions. A profile from before this expansion keeps a region’s vehicle when it already holds every original stamp in the region.
+[100 destinations](WORLD_TOUR_100.md) occupy stable board IDs 21–120. The first 48 retained their traffic settings at the time of the expansion. All 52 additions use the same global gestures, simulation ticks, scoring rules and cosmetic weather. A calendar entry uses a 17-stop step modulo 100. Saved entries take priority. The passport uses four stops per page within each of six regions. A profile from before this expansion keeps a region’s vehicle when it already holds every original stamp in the region.
 
 The new divided avenues and paired boulevards give an additional 450 units of queue pressure budget and use the shorter peak-demand interval. The paired boulevards reserve downstream room on both connectors. The new waterfront merges follow the shared-merge rules, with an additional 1,200 units of pressure budget on Rush Hour Continuous Flow where three feeders compete for two through lanes. Pressure still builds during gate closures. In the paired networks and Beijing, holding one green can stall every intersection before a queue expires. The ordinary physical gridlock test decides the result. All new timing and medal thresholds are provisional.
 
@@ -28,7 +36,7 @@ On selected Rush Hour through streets a release that leaves at least two stopped
 
 Mint arrows appear only after a command. Continuous Flow follows the actual green on both sides of the selected axis. Arrows go dark during amber and return when the new phase opens. Single release shows just the accepted heading for 45 ticks. A physically blocked intersection, closed gate or inactive lane hides its arrows. Queue warnings still work on every approach. Watch uses the recorded phase and last command.
 
-Busy and Rush Hour add two pressure units per active tick for a delayed emergency vehicle. A held exit charges one unit per tick for its waiting queue while the receiving block lacks space. Timed gates still charge the full stopped load. A crash holds the lane for half a second. On Busy and Rush Hour the surge has three cars, spaced at least 90 ticks apart. It delays the next regular departure on that lane. Endless legs add up to two more vehicles.
+Busy and Rush Hour add two pressure units per active tick for a delayed emergency vehicle. A held exit charges one unit per tick for its waiting queue while the receiving block lacks space. Timed gates still charge the full stopped load. A crash holds the lane for half a second. On Busy and Rush Hour the surge has three cars at the local headway for that stop. It delays the next regular departure on that lane. Endless legs add up to two more vehicles.
 
 On Busy and Rush Hour, a real release at or above the 20% mark during spillback turns the exit stripes mint for 90 ticks. While the stripes are mint, each stopped tick counts as three toward the outlet wait. No drain is possible when all junctions are blocked. Repeated swipes without a fresh grant do nothing. The score formula and record version stay unchanged.
 

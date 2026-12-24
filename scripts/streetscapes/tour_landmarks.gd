@@ -118,8 +118,9 @@ func build(art: Streetscape) -> void:
 		return
 	root = Node3D.new()
 	parcel.add_child(root)
+	offshore = parcel.position.y < -0.2
 	root.scale = Vector3.ONE * (art.footprints.back().size.x / 6.0)
-	if model != "Hummingbird":
+	if not offshore and model != "Hummingbird":
 		town._shadow(root, Vector3(0.24, 0.038, 0.22), Vector2(5.9, 3.9))
 	assemble(model)
 
@@ -185,7 +186,33 @@ func assemble(model: String) -> void:
 ## Use the fixed bake camera. Favor a large silhouette in the upper third,
 ## with an inland foreground option on coastlines. Exact street and queue
 ## tests run in score order, before ordinary buildings occupy any sites.
+# Place the seaward models in the continuous water of their own board.
+# Local +Z faces the quay. The second silhouette sits across the inlet.
+func _water_site(art: Streetscape, model: String, height: float) -> Node3D:
+	var frame := town.scenery_focus
+	var basis := town.camera.global_basis
+	var coast := float(art.board.tour.water)
+	var distant := model in ["HarbourBridge","TahitianPeaks","BayKarsts","Morro"]
+	var near_side := model in ["OperaHouse","Junks","Lagoon"]
+	var u := -0.237 if distant else (0.212 if near_side else -0.04)
+	var scale := frame.size.x * (0.055 if model in ["Junks","Lagoon","Dhows","Morro"] else 0.066)
+	var yaw := -PI/2 if model=="Rialto" else 0.0
+	var size := Vector2(6,4)*scale
+	var depth := 3.0 if model=="Rialto" else 2.0
+	var z := coast-depth*scale-0.05
+	if distant:
+		z -= scale*2.35 if model=="HarbourBridge" else scale*3.4
+	elif model in ["Junks","Dhows"]:
+		z -= 1.4
+	var x := (frame.get_center().x+u*frame.size.x-z*basis.x.z)/basis.x.x
+	var at := Vector3(x,-0.235,z)
+	if art._hides_approach(at,size,yaw,height*scale): return null
+	return art.site(model,at,size,height*scale,yaw,true)
+
 func _reserve(art: Streetscape, model: String, height: float, secondary := false) -> Node3D:
+	if art.board.tour.get("plan","")=="quay" and model in ["OperaHouse","HarbourBridge","Rialto","TahitianPeaks","BayKarsts","Morro","Junks","Lagoon","Dhows"]:
+		var berth := _water_site(art,model,height)
+		if berth: return berth
 	if model == "BurjAlArab":
 		var marina := Town.PALM_MARINA.get_center()
 		var at := art.point(marina.x,marina.y)
@@ -208,7 +235,7 @@ func _reserve(art: Streetscape, model: String, height: float, secondary := false
 	var target := clampf(frame.size.x * 0.079, 0.86, 1.55)
 	var partner := 0.0
 	if secondary:
-		target *= 0.76
+		target *= 1.05 if model=="GoldenGate" else 0.76
 		partner = (art.footprints.front().position.dot(basis.y) - frame.get_center().y) / frame.size.y
 	var candidates: Array[Dictionary] = []
 	for scale_factor: float in [1.0, 0.84, 0.70, 0.55, 0.42, 0.32]:
@@ -237,7 +264,7 @@ func _reserve(art: Streetscape, model: String, height: float, secondary := false
 		var size: Vector2 = Vector2(6,4) * candidate.scale
 		var h: float = height * candidate.scale
 		var at: Vector3 = candidate.at
-		for yaw: float in [facing if model in ["Corcovado","Hummingbird"] else facing + 0.34, facing - 0.34, 0.0, -PI/2]:
+		for yaw: float in [facing if model in ["Corcovado","Hummingbird","HillSign"] else facing + 0.34, facing - 0.34, 0.0, -PI/2]:
 			if not art.conflicts(at,size,yaw,h).is_empty() or art._hides_approach(at,size,yaw,h): continue
 			return art.site(model,at,size,h,yaw)
 	return null
@@ -825,7 +852,14 @@ func _one_times_square() -> void:
 			_box(s*0.39,y+0.39,1.08,0.83,0.15,0.05,IVORY).rotation.z=s*0.54*(-1 if i%2 else 1)
 	_box(0,5.57,-0.11,0.1,1.37,0.1,SILVER)
 	_oval(0,6.36,-0.11,0.99,0.99,0.99,Color("#60d6e0")).set_meta("weather_surface",TownConditions.Surface.BEACON)
-	for i in range(6): _box(0,0,1.89-i*0.15,3.4,0.12+i*0.13,0.16,RED)
+	# Wrap the ticker around the base and leave the red stairs in Duffy Square.
+	for side in [-1,1]:
+		_box(side*1.82,0,-0.46,1.07,3.37,2.23,CHARCOAL)
+		for j in 3:
+			_box(side*1.82,0.24+j*1.02,0.69,0.98,0.92,0.09,[IRIS,GOLD,COPPER][(j+side+1)%3]).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
+	_box(0,0.41,1.24,4.52,0.37,0.29,CHARCOAL)
+	for i in 13:
+		_box((i-6)*0.33,0.55,1.4,0.23,0.11,0.03,IVORY if i%4 else GOLD).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
 
 func _oval_scoreboard() -> void:
 	_box(0,0,-0.34,4.31,2.27,1.32,Color("#4b6043"))

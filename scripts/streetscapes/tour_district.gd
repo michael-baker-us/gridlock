@@ -85,8 +85,9 @@ func build(art: Streetscape) -> void:
 		return
 	root = Node3D.new()
 	parcel.add_child(root)
+	offshore = parcel.position.y < -0.2
 	root.scale = Vector3.ONE * (art.footprints.back().size.x/6.0)
-	town._shadow(root,Vector3(0.11,0.038,0.16),Vector2(5.7,3.8))
+	if not offshore: town._shadow(root,Vector3(0.11,0.038,0.16),Vector2(5.7,3.8))
 	match model:
 		"ArcDeTriomf","MedinaGate","Belem": _gate(model)
 		"Sugarloaf","CableStation": _cable(model=="Sugarloaf")
@@ -274,15 +275,27 @@ func _hall(kind: String) -> void:
 			_spire(x,2.78,0.41,0.76,1.19 if tall else 0.6,roof)
 
 func _span(golden: bool) -> void:
-	_box(0,0,0,5.98,0.08,3.95,SEA)
-	var metal := Color("#e45131") if golden else CHARCOAL
+	_box(0,0,0,5.98,0.08,3.95,SEA).set_meta("weather_surface",TownConditions.Surface.WATER)
+	var metal := Color("#e54b27") if golden else CHARCOAL
 	for side in [-1,1]:
 		if not golden: _taper(side*2.04,0,0,0.92,0.65,0.99,PINE,7)
 		for z in [-0.57,0.57]:
 			_box(side*1.79,0.05,z,0.23,3.67 if golden else 2.18,0.21,metal)
 		for i in range(3):
 			_box(side*1.79,1.53+i*(0.93 if golden else 0.29),0,0.23,0.18,1.21,metal)
-	_box(0,1.02,0,5.94,0.19,1.14,metal)
+	_box(0,1.02,0,5.99,0.19,1.14,metal)
+	if golden:
+		_box(0,1.21,0,5.99,0.04,0.94,CHARCOAL)
+		_box(0,1.25,0,5.99,0.025,0.04,GOLD)
+		for side in [-1,1]:
+			_box(side*1.79,0.06,0,0.54,0.27,1.68,STONE)
+			_box(0,1.22,side*0.53,5.95,0.12,0.05,metal)
+			for z in [-0.56,0.56]:
+				_box(side*1.79,3.68,z,0.13,0.17,0.14,metal)
+			for i in 3:
+				var x: float = side*(2.46+i*0.21)
+				_box(x,0.08,0,0.27,0.58+i*0.18,1.72+i*0.58,Color("#a0825b"))
+				_box(x,0.66+i*0.18,0,0.27,0.12,1.72+i*0.58,MOSS)
 	for z in [-0.57,0.57]:
 		var previous := Vector3.ZERO
 		for i in range(17):

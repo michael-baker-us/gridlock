@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 29
+const TUNING_VERSION := 30
 const SCORE_VERSION := 4
 const City = preload("res://scripts/tour_play.gd")
 var city := City.new()

@@ -1,9 +1,11 @@
 # iPhone device acceptance
 
-Open `build/release-1.44.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.45.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
+| Drive stops 11, 37, 55 and 58 in sun, rain and darkness | Check that the Golden Gate landings, Broadway plazas, Sydney waterfront and Rialto read clearly without obscuring vehicles. |
+| Retry the same traffic at stops 5, 29, 41 and 84 | Listen for comments about incoming groups. Record whether the driver can anticipate the next cross street without a label. |
 | From Barcelona, swipe right to Niagara Falls and again to Bali | Check the wrap, start one stop with an upward swipe, then return to the title. |
 | From Barcelona, tap Tour map → List → Transit → Wonders | Rome, Agra and Petra are individually selectable. Compare dense European map pins against the list on a small screen. |
 | Watch the outer waterfront approach in Venice, Zanzibar, Cartagena and Tahiti | The full van enters from beyond the edge and the asphalt continues under it. Check both screen heights and the home indicator. |

@@ -51,6 +51,26 @@ func _run() -> void:
 				sheet.fill(Color("#142e36"))
 		var town: Town = game.town
 		var city: String = Traffic.LEVEL_NAMES[board]
+		var roles := town.scenery_sites.map(func(lot: Dictionary) -> String: return lot.role)
+		if not roles.any(func(role: String) -> bool: return role.begins_with("Arrival")):
+			push_error("Missing curb activity in "+city)
+			failures+=1
+		if city=="San Francisco" and (roles.count("BridgeLanding")!=2 or "Quay" not in roles):
+			push_error("The Golden Gate span needs water and both landings")
+			failures+=1
+		if city=="New York" and roles.count("BroadwayPlaza")!=2:
+			push_error("Both Broadway pedestrian blocks must stay open")
+			failures+=1
+		if city in ["Victoria Falls","Iguazú","Niagara Falls"] and "Rapids" not in roles:
+			push_error("Missing waterfall channel in "+city)
+			failures+=1
+		for lot in town.scenery_sites.slice(0,2):
+			if lot.role not in ["OperaHouse","HarbourBridge","Rialto","Junks","BayKarsts","Morro","Dhows","TahitianPeaks","Lagoon"]: continue
+			for corner in lot.polygon:
+				if corner.y>float(game.model.tour.water) or lot.position.y>=0:
+					push_error("Offshore scene moved onto dry land in "+city)
+					failures+=1
+					break
 		var activity := town.scenery_sites.filter(func(record: Dictionary) -> bool: return record.role.begins_with("Walk"))
 		var uses := {}
 		for spot in activity:

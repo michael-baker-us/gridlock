@@ -14,6 +14,7 @@ const SILVER := Color("#c3d5d8")
 const BRONZE := Color("#446561")
 
 var town: Town
+var offshore := false
 var root: Node3D
 
 # Building courses and columns are measured from their bottom edge.
@@ -65,7 +66,8 @@ const SNOW := Color("#faf7e9")
 const IRIS := Color("#4569a8")
 
 func _water() -> void:
-	_box(0,0,0,5.96,0.11,3.94,SEA)
+	if offshore: return
+	_box(0,0,0,5.96,0.11,3.94,SEA).set_meta("weather_surface",TownConditions.Surface.WATER)
 	for i in 5:
 		_box(sin(i*3.85)*1.95,0.11,1.66-i*0.76,0.88,0.023,0.066,SILVER)
 
@@ -313,21 +315,37 @@ func _span_scene(model: String) -> void:
 				_box(s*2.25,0.12,z,0.54,2.54,0.48,STONE if model!="AmericasSpan" else SILVER)
 			_box(s*2.25,2.5,0,0.67,0.23,1.96,STONE)
 
+# The concert halls share a podium. Each roof fans out from a high prow
+# into a curved ribbed shell with glazing below the arch.
+func _shell(x: float,z: float,h: float) -> void:
+	var skin := SurfaceTool.new()
+	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var prow := Vector3(x+0.88,0.55+h,z)
+	var foot := Vector3(x-0.94,0.54,z)
+	var previous := Vector3.ZERO
+	for j in 11:
+		var a := PI*j/10
+		var point := Vector3(x+0.66+0.22*sin(a),0.54+h*sin(a),z+0.68*cos(a))
+		if j>0:
+			town._triangle(skin,foot,point,previous)
+			town._triangle(skin,foot,previous,point)
+			_beam(previous,point,0.055,SNOW)
+		if j%2==0: _beam(foot,point,0.035,SILVER)
+		previous=point
+	town._mesh(root,Vector3.ZERO,skin.commit(),town._material(SNOW))
+	for j in range(-3,4):
+		var rise := h*sqrt(1.0-pow(j/4.0,2))
+		_box(x+0.61,0.54,z+j*0.16,0.1,rise*0.96,0.15,GLASS)
+	_beam(foot,prow,0.06,SNOW)
+
 func _harbor(model: String) -> void:
 	_water()
 	match model:
 		"OperaHouse":
-			_box(0,0.1,0,5.33,0.43,3.11,SAND)
-			for i in 3:
-				for j in 2:
-					var x := -1.43+i*1.43
-					var h := 2.19+sin(i*2.3)-0.51*j
-					var z := -0.67+1.34*j
-					_box(x,0.53,z,1.62,h*0.4,1.17,GLASS)
-					for s in [-1,1]:
-						var sail := _taper(x+s*0.39,0.45,z,0.84,0.035,h,SNOW if s==1 else SILVER)
-						sail.scale.x=0.68
-						sail.rotation.z=-s*0.35
+			_box(0,0.05,0,5.82,0.48,3.49,SAND)
+			for row in 2:
+				for i in 3:
+					_shell((i-1)*1.86,0.79 if row==1 else -0.79,[1.86,3.31,2.58][i]-row*0.62)
 		"CanadaPlace":
 			_box(0,0.1,0,5.23,0.94,2.13,GLASS)
 			for i in 5:
@@ -477,7 +495,17 @@ func _wilderness(model: String) -> void:
 					_oval(x,1.91+i*0.46,0,2.74,0.88,2.31,PINE)
 				else: _oval(x,1.09,0,2.75,2.13+sin(i)*0.18,3.4,MOSS)
 			if model=="HillSign":
-				for i in 9: _box((i-4)*0.53,1.48+sin(i)*0.09,1.05,0.35,0.58,0.15,SNOW)
+				# The hillside letters are part of the scenery mesh.
+				var letters := {"H":[5,5,7,5,5],"O":[7,5,5,5,7],"L":[4,4,4,4,7],"Y":[5,5,2,2,2],"W":[5,5,5,7,5],"D":[6,5,5,5,6]}
+				for i in 9:
+					var x := (i-4)*0.61
+					var y := 1.32+sin(i)*0.09
+					_box(x,0.83,1.48,0.08,0.74,0.09,BRONZE)
+					var rows: Array = letters["HOLLYWOOD"[i]]
+					for j in 5:
+						for k in 3:
+							if rows[j] & (4 >> k):
+								_box(x+(k-1)*0.15,y+0.175*(4-j),1.59,0.154,0.18,0.07,SNOW)
 
 func _highrise(model: String) -> void:
 	_terrace()

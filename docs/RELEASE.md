@@ -1,4 +1,12 @@
-# Gridlock 1.44.0
+# Gridlock 1.45.0
+
+## Streets and arrivals · Build 61
+
+[Play the release](https://michael-baker-us.github.io/gridlock/?v=1.45.0) · [100 street views and arrival patterns](TOUR_STREETS.md) · [Verification](ROADMAP.md)
+
+Each city has a recurring sequence of traffic groups. Look for the crowds at the curb. Time your green for the lead street and watch which lane fills next. Controls, collection order, stamps and score records carry over. A seed from a previous version may produce different arrivals.
+
+Try stop 11 for Lombard Street and the Golden Gate Bridge, 37 for Times Square, 55 for Sydney Harbour and 58 for Venice. The scenic bridge decks and pedestrian areas stay separate from player-controlled lanes.
 
 ## 100 World Tour stops · Build 60
 

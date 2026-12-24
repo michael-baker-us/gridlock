@@ -16,6 +16,7 @@ func quiet(model: Traffic) -> void:
 
 func _initialize() -> void:
 	check(WorldTour.BOARDS.size() == WorldTour.COUNT and Traffic.LEVEL_COUNT == 121,"Catalog includes all 100 tour destinations")
+	var services := {}
 	var networks := {}
 	var pins := {}
 	for level in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
@@ -23,6 +24,11 @@ func _initialize() -> void:
 		var model := Traffic.new(1725,level)
 		check(not pins.has(data.location), "Unique map pin for " + data.name)
 		pins[data.location] = true
+		var sequence := service_arrivals(level)
+		check(sequence.size()==6 and sequence==service_arrivals(level), "Repeatable service in "+data.name)
+		var opening := str(sequence.slice(0,4))
+		check(not services.has(opening), "First two departure groups have a distinct route in "+data.name)
+		services[opening] = true
 		if data.has("plan"):
 			var network := str([data.points,data.roads])
 			check(not networks.has(network), "Distinct streets for " + data.name)
@@ -164,3 +170,23 @@ func scramble_clearance() -> void:
 		single.swipe(Traffic.EAST)
 		single.step()
 	check(single.owners[1]==null and single.swipe(Traffic.EAST)>0, "Single release requires a fresh swipe after reopening")
+
+# Observe vehicles at the actual spawn boundary. Isolating the service
+# clock removes unrelated queue delays, names, positions and timing jitter.
+func service_arrivals(level: int) -> Array[int]:
+	var model := Traffic.new(1725,level,0,true)
+	var arrivals: Array[int] = []
+	quiet(model)
+	for group in 3:
+		model.tick = model.city.surge_due
+		model.city.advance(model)
+		check(model.city.surge_left==2, "Normal group size in "+model.tour.name)
+		for index in 2:
+			model.tick = model.city.next_extra
+			model.city.advance(model)
+			for lane in model.lane_count():
+				if model.lanes[lane].is_empty(): continue
+				check(model.lanes[lane][0].segment==Traffic.INCOMING_SEGMENT and lane!=model.hook_lane, "Offscreen service arrival in "+model.tour.name)
+				arrivals.append(lane)
+				model.lanes[lane].clear()
+	return arrivals

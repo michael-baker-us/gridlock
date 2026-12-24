@@ -27,7 +27,7 @@ func _run() -> void:
 		await process_frame
 		for level in (range(WorldTour.FIRST, Traffic.LEVEL_COUNT) if "--world-only" in OS.get_cmdline_user_args() else range(Traffic.LEVEL_COUNT)):
 			game.level = level
-			game._reset()
+			game._reset("test",1725)
 			game.set_process(false)
 			game.set_physics_process(false)
 			await process_frame
@@ -158,7 +158,10 @@ func _run() -> void:
 					check(minimum > 1.35, "Controlled curve clears raised center island")
 			# Genuine scored vehicles keep their visible motion beyond the final
 			# model exit and eventually return to the visual pool.
+			# Isolate this fixed cohort. A later city departure can still be
+			# coasting at tick 1500 even after every test van has retired.
 			model.due.fill(999999)
+			model.city.surge_due = 999999
 			var entering: Array[Traffic.Vehicle] = []
 			var seen: Dictionary = {}
 			for lane in range(model.lane_count()):

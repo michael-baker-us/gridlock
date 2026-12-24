@@ -8,6 +8,7 @@ var parcel_scale := 1.0
 var parcel_yaw := 0.0
 var raining := false
 var links := []
+var arrivals := {}
 var harbor := {}
 var platform := {}
 var plaza := {}
@@ -43,6 +44,8 @@ func build(town: Town) -> void:
 	var lots := {}
 	for site in town.scenery_sites:
 		lots[site.id] = site
+		if site.role.begins_with("Arrival"):
+			arrivals[int(site.role.trim_prefix("Arrival"))] = site
 		if site.role == companion:
 			landmark = companion
 			parcel_scale = site.size.x/6.0
@@ -101,12 +104,23 @@ func landmark_life(t: float) -> void:
 				var cabin := hub+radial+Vector3(0,-0.16,0.11)
 				prop(cabin,Vector3(0.35,0.32,0.47),Color("#297598"))
 				prop(cabin+Vector3.UP*0.14,Vector3(0.39,0.07,0.50),GOLD if i%3==0 else IVORY)
+		"Riverboat","Earnslaw":
+			for i in 5:
+				prop(Vector3(2.34*sin(t*0.7+i*0.37),0.15,1.62),Vector3(0.32,0.04,0.08),IVORY)
+		"GoldenGate","HarbourBridge","ChainBridge","AmericasSpan":
+			var deck := 1.26 if landmark=="GoldenGate" else 1.08
+			for side in [-1,1]:
+				for i in 2:
+					var x: float = side*(fposmod(t*0.78+3.05*i+side*0.8,6.1)-3.05)
+					var point := Vector3(x,deck+0.1,side*0.24)
+					prop(point,Vector3(0.49,0.18,0.24),GOLD if i else IVORY)
+					prop(point+Vector3.UP*0.12,Vector3(0.28,0.08,0.21),SLATE)
 		"RedSteps":
 			for i in 3:
 				var step := pingpong(t*1.24+i*4.8,9)
 				person(parcel*Vector3(0.48+i*0.48,0.4+roundf(step)*0.14,1.35-step*0.29),i+1,t)
 		"Junks","Dhows","Longtails","Feluccas","Lagoon","ObeliskPool","LakeTorii","Waitemata","StarFerry","PortHercule","LondonArch","CoastLight","CanalLock":
-			for i in 4:
+			for i in (0 if landmark in ["Junks","Dhows","Longtails","Feluccas"] else 4):
 				person(parcel*Vector3(2.54*sin(t*0.23+i*0.66),0.23,1.74),i,t)
 			for i in 6:
 				prop(Vector3(2.41*sin(t*0.45+2.4*i),0.11,1.16-i*0.41),Vector3(0.42,0.02,0.07),IVORY)
@@ -219,7 +233,13 @@ func sync(town: Town, m: Traffic, reduced: bool) -> void:
 			for side in [-1,1]:
 				block(at+Vector3(-0.15,-0.12,side*0.78),Vector3(0.44,0.18,0.20),SLATE)
 				block(at+Vector3(0,0,side*1.52),Vector3(0.36,0.14,0.14),GOLD)
-	if m.city.surge_left > 0 and not links.is_empty():
+	if m.city.surge_left>0 and arrivals.has(m.city.surge_lane):
+		var curb: Dictionary = arrivals[m.city.surge_lane]
+		for i in 3:
+			var progress := smoothstep(0.0,1.8,(m.tick-m.city.surge_start)*Traffic.DT-i*0.25) if not reduced else 0.75
+			var at := Vector3(-0.91+i*0.52+progress*0.34,0.096,0.31)
+			person(curb.position+at.rotated(Vector3.UP,curb.yaw),i+1,t)
+	elif m.city.surge_left > 0 and not links.is_empty():
 		# Choose the paved doorway nearest the actual inbound queue.
 		if last_surge != m.city.surge_start or surge_path < 0:
 			last_surge = m.city.surge_start

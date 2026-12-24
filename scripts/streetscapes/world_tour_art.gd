@@ -10,6 +10,14 @@ const BRICK := Color("#bb8065")
 const SLATE := Color("#70878b")
 const STEEL := Color("#c0d0ca")
 
+# Form follows the district, even in the last row cut off by the frame.
+const TOWERS := ["OperaHouse","ScienceWorld","Costanera","PearlTower","PalaceGate","VegasSphere","GrandMosque","KICC","BayKarsts"]
+const TILED := ["Rialto","Colosseum","HagiaSophia","CharlesBridge","Parthenon","ViennaOpera","Parliament","Boudha","ClockGate","Basil","YasakaPagoda","WatArun"]
+const BALCONIES := ["Capitolio","StLouis","ClockGate","WonderHouse","BlueVillage","Parthenon","Huaca","TahitianPeaks"]
+const GABLES := ["CanalRow","Nyhavn","Hallgrim"]
+const TROPICAL := ["SplitGate","Iguazu","Kukulkan","AngkorWat","Falls","SunTerraces"]
+const ARID := ["Canyon","Treasury","LuxorPylons","Balloons"]
+
 var ground_plan := Ground.new()
 
 func build() -> void:
@@ -48,8 +56,8 @@ func build() -> void:
 	for x in range(-16, 17, 3):
 		for z in range(-18, 17, 3):
 			var at := point(float(x) + sin(z * 1.9) * 0.55, float(z) + cos(x * 1.7) * 0.55)
-			if feature not in ["desert","pass","skerries","safari"] and _land(at, 0.5) and town._visible_scenery(at) and (kind in ["forest", "farm", "park", "homes", "coast"] or (x + z) % 5 == 0):
-				tree(at, 0.8 if kind in ["city", "works"] else 1.0, kind == "forest")
+			if feature not in ARID and feature not in ["desert","pass","skerries","safari"] and _land(at, 0.5) and town._visible_scenery(at) and (kind in ["forest", "farm", "park", "homes", "coast"] or (x + z) % 5 == 0):
+				tree(at, 0.8 if kind in ["city", "works"] else 1.0, kind == "forest" and feature not in TROPICAL)
 
 ## Continue existing buildings from their party walls, with gaps for alleys.
 ## Use the original property rotation so the roof lines follow the street.
@@ -206,7 +214,38 @@ func _promenade() -> void:
 		for y in range(1,7):
 			town.box(group,Vector3(0,y*0.54,0.94),Vector3(3.8,0.09,0.25),STEEL)
 
+# Broadway tapers through two pedestrian blocks between the avenues.
+# Reserve them before buildings and pavement details compete for the space.
+func _broadway() -> void:
+	for i in 2:
+		var a: Vector3 = board.centers[i]
+		var b: Vector3 = board.centers[i+4]
+		var center := a.lerp(b,0.5)
+		var size := Vector2(absf(b.x-a.x)-2.78,absf(b.z-a.z)-2.78)
+		var lot := site("BroadwayPlaza",center,size,0.74)
+		if not lot: continue
+		var sign_value := 1.0 if i==0 else -1.0
+		town.box(lot,Vector3(0,0.047,0),Vector3(size.x,0.04,size.y),Color("#6a7d8d"))
+		for j in 12:
+			var z := (j-5.5)*0.39
+			var width := 1.49+z*0.52*sign_value
+			town.box(lot,Vector3((size.x-width)*0.5-0.08,0.078,z),Vector3(width,0.018,0.38),Color("#b4c0c7").lightened(0.08*(j%3)))
+			if j%2==0:
+				town.box(lot,Vector3(-1.43,0.19,z),Vector3(0.09,0.27,0.09),STEEL)
+		town.box(lot,Vector3(-0.84,0.16,1.04*sign_value),Vector3(0.24,0.21,2.08),STEEL).rotation.y=-0.49*sign_value
+		for j in 3:
+			var at := Vector3(0.51-0.27*j,0.1,(-1.46+j*1.42)*sign_value)
+			var red := Color("#da3646")
+			town._cylinder(lot,at+Vector3.UP*0.27,0.28,0.07,red,8)
+			town.box(lot,at+Vector3.UP*0.12,Vector3(0.07,0.3,0.07),SLATE)
+			for side in [-1,1]:
+				town.box(lot,at+Vector3(0.42*side,0.10,0),Vector3(0.26,0.2,0.24),red)
+				person(town,lot,at+Vector3(0.42*side,0.19,0),Traffic.PALETTE[j+side+1],true)
+			person(town,lot,Vector3(1.18,0.09,j*1.36-1.63),Traffic.PALETTE[j])
+			person(town,lot,Vector3(-1.12,0.09,j*0.68-1.78),STEEL if j==1 else BRICK)
+
 func _screen_district(feature: String) -> void:
+	if feature=="times": _broadway()
 	if feature=="shibuya":
 		var plinth := _parcel("HachikoSquare",Vector2(2.25,2.1),1.92,Vector2(-3,-1.65))
 		if plinth:
@@ -374,6 +413,10 @@ func _engineering(feature: String) -> void:
 
 func frontage_height(kind: String, at: Vector3, row: int, variant: int) -> float:
 	var feature: String = board.tour.feature
+	if feature in GABLES or feature in TILED or feature in BALCONIES:
+		return 2.32+0.35*posmod(variant+board.level,4)
+	if feature in TOWERS:
+		return 3.35+posmod(variant*3+board.level,5)*0.89+row*0.52
 	if feature in ["shibuya","times","monorail","doubletram","river","viaduct","highpark","airport","palm","cable","rio","harbour"]:
 		# The buildings behind the board can rise above the frame. Low
 		# foreground blocks keep cars visible. The parent checks sightlines.
@@ -387,10 +430,34 @@ func frontage_fallback_height(kind: String, height: float) -> float:
 	if height > 2.3: return 1.95
 	return super.frontage_fallback_height(kind, height)
 
+func _local_color(tint: Color, variant: int) -> Color:
+	if not board.tour.has("colors"): return tint
+	match board.tour.feature:
+		"BlueVillage","GrandMosque": return Color("#f9efdc").lerp(Color("#98bdd8"),0.08*(variant%4))
+		"CanalRow": return [Color("#784437"),Color("#874b3c"),Color("#564743"),Color("#b66745")][variant%4]
+		"Nyhavn","StLouis","ClockGate","Capitolio","Hallgrim":
+			return [Color("#d0594b"),Color("#f0b74b"),Color("#63a6aa"),Color("#f4d2a2"),Color("#e09683")][variant%5]
+		"YasakaPagoda": return [Color("#ad795a"),Color("#e4cead"),Color("#936046")][variant%3]
+		"WonderHouse","Treasury","LuxorPylons": return Color("#d9bc8d").lightened((variant%4)*0.08)
+	return tint.lerp(Color(board.tour.colors[variant%2]),0.35 if board.tour.feature in TOWERS else 0.61)
+
+func _gabled_row(group: Node3D, base: Vector3, width: float, depth: float, h: float, variant: int) -> void:
+	var n := 3 if width>3 else 2
+	for i in n:
+		var w := width/n
+		var x := w*(i+0.5)-width/2
+		var tint := _local_color(BRICK,variant+i)
+		town.box(group,base+Vector3(x,h/2,depth/2+0.06),Vector3(w-0.03,h,0.12),tint)
+		for j in 3:
+			town.box(group,base+Vector3(x,h+0.047+j*0.095,depth/2+0.05),Vector3(w*(0.88-j*0.24),0.10,0.17),tint)
+		for j in maxi(1,floori(h/0.63)):
+			for side in [-1,1]:
+				glass(group,base+Vector3(x+side*w*0.21,0.42+j*0.63,depth/2+0.13),Vector3(w*0.21,0.38,0.03))
+
 func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, variant: int) -> void:
 	var feature: String = board.tour.feature
-	var modern: bool = (board.tour.has("walk") and board.tour.kind in ["city","works"]) or feature in ["towerbridge","smart","ferry","brt","shibuya","times","monorail","doubletram","river","viaduct","highpark","airport","palm","cable","rio","harbour","terminals","railstation"]
-	var historic: bool = (board.tour.has("walk") and board.tour.kind in ["shops","homes","coast"]) or feature in ["eixample","arch","obelisk","tram","bica","arches","hotel","lombard","octagon","streetcar","cycle","gondola","market","railmarket"]
+	var modern: bool = feature in TOWERS or feature=="CanalLocks" or feature in ["towerbridge","smart","ferry","brt","shibuya","times","monorail","doubletram","river","viaduct","highpark","airport","palm","cable","rio","harbour","terminals","railstation"]
+	var historic: bool = (board.tour.has("walk") and not modern) or feature in ["eixample","arch","obelisk","tram","bica","arches","hotel","lombard","octagon","streetcar","cycle","gondola","market","railmarket"]
 	if not modern and not historic:
 		super.frontage_lot(group,size,kind,height,variant)
 		return
@@ -422,8 +489,7 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 		"market","railmarket": tint = [Color("#bd8b65"),Color("#dfc2a0"),Color("#c9a278")][variant%3]
 		"tram","octagon","streetcar": tint = [Color("#bd8e69"),Color("#b27a63"),Color("#d4c2a6")][variant%3]
 		_: tint = [Color("#c8c9b8"),Color("#b5c9cc"),Color("#a9b7ad")][variant%3]
-	if board.tour.has("colors"):
-		tint = tint.lerp(Color(board.tour.colors[variant%2]),0.26 if modern else 0.49)
+	tint = _local_color(tint,variant)
 	roof = tint.darkened(0.26)
 	if feature in ["market","viaduct","brt","terminals"]:
 		roof = tint.lightened(0.05)
@@ -434,7 +500,7 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 	var floors := maxi(1,roundi(h/0.61))
 	_block(group,base,Vector3(width,h,depth),tint,floors)
 	if modern:
-		if feature in ["rio","monorail","doubletram","highpark","viaduct"]:
+		if feature in ["rio","monorail","doubletram","highpark","viaduct","BayKarsts","Costanera"]:
 			for f in range(floors):
 				town.box(group,base+Vector3(0,(f+0.80)*h/floors,depth/2+0.10),Vector3(width-0.10,0.08,0.22),STEEL)
 		elif feature in ["shibuya","times"]:
@@ -445,7 +511,7 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 		else:
 			for f in range(floors):
 				glass(group,base+Vector3(0,(f+0.53)*h/floors,depth/2+0.03),Vector3(width-0.32,0.34,0.025))
-		if feature in ["shibuya","times","doubletram"]:
+		if feature in ["shibuya","times","doubletram","VegasSphere","PalaceGate"]:
 			var sign_color: Color = [Color("#d13a53"),Color("#328eb0"),Color("#ed9e37")][variant%3]
 			for side in [-1,1]:
 				town.box(group,base+Vector3(side*(width/2+0.043),h*0.58,0),Vector3(0.066,h*0.54,depth*0.8),sign_color).set_meta("weather_surface",TownConditions.Surface.DISPLAY)
@@ -460,17 +526,20 @@ func frontage_lot(group: Node3D, size: Vector2, kind: String, height: float, var
 		if height>4.0:
 			town.box(group,base+Vector3(0,h+0.15,0),Vector3(width*0.50,0.22,depth*0.56),roof)
 	else:
-		if feature in ["eixample","arch","obelisk","bica","hotel","lombard"]:
+		if feature in BALCONIES or feature in ["eixample","arch","obelisk","bica","hotel","lombard"]:
 			for f in range(1,floors):
 				for x in [-width*0.25,width*0.25]:
 					town.box(group,base+Vector3(x,f*h/floors,depth/2+0.095),Vector3(width*0.35,0.07,0.22),Color("#c8c6b5"))
 					town.box(group,base+Vector3(x,f*h/floors+0.12,depth/2+0.18),Vector3(width*0.34,0.14,0.025),Color("#536e6a"))
-		if feature in ["bica","arches","hotel","eixample","lombard"]:
+		if feature in TILED or feature in ["bica","arches","hotel","eixample","lombard"]:
 			var clay: Color = [Color("#aa5235"),Color("#995043"),Color("#c0714c"),Color("#ce8861")][posmod(variant+roundi(group.position.x+group.position.z),4)]
+			if feature=="YasakaPagoda": clay=Color("#464557")
 			for side in [-1,1]:
 				var roof_panel := town.box(group,base+Vector3(0,h+0.16,side*depth*0.25),Vector3(width+0.08,0.07,depth*0.53),clay)
 				roof_panel.set_meta("weather_surface",TownConditions.Surface.TERRACOTTA)
 				roof_panel.rotation.x=side*0.27
+		elif feature in GABLES:
+			_gabled_row(group,base,width,depth,h,variant)
 		elif feature=="arch":
 			town.box(group,base+Vector3(0,h+0.15,0),Vector3(width*0.92,0.22,depth*0.82),Color("#485c71"))
 			for side in [-1,1]:
@@ -842,6 +911,55 @@ func _retention_pond() -> void:
 func planting_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> void:
 	var feature: String = board.tour.feature
 	var h: float = footprints.back().height
+	if feature in ["Horseshoe","GreatWall","Moai","TajMahal","Capitol"]:
+		# Continue the lawns and formal avenues past the monument. Give the
+		# rim and island irregular planting instead of rectangular planters.
+		var formal := feature in ["TajMahal","Capitol"]
+		if formal:
+			town.box(group,Vector3(0,0.04,0),Vector3(size.x,0.05,0.46),SANDSTONE)
+			for side in [-1,1]:
+				town.box(group,Vector3(0,0.12,side*0.56),Vector3(size.x-0.18,0.19,0.44),town.tree_colors[0])
+		for j in 2:
+			var x := (j-0.5)*size.x*0.49
+			var z := 0.1 if formal else 0.53*sin(j*3.91+variant*5.23)
+			var leaf: Color = town.tree_colors[(variant+j)%3]
+			var rise := minf(2.21,h*(0.77+0.09*j))
+			if feature=="Moai": rise*=0.39
+			town.box(group,Vector3(x,rise*0.29,z),Vector3(0.11,rise*0.58,0.13),BRICK)
+			town._ellipsoid(group,Vector3(x,rise*0.68,z),Vector3(1.19,rise*0.65,1.16),leaf)
+		return
+	if feature in ARID:
+		# Sedimentary shelves, wind-cut cones and river palms replace cropland.
+		var stone := Color(board.tour.colors[0])
+		if feature=="LuxorPylons":
+			for side in [-1,1]:
+				town.box(group,Vector3(side*0.55,h*0.4,0),Vector3(0.16,h*0.8,0.16),BRICK)
+				for j in 6:
+					var a := j*TAU/6
+					town.box(group,Vector3(side*0.55,h*0.78,0)+Vector3(0,0,0.34).rotated(Vector3.UP,a),Vector3(0.29,0.08,0.76),town.tree_colors[j%3]).rotation=Vector3(0.2,a,0)
+		elif feature=="Balloons":
+			_faceted_rock(group,1.52,1.68,h*0.91,Color("#d5ac84"),variant)
+			town._cylinder(group,Vector3(0,h*0.91,0),0.36,h*0.13,stone,6)
+		else:
+			for i in 4:
+				var band := stone.lerp(SANDSTONE,0.25 if i%2 else 0.65)
+				town._cylinder(group,Vector3(0,(i+0.5)*h*0.23,0),minf(size.x,size.y)*(0.459-0.041*i),h*0.23,band,7)
+		return
+	if feature in TROPICAL:
+		if feature in ["SplitGate","SunTerraces"] and variant%3!=1:
+			for i in 4:
+				var rise := (i+1)*h*0.13
+				var z := size.y*(0.375-0.25*i)
+				town.box(group,Vector3(0,rise/2,z),Vector3(size.x,rise,size.y*0.25),Color("#887048"))
+				town.box(group,Vector3(0,rise,z),Vector3(size.x,0.09,size.y*0.24),town.tree_colors[1+i%2])
+		else:
+			for j in 3:
+				var x := (j-1)*size.x*0.27
+				var z := sin(variant+j*2.2)*0.58
+				var rise := h*(0.51+0.11*((variant+j)%3))
+				town.box(group,Vector3(x,rise/2,z),Vector3(0.15,rise,0.14),BRICK)
+				town._ellipsoid(group,Vector3(x,rise,z),Vector3(1.35,h*0.52,1.39),town.tree_colors[(variant+j)%3])
+		return
 	match feature:
 		"stadium","oval","magic","cycle":
 			# Public greens and walking paths around the sports grounds.
@@ -897,15 +1015,45 @@ func planting_lot(group: Node3D, size: Vector2, kind: String, variant: int) -> v
 		_:
 			super.planting_lot(group,size,kind,variant)
 
-# Extend the harbour from the featured quay into the unbuilt district.
-# The quay and water reserve actual land before paths and buildings.
+# Continue the ends of a landmark span onto its own abutments. The
+# miniature is separate from the playable lane network.
+func _landings(lot: Dictionary) -> void:
+	var scale: float = lot.size.x/6
+	var span: Vector3 = Vector3.RIGHT.rotated(Vector3.UP,lot.yaw)
+	var golden: bool = lot.role=="GoldenGate"
+	var y := (1.25 if golden else (0.81 if lot.role=="Erasmusbrug" else 1.08))*scale
+	var pavement := Color("#33404c")
+	for side in [-1,1]:
+		var length := 0.0
+		for step in range(1,10):
+			var reach := 0.48*step
+			var center: Vector3 = lot.position+span*side*(lot.size.x/2+reach/2+0.005)
+			var area := Vector2(reach,2.21*scale)
+			if not conflicts(center,area,lot.yaw,y+0.15).is_empty() or super._hides_approach(center,area,lot.yaw,y+0.15): break
+			length=reach
+		if length<0.48: continue
+		var at: Vector3 = lot.position+span*side*(lot.size.x/2+length/2+0.005)
+		var group := site("BridgeLanding",at,Vector2(length,2.21*scale),y+0.15,lot.yaw)
+		if not group: continue
+		for j in 5:
+			var x: float = (j-2)*side*length/5
+			var rise := y*(1-j*0.185)
+			town.box(group,Vector3(x,rise/2,0),Vector3(length/5,rise,scale*(2.12-0.12*j)),Color("#897455") if golden else STONE)
+			town.box(group,Vector3(x,rise,0),Vector3(length/5,0.06,1.13*scale),pavement)
+			for s in [-1,1]:
+				town.box(group,Vector3(x,rise+0.05,0.57*scale*s),Vector3(length/5,0.11,0.09),Color("#d74423") if golden else STEEL)
+				if golden: town._ellipsoid(group,Vector3(x,rise*0.82,0.85*scale*s),Vector3(length*0.19,rise*0.49,0.48*scale),HEDGE)
+
 func _shoreline() -> void:
 	if footprints.size()<2: return
 	var site_info: Dictionary = footprints[1]
-	if footprints[0].role in ["Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks"]:
+	if footprints[0].role in ["Erasmusbrug","Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks"]:
 		site_info = footprints[0]
-	if site_info.role not in ["Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks","Junks","Dhows","Feluccas","Longtails","Lagoon","HarbourBridge","ChainBridge","Riverboat","Earnslaw","CanadaPlace","GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","CoastLight","LakeTorii","GoldenGate","ValleySwingBridge","LondonArch"]:
+	if site_info.role not in ["Erasmusbrug","Rialto","CharlesBridge","Falls","Iguazu","Horseshoe","BayKarsts","CanalLocks","Junks","Dhows","Feluccas","Longtails","Lagoon","HarbourBridge","ChainBridge","Riverboat","Earnslaw","CanadaPlace","GreatWheel","Waitemata","PortHercule","StarFerry","CanalLock","CoastLight","LakeTorii","GoldenGate","ValleySwingBridge","LondonArch"]:
 		return
+	if site_info.position.y < -0.2: return
+	if site_info.role in ["Erasmusbrug","GoldenGate","ChainBridge","ValleySwingBridge","CharlesBridge"]:
+		_landings(site_info)
 	var yaw: float = site_info.yaw
 	var anchor: Vector3 = site_info.position
 	var lot: Vector2 = site_info.size
@@ -924,13 +1072,33 @@ func _shoreline() -> void:
 	for i in range(6):
 		if not conflicts(at,Vector2(width+1.6,depth),yaw,0.16).is_empty(): break
 		width+=1.6
-	var water := site("Quay",at,Vector2(width,depth),0.16,yaw)
+	var falls := str(site_info.role) in ["Falls","Horseshoe","Iguazu"]
+	var water := site("Rapids" if falls else "Quay",at,Vector2(width,depth),0.16,yaw)
 	if not water: return
-	town.box(water,Vector3(0,0.012,0),Vector3(width,0.055,depth+0.1),TourLandmarks.SEA).set_meta("weather_surface",TownConditions.Surface.WATER)
-	for s in [-1,1]:
-		town.box(water,Vector3(s*(width/2-0.085),0.071,0),Vector3(0.17,0.13,depth),STONE)
+	# Flare the banks out from the actual edges of the span. A separate
+	# water strip avoids squaring off the inlet behind the landmark.
+	var wild := str(site_info.role) in ["GoldenGate","ValleySwingBridge","LondonArch","CoastLight","LakeTorii","Falls","Horseshoe","Iguazu","Earnslaw"]
+	var path := PackedVector2Array()
+	var axis := Vector3.RIGHT.rotated(Vector3.UP,yaw)
+	for side in [-1,1]:
+		for k in range(13):
+			var t := (k if side<0 else 12-k)/12.0
+			var radius := lerpf(lot.x*0.49,width/2-0.18,smoothstep(0.0,0.57,t))
+			if wild: radius-=0.42*absf(sin(t*11+side))*t
+			var edge := anchor+direction*(lot.y/2-0.04+t*(depth+0.05))+axis*float(side)*radius
+			path.append(Vector2(edge.x,edge.z))
+			if wild and k%2==0 and k>0 and k<12:
+				town._cylinder(water,water.to_local(edge)+Vector3.UP*0.07,0.16,0.13,SLATE,7)
+	town._flat_patch(path,0.043,TourLandmarks.SEA).set_meta("weather_surface",TownConditions.Surface.WATER)
+	if not wild:
+		for side in [-1,1]:
+			town.box(water,Vector3(side*(width/2-0.16),0.071,0),Vector3(0.17,0.13,depth),STONE)
+	if falls:
+		for i in range(floori(depth)*2):
+			var z := (i*0.5+0.36-depth/2)*(-1.0 if upper else 1.0)
+			town.box(water,Vector3(cos(i*2.8)*lot.x*0.34,0.067,z),Vector3(0.17+0.08*(i%3),0.029,0.47),Color("#c4ede4")).rotation.y=0.16*sin(i)
 	for i in range(floori(depth*1.7)):
-		town.box(water,Vector3(sin(i*7.9)*width*0.31,0.048,0.3+i*0.57-depth/2),Vector3(0.44,0.014,0.06),Color("#97dce8"))
+		town.box(water,Vector3(sin(i*7.9)*lot.x*0.31,0.057,0.3+i*0.57-depth/2),Vector3(0.44,0.014,0.06),Color("#97dce8"))
 
 func conflicts(at: Vector3, size: Vector2, yaw: float, height: float) -> PackedStringArray:
 	if ground_plan.protected_water(self,at,size,yaw): return PackedStringArray(["water"])
@@ -990,7 +1158,7 @@ func _fill_district() -> void:
 		if h<0.6:
 			courtyard_lot(group,size,board.tour.kind,variant)
 		elif natural:
-			if feature in ["pass","desert","stacks","skerries"] or (feature!="safari" and variant%4==0):
+			if feature in ["pass","desert","stacks","skerries"] or (feature not in ARID and feature not in TROPICAL and feature not in ["safari","TajMahal","Capitol"] and variant%4==0):
 				var rock: Color = {"desert":Color("#985330"),"pass":Color("#92633d"),"stacks":Color("#b98553")}.get(feature,Color("#657f77"))
 				_faceted_rock(group,2.8,2.7,h*0.87,rock,variant)
 			else:
@@ -1006,18 +1174,18 @@ func _fill_district() -> void:
 
 func _district_row(group: Node3D, h: float, variant: int) -> void:
 	var feature: String = board.tour.feature
-	var glazed: bool = (board.tour.has("walk") and board.tour.kind=="city") or feature in ["shibuya","times","airport","railstation","smart","harbour","doubletram","monorail","river","cable","highpark","palm"]
+	var glazed: bool = feature in TOWERS or feature in ["shibuya","times","airport","railstation","smart","harbour","doubletram","monorail","river","cable","highpark","palm"]
 	var earth := feature in ["market","viaduct","brt","gondola","terminals"]
 	var walls := [Color("#d8b486"),Color("#b96952"),Color("#d89062"),Color("#eed6b0")]
 	if glazed: walls = [Color("#618999"),Color("#4b7587"),Color("#83afb6"),Color("#8c9399")]
 	elif earth: walls = [Color("#c37f51"),Color("#dc9758"),Color("#eabd88"),Color("#a86b49")]
 	elif feature in ["arches","bica","hotel","lombard","rio"]: walls = [Color("#e7a04e"),Color("#65a6a5"),Color("#d56053"),Color("#f4d69e")]
 	_slab(group,Vector2(3,2.9),Color("#cfbca4"))
-	var tint: Color=walls[variant%4]
+	var tint: Color = _local_color(walls[variant%4],variant)
 	town._shadow(group,Vector3(0.28,0.071,0.24),Vector2(4.1,3.91))
 	var top := h-0.46-0.13*(variant%3)
 	var clay: Color = [Color("#a24936"),Color("#be6d49"),Color("#975042"),Color("#c6895e")][variant%4]
-	var roof := Color("#555d68") if feature in ["towerbridge","arch","streetcar","tram","octagon"] else clay
+	var roof := Color("#45505b") if feature in GABLES or feature in ["YasakaPagoda","towerbridge","arch","streetcar","tram","octagon"] else clay
 	town.box(group,Vector3(0,top/2+0.06,-0.23),Vector3(2.8,top,2.19),tint)
 	var floors := maxi(1,floori(top/0.64))
 	for i in range(floors):

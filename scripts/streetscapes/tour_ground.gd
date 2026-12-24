@@ -30,8 +30,95 @@ func build(owner: Streetscape) -> void:
 			_strip(pt.z-2.59,pt.z+2.59,-50,-3.95)
 	else:
 		_strip(-50 if board.tour.water==null else float(board.tour.water)+1.8,50)
+	_arrival_curbs()
 	_layout(board.tour.name)
 	_grounds()
+
+# Give each local rush a physical source on the inbound curb. Use the
+# tangent of the playable street, with the driver's side of the road
+# preferred. A steep section or sightline can move the stop up the block.
+func _arrival_curbs() -> void:
+	var lanes: Array = board.city.service[1]
+	# The SMART Tunnel diversion uses the upper deck. Place the passenger
+	# stop at the surface portals, clear of the reversible ramp.
+	if board.tour.feature=="smart": lanes=[3,0,4,0,5,0]
+	var used := {}
+	for index in [0,2,4]:
+		var lane: int = lanes[index]
+		if used.has(lane): continue
+		used[lane] = true
+		for distance in [2.7,4.6,1.6,6.4]:
+			var p := board.stop_for(lane)-float(distance)
+			var origin := board.world(lane,p)
+			if absf(origin.y)>0.05: continue
+			var tangent := board.heading_at(lane,p)
+			if absf(tangent.y)>0.04: continue
+			var normal := tangent.cross(Vector3.UP).normalized()
+			var built := false
+			for side in ([-1,1] if board.tour.left else [1,-1]):
+				var at: Vector3 = origin+normal*side*2.09
+				if not town._visible_scenery(at): continue
+				var facing: Vector3 = -normal*side
+				var yaw := atan2(facing.x,facing.z)
+				var size := Vector2(2.28,1.08)
+				if not _clear(at,size,yaw,1.08): continue
+				var stop := art.site("Arrival"+str(lane),at,size,1.08,yaw)
+				if not stop: continue
+				_curb_detail(stop)
+				built = true
+				break
+			if built: break
+
+func _curb_detail(stop: Node3D) -> void:
+	var tint: Color = Color(board.tour.colors[0]) if board.tour.has("colors") else town.pavement_color.darkened(0.27)
+	var use := "stop"
+	match board.tour.name:
+		"Barcelona","Marrakesh","Mae Klong","Amsterdam","Kathmandu","Panama City","Chongqing": use="cart"
+		"San Francisco","Nikkō","Agra","Kyoto","Tunis","Seoul","Vienna","Lima","Washington DC","Mexico City","Paris","Abu Dhabi","Reykjavík": use="planters"
+		"Rio de Janeiro","Chicago","Atlantic Road","Rotterdam","Monte Carlo","Harderwijk","Auckland","Dubai","Copenhagen","Prague","Budapest","Havana","Zanzibar","Tahiti","Cartagena","Queenstown","Hạ Long": use="rail"
+		"Brusio","Sani Pass","Port Campbell","Nazca","Banff","Kruger","Milford Road","Petra","Chichén Itzá","Machu Picchu","Beijing","Siem Reap","Victoria Falls","Grand Canyon","Mount Fuji","Cappadocia","Iguazú","Rapa Nui","Bali","Niagara Falls": use="lookout"
+		"New York","Tokyo","Las Vegas","Los Angeles","Buenos Aires","Berlin","Moscow","Accra","Rome","Athens","Singapore","Gibraltar","Shanghai","Santiago": use="pickup"
+		"Melbourne","Bogotá","Toronto","London","Vancouver","Swindon","Dunedin","New Orleans","São Paulo": use="cycle"
+	var paving := town.pavement_color if use!="lookout" else town.ground_color.darkened(0.12)
+	town.box(stop,Vector3(0,0.052,0),Vector3(2.27,0.06,1.07),paving)
+	match use:
+		"cart":
+			town.box(stop,Vector3(-0.38,0.33,-0.12),Vector3(1.16,0.36,0.52),clay)
+			for j in 3:
+				town.box(stop,Vector3(-0.76+0.38*j,0.54,-0.12),Vector3(0.35,0.15,0.48),[tint,evergreen,linen][j])
+			for x in [-0.8,0.04]: town._cylinder(stop,Vector3(x,0.22,0.14),0.15,0.07,iron,8).rotation.x=PI/2
+		"planters":
+			for side in [-1,1]:
+				town.box(stop,Vector3(side*0.74,0.21,-0.15),Vector3(0.76,0.29,0.51),linen)
+				for k in 3:
+					var pos := Vector3(side*0.74+(k-1)*0.21,0.37,-0.15)
+					town._ellipsoid(stop,pos,Vector3(0.28,0.28,0.41),town.tree_colors[k])
+					town.box(stop,pos+Vector3.UP*0.14,Vector3(0.15,0.14,0.13),Color("#df6483") if k%2 else linen)
+		"rail","lookout":
+			var post := clay if use=="lookout" else iron
+			for i in 4: town.box(stop,Vector3(i*0.68-1.02,0.29,-0.44),Vector3(0.08,0.53,0.1),post)
+			town.box(stop,Vector3(0,0.56,-0.44),Vector3(2.25,0.08,0.1),post)
+			if use=="lookout":
+				town.box(stop,Vector3(-0.68,0.39,-0.12),Vector3(0.09,0.64,0.09),iron)
+				town.box(stop,Vector3(-0.68,0.73,-0.12),Vector3(0.25,0.22,0.39),linen).rotation.x=0.23
+		"cycle":
+			for i in 3:
+				var x := -0.83+i*0.39
+				for z in [-0.26,0.22]:
+					town._cylinder(stop,Vector3(x,0.21,z),0.14,0.04,iron,8).rotation.z=PI/2
+				town.box(stop,Vector3(x,0.34,0),Vector3(0.08,0.08,0.52),tint)
+				town.box(stop,Vector3(x,0.44,0.22),Vector3(0.08,0.24,0.06),iron)
+				town.box(stop,Vector3(x,0.58,0.22),Vector3(0.25,0.05,0.05),iron)
+		"pickup":
+			var strip := Color("#efae24") if board.tour.feature=="times" else linen
+			for j in 6: town.box(stop,Vector3(j*0.36-0.90,0.088,0.43),Vector3(0.28,0.02,0.17),strip)
+			town.box(stop,Vector3(-0.86,0.57,-0.26),Vector3(0.07,1,0.07),iron)
+			town.box(stop,Vector3(-0.86,0.91,-0.26),Vector3(0.46,0.28,0.1),strip)
+		_:
+			town.box(stop,Vector3(-0.31,0.56,-0.39),Vector3(1.53,0.96,0.08),shade)
+			town.box(stop,Vector3(-0.31,1.01,-0.08),Vector3(1.58,0.11,0.79),tint)
+			town.box(stop,Vector3(-0.31,0.27,-0.21),Vector3(1.47,0.11,0.26),linen)
+	if use!="planters": Streetscape.person(town,stop,Vector3(0.79,0.09,0.17),tint)
 
 func _strip(z0: float,z1: float,x0 := -50.0,x1 := 50.0) -> void:
 	land.append(PackedVector2Array([Vector2(x0,z0),Vector2(x1,z0),Vector2(x1,z1),Vector2(x0,z1)]))
@@ -111,6 +198,7 @@ func _district_paths() -> void:
 			if line.size()>=4: _walk(style if lane==0 else outer,0.92,line)
 	for index in 2:
 		var lot := art.footprints[index]
+		if lot.position.y < -0.2 or lot.role in ["Erasmusbrug","GoldenGate","ChainBridge","ValleySwingBridge","Horseshoe","Iguazu","Falls","CharlesBridge","CanalLocks"]: continue
 		var door: Vector3 = lot.position+Vector3.BACK.rotated(Vector3.UP,lot.yaw)*(lot.size.y*0.5+0.45)
 		var closest := door
 		var best := INF
@@ -199,7 +287,7 @@ func _layout(city: String) -> void:
 			_colors("cf517a","935795","488449")
 			_entrance(0,"flowers",2,[5,-7,4,-4,1,-2,1,1,-0.5,5,-2,8])
 			_walk("steps",1.3,[-1,-9,-1,-5,-4,-2,-4,3,-6,7])
-			_entrance(1,"hike",1.2,[-6,6,-8,4,-7,2,-3,-1])
+			_walk("hike",1.2,[-8,6,-8,4,-7,2,-3,-1])
 			_walk("flowers",1.6,[-8,-4,-4,-4,-1,-6])
 		"Paris":
 			_colors("c74836","286e59","537b3f")
@@ -539,6 +627,12 @@ func _stop(at: Vector3,yaw: float,style: String,i: int,w: float) -> void:
 		"pool": kind="palm" if board.tour.feature=="palm" else "flowers"
 		"fans": kind="crowd" if i%3!=2 else "kiosk"
 		"platform": kind="shelter" if i%2==1 else "crowd"
+	# Keep vendors grouped at market walks. Waterfront railings and
+	# passenger stops can run a full block without repeating a sales stall.
+	if kind in ["kiosk","terrace"]:
+		if board.tour.feature in ["times","shibuya","VegasSphere"]: kind="crowd"
+		elif board.tour.get("plan","")=="quay": kind="rail" if i%3 else "seat"
+		elif i%5 not in [0,1]: kind="seat" if i%2 else "flowers"
 	var size := Vector2(1.24,0.82)
 	var h := 0.62
 	match kind:
@@ -665,27 +759,150 @@ func _surf(swell: float) -> void:
 		for k in range(1+row*2,92,11 if row<2 else 19):
 			_band(points.slice(k,k+2+(k+row*2)%3),0.08+swell*0.09,Color("#daefdc"),-0.216)
 
-	# Small offshore sailing dinghies sit beyond the last breakers.
 	if board.tour.get("plan","")=="quay":
-		var start: Vector3 = board.centers[0].lerp(board.centers[-1],0.5)
-		for i in 5:
-			var at := Vector3(start.x+3+i*4.8,-0.17,coast-4-3*(i%3))
-			if board.tour.feature in ["BayKarsts","TahitianPeaks"]:
-				var h := 2.35+1.34*sin(i*1.9)
-				town._cylinder(town,at+Vector3.UP*h*0.44,1.21,h,shade.darkened(0.24),7)
-				town._ellipsoid(town,at+Vector3.UP*h*0.84,Vector3(2.43,1.29,2.28),evergreen)
-			else:
-				town._ellipsoid(town,at,Vector3(2.91,0.58,0.92),iron)
-				town.box(town,at+Vector3.UP*0.41,Vector3(1.86,0.4,0.78),linen)
-				town.box(town,at+Vector3.UP*0.63,Vector3(1.92,0.11,0.82),accent)
-				for s in [-1,1]:
-					town.box(town,at+Vector3(-1.66,0.04,s*0.48),Vector3(1.78,0.03,0.11),linen).rotation.y=s*0.33
+		_harbour(coast)
 	if board.tour.feature=="rio":
 		for pos in [Vector3(11,-0.17,-21),Vector3(16,-0.17,-23),Vector3(22,-0.17,-21.5)]:
 			town.box(town,pos,Vector3(1.9,0.31,0.56),linen)
 			town.box(town,pos+Vector3.UP*0.94,Vector3(0.052,1.99,0.052),iron)
 			for k in range(6):
 				town.box(town,pos+Vector3(0.098*(6-k),0.41+k*0.264,0),Vector3(0.18*(6-k),0.269,0.055),accent if k==2 else linen)
+
+# Keep the near bank continuous between the side streets. The far bank
+# of the Grand Canal starts at the opposite end of the Rialto steps.
+func _harbour(coast: float) -> void:
+	var feature: String = board.tour.feature
+	var focal := art.footprints[0]
+	var companion := art.footprints[1]
+	var gap: float = focal.position.x if focal.position.y<0 else float(companion.position.x) if companion.position.y<0 else 7.0
+	if feature=="TahitianPeaks": gap=companion.position.x
+	for i in range(-16,23):
+		var x := i*1.59
+		if absf(x-gap)<2.2 or feature=="ClockGate": continue
+		var base := Vector3(x,0,coast+0.24)
+		if feature=="Capitolio":
+			town.box(town,base+Vector3.UP*0.23,Vector3(1.61,0.51,0.46),linen)
+			if i%3==0: Streetscape.person(town,town,base+Vector3.UP*0.49,shade,true)
+		elif feature=="Rialto":
+			town._cylinder(town,base+Vector3(0,0.24,-0.6),0.117,1.24,clay,8)
+			town._cylinder(town,base+Vector3(0,0.82,-0.6),0.135,0.18,linen,8)
+		else:
+			town.box(town,base+Vector3.UP*0.27,Vector3(0.09,0.54,0.11),iron)
+			town.box(town,base+Vector3.UP*0.52,Vector3(1.60,0.08,0.08),iron)
+		if i%4==1: Streetscape.person(town,town,base+Vector3(0,0.04,0.66),accent)
+	if feature=="Rialto":
+		var far: float = coast-focal.size.x-0.12
+		for row in range(1,5):
+			for column in range(-1,10):
+				var x := gap+column*3.66
+				var z := far-2.11-row*3.71
+				var h := 3.35+sin(column*2.7+row)
+				town.box(town,Vector3(x,0.28+h/2,z),Vector3(3.48,h,3.29),[linen,accent,shade][posmod(column+row,3)])
+				for side in [-1,1]:
+					town.box(town,Vector3(x,h+0.53,z+side*0.84),Vector3(3.58,0.19,1.78),clay.darkened(0.09*(row%3))).rotation.x=side*0.33
+		town.box(town,Vector3(gap,0,far-12),Vector3(80,0.56,24),linen)
+		for i in range(-6,12):
+			var x := gap+i*3.05
+			var h := 2.4+posmod(i*7,5)*0.48
+			var tint: Color = [clay,shade,linen,accent,Color("#e9af67")][posmod(i,5)]
+			town.box(town,Vector3(x,h/2+0.24,far-2.2),Vector3(3.03,h,2.93),tint)
+			for side in [-1,1]:
+				town.box(town,Vector3(x,h+0.55,far-2.2+0.77*side),Vector3(3.03,0.15,1.69),clay.darkened(0.24)).rotation.x=side*0.37
+			for j in 3:
+				for k in floori(h/0.83):
+					town.box(town,Vector3(x+j-1,0.79+k*0.83,far-0.72),Vector3(0.43,0.61,0.08),iron)
+		for side in [-1,1]:
+			for i in 4:
+				var at := Vector3(gap,0.1+i*0.24,(coast if side==1 else far)+side*(1.48-0.44*i))
+				town.box(town,at,Vector3(2.67,0.26,0.48),linen)
+	elif feature=="OperaHouse":
+		var pier: Vector3 = companion.position
+		var unit: float = companion.size.x/6
+		for side in [-1,1]:
+			var length := 3.15 if side==1 else 11.2
+			var abutment := pier+Vector3(side*(unit*2.85+length/2),0,0)
+			town.box(town,abutment+Vector3.UP*0.57,Vector3(length,1.14,3.7),Color("#b68c62"))
+			town.box(town,abutment+Vector3.UP*1.29,Vector3(length,0.42,3.41),evergreen)
+			town.box(town,abutment+Vector3.UP*1.56,Vector3(length,0.24,unit*1.39),iron)
+			if side==1:
+				# The road continues into the headland beyond the bridge.
+				for j in 9:
+					var along := 2.78+j*2.25
+					var w := minf(22,3.6+j*3.21)
+					var bank := abutment+Vector3(0,0,-along)
+					town.box(town,bank+Vector3.UP*0.69,Vector3(w,1.53,2.32),evergreen)
+					for s in [-1,1]:
+						var crown := bank+Vector3(s*(w/2-0.47),1.5,0)
+						town._ellipsoid(town,crown,Vector3(1.18,1.65,1.84),town.tree_colors[j%3])
+						if j<2: continue
+						var h := 1.31+posmod(j*3+s,6)*0.48
+						var base := bank+Vector3(s*3.16,1.43,0)
+						town.box(town,base+Vector3.UP*h/2,Vector3(2.71,h,2.16),linen)
+						for k in floori(h/0.56):
+							town.box(town,base+Vector3.UP*(0.36+k*0.56),Vector3(2.77,0.31,2.19),Color("#658ba1"))
+				town.box(town,abutment+Vector3(0,1.56,-10.54),Vector3(2.33,0.24,21.06),iron)
+				for j in 14:
+					town.box(town,abutment+Vector3(0,1.695,-1-j*1.47),Vector3(0.051,0.025,0.82),linen)
+				continue
+			for j in 5:
+				town._ellipsoid(town,abutment+Vector3((j-2)*length/5,1.69,-1.47),Vector3(1.23,1.79,1.36),evergreen)
+		for i in 5:
+			town.box(town,Vector3(gap,0.05+i*0.11,coast+1.5-i*0.46),Vector3(4.9,0.18,0.52),linen)
+	elif feature=="ClockGate":
+		# The bastions share the promenade, with actual breaks at the gates.
+		for i in range(-10,16):
+			var x := i*2.1
+			if posmod(i,5)==0: continue
+			town.box(town,Vector3(x,0.41,coast+0.68),Vector3(2.11,0.78,0.83),Color("#aa744b"))
+			for j in range(4):
+				town.box(town,Vector3(x+j*0.51-0.78,0.91,coast+0.36),Vector3(0.37,0.23,0.22),linen)
+	elif feature=="TahitianPeaks":
+		town.box(town,Vector3(gap,0.21,coast-0.37),Vector3(0.85,0.18,1.75),clay)
+	if feature in ["BayKarsts","TahitianPeaks"]:
+		# Broken limestone stacks or volcanic ridges continuing out to sea.
+		for i in 8:
+			var p: Vector3 = focal.position+Vector3(4.5*i-9+1.4*cos(i*3.7),0,-8-3.7*sin(i*2.4))
+			var rock := Node3D.new()
+			town.add_child(rock)
+			rock.position = p
+			var h := 2.7+1.31*cos(i*2.53)
+			var width := 3.1+0.51*sin(i) if feature=="BayKarsts" else 6.4
+			art.call("_faceted_rock",rock,width,3.8,h,Color("#54877c") if feature=="BayKarsts" else evergreen.darkened(0.26),i)
+			town._ellipsoid(rock,Vector3(0,h*0.78,0),Vector3(width*0.63,0.93,1.87),evergreen)
+		return
+	if feature=="Capitolio":
+		var hill: Vector3 = companion.position
+		for i in range(11):
+			var p := hill+Vector3(-i*2.2,-0.51,-i*0.79)
+			town._cylinder(town,p,4.59,1.25,Color("#917b62"),9)
+			town._cylinder(town,p+Vector3.UP*0.65,4.28,0.12,evergreen,9)
+			if i>1: town.box(town,p+Vector3.UP*1.03,Vector3(2.3,1.15,1.69),linen)
+	if feature=="WonderHouse":
+		for j in range(4):
+			var x := gap+8+j*2.47
+			var z := coast-5-0.7*sin(j*4.7)
+			town._ellipsoid(town,Vector3(x,-0.17,z),Vector3(0.68,0.29,2.87),clay)
+			town.box(town,Vector3(x,0.76,z),Vector3(0.061,1.78,0.061),iron)
+			town.box(town,Vector3(x,0.16,z+1.76),Vector3(0.031,0.031,3.38),linen)
+		return
+	for i in 3:
+		var x: float = gap+[-6.8,7.4,14.8][i]
+		var at := Vector3(x,-0.13,coast-2.1-2.3*(i%2))
+		if feature=="Rialto":
+			town._ellipsoid(town,at,Vector3(3.15,0.35,0.51),iron)
+			town.box(town,at+Vector3.UP*0.2,Vector3(0.54,0.19,0.41),accent)
+			town.box(town,at+Vector3(-1.26,0.23,0.31),Vector3(0.09,0.08,1.43),clay).rotation.y=0.63
+		elif feature=="OperaHouse":
+			town._ellipsoid(town,at,Vector3(3.68,0.66,1.16),Color("#157567"))
+			for k in 2:
+				town.box(town,at+Vector3.UP*(0.36+k*0.36),Vector3(2.48-k*0.61,0.4,0.94),Color("#eeb838"))
+				town.box(town,at+Vector3.UP*(0.42+k*0.36),Vector3(2.52-k*0.61,0.18,0.96),iron)
+			town.box(town,at+Vector3.UP*0.94,Vector3(2.12,0.09,1.04),linen)
+		else:
+			at.z-=4.2
+			town._ellipsoid(town,at,Vector3(2.36,0.51,0.84),linen)
+			for k in 7:
+				town.box(town,at+Vector3(0.09*k,1.76-k*0.21,0),Vector3(0.15+0.17*k,0.22,0.055),shade if k==3 else linen)
 
 func _islands() -> void:
 	for area: Rect2 in [Town.PALM_MARINA,Town.PALM_BREAKWATER]:
@@ -721,6 +938,7 @@ func protected_water(owner: Streetscape,at: Vector3,size: Vector2,yaw: float) ->
 func _grounds() -> void:
 	for index in range(2):
 		var lot := art.footprints[index]
+		if lot.position.y < -0.2 or lot.role in ["Erasmusbrug","GoldenGate","ChainBridge","ValleySwingBridge","Horseshoe","Iguazu","Falls","CharlesBridge","CanalLocks"]: continue
 		var center: Vector3 = lot.position
 		var size: Vector2 = lot.size
 		var yaw: float = lot.yaw

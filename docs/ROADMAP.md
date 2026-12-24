@@ -1,5 +1,17 @@
 # Roadmap
 
+## Version 1.45.0 · Build 61
+
+[100 streets and before-and-after views](TOUR_STREETS.md) · [All 1,800 drives](review/streets/drives.csv) · [Device checklist](DEVICE_TEST.md)
+
+- All 100 stops received three local arrival groups. The first two groups produce 100 distinct lane sequences at the spawn boundary. Existing routes, gestures, stamp IDs and scoring version 4 remain in place. Tuning 30 changes the traffic from previous versions. The release test repeats all three groups and checks the observed vehicles.
+- The first sweep exposed five Rush Hour losses on seed 1725. Adjusting the lead and following lanes and spacing restored those clears. Chicago also needed its paired bridge traffic to preserve both the recoverable 90-tick swipe trace and the confirmed 180-tick gridlock trace. All 262 spillback checks passed with the final service.
+- GapPolicy cleared 1,791 of 1,800 drives across seeds 1725–1727, two controls and three difficulties. All nine losses occurred on Rush Hour Continuous Flow. Every stop cleared on seed 1725 in each combination. The normal-speed runs on that seed validated every tick, including the revised Chicago profile, for 304,675 ticks on Continuous Flow and 311,799 on Single release. The separate 72 network trials validated 143,559 ticks.
+- The two Broadway blocks, bridge landings, off-shore locations, rapids, curb activity, landmarks, companion scenes and local fleets have automated placement checks. Review covered the complete 390 × 844 gallery. All 100 scenes passed on source and on the exported Web, Mac and unsigned iOS packs. The baked Web gallery had 7,513 reserved path and terrain details. The Pages workflow now runs this check before deployment.
+- Each 17-suite release run passed 352,592 checks on source and on the Web pack. The two parse errors in the corrupted-save fixture are intentional. Traffic passed 6,418 checks, playtest logging 1,475, conditions 12,574, level routing 297 and the Python summary test passed. The Web pack passed 1,196,493 layout checks and 426,814 scenery checks across five portrait sizes. One early scenery run read an export during replacement and produced invalid resources. A complete run against the finished pack passed. The van retirement fixture now uses a repeatable seed and holds later service groups until after the test cohort.
+- All three rendered swipe sweeps passed. Synthetic macOS p95 input-to-frame time was 33.7 ms, grant-to-frame 19.1 ms and retry-to-motion 21.5 ms. WebKit and Chromium started Niagara Falls and scored after navigating from Barcelona through Bali. WebKit also opened Rome from the Tour list. The Mac and generic unsigned iPhone builds succeeded.
+- The Web pack is about 59.5 MiB. Physical iPhone touch latency, sustained performance, recognition without labels and human difficulty still need playtesting. Desktop tests did not cover the full legacy multi-policy and endurance matrices.
+
 ## Version 1.44.0 · Build 60
 
 [All 100 stops and driving tips](WORLD_TOUR_100.md) · [100 island previews](review/tour100/islands.png) · [Calibration by traffic mode](review/tour100-calibration.csv)

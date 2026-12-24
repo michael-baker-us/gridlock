@@ -1,6 +1,7 @@
 extends RefCounted
 ## A separate deterministic clock for city events. No draws from the arrival
 ## stream, no vehicle teleporting, no special grants through occupied junctions.
+const Services := preload("res://scripts/tour_services.gd")
 const MISSIONS := {
 	21: ["Green wave", "60s with no gap over 6s", 60],
 	23: ["Scramble", "Move cars between 5 walks", 5],
@@ -104,6 +105,8 @@ var incident_until := 0
 var incident_ready := 0
 var role_index := 0
 var role_due := 30
+var service: Array = []
+var reply_lane := -1
 var surge_due := 420
 var surge_lane := -1
 var surge_left := 0
@@ -116,6 +119,8 @@ var regional_ride := ""
 func setup(m, kind: String, index: int) -> void:
 	mode = kind
 	leg = index
+	if not m.tour.is_empty():
+		service = Services.SERVICES[m.tour.name]
 	commuter = not m.tour.is_empty() and m.local_gates.size() < 2 and m.roundabout < 0 and m.level not in [39,42,50,53]
 	commute_axis = posmod(m.seed_value,2)
 	next_commute = 480 + posmod(m.seed_value*23,240)
@@ -157,41 +162,36 @@ func advance(m) -> void:
 				car.hold_until = m.tick + (90 if car.role == "school" else 135)
 				m.events.append({"kind":"curb","lane":car.lane,"crossing":m.roads[car.lane].crossings[0],"role":car.role})
 	if m.tick >= surge_due and surge_left == 0:
-		var choices := []
-		for lane in range(m.lane_count()):
-			if m.lane_enabled(lane) and not m.is_receiver(lane) and lane != m.hook_lane:
-				choices.append(lane)
-		if choices.is_empty(): return
-		var pick: int = posmod(m.seed_value + m.tick / 17, choices.size())
-		surge_lane = choices[pick]
-		surge_name = "Offices out" if pick%2 == 0 else "Market rush"
-		if m.tour.water != null or m.level in [33,34,64]: surge_name = "Ferry in"
-		if m.level in [49,58]:
-			surge_lane = m.tour.waves[0]
-			surge_name = "Train in" if m.level == 49 else "Full time"
+		# Preserve the direction of the named service across retries. Seeded
+		# background traffic and the phase of each departure stay independent.
+		var route: Array = service[1]
+		var index := (surge_count % 3) * 2
+		surge_lane = route[index]
+		reply_lane = route[index + 1]
+		surge_name = service[0]
 		next_school = false
 		if commuter and mode not in ["mission","trial"] and not m.tour.has("pulse") and m.tour.water == null and (m.seed_value+surge_count)%4 == 0 and m.roads[surge_lane].receiver < 0:
-			surge_name = "School out"
 			next_school = true
 			role_due = mini(role_due,m.tick+150)
 		surge_start = m.tick
 		surge_count += 1
 		next_extra = m.tick + 150
-		surge_due = m.tick + 1080 + posmod(m.seed_value,240) - tier*105
+		surge_due = m.tick + int(service[3])*60 + posmod(m.seed_value,240) - tier*105
 		surge_left = 2 + int(m.difficulty > 0) + (mini(leg,2) if mode=="endless" else tier/2)
 		m.events.append({"kind":"surge","lane":surge_lane,"crossing":m.roads[surge_lane].crossings[0]})
 	if surge_left > 0 and m.tick >= next_extra:
-		if not m.lane_enabled(surge_lane) or m.tick - surge_start > 600:
+		var lane := reply_lane if surge_left == 1 else surge_lane
+		if not m.lane_enabled(lane) or m.tick - surge_start > 600:
 			surge_left = 0
-		elif m._spawn_incoming(surge_lane,1):
-			if m.level == 49:
-				var taxi = m.lanes[surge_lane].back()
+		elif m._spawn_incoming(lane,1):
+			if m.level in [49,57,97,112]:
+				var taxi = m.lanes[lane].back()
 				if taxi.role == "": taxi.role = "taxi"
 			surge_left -= 1
-			next_extra = m.tick + (90 if m.difficulty > 0 else 45)
+			next_extra = m.tick + int(service[2])
 			# Never stack a second departure on a train or stadium wave.
 			if m.difficulty > 0:
-				m.due[surge_lane] = maxi(m.due[surge_lane], next_extra)
+				m.due[lane] = maxi(m.due[lane], next_extra)
 
 func holds(car, tick: int) -> bool:
 	if car.segment != 0: return false

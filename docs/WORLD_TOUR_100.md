@@ -1,6 +1,6 @@
 # 100 stops around the world
 
-[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.44.0) · [All 100 map previews](review/tour100/islands.png) · [First 48 streetscapes](WORLD_TOUR_REVIEW.md)
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.45.0) · [All street views and traffic sequences](TOUR_STREETS.md) · [All 100 map previews](review/tour100/islands.png) · [First 48 streetscapes](WORLD_TOUR_REVIEW.md)
 
 Start in Barcelona. Swipe left for Rio or right for Niagara Falls, then swipe up to drive. To pick a specific stop, use **Tour map** and tap a cluster to zoom. Tap a pin to preview the island, then the yellow button to select it. **List** follows the order below. All 100 stops are open immediately.
 

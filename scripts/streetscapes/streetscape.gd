@@ -161,8 +161,14 @@ func conflicts(at: Vector3, size: Vector2, yaw: float, height: float) -> PackedS
 			reasons.append(other.role)
 	return reasons
 
-func site(id: String, at: Vector3, size: Vector2, height: float, yaw: float = 0.0) -> Node3D:
+func site(id: String, at: Vector3, size: Vector2, height: float, yaw: float = 0.0, offshore := false) -> Node3D:
 	var reasons := conflicts(at, size, yaw, height)
+	# A water parcel must lie entirely seaward. Keep all road, support,
+	# footprint and queue checks even when the foundation is a pier.
+	if offshore:
+		if board.tour.get("plan","") != "quay" or _bounds(_corners(at,size,yaw)).end.y > float(board.tour.water):
+			return null
+		reasons.erase("terrain")
 	if not reasons.is_empty():
 		rejected.append(id)
 		skipped_sites.append({"role": id, "position": at, "size": size, "height": height, "yaw": yaw, "reasons": reasons})

@@ -586,7 +586,12 @@ func _build_landscape() -> void:
 			var coast := float(board.tour.water)
 			_land_rect(Vector3(0, 0, (extent + coast) * 0.5), Vector2(size, extent - coast))
 			box(self, Vector3(0, -0.35, (coast - extent) * 0.5), Vector3(size, 0.2, coast + extent), Color("#63b1c3")).set_meta("weather_surface", TownConditions.Surface.WATER)
-			box(self, Vector3(0, 0.012, coast + 0.9), Vector3(size, 0.025, 1.8), Color("#ead0a0"))
+			if board.tour.get("plan","")=="quay":
+				var cap := pavement_color.lightened(0.17)
+				box(self,Vector3(0,0.012,coast+0.9),Vector3(size,0.025,1.8),cap)
+				box(self,Vector3(0,-0.09,coast),Vector3(size,0.33,0.32),cap.darkened(0.29))
+			else:
+				box(self, Vector3(0, 0.012, coast + 0.9), Vector3(size, 0.025, 1.8), Color("#ead0a0"))
 		else:
 			_land_rect(Vector3.ZERO, Vector2(size, size))
 		if board.level == 6:

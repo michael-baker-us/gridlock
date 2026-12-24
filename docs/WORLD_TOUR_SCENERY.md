@@ -1,5 +1,7 @@
 # World Tour scenery review
 
+See the [build 61 review of all 100 streets](TOUR_STREETS.md) for in-game renders, the two principal scenes in each district, local arrivals and before-and-after comparisons. The original review follows.
+
 This gallery documents version 1.25. See the [expanded networks and district gallery](WORLD_TOUR_REVIEW.md) for version 1.29.
 
 The earlier boards often shared a skyline, park plots or a small model bridge. Hiding the level name made Rotterdam and Mumbai especially difficult to tell apart. The revised boards reserve a prominent site first, then build the local street walls and landscapes around it. The mountains, wildlife and human figures use the same block and faceted forms as the rest of Gridlock.
