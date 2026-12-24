@@ -68,6 +68,7 @@ func run() -> void:
 					var stop: float = game.model.stop_for(lane,segment)
 					var tail: float = stop - game.model.capacity_for(lane,segment)*Traffic.UNIT
 					for progress in [stop,tail]:
+						check(visible.has_point(hud.curb_point(lane,progress)), "%s level %d: curb %d/%d fits" % [resolution,level,lane,segment])
 						var at := hud.screen(lane,progress)
 						var offset := hud.road_normal(lane,progress)*hud.road_offset(lane,progress)
 						check(visible.has_point(at+offset) and visible.has_point(at-offset), "%s level %d: queue %d/%d fits" % [resolution,level,lane,segment])

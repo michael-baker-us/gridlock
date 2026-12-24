@@ -353,12 +353,12 @@ func pause() -> void:
 			note(progress_local, 27)
 			if game.daily_date.is_empty():
 				if model.difficulty>0:
-					note("Twin ticks mean a faster filling queue" if model.continuous_flow and not model.tour.is_empty() and model.city.mode not in ["mission","trial"] else "Serve ringed vehicles before they wait",27)
+					note("Twin marks mean faster curb fill" if model.continuous_flow and not model.tour.is_empty() and model.city.mode not in ["mission","trial"] else "Short stripes track priority wait",27)
 				else: note("Gold %d · Quick trips stop under 2s" % DriveRecords.gold(model.level,model.difficulty,model.continuous_flow),27)
 			else:
 				note("Finish to earn today’s stamp", 23)
 		else:
-			if game.daily_date.is_empty(): note("Clear queues before their bars fill." if model.queue_overload else "Full bars warn you of congestion.",30)
+			if game.daily_date.is_empty(): note("Clear queues before the curb fills." if model.queue_overload else "Striped curbs warn of congestion.",30)
 			note("3 quick trips raise the multiplier, up to 4×.",30)
 			note("Stay under 2s stopped per trip to keep it.",30)
 		add_row([item("sound","Sound "+("on" if game.sound_enabled else "off")), item("conditions","Time & weather","›")])
@@ -520,7 +520,7 @@ func settings() -> void:
 			options.append(choice("difficulty_%d" % i, ArrivalDirector.DIFFICULTY_NAMES[i], game.pending_difficulty == i))
 		add_row(options)
 		if not is_special:
-			var detail := "On · A full bar ends the drive" if game.pending_overload else "Off · Only gridlock ends the drive"
+			var detail := "On · A full curb ends the drive" if game.pending_overload else "Off · Only gridlock ends the drive"
 			add_row([item("queue_overload", "Queue overload", detail, "switch")])
 			if game.pending_flow and WorldTour.contains(game.level) and game.pending_difficulty > 0:
 				subtitle = "Allow %.2fs for green when switching" % (Traffic.CHANGE_TICKS[game.pending_difficulty]/60.0)
@@ -643,7 +643,7 @@ func result() -> void:
 		if model.overloaded:
 			var crossing: int = model.roads[model.failed_lane].crossings[model.failed_segment]
 			var heading := model.direction_at(model.failed_lane, model.failed_segment)
-			reason = "Serve %s sooner · bar filled" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading])
+			reason = "Serve %s sooner · curb filled" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading])
 			if Traffic.same_phase(heading, model.phase.pending):
 				reason = "Change queued · switch before amber"
 			elif model.held_exit_direction(model.failed_lane, model.failed_segment) >= 0:

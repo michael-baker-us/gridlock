@@ -1,6 +1,6 @@
 # iPhone device acceptance
 
-Open `build/release-1.41.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.42.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
@@ -10,7 +10,7 @@ Open `build/release-1.41.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Follow the best-drive marker and try a weekly rally retry | Players can explain the marker, see the total after a chain and identify the next city. |
 | Open Arcade, finish Barcelona in Endless, pause and return | The new city slides in with score and streak intact. The original road resumes unchanged. Repeat with Reduced motion. |
 | Lose a mission in Safari, play Watch, then Share → Save PNG | Replay can be dismissed with a tap. Check the image in Downloads for legibility and a clean crop. On native iOS verify access to the exported file in Documents. |
-| Compare warning, surge and priority cues on a small phone | Check that the road stays free of event text and that pressure bars and queue rings remain visible. Check heat, frame rate and touch latency during repeated tours. |
+| Compare warning, surge and priority cues on a small phone | Check that the road stays free of event text and that a widening curb, three diagonal hatches and a short priority stripe remain distinguishable. Check heat, frame rate and touch latency during repeated tours. |
 | Enable Live from Barcelona, browse quickly to Tokyo and start immediately | Both clock and scene match the selected destination. Check again in Safari and native iOS. No GPS prompt appears. |
 | Disable Queue overload and restart, then reopen the game | The switch stays off. A full curb bar stays playable. A real gridlock still ends the drive. Re-enable and restart to verify the ordinary loss. |
 | Switch Live off and on with the weather service unreachable | Your previous settings return. Starting and pausing still work, and no late reply replaces a manual choice. |
@@ -21,12 +21,12 @@ Open `build/release-1.41.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Test with the ringer silent, then toggle Sound in Safari and native | Record mute, resumption after interruptions and visual cues for saved queues and broken streaks. |
 | Change time of day and weather on a busy level | Preview updates immediately. Resume preserves the exact queue and light state. Paint, headlights and pressure warnings remain readable in night rain and snow. |
 | Cold launch in airplane mode | Opening traffic and swipe hint appear. |
-| Swipe in each direction from either comfortable thumb position | All eligible groups in the corresponding direction release, with a ring at every affected crossing. |
+| Swipe in each direction from either comfortable thumb position | All eligible groups in the corresponding direction release, with road arrows on the accepted heading in Single Release. |
 | Swipe right on Park Avenue, or send a linked group at both stops in Downtown | Multiple crossing releases with one gesture. |
 | On Downtown with default Continuous Flow, swipe up or down once | Both northbound and southbound streets show green markers and release their traffic. Later cars in both directions continue through available downstream crossings. |
 | Swipe left or right during the previous phase | Both horizontal directions turn green. Previously committed traffic clears before conflicting traffic enters. |
 | Swipe up once on Old Town in Continuous Flow | Watch the same cars pass all three open crossings. Later arrivals follow without stopping for the car in front to finish crossing. |
-| Swipe once on Park Avenue when both rightbound queues are ready | Both crossings pulse and the compact HUD updates as vehicles clear. |
+| Swipe once on Park Avenue when both rightbound queues are ready | Cars start through both crossings and the header updates as they clear. No switch bars or rings obscure the stop lines. |
 | Complete Park Avenue, then tap Same seed | The same layout and opening traffic appear with a new countdown and previous nonstop record. |
 | Open Settings, stage another mode and cancel | Returning to play resumes the same queues. Confirming changes starts a fresh board. |
 | Play Today's drive twice, then return to the town | Daily traffic repeats and ordinary progression remains intact. |
@@ -35,7 +35,7 @@ Open `build/release-1.41.0/ios/Gridlock.xcodeproj` in Xcode, select your develop
 | Hold a second finger, tap, or cancel a short swipe | No accidental additional release. |
 | Swipe left, right, then up while the city is sliding | Each sideways swipe changes one stop. The title stays fixed. Up starts the selected city with its camera centered. The next horizontal swipe directs traffic. |
 | Try a short horizontal drag, then browse with Reduced motion on | The short drag returns to the original city. Reduced motion switches immediately on release. |
-| Leave the title untouched, then tap Swipe up to play | The title waits. Tapping sends the same single upward command as swiping up. A ring highlights the urgent queue before Queue Overload and the failed road remains highlighted. |
+| Leave the title untouched, then tap Swipe up to play | The title waits. Tapping sends the same single upward command as swiping up. The curb widens and gains three stripes before Queue Overload and the failed road remains highlighted. |
 | Serve the highlighted queue before the curb bar fills | The swipe releases the indicated queue and clears its bar. Unserved queues retain their progress. |
 | Compare sunny Barcelona, rainy Tokyo at night and the Sky braid ramps in native and Safari | Watch for clipped white roofs, flicker, hard-to-see bars and any frame hitch at the first turn or retry. Log temperature and battery over 15 minutes. |
 | Try Busy and Rush Hour without a tutorial | Ask what the double queue ticks mean and whether switching or holding a green helped. Check the same sequence with Reduced Motion. |
@@ -69,3 +69,8 @@ Switch repeatedly between the Run, Tour, Bonus and Settings tabs, including Time
 ## World Tour congestion · 1.36
 
 On a small iPhone, play Chicago and a divided street such as Auckland in Rush Hour. Ask the player which queue they would serve at the first warning, what the paired amber stripes mean and whether a partial blockage seems recoverable. Record the time from warning to swipe, the number of blocked junctions, the final cause and whether they can explain it before viewing Results. Repeat with reduced motion, both controls and a saved traffic seed. Check that the timer still advances during a bridge lift and freezes on pause.
+
+
+## Quiet streets · Build 57
+
+Use [the paired scenes](QUIET_STREETS.md) as references. With sound off, check Barcelona, rainy Tokyo at night and a short rotary approach. Cover the lower edge with either thumb. Record the first queue the player identifies, whether they recognize accelerated pressure and whether they notice a critical queue at a closed gate. Repeat with Reduced Motion. Compare the axis in the header to the road arrows through an amber interval. Watch for overlaps at larger score totals and on divided or raised streets.

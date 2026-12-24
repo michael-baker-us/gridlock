@@ -1,12 +1,25 @@
 extends SceneTree
 ## Exercise the player-facing paths using real input and isolated saves.
 
-# Capture the text the HUD actually draws, including badges outside the banner.
+# Record the labels and road marks the HUD actually draws.
 class RecordingHUD extends StreetHUD:
 	var labels: Array[String] = []
+	var hatches := 0
+	var correction := false
+
+	func direction_arrow(at: Vector2, direction: Vector2, color: Color, scale_factor: float = 1.0) -> void:
+		if color == AMBER and readout_rect.has_point(at):
+			correction = true
+		super.direction_arrow(at,direction,color,scale_factor)
+
+	func _curb_joint(path: PackedVector2Array, fraction: float, radius: float, color: Color, width: float, slanted := false) -> void:
+		if slanted: hatches += 1
+		super._curb_joint(path,fraction,radius,color,width,slanted)
 
 	func _draw() -> void:
 		labels.clear()
+		hatches = 0
+		correction = false
 		super._draw()
 
 	func label(at: Vector2, value: String, size_px: int, color: Color = INK, centered: bool = false, heavy: bool = false) -> void:
@@ -163,7 +176,7 @@ func _run() -> void:
 	game.hud.get_parent().add_child(hud)
 	await process_frame
 	await process_frame
-	check(hud.labels.has("No road that way"), "Opening guidance appears before traffic starts")
+	check(hud.correction and not hud.notice_rect.has_area() and not hud.labels.has("No road that way"), "Rejected opening swipe highlights the alternative in the header without a popup")
 	for level in [4, 5, Traffic.TRAM, 23]:
 		game.level = level
 		game._reset("test", 1725)
@@ -186,8 +199,8 @@ func _run() -> void:
 			hud.queue_redraw()
 			await process_frame
 			var expected := ["0/%d" % model.goal(), "0 pts", "1×"]
-			if model.gate_kind != 0 and state == Traffic.CLOSED:
-				expected.push_front("!")
+			var critical: bool = model.gate_kind != 0 and state == Traffic.CLOSED
+			check(hud.hatches == (3 if critical else 0), "Only the critical curb gets three diagonal marks")
 			check(hud.labels == expected, "Level %d gate %d keeps the scoreboard and critical marker without announcements, got %s" % [level, state, hud.labels])
 	game._save()
 	game.queue_free()

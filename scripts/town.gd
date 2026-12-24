@@ -716,14 +716,6 @@ func _mark_stops(lane: int) -> void:
 		var stripe := box(self, board.world(lane, stop) + Vector3(0, 0.09, 0), Vector3(1.25, 0.014, 0.075), PAINT)
 		stripe.rotation.y = atan2(-heading.x, -heading.z)
 		stripe.rotation.x = asin(heading.y)
-		for i in range(1, board.capacity_for(lane, segment) + 1):
-			for side in [-1, 1]:
-				var progress := stop - i * Traffic.UNIT
-				var tangent := board.heading_at(lane, progress)
-				var mark: Vector3 = board.world(lane, progress) + tangent.cross(Vector3.UP).normalized() * side * 0.65
-				var dash := box(self, mark + Vector3(0, 0.09, 0), Vector3(0.20, 0.014, 0.045), PAINT)
-				dash.rotation.y = atan2(-tangent.x, -tangent.z)
-				dash.rotation.x = asin(tangent.y)
 		if board.level >= 2 and not board.is_circle(road.crossings[segment]) and road.crossings[segment] not in board.gate_crossings:
 			var progress := board.clearance_for(lane, segment) + (0.28 if road.route != null else 0.26)
 			var tangent := board.heading_at(lane, progress)

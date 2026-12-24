@@ -1,5 +1,17 @@
 # Roadmap
 
+## Version 1.42.0 · Build 57
+
+[Quiet streets](QUIET_STREETS.md) covers the research, implemented changes and matched comparisons from Barcelona, Tokyo and Coastal Loop. Road arrows carry the phase, urgency grows along each curb and the compact header keeps track of points and records. The traffic, scoring and progression rules are unchanged.
+
+- All 16 release suites passed on source and the exported Web pack, including 7,596 arrow checks and 51 reward and HUD checks. The damaged-save fixture deliberately produced two configuration parse errors. The Python playtest summary test passed.
+- The seven rendered HUD checks passed in Mobile and Compatibility. The Web pack passed 687,091 layout checks across all 69 boards and 36,944 Tokyo scramble checks. Standard, left-thumb, projected-axis and synthetic responsiveness tests passed at 390 × 844.
+- Traffic passed 3,823 checks, scenery 197,483, playtest telemetry 1,475 and conditions 5,669. Policy and endurance testing targeted the timed gates, with 720 policy drives and 120 endurance drives covering 356,230 validated ticks. The full multi-seed policy and endurance runs were stopped in favor of these focused checks.
+- Both Chromium and WebKit passed the touch journeys through Arcade, City Survival, the weekly rally, Tokyo, Watch, PNG export and Endless Tour. The additional runs opened Sky braid and Nested bends through the third trials page and returned through pause.
+- Web, macOS and unsigned generic iOS exports built successfully. See [release notes](RELEASE.md) for screen response measurements and remaining Xcode warnings.
+
+**Open on hardware** · Verify curb visibility, urgency recognition, touch latency and thermal performance on iPhones. The [device checklist](DEVICE_TEST.md) includes a muted, one-thumb comparison in rain and on compact approaches. The captures and automated tests do not establish human recognition rates.
+
 ## Version 1.41.0 · Build 56
 
 [Streets in motion](WORLD_TOUR_141.md) includes the design references, before and after screenshots, the four new trials and the balance study. [Network trial objectives](WORLD_TOUR_ROADMAP.md#network-trials) now cover twelve routes.

@@ -1,4 +1,14 @@
-# Gridlock 1.41.0
+# Gridlock 1.42.0
+
+## Quiet streets · Build 57
+
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.42.0) · [Street comparisons](QUIET_STREETS.md) · [Verification](ROADMAP.md)
+
+Road arrows show the green phase. Waiting queues mark their own curbs. Points, records and the opening countdown stay in the compact header. Existing scores, saves, traffic timing and overload settings carry forward.
+
+Godot 4.7.2 built the single-threaded Web pack, locally signed Mac app and unsigned iOS project. The Mac signature passed verification. Xcode built the Release target for generic iOS hardware. The exporter flagged a missing fullsize splash property. The generated project still warns about empty camera, microphone and photo library usage descriptions. Signing and testing on an actual iPhone remain open.
+
+At 390 × 844 on Apple M3, the Web pack under desktop Compatibility measured p95 of 33.18 ms from synthetic touch-down to a frame callback, 17.28 ms from a traffic grant to that callback and 20.17 ms from retry to motion. These measurements exclude hardware input and screen scanout.
 
 ## Streets in motion · Build 56
 

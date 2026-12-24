@@ -38,8 +38,6 @@ var learned_multi := false
 var learned_roundabout := false
 var save_dirty := false
 var last_save_ms := 0
-const AWARD_SECONDS := 0.72
-var awards := {}
 var previous_result: Dictionary = {}
 var replay_result: Dictionary = {}
 var score_pulse := 0.0
@@ -111,7 +109,6 @@ var total_nonstop := 0
 var recovery_best := 0
 var leg := 0
 var slow_ticks := 0
-var highlights := []
 var pullback := 0.0
 var card_status := ""
 var passport_page := 0
@@ -128,11 +125,11 @@ var loss_hold := 0.0
 var last_grant_phase := -1
 var phase_crossings := {}
 const ROAD_STATE := [
-	"film", "highlights", "score_display", "ghost", "record_pulse", "preview", "preview_elapsed", "slow_ticks", "pullback",
+	"film", "score_display", "ghost", "record_pulse", "preview", "preview_elapsed", "slow_ticks", "pullback",
 	"level", "difficulty", "continuous_flow", "model", "town", "at_title", "inspect_result",
 	"best", "starting_best", "starting_clear", "starting_nonstop", "celebrated_best",
 	"previous_result", "replay_result", "weather_clock", "ring_pulses", "ring_kinds",
-	"last_batch", "best_batch", "batch_pulse", "score_pulse", "awards",
+	"last_batch", "best_batch", "batch_pulse", "score_pulse",
 	"feedback_time", "feedback_text", "feedback_direction",
 	"feedback_warning", "feedback_crossing", "last_grant_phase", "phase_crossings"
 ]
@@ -309,7 +306,6 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 		next_model.streak = model.streak
 		next_model.longest_streak = model.longest_streak
 	film = Replay.new()
-	highlights = []
 	slow_ticks = 0
 	pullback = 0.0
 	card_status = ""
@@ -361,7 +357,6 @@ func _reset(reason: String = "launch", seed_override: int = -1, title_step := 0)
 	ring_kinds.fill("")
 	last_batch = 0
 	batch_pulse = 0.0
-	awards.clear()
 	score_pulse = 0.0
 	_local_business_hours()
 	town.sync(model, 1.0, reduced_motion)
@@ -574,15 +569,10 @@ func _physics_process(_delta: float) -> void:
 			stress.record_event(model, event)
 		if playtest != null:
 			playtest.event(model, event)
-		if kind == "link" or kind == "city_bonus" or (kind == "release" and not event.following and event.tick-event.requested <= 36):
-			var fx: Dictionary = event.duplicate()
-			fx.left = 1.1 if kind == "city_bonus" else 0.55
-			highlights.append(fx)
-			if highlights.size()>12: highlights.pop_front()
-			if kind == "city_bonus" and event.label != "Chain":
-				_cue("bonus")
-				score_pulse = 0.24
-				if event.label == "Recovery" and not reduced_motion: slow_ticks = 36
+		if kind == "city_bonus" and event.label != "Chain":
+			_cue("bonus")
+			score_pulse = 0.24
+			if event.label == "Recovery" and not reduced_motion: slow_ticks = 36
 		if kind == "warning" or kind == "backup" or kind == "gate_warning" or kind == "queue_alert":
 			_feedback("warning", int(event.crossing))
 		elif kind == "release":
@@ -640,18 +630,6 @@ func _physics_process(_delta: float) -> void:
 			hud.queue_redraw()
 		elif kind == "score":
 			score_pulse = 0.24
-			# Group convoy finishes at the same exit, with a bounded lifetime.
-			var award: Dictionary = awards.get(event.crossing, {})
-			if award.is_empty() or award.time < 0.2:
-				award = {"points": 0, "time": AWARD_SECONDS, "boosted": false, "nonstop": false}
-				awards[event.crossing] = award
-			award.points += event.value
-			if event.get("broken", false):
-				award.broken = true
-				award.erase("anchor")
-				award.time = AWARD_SECONDS
-			award.boosted = award.boosted or event.multiplier > 1
-			award.nonstop = award.nonstop or (mastery_enabled and event.nonstop)
 			if mastery_enabled and event.get("nonstop", false):
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "nonstop"
@@ -820,8 +798,6 @@ func _process(delta: float) -> void:
 	record_pulse = maxf(0,record_pulse-delta)
 	var target := float(total_score())
 	score_display = target if reduced_motion or absf(target-score_display)<0.6 else lerpf(score_display,target,1.0-exp(-delta*12))
-	for fx in highlights: fx.left -= delta
-	while not highlights.is_empty() and highlights.front().left <= 0: highlights.pop_front()
 	if loss_hold > 0.0:
 		if pullback > 0:
 			town.camera.size = pullback * (1.0+0.12*smoothstep(0.0,0.85,0.85-loss_hold))
@@ -836,10 +812,6 @@ func _process(delta: float) -> void:
 	for crossing in range(model.crossing_count()):
 		animating = animating or ring_pulses[crossing] > 0
 		ring_pulses[crossing] = maxf(0.0, ring_pulses[crossing] - delta * 3.0)
-	for crossing in awards.keys():
-		awards[crossing].time -= delta
-		if awards[crossing].time <= 0:
-			awards.erase(crossing)
 	score_pulse = maxf(0.0, score_pulse - delta)
 	batch_pulse = maxf(0.0, batch_pulse - delta * 1.65)
 	var running := model.started and model.failed_lane < 0 and not model.completed
@@ -1813,7 +1785,7 @@ func _special_attempt(direction: int) -> void:
 	var preview := special.preview(direction)
 	var accepted := special.dispatch(direction)
 	special_feedback = preview.text
-	special_feedback_until = special.tick + 90
+	special_feedback_until = special.tick if accepted else special.tick + 90
 	_cue("release" if accepted else "reject")
 	_special_events()
 	hud.queue_redraw()
@@ -1836,11 +1808,8 @@ func _special_tick() -> void:
 func _special_events() -> void:
 	for event in special.take_events():
 		_special_log("event", event)
-		if event.kind == "score":
-			special_feedback = "+%d points%s" % [event.value, " · skill +5" if event.skill else ""]
-			special_feedback_until = special.tick + 65
-		elif event.kind == "go_around":
-			special_feedback = "Go-around · another approach"
+		if event.kind == "go_around":
+			special_feedback = "Go-around"
 			special_feedback_until = special.tick + 120
 			_cue("warning")
 

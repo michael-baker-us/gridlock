@@ -51,21 +51,21 @@ See [Streetscape redesign](SOL_STREETSCAPE_PLAN.md) for the design studies and e
 
 | Event | Feedback |
 | --- | --- |
-| Available | Painted travel arrows on roads and cream brackets around eligible cars, amber brackets for spillback risk |
-| Preview | All ready groups heading in the swiped direction highlight together |
-| Release | Each affected crossing briefly pulses with a ring, and a shared sound and haptic cue acknowledge the swipe |
-| Multiple crossings | A contextual first-time hint and a brief count confirm how many crossings advance together |
-| Congestion | Amber occupancy marks beside full queues and vehicles approaching from offscreen |
-| Continuous flow | Mint curb markers on both green directions and a persistent Up/Down or Left/Right phase in the scoreboard |
-| Queue pressure | A growing curb bar with a visible end mark, a directional warning at halfway and a red final quarter |
-| Queue overload | Frozen board with one full bar, the saving direction and swipe-up retry |
-| Timed closure | Physical barrier, moving bridge or train, WAIT/CLOSED marker and automatic reopening time |
-| Physical blockage | Amber corner markers around the occupied intersection, blocked intersection count and a directional clearing hint when available |
-| Gridlock | Frozen board, all blocked intersections outlined red, explicit all-intersections loss message and swipe-up retry |
-| Complete | Frozen board, clear result and swipe-up action |
+| First swipe | Direction and countdown occupy the multiplier area until play begins. Rejected input changes the hint to amber. |
+| Continuous Flow | Mint road arrows show both green directions. During amber the arrows disappear and a small arc advances in the header. |
+| Single release and drag | A thin curb underline identifies ready groups, amber for possible spillback. Pressure takes precedence. |
+| Release | Cars move. The car icon briefly brightens with a shared sound and optional haptic. Keep the crossing surface clear. |
+| Points | Keep type in place. Tint the score, underline a new record and show streak progress inside the dark multiplier inset. |
+| Pressure | Grow a line on the projected shoulder. Add contrast and width at warning, two moving marks for faster pressure and three diagonal stripes at 75%. |
+| Spillback | A short tick marks the Tour threshold. Two transverse bands mark restricted exits. |
+| Priority | A shrinking stripe beside a waiting vehicle tracks its five-second bonus window. |
+| Queue overload | Show the full curb on the frozen board and explain the saving direction in results. Swipe up to retry. |
+| Timed closure | The railing, raised deck or moving train shows the closure. Keep the curb visible as the queue grows. |
+| Physical blockage | Trace the occupied intersection’s corners in amber or outline the occupied rotary. |
+| Gridlock | Frozen board, blocked intersections outlined red, explicit loss reason and swipe-up retry. |
+| Complete | Frozen board, result and swipe-up action. |
 
-Bundled synthesized audio and optional vibration reinforce movement and warnings. Reduced motion keeps the direction and warning cues while removing vehicle tilt and expanding rings. The level picker sits in the pause menu, leaving the play area free for one-thumb swipes.
-
+Reduced Motion keeps the directional and pressure cues, with immediate totals and steady icon colors. [Quiet streets](QUIET_STREETS.md) records the visual comparisons and references.
 
 ## Time of day and weather
 
