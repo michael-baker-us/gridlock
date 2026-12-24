@@ -111,7 +111,7 @@ func _draw() -> void:
 	for closure in model.local_gates:
 		if closure.kind == "convert" and closure.state == Traffic.CLOSED:
 			continue
-		if model.started and (closure.state != Traffic.OPEN or closure.due - model.tick <= 180):
+		if not game.is_terminal() and model.started and (closure.state != Traffic.OPEN or closure.due - model.tick <= 180):
 			var status := "CLOSING"
 			if closure.state == Traffic.OPEN:
 				status = "CLOSE %ds" % ceili(maxi(0, closure.due - model.tick) / 60.0)
@@ -193,9 +193,17 @@ func _draw_queue(lane: int, segment: int) -> void:
 		var occupied_color := CREAM if game.town.time_of_day == TownConditions.TimeOfDay.NIGHT else INK
 		var color := AMBER if i < used and warning > 0 else (occupied_color if i < used else Color(occupied_color, 0.28))
 		draw_line(at - heading * 5, at + heading * 5, color, 3.2, true)
+	if model.spillback and segment + 1 == model.segment_count(lane) and model.roads[lane].receiver < 0:
+		# Two stripes mark the receiving space at a backed-up city exit.
+		var exit := model.outlet_for(lane)
+		var normal := road_normal(lane, exit) * 6.0
+		for step in [0.08, 0.31]:
+			var point := screen(lane, exit + step)
+			draw_line(point - normal, point + normal, INK, 4, true)
+			draw_line(point - normal, point + normal, AMBER, 2, true)
 	var pressure := model.queue_pressure(lane, segment)
 	if pressure > 0.0 and model.failed_lane < 0 and not model.completed:
-		if pressure >= Traffic.ALERT_FRACTION:
+		if pressure >= model.warning_fraction():
 			protected_areas.append(Rect2(screen(lane,stop-0.4)-Vector2(21,21),Vector2(42,42)))
 		_draw_pressure(lane, segment, pressure)
 
@@ -223,6 +231,11 @@ func _draw_pressure(lane: int, segment: int, pressure: float) -> void:
 	draw_polyline(fill, tint, 4.5, true)
 	var across := road_normal(lane, end) * 4.5
 	draw_line(path[-1] - across, path[-1] + across, CREAM, 2, true)
+	if not model.tour.is_empty():
+		var index := steps * Traffic.SPILL_FRACTION
+		var mark := path[floori(index)].lerp(path[ceili(index)], fmod(index, 1.0))
+		draw_circle(mark, 4.5, INK)
+		draw_circle(mark, 3.0 if pressure >= Traffic.SPILL_FRACTION else 1.5, tint if pressure >= Traffic.SPILL_FRACTION else CREAM)
 	if pressure >= Traffic.CRITICAL_FRACTION:
 		draw_circle(path[-1], 8, INK)
 		label(path[-1] + Vector2(0, 4), "!", 13, CREAM, true, true)
@@ -541,6 +554,8 @@ func direction_hint() -> Dictionary:
 						break
 			return {"title": "Swipe %s to drain the exit" % Traffic.NAMES[exit_heading], "detail": "Waiting for space ahead", "direction": exit_heading, "tint": tint, "queue": urgent}
 		return {"title": "Swipe %s" % (Traffic.phase_name(heading) if model.continuous_flow else Traffic.NAMES[heading]), "detail": "Clear the highlighted queue before its bar fills", "direction": heading, "tint": tint, "queue": urgent}
+	if model.spillback and model.blocked_count() == model.crossing_count():
+		return {"title": "All crossings blocked", "direction": -1, "tint": AMBER}
 	var lane_relief := model.relief_direction() if model.multi_lane() else -1
 	if lane_relief >= 0:
 		return {"title": "Swipe %s to clear the exit" % (Traffic.phase_name(lane_relief) if model.continuous_flow else Traffic.NAMES[lane_relief]), "detail": "A lane is waiting for space", "direction": lane_relief, "tint": AMBER, "exit": true}
@@ -713,6 +728,10 @@ func _draw_direction_hint(_width: float, _height: float) -> void:
 			title = "Wait for green" if model.changing_phase() else "Keep %s green" % Traffic.phase_name(hint.direction)
 		else:
 			title = "Clear exit · swipe " + (Traffic.phase_name(hint.direction) if model.continuous_flow else Traffic.NAMES[hint.direction])
+	if model.spillback and hint.direction >= 0 and urgent:
+		var blocked := model.blocked_count()
+		var status := "%d/%d blocked" % [blocked, model.crossing_count()] if blocked > 0 else "Exits backing up"
+		title = status + " · " + title.trim_prefix("Clear exit · ")
 	_message(title, MINT if hint.has("streak") else (AMBER if urgent else CREAM))
 
 func _special_legend(shift: SpecialShift) -> String:

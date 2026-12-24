@@ -7,7 +7,7 @@ static func choose(model: Traffic) -> int:
 		# Keep a high-pressure selection while the previous reservation
 		# drains. Its bar is frozen, but the queue still needs the next green.
 		var priority := -1
-		var highest := Traffic.ALERT_FRACTION
+		var highest := model.warning_fraction()
 		for lane in range(model.lane_count()):
 			for segment in range(model.segment_count(lane)):
 				var crossing := model.roads[lane].crossings[segment]

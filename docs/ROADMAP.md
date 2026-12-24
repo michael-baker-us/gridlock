@@ -1,5 +1,28 @@
 # Roadmap
 
+## Version 1.36 · World Tour gridlock
+
+Build 50 keeps scoring at version 3 and advances traffic tuning to 25. World Tour previously reserved downstream space on every road, which prevented a widespread backup from blocking the crossings. The [revised rules](GAME_DESIGN.md#world-tour-congestion--136) introduce restricted exits when multiple junctions are under pressure. The loss still requires stopped vehicles inside every intersection. A single neglected queue can still overload.
+
+[Paired simulations across the 48 cities](review/gridlock-1.36-balance.csv) compare 1.35 and 1.36. Each cell counts simulated drives. No drive reached the 9,600-step timeout.
+
+| Difficulty | Drives per build | Old clears | Old overloads | Old gridlocks | New clears | New overloads | New gridlocks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 336 | 336 | 0 | 0 | 332 | 0 | 4 |
+| Busy | 336 | 280 | 56 | 0 | 314 | 12 | 10 |
+| Rush Hour | 528 | 354 | 174 | 0 | 403 | 58 | 67 |
+| Total | 1200 | 970 | 230 | 0 | 1049 | 70 | 81 |
+
+To reproduce, run `godot --headless --path . --script tests/tour_balance.gd -- POLICY DIFFICULTY SEED OUTPUT.csv` on each build. Difficulty 0 / 1 / 2 selects Normal / Busy / Rush Hour. Seed 1725 uses 45, 120, 210, 300, smart and single on every difficulty, plus 420 on Normal and Busy or jitter on Rush Hour. Seed 2547 adds 45, 210, jitter and smart on Rush Hour. Numeric policies alternate axes every N ticks. Jitter alternates after 25–41 seeded ticks. Smart and single follow the respective build’s warnings every 45 ticks in Continuous Flow and Single Release. Those policies adapt to the simulation. These runs compare timing strategies and do not predict human win rates.
+
+| Two queues reach their dots | Six blocked crossings on Chicago | Result and retry |
+| --- | --- | --- |
+| ![Early pressure cue](review/ui/exit-warning.png) | ![All six crossings blocked](review/ui/chicago-gridlock.png) | ![Gridlock result](review/ui/gridlock-result.png) |
+
+On Chicago, Rush Hour seed 1725, a switch every 210 ticks reached gridlock at 55 of 88 cars. Switching every 45 ticks cleared the same city after recovering from a blocked crossing. The spillback fixture checks both traces and the five-second outlet rule. The source and Web pack passed all twelve release suites. A targeted endurance run checked 256,450 steps across 74 traces with backups for vehicle overlap, reservations, gate safety and scoring. WebKit and Chromium exercised Tokyo, Rush Hour, queue relief and same-seed retry at 390 × 844. Mac signature and archive verification and the generic unsigned iPhone build passed.
+
+Still open · Check the warning timing and meaning of exit stripes with players on physical iPhones. Assess difficulty and Gold targets against human runs.
+
 ## Version 1.35 live time and weather
 
 Build 49 adds opt-in destination time and weather in World Tour, including the daily city. The [design](GAME_DESIGN.md#live-world-tour-conditions--135) describes the snapshot, preset mapping and fallback. The [service notes](RELEASE.md#live-city-conditions) cover attribution and hosting.

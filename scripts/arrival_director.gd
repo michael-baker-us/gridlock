@@ -38,6 +38,10 @@ func next(lane: int, tick: int) -> Vector2i:
 		interval *= 2.0
 	if WorldTour.contains(level):
 		interval = maxf(interval, BASE_INTERVALS[level] * 0.85)
+		# Keep opening gaps predictable. Busy and Rush build denser
+		# platoons after the first six seconds, before the rotating waves.
+		if elapsed >= 6.0:
+			interval *= [1.0, 0.92, 0.86][difficulty]
 		var spec: Array = WorldTour.data(level).roads[lane]
 		if spec[0] == "H":
 			interval *= 2.45

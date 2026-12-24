@@ -475,6 +475,8 @@ func result() -> void:
 		note(compare_run(model, game.replay_result), 28)
 	if not model.completed:
 		var reason := "%d/%d blocked · No direction can move" % [model.blocked_count(), model.crossing_count()]
+		if on_tour and not model.overloaded:
+			reason = "%d/%d blocked · Clear amber queues earlier" % [model.blocked_count(), model.crossing_count()]
 		if model.overloaded:
 			var crossing: int = model.roads[model.failed_lane].crossings[model.failed_segment]
 			var heading := model.direction_at(model.failed_lane, model.failed_segment)

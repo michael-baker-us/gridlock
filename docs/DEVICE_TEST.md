@@ -1,6 +1,6 @@
 # iPhone device acceptance
 
-Open `build/release-1.35.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
+Open `build/release-1.36.0/ios/Gridlock.xcodeproj` in Xcode, select your development team and a connected and trusted iPhone, and use the Release configuration. The generated iPhone app is unsigned and requires signing before installation.
 
 | Exercise | Expected result |
 | --- | --- |
@@ -50,8 +50,12 @@ Test at least 50 strokes from each grip on compact and large iPhones, including 
 
 ## Local release status
 
-Build 49 compiles unsigned for a generic iPhone. Device acceptance remains open. Compare cold and warm launch through first playable input. In Safari record transferred bytes and time to the first responsive frame. Record peak and settled memory after browsing ten cities, entering and leaving the map ten times, and returning from a daily with a road held in memory.
+Build 50 compiles unsigned for a generic iPhone. Device acceptance remains open. Compare cold and warm launch through first playable input. In Safari record transferred bytes and time to the first responsive frame. Record peak and settled memory after browsing ten cities, entering and leaving the map ten times, and returning from a daily with a road held in memory.
 
 For each hardware session, record the phone model and OS, grip and stroke counts, correct intended directional releases, double releases, grip changes, p95 first touch response and retry motion, cold launch time, 15-minute frame intervals, temperature/energy observations, airplane-mode lifecycle outcomes and any version-specific regressions. Record permission and signing errors separately from observed gameplay findings.
 
 Switch repeatedly between the Run, Tour, Bonus and Settings tabs, including Time & weather. The top edge and primary footer should stay fixed. Tap an unlocked level to select it directly. Tap outside the sheet or hold and swipe down on the sheet, then confirm that traffic resumes on the next simulation tick with the same phase and queue. Cancel a short drag, add a second finger, and try a downward pull followed by a reverse drag on a frozen result. None should submit a traffic command. Check the same actions on a small iPhone in Safari.
+
+## World Tour congestion · 1.36
+
+On a small iPhone, play Chicago and a divided street such as Auckland in Rush Hour. Ask the player which queue they would serve at the first warning, what the paired amber stripes mean and whether a partial blockage seems recoverable. Record the time from warning to swipe, the number of blocked junctions, the final cause and whether they can explain it before viewing Results. Repeat with reduced motion, both controls and a saved traffic seed. Check that the timer still advances during a bridge lift and freezes on pause.

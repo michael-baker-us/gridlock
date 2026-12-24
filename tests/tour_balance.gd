@@ -13,9 +13,10 @@ func _initialize() -> void:
 	if not file:
 		quit(1)
 		return
-	file.store_line("strategy,difficulty,seed,board,city,tick,clear,cars,target,score,swipes,switches,amber,quick,streak_breaks,max_streak,streak_points,nonstop,alerts,urgent_ticks,overload,blocked")
+	file.store_line("strategy,difficulty,seed,board,city,tick,clear,cars,target,score,swipes,switches,amber,quick,streak_breaks,max_streak,streak_points,nonstop,alerts,urgent_ticks,overload,blocked,gridlock,timeout,peak")
 	for level in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
 		var m := Traffic.new(run_seed,level,difficulty,strategy!="single")
+		var peak := 0
 		var switches := 0
 		var amber := 0
 		var alerts := 0
@@ -43,12 +44,13 @@ func _initialize() -> void:
 			if m.changing_phase():amber+=1
 			var tier := m.multiplier()
 			m.step()
+			peak = maxi(peak, m.blocked_count())
 			if tier>1 and m.multiplier()==1:breaks+=1
 			for event in m.take_events():
 				if event.kind=="score" and event.quick:quick+=1
 				if event.kind=="queue_alert":alerts+=1
 			if t%15==0 and m.urgent_queue().x>=0: urgent+=15
 			if m.failed_lane>=0 or m.completed:break
-		file.store_line(",".join([strategy,difficulty,run_seed,level,Traffic.LEVEL_NAMES[level],m.tick,int(m.completed),m.cleared,m.goal(),m.score,m.commands.size(),switches,amber,quick,breaks,m.longest_streak,m.streak_points,m.nonstop,alerts,urgent,int(m.overloaded),m.blocked_count()]))
+		file.store_line(",".join([strategy,difficulty,run_seed,level,Traffic.LEVEL_NAMES[level],m.tick,int(m.completed),m.cleared,m.goal(),m.score,m.commands.size(),switches,amber,quick,breaks,m.longest_streak,m.streak_points,m.nonstop,alerts,urgent,int(m.overloaded),m.blocked_count(),int(m.failed_lane >= 0 and not m.overloaded),int(not m.completed and m.failed_lane < 0),peak]))
 		file.flush()
 	quit()

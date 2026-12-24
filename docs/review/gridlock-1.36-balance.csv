@@ -1,0 +1,1201 @@
+seed,difficulty,strategy,board,city,target,old_result,old_peak,old_ticks,old_cars,result,peak,ticks,cars
+1725,0,120,21,Barcelona,32,clear,0,2331,32,clear,0,2331,32
+1725,0,120,22,Rio de Janeiro,36,clear,0,4166,36,clear,0,4166,36
+1725,0,120,23,Tokyo,36,clear,0,2015,36,clear,0,2015,36
+1725,0,120,24,Cape Town,40,clear,0,3292,40,clear,0,3292,40
+1725,0,120,25,Chicago,44,clear,0,3600,44,clear,0,3600,44
+1725,0,120,26,Melbourne,36,clear,0,2615,36,clear,0,2615,36
+1725,0,120,27,Dunedin,26,clear,0,1732,26,clear,0,1732,26
+1725,0,120,28,Buenos Aires,34,clear,0,2089,34,clear,0,2089,34
+1725,0,120,29,Lisbon,34,clear,0,3428,34,clear,0,3428,34
+1725,0,120,30,Marrakesh,36,clear,0,2332,36,clear,0,2332,36
+1725,0,120,31,San Francisco,34,clear,0,2332,34,clear,0,2332,34
+1725,0,120,32,Paris,42,clear,0,3772,42,clear,0,3772,42
+1725,0,120,33,Seattle,30,clear,0,2331,30,clear,0,2331,30
+1725,0,120,34,Rotterdam,34,clear,0,2056,34,clear,0,2056,34
+1725,0,120,35,Dubai,38,clear,0,1972,38,clear,0,1972,38
+1725,0,120,36,Mumbai,40,clear,0,4177,40,clear,0,4177,40
+1725,0,120,37,Atlantic Road,38,clear,1,2633,38,clear,1,2633,38
+1725,0,120,38,Auckland,44,clear,0,3215,44,clear,0,3215,44
+1725,0,120,39,La Paz,28,clear,0,2291,28,clear,0,2291,28
+1725,0,120,40,Chongqing,34,clear,0,2092,36,clear,0,2092,36
+1725,0,120,41,Brusio,36,clear,0,3076,36,clear,0,3076,36
+1725,0,120,42,Sani Pass,36,clear,0,2468,36,clear,0,2468,36
+1725,0,120,43,Nikkō,40,clear,0,2267,40,clear,0,2267,40
+1725,0,120,44,Monte Carlo,42,clear,0,4131,42,clear,0,4131,42
+1725,0,120,45,Toronto,30,clear,0,1855,30,clear,0,1855,30
+1725,0,120,46,Dakar,34,clear,0,2932,34,clear,0,2932,34
+1725,0,120,47,Bogotá,36,clear,0,2828,36,clear,0,2828,36
+1725,0,120,48,Hong Kong,40,clear,0,3196,40,clear,0,3196,40
+1725,0,120,49,Addis Ababa,40,clear,0,3935,40,clear,0,3935,40
+1725,0,120,50,Mae Klong,42,clear,0,3260,42,clear,0,3260,42
+1725,0,120,51,Port Campbell,26,clear,0,3095,26,clear,0,3095,26
+1725,0,120,52,Nazca,30,clear,0,2821,30,clear,0,2821,30
+1725,0,120,53,Banff,34,clear,0,3057,34,clear,0,3057,34
+1725,0,120,54,Kruger,34,clear,0,2950,34,clear,0,2950,34
+1725,0,120,55,Milford Road,38,clear,0,3487,38,clear,0,3487,38
+1725,0,120,56,Guanajuato,42,clear,0,3939,42,clear,0,3939,42
+1725,0,120,57,New York,32,clear,0,2429,33,clear,0,2429,33
+1725,0,120,58,Adelaide,34,clear,0,3628,34,clear,0,3628,34
+1725,0,120,59,Cairo,38,clear,0,1970,38,clear,0,1970,38
+1725,0,120,60,Lagos,40,clear,0,2822,40,clear,0,2822,40
+1725,0,120,61,Singapore,40,clear,0,4385,40,clear,0,4385,40
+1725,0,120,62,São Paulo,44,clear,0,2661,44,clear,0,2661,44
+1725,0,120,63,Harderwijk,30,clear,0,2093,30,clear,0,2093,30
+1725,0,120,64,London,38,clear,0,3337,38,clear,0,3337,38
+1725,0,120,65,Gibraltar,38,clear,0,3215,38,clear,0,3215,38
+1725,0,120,66,Springfield,42,clear,0,3772,42,clear,0,3772,42
+1725,0,120,67,Kuala Lumpur,44,clear,0,2659,44,clear,0,2659,44
+1725,0,120,68,Swindon,46,clear,0,3493,46,clear,0,3493,46
+1725,0,210,21,Barcelona,32,clear,0,2317,32,clear,0,2317,32
+1725,0,210,22,Rio de Janeiro,36,clear,0,4218,36,clear,0,4218,36
+1725,0,210,23,Tokyo,36,clear,0,2024,36,clear,0,2024,36
+1725,0,210,24,Cape Town,40,clear,0,3300,40,clear,0,3300,40
+1725,0,210,25,Chicago,44,clear,0,3488,44,clear,0,3488,44
+1725,0,210,26,Melbourne,36,clear,0,2575,36,clear,0,2575,36
+1725,0,210,27,Dunedin,26,clear,0,1871,26,clear,0,1871,26
+1725,0,210,28,Buenos Aires,34,clear,0,2152,34,clear,0,2152,34
+1725,0,210,29,Lisbon,34,clear,0,3428,34,clear,0,3428,34
+1725,0,210,30,Marrakesh,36,clear,0,2207,36,clear,0,2207,36
+1725,0,210,31,San Francisco,34,clear,0,2362,34,clear,0,2362,34
+1725,0,210,32,Paris,42,clear,0,3749,42,clear,0,3749,42
+1725,0,210,33,Seattle,30,clear,0,2370,30,clear,0,2370,30
+1725,0,210,34,Rotterdam,34,clear,0,2037,34,clear,0,2037,34
+1725,0,210,35,Dubai,38,clear,0,2152,38,clear,0,2152,38
+1725,0,210,36,Mumbai,40,clear,0,4244,40,clear,0,4244,40
+1725,0,210,37,Atlantic Road,38,clear,0,2824,38,clear,0,2824,38
+1725,0,210,38,Auckland,44,clear,0,3162,44,clear,0,3162,44
+1725,0,210,39,La Paz,28,clear,0,2284,28,clear,0,2284,28
+1725,0,210,40,Chongqing,34,clear,0,2049,34,clear,0,2049,34
+1725,0,210,41,Brusio,36,clear,0,3202,36,clear,0,3202,36
+1725,0,210,42,Sani Pass,36,clear,0,2488,36,clear,0,2488,36
+1725,0,210,43,Nikkō,40,clear,0,2336,40,clear,0,2336,40
+1725,0,210,44,Monte Carlo,42,clear,0,4253,42,clear,0,4253,42
+1725,0,210,45,Toronto,30,clear,0,1855,30,clear,0,1855,30
+1725,0,210,46,Dakar,34,clear,0,2992,34,clear,0,2992,34
+1725,0,210,47,Bogotá,36,clear,0,2798,36,clear,0,2798,36
+1725,0,210,48,Hong Kong,40,clear,0,3179,40,clear,0,3179,40
+1725,0,210,49,Addis Ababa,40,clear,0,3823,40,clear,0,3823,40
+1725,0,210,50,Mae Klong,42,clear,0,3202,42,clear,0,3202,42
+1725,0,210,51,Port Campbell,26,clear,0,3013,26,clear,0,3013,26
+1725,0,210,52,Nazca,30,clear,0,2796,30,clear,0,2796,30
+1725,0,210,53,Banff,34,clear,0,3104,34,clear,0,3104,34
+1725,0,210,54,Kruger,34,clear,0,2942,34,clear,0,2942,34
+1725,0,210,55,Milford Road,38,clear,0,3490,38,clear,0,3490,38
+1725,0,210,56,Guanajuato,42,clear,0,4014,42,clear,0,4014,42
+1725,0,210,57,New York,32,clear,0,2459,33,clear,0,2459,33
+1725,0,210,58,Adelaide,34,clear,0,3798,35,clear,0,3798,35
+1725,0,210,59,Cairo,38,clear,0,2101,38,clear,0,2101,38
+1725,0,210,60,Lagos,40,clear,0,2892,40,clear,0,2892,40
+1725,0,210,61,Singapore,40,clear,0,4400,40,clear,0,4400,40
+1725,0,210,62,São Paulo,44,clear,0,2627,44,clear,0,2627,44
+1725,0,210,63,Harderwijk,30,clear,0,2064,30,clear,0,2064,30
+1725,0,210,64,London,38,clear,0,3355,38,clear,0,3355,38
+1725,0,210,65,Gibraltar,38,clear,0,3284,38,clear,0,3284,38
+1725,0,210,66,Springfield,42,clear,0,3773,42,clear,0,3773,42
+1725,0,210,67,Kuala Lumpur,44,clear,0,2654,44,clear,0,2654,44
+1725,0,210,68,Swindon,46,clear,0,3520,46,clear,0,3520,46
+1725,0,300,21,Barcelona,32,clear,0,2391,32,clear,0,2391,32
+1725,0,300,22,Rio de Janeiro,36,clear,0,4145,36,clear,0,4145,36
+1725,0,300,23,Tokyo,36,clear,0,2111,36,clear,0,2111,36
+1725,0,300,24,Cape Town,40,clear,0,3392,40,clear,0,3392,40
+1725,0,300,25,Chicago,44,clear,0,3543,44,clear,0,3543,44
+1725,0,300,26,Melbourne,36,clear,0,2595,36,clear,0,2595,36
+1725,0,300,27,Dunedin,26,clear,0,1852,26,clear,0,1852,26
+1725,0,300,28,Buenos Aires,34,clear,0,2152,34,clear,0,2152,34
+1725,0,300,29,Lisbon,34,clear,0,3506,34,clear,0,3506,34
+1725,0,300,30,Marrakesh,36,clear,0,2313,36,clear,2,2313,36
+1725,0,300,31,San Francisco,34,clear,0,2380,34,clear,0,2380,34
+1725,0,300,32,Paris,42,clear,0,3847,42,clear,0,3847,42
+1725,0,300,33,Seattle,30,clear,0,2406,30,clear,0,2406,30
+1725,0,300,34,Rotterdam,34,clear,0,2071,34,clear,0,2073,34
+1725,0,300,35,Dubai,38,clear,0,2186,38,clear,0,2186,38
+1725,0,300,36,Mumbai,40,clear,0,4200,40,clear,0,4200,40
+1725,0,300,37,Atlantic Road,38,clear,0,2752,38,clear,0,2752,38
+1725,0,300,38,Auckland,44,clear,0,3222,44,gridlock,3,567,3
+1725,0,300,39,La Paz,28,clear,0,2279,28,clear,0,2279,28
+1725,0,300,40,Chongqing,34,clear,0,2115,34,clear,4,2115,34
+1725,0,300,41,Brusio,36,clear,0,3020,36,clear,1,3020,36
+1725,0,300,42,Sani Pass,36,clear,0,2780,36,clear,0,2780,36
+1725,0,300,43,Nikkō,40,clear,0,2310,40,clear,2,2310,40
+1725,0,300,44,Monte Carlo,42,clear,0,4337,42,clear,0,4337,42
+1725,0,300,45,Toronto,30,clear,0,1841,30,clear,0,1841,30
+1725,0,300,46,Dakar,34,clear,0,3052,34,clear,0,3052,34
+1725,0,300,47,Bogotá,36,clear,0,2866,36,clear,0,2866,36
+1725,0,300,48,Hong Kong,40,clear,0,3239,40,clear,0,3239,40
+1725,0,300,49,Addis Ababa,40,clear,0,3995,41,clear,0,3995,41
+1725,0,300,50,Mae Klong,42,clear,0,3285,42,clear,0,3285,42
+1725,0,300,51,Port Campbell,26,clear,0,3028,26,clear,0,3028,26
+1725,0,300,52,Nazca,30,clear,0,2752,30,clear,0,2752,30
+1725,0,300,53,Banff,34,clear,0,3144,34,clear,0,3144,34
+1725,0,300,54,Kruger,34,clear,0,2942,34,clear,0,2942,34
+1725,0,300,55,Milford Road,38,clear,0,3695,38,clear,0,3695,38
+1725,0,300,56,Guanajuato,42,clear,0,4230,42,clear,0,4230,42
+1725,0,300,57,New York,32,clear,0,2395,32,clear,0,2395,32
+1725,0,300,58,Adelaide,34,clear,0,3681,34,clear,0,3681,34
+1725,0,300,59,Cairo,38,clear,0,2163,38,clear,0,2163,38
+1725,0,300,60,Lagos,40,clear,0,2858,40,clear,0,2858,40
+1725,0,300,61,Singapore,40,clear,0,4359,40,clear,0,4359,40
+1725,0,300,62,São Paulo,44,clear,0,2643,44,clear,4,2643,44
+1725,0,300,63,Harderwijk,30,clear,0,2066,30,clear,2,2066,30
+1725,0,300,64,London,38,clear,0,3395,38,clear,0,3395,38
+1725,0,300,65,Gibraltar,38,clear,0,3380,38,clear,1,3380,38
+1725,0,300,66,Springfield,42,clear,0,3906,42,clear,0,3906,42
+1725,0,300,67,Kuala Lumpur,44,clear,0,2643,44,clear,4,2643,44
+1725,0,300,68,Swindon,46,clear,0,3533,46,clear,1,3533,46
+1725,0,420,21,Barcelona,32,clear,0,2391,32,clear,0,2391,32
+1725,0,420,22,Rio de Janeiro,36,clear,0,4715,36,clear,0,4715,36
+1725,0,420,23,Tokyo,36,clear,0,2195,38,gridlock,3,561,4
+1725,0,420,24,Cape Town,40,clear,0,3300,40,clear,1,3300,40
+1725,0,420,25,Chicago,44,clear,0,3660,44,clear,0,3662,44
+1725,0,420,26,Melbourne,36,clear,0,2565,36,clear,0,2565,36
+1725,0,420,27,Dunedin,26,clear,0,1877,27,clear,0,1877,27
+1725,0,420,28,Buenos Aires,34,clear,0,2249,34,clear,0,2249,34
+1725,0,420,29,Lisbon,34,clear,0,3575,34,clear,0,3575,34
+1725,0,420,30,Marrakesh,36,clear,0,2287,36,clear,2,2287,36
+1725,0,420,31,San Francisco,34,clear,0,2229,34,clear,1,2229,34
+1725,0,420,32,Paris,42,clear,0,3832,42,clear,1,3832,42
+1725,0,420,33,Seattle,30,clear,0,2335,30,clear,0,2335,30
+1725,0,420,34,Rotterdam,34,clear,0,2094,34,clear,0,2096,34
+1725,0,420,35,Dubai,38,clear,0,2152,38,clear,1,2152,38
+1725,0,420,36,Mumbai,40,clear,0,4195,40,clear,0,4195,40
+1725,0,420,37,Atlantic Road,38,clear,0,2992,38,clear,1,2992,38
+1725,0,420,38,Auckland,44,clear,0,3118,44,gridlock,3,584,3
+1725,0,420,39,La Paz,28,clear,0,2197,28,clear,1,2197,28
+1725,0,420,40,Chongqing,34,clear,0,2152,35,clear,2,2152,35
+1725,0,420,41,Brusio,36,clear,0,3209,36,clear,1,3209,36
+1725,0,420,42,Sani Pass,36,clear,0,2488,36,clear,1,2488,36
+1725,0,420,43,Nikkō,40,clear,0,2310,40,clear,2,2310,40
+1725,0,420,44,Monte Carlo,42,clear,0,4427,42,clear,0,4427,42
+1725,0,420,45,Toronto,30,clear,0,1994,30,gridlock,3,561,4
+1725,0,420,46,Dakar,34,clear,0,3189,34,clear,0,3189,34
+1725,0,420,47,Bogotá,36,clear,0,2827,36,clear,0,2827,36
+1725,0,420,48,Hong Kong,40,clear,0,3243,40,clear,0,3243,40
+1725,0,420,49,Addis Ababa,40,clear,0,3938,40,clear,0,3938,40
+1725,0,420,50,Mae Klong,42,clear,0,3412,42,clear,0,3412,42
+1725,0,420,51,Port Campbell,26,clear,0,3194,26,clear,0,3194,26
+1725,0,420,52,Nazca,30,clear,0,2960,30,clear,0,2960,30
+1725,0,420,53,Banff,34,clear,0,3070,34,clear,0,3070,34
+1725,0,420,54,Kruger,34,clear,0,2992,34,clear,1,2992,34
+1725,0,420,55,Milford Road,38,clear,0,3721,38,clear,1,3721,38
+1725,0,420,56,Guanajuato,42,clear,0,4388,42,clear,0,4388,42
+1725,0,420,57,New York,32,clear,0,2395,33,clear,0,2395,33
+1725,0,420,58,Adelaide,34,clear,0,4027,34,clear,0,4027,34
+1725,0,420,59,Cairo,38,clear,0,2171,38,clear,2,2171,38
+1725,0,420,60,Lagos,40,clear,0,2846,40,clear,0,2846,40
+1725,0,420,61,Singapore,40,clear,0,4412,40,clear,0,4413,40
+1725,0,420,62,São Paulo,44,clear,0,2763,44,clear,4,2763,44
+1725,0,420,63,Harderwijk,30,clear,0,2174,30,clear,2,2174,30
+1725,0,420,64,London,38,clear,0,3482,38,clear,3,3482,38
+1725,0,420,65,Gibraltar,38,clear,0,3436,38,clear,1,3436,38
+1725,0,420,66,Springfield,42,clear,0,3967,42,clear,2,3967,42
+1725,0,420,67,Kuala Lumpur,44,clear,0,2763,44,clear,4,2763,44
+1725,0,420,68,Swindon,46,clear,0,3596,46,clear,1,3596,46
+1725,0,45,21,Barcelona,32,clear,0,2249,32,clear,0,2249,32
+1725,0,45,22,Rio de Janeiro,36,clear,0,4092,36,clear,0,4092,36
+1725,0,45,23,Tokyo,36,clear,0,2029,36,clear,0,2029,36
+1725,0,45,24,Cape Town,40,clear,0,3200,40,clear,0,3200,40
+1725,0,45,25,Chicago,44,clear,0,3381,44,clear,0,3381,44
+1725,0,45,26,Melbourne,36,clear,0,2482,36,clear,0,2482,36
+1725,0,45,27,Dunedin,26,clear,0,1762,26,clear,0,1762,26
+1725,0,45,28,Buenos Aires,34,clear,0,2054,34,clear,0,2054,34
+1725,0,45,29,Lisbon,34,clear,0,3308,34,clear,0,3308,34
+1725,0,45,30,Marrakesh,36,clear,0,2167,36,clear,0,2167,36
+1725,0,45,31,San Francisco,34,clear,0,2249,34,clear,0,2249,34
+1725,0,45,32,Paris,42,clear,0,3736,42,clear,0,3736,42
+1725,0,45,33,Seattle,30,clear,0,2339,30,clear,0,2339,30
+1725,0,45,34,Rotterdam,34,clear,0,2069,34,clear,0,2069,34
+1725,0,45,35,Dubai,38,clear,0,2107,38,clear,0,2107,38
+1725,0,45,36,Mumbai,40,clear,0,4093,40,clear,0,4093,40
+1725,0,45,37,Atlantic Road,38,clear,0,2668,38,clear,0,2668,38
+1725,0,45,38,Auckland,44,clear,0,3155,44,clear,0,3155,44
+1725,0,45,39,La Paz,28,clear,0,2257,28,clear,0,2257,28
+1725,0,45,40,Chongqing,34,clear,0,1961,34,clear,0,1961,34
+1725,0,45,41,Brusio,36,clear,0,3076,37,clear,0,3076,37
+1725,0,45,42,Sani Pass,36,clear,0,2434,36,clear,0,2434,36
+1725,0,45,43,Nikkō,40,clear,0,2177,40,clear,0,2177,40
+1725,0,45,44,Monte Carlo,42,clear,0,4117,42,clear,0,4117,42
+1725,0,45,45,Toronto,30,clear,0,1842,30,clear,0,1842,30
+1725,0,45,46,Dakar,34,clear,0,2867,34,clear,0,2867,34
+1725,0,45,47,Bogotá,36,clear,0,2731,36,clear,0,2731,36
+1725,0,45,48,Hong Kong,40,clear,0,3137,40,clear,0,3137,40
+1725,0,45,49,Addis Ababa,40,clear,0,3823,40,clear,0,3823,40
+1725,0,45,50,Mae Klong,42,clear,0,3141,42,clear,0,3141,42
+1725,0,45,51,Port Campbell,26,clear,0,2973,26,clear,0,2973,26
+1725,0,45,52,Nazca,30,clear,0,2709,30,clear,0,2709,30
+1725,0,45,53,Banff,34,clear,0,2914,34,clear,0,2914,34
+1725,0,45,54,Kruger,34,clear,0,2902,34,clear,0,2902,34
+1725,0,45,55,Milford Road,38,clear,0,3439,38,clear,0,3439,38
+1725,0,45,56,Guanajuato,42,clear,0,3938,42,clear,0,3938,42
+1725,0,45,57,New York,32,clear,0,2347,32,clear,0,2347,32
+1725,0,45,58,Adelaide,34,clear,0,3685,34,clear,0,3685,34
+1725,0,45,59,Cairo,38,clear,0,1987,38,clear,0,1987,38
+1725,0,45,60,Lagos,40,clear,0,2761,40,clear,0,2761,40
+1725,0,45,61,Singapore,40,clear,0,4235,40,clear,0,4235,40
+1725,0,45,62,São Paulo,44,clear,0,2582,44,clear,0,2582,44
+1725,0,45,63,Harderwijk,30,clear,0,1978,30,clear,0,1978,30
+1725,0,45,64,London,38,clear,0,3287,38,clear,0,3287,38
+1725,0,45,65,Gibraltar,38,clear,0,3257,38,clear,0,3257,38
+1725,0,45,66,Springfield,42,clear,0,3644,42,clear,0,3644,42
+1725,0,45,67,Kuala Lumpur,44,clear,0,2606,44,clear,0,2606,44
+1725,0,45,68,Swindon,46,clear,0,3498,46,clear,0,3498,46
+1725,0,single,21,Barcelona,32,clear,0,2241,32,clear,0,2241,32
+1725,0,single,22,Rio de Janeiro,36,clear,0,4280,36,clear,0,4280,36
+1725,0,single,23,Tokyo,36,clear,0,2060,36,clear,0,2060,36
+1725,0,single,24,Cape Town,40,clear,0,3274,40,clear,0,3274,40
+1725,0,single,25,Chicago,44,clear,0,3829,44,clear,0,3829,44
+1725,0,single,26,Melbourne,36,clear,0,2678,36,clear,0,2678,36
+1725,0,single,27,Dunedin,26,clear,0,1897,26,clear,0,1897,26
+1725,0,single,28,Buenos Aires,34,clear,0,2274,34,clear,0,2274,34
+1725,0,single,29,Lisbon,34,clear,0,3398,34,clear,0,3398,34
+1725,0,single,30,Marrakesh,36,clear,0,2313,36,clear,0,2313,36
+1725,0,single,31,San Francisco,34,clear,0,2257,34,clear,0,2257,34
+1725,0,single,32,Paris,42,clear,0,3779,42,clear,0,3779,42
+1725,0,single,33,Seattle,30,clear,0,2313,30,clear,0,2313,30
+1725,0,single,34,Rotterdam,34,clear,0,2158,34,clear,0,2123,34
+1725,0,single,35,Dubai,38,clear,0,2142,38,clear,0,2142,38
+1725,0,single,36,Mumbai,40,clear,0,4325,40,clear,0,4413,40
+1725,0,single,37,Atlantic Road,38,clear,0,2663,38,clear,0,2663,38
+1725,0,single,38,Auckland,44,clear,0,3290,44,clear,0,3290,44
+1725,0,single,39,La Paz,28,clear,0,2160,28,clear,0,2160,28
+1725,0,single,40,Chongqing,34,clear,0,1967,34,clear,0,1967,34
+1725,0,single,41,Brusio,36,clear,0,3091,36,clear,0,3091,36
+1725,0,single,42,Sani Pass,36,clear,0,2461,36,clear,0,2461,36
+1725,0,single,43,Nikkō,40,clear,0,2235,40,clear,0,2325,40
+1725,0,single,44,Monte Carlo,42,clear,0,4277,42,clear,0,4265,42
+1725,0,single,45,Toronto,30,clear,0,1843,30,clear,0,1843,30
+1725,0,single,46,Dakar,34,clear,0,2836,34,clear,0,2836,34
+1725,0,single,47,Bogotá,36,clear,0,2752,36,clear,0,2752,36
+1725,0,single,48,Hong Kong,40,clear,0,3244,40,clear,0,3244,40
+1725,0,single,49,Addis Ababa,40,clear,0,3875,40,clear,0,3875,40
+1725,0,single,50,Mae Klong,42,clear,0,3292,42,clear,0,3292,42
+1725,0,single,51,Port Campbell,26,clear,0,2973,26,clear,0,2973,26
+1725,0,single,52,Nazca,30,clear,0,2836,30,clear,0,2836,30
+1725,0,single,53,Banff,34,clear,0,3020,34,clear,0,3020,34
+1725,0,single,54,Kruger,34,clear,0,2840,34,clear,0,2866,34
+1725,0,single,55,Milford Road,38,clear,0,3615,38,clear,0,3615,38
+1725,0,single,56,Guanajuato,42,clear,0,4028,42,clear,0,4028,42
+1725,0,single,57,New York,32,clear,0,2395,33,clear,0,2335,32
+1725,0,single,58,Adelaide,34,clear,0,3695,34,clear,0,3695,34
+1725,0,single,59,Cairo,38,clear,0,1987,39,clear,0,1987,39
+1725,0,single,60,Lagos,40,clear,0,2930,40,clear,0,2930,40
+1725,0,single,61,Singapore,40,clear,0,4253,40,clear,0,4253,40
+1725,0,single,62,São Paulo,44,clear,0,2562,44,clear,0,2562,44
+1725,0,single,63,Harderwijk,30,clear,0,2196,30,clear,0,2196,30
+1725,0,single,64,London,38,clear,0,3325,38,clear,0,3274,38
+1725,0,single,65,Gibraltar,38,clear,0,3202,38,clear,0,3202,38
+1725,0,single,66,Springfield,42,clear,0,3785,42,clear,0,3785,42
+1725,0,single,67,Kuala Lumpur,44,clear,0,2622,44,clear,0,2622,44
+1725,0,single,68,Swindon,46,clear,0,3498,46,clear,0,3498,46
+1725,0,smart,21,Barcelona,32,clear,0,2296,32,clear,0,2296,32
+1725,0,smart,22,Rio de Janeiro,36,clear,0,4090,36,clear,0,4090,36
+1725,0,smart,23,Tokyo,36,clear,0,2029,36,clear,0,2029,36
+1725,0,smart,24,Cape Town,40,clear,0,3200,40,clear,0,3200,40
+1725,0,smart,25,Chicago,44,clear,0,3416,44,clear,0,3416,44
+1725,0,smart,26,Melbourne,36,clear,0,2525,36,clear,0,2477,36
+1725,0,smart,27,Dunedin,26,clear,0,1697,26,clear,0,1697,26
+1725,0,smart,28,Buenos Aires,34,clear,0,2077,34,clear,0,2077,34
+1725,0,smart,29,Lisbon,34,clear,0,3258,34,clear,0,3258,34
+1725,0,smart,30,Marrakesh,36,clear,0,2167,36,clear,0,2167,36
+1725,0,smart,31,San Francisco,34,clear,0,2229,34,clear,0,2229,34
+1725,0,smart,32,Paris,42,clear,0,3737,42,clear,0,3737,42
+1725,0,smart,33,Seattle,30,clear,0,2347,30,clear,0,2347,30
+1725,0,smart,34,Rotterdam,34,clear,0,2077,35,clear,0,2077,35
+1725,0,smart,35,Dubai,38,clear,0,1978,38,clear,0,1978,38
+1725,0,smart,36,Mumbai,40,clear,0,4200,40,clear,0,4200,40
+1725,0,smart,37,Atlantic Road,38,clear,0,2634,38,clear,0,2634,38
+1725,0,smart,38,Auckland,44,clear,0,3102,44,clear,0,3102,44
+1725,0,smart,39,La Paz,28,clear,0,2257,28,clear,0,2257,28
+1725,0,smart,40,Chongqing,34,clear,0,1976,34,clear,0,1976,34
+1725,0,smart,41,Brusio,36,clear,0,3091,36,clear,0,3091,36
+1725,0,smart,42,Sani Pass,36,clear,0,2428,36,clear,0,2428,36
+1725,0,smart,43,Nikkō,40,clear,0,2212,40,clear,0,2212,40
+1725,0,smart,44,Monte Carlo,42,clear,0,4117,42,clear,0,4117,42
+1725,0,smart,45,Toronto,30,clear,0,1842,30,clear,0,1842,30
+1725,0,smart,46,Dakar,34,clear,0,2887,34,clear,0,2887,34
+1725,0,smart,47,Bogotá,36,clear,0,2694,36,clear,0,2694,36
+1725,0,smart,48,Hong Kong,40,clear,0,3181,40,clear,0,3181,40
+1725,0,smart,49,Addis Ababa,40,clear,0,3743,40,clear,0,3743,40
+1725,0,smart,50,Mae Klong,42,clear,0,3181,42,clear,0,3181,42
+1725,0,smart,51,Port Campbell,26,clear,0,2933,26,clear,0,2933,26
+1725,0,smart,52,Nazca,30,clear,0,2759,30,clear,0,2759,30
+1725,0,smart,53,Banff,34,clear,0,2890,34,clear,0,2890,34
+1725,0,smart,54,Kruger,34,clear,0,2835,34,clear,0,2835,34
+1725,0,smart,55,Milford Road,38,clear,0,3463,38,clear,0,3463,38
+1725,0,smart,56,Guanajuato,42,clear,0,3950,42,clear,0,3950,42
+1725,0,smart,57,New York,32,clear,0,2257,32,clear,0,2257,32
+1725,0,smart,58,Adelaide,34,clear,0,3675,34,clear,0,3675,34
+1725,0,smart,59,Cairo,38,clear,0,1967,38,clear,0,1967,38
+1725,0,smart,60,Lagos,40,clear,0,2742,40,clear,0,2742,40
+1725,0,smart,61,Singapore,40,clear,0,4298,40,clear,0,4298,40
+1725,0,smart,62,São Paulo,44,clear,0,2564,44,clear,0,2564,44
+1725,0,smart,63,Harderwijk,30,clear,0,1948,30,clear,0,1948,30
+1725,0,smart,64,London,38,clear,0,3237,38,clear,0,3237,38
+1725,0,smart,65,Gibraltar,38,clear,0,3257,38,clear,0,3257,38
+1725,0,smart,66,Springfield,42,clear,0,3830,42,clear,0,3830,42
+1725,0,smart,67,Kuala Lumpur,44,clear,0,2566,44,clear,0,2566,44
+1725,0,smart,68,Swindon,46,clear,0,3513,46,clear,0,3513,46
+1725,1,120,21,Barcelona,48,clear,0,2467,48,clear,0,2467,50
+1725,1,120,22,Rio de Janeiro,54,clear,0,4577,54,clear,0,4372,54
+1725,1,120,23,Tokyo,54,clear,0,2136,54,clear,0,2144,54
+1725,1,120,24,Cape Town,60,clear,0,3474,60,clear,0,3346,60
+1725,1,120,25,Chicago,66,clear,0,4073,66,clear,0,3796,66
+1725,1,120,26,Melbourne,54,clear,0,2870,54,clear,0,2803,54
+1725,1,120,27,Dunedin,39,clear,0,1772,39,clear,0,1768,39
+1725,1,120,28,Buenos Aires,51,clear,0,2371,52,clear,0,2282,51
+1725,1,120,29,Lisbon,51,clear,0,3443,51,clear,0,3318,51
+1725,1,120,30,Marrakesh,54,clear,0,2493,54,clear,0,2467,54
+1725,1,120,31,San Francisco,51,clear,0,2373,51,clear,0,2202,51
+1725,1,120,32,Paris,63,overload,0,4153,57,clear,0,4112,63
+1725,1,120,33,Seattle,45,clear,0,2436,45,clear,0,2409,45
+1725,1,120,34,Rotterdam,51,clear,0,2177,51,clear,0,2177,51
+1725,1,120,35,Dubai,57,clear,0,2282,57,clear,0,2166,57
+1725,1,120,36,Mumbai,60,clear,0,4772,60,clear,0,4585,60
+1725,1,120,37,Atlantic Road,57,clear,1,2753,57,clear,0,2636,57
+1725,1,120,38,Auckland,66,clear,0,3466,66,clear,0,3433,66
+1725,1,120,39,La Paz,42,clear,0,2346,42,clear,0,2339,42
+1725,1,120,40,Chongqing,51,clear,0,2033,51,clear,0,1987,51
+1725,1,120,41,Brusio,54,overload,0,3087,49,clear,0,3093,54
+1725,1,120,42,Sani Pass,54,clear,1,2626,54,clear,1,2421,54
+1725,1,120,43,Nikkō,60,clear,0,2427,60,clear,0,2377,60
+1725,1,120,44,Monte Carlo,63,clear,0,4563,63,clear,0,4403,63
+1725,1,120,45,Toronto,45,clear,0,1984,45,clear,0,1924,45
+1725,1,120,46,Dakar,51,clear,0,3067,51,clear,0,3002,51
+1725,1,120,47,Bogotá,54,clear,0,2993,54,clear,0,2799,54
+1725,1,120,48,Hong Kong,60,clear,0,3573,60,clear,0,3547,60
+1725,1,120,49,Addis Ababa,60,clear,0,4372,60,clear,0,4132,60
+1725,1,120,50,Mae Klong,63,clear,0,3787,63,clear,0,3543,63
+1725,1,120,51,Port Campbell,39,clear,0,3350,39,clear,0,3350,39
+1725,1,120,52,Nazca,45,clear,0,3026,45,clear,0,3026,45
+1725,1,120,53,Banff,51,clear,0,3590,51,clear,0,3625,51
+1725,1,120,54,Kruger,51,clear,0,3103,51,clear,0,2995,51
+1725,1,120,55,Milford Road,57,clear,0,3733,57,clear,0,3592,57
+1725,1,120,56,Guanajuato,63,clear,0,4219,63,clear,0,3999,63
+1725,1,120,57,New York,48,clear,0,2684,50,clear,0,2493,48
+1725,1,120,58,Adelaide,51,clear,0,4386,51,clear,0,4112,51
+1725,1,120,59,Cairo,57,clear,0,2123,57,clear,0,2118,57
+1725,1,120,60,Lagos,60,clear,0,3385,60,clear,0,3362,60
+1725,1,120,61,Singapore,60,clear,0,4612,60,clear,0,4346,60
+1725,1,120,62,São Paulo,66,clear,0,2803,66,clear,0,2669,66
+1725,1,120,63,Harderwijk,45,clear,0,2022,45,clear,0,2042,45
+1725,1,120,64,London,57,clear,0,3648,57,clear,0,3572,57
+1725,1,120,65,Gibraltar,57,overload,0,3084,48,clear,0,3153,57
+1725,1,120,66,Springfield,63,clear,0,4129,63,clear,0,3684,63
+1725,1,120,67,Kuala Lumpur,66,clear,0,2855,66,clear,0,2719,66
+1725,1,120,68,Swindon,69,overload,0,2373,42,clear,0,3803,69
+1725,1,210,21,Barcelona,48,clear,0,2367,48,clear,0,2340,48
+1725,1,210,22,Rio de Janeiro,54,clear,0,4654,54,clear,0,4259,54
+1725,1,210,23,Tokyo,54,clear,0,2136,54,clear,0,2097,54
+1725,1,210,24,Cape Town,60,clear,0,3474,60,clear,0,3231,60
+1725,1,210,25,Chicago,66,clear,0,4047,66,clear,0,3817,66
+1725,1,210,26,Melbourne,54,clear,0,2840,54,clear,2,2840,54
+1725,1,210,27,Dunedin,39,clear,0,1811,39,clear,3,1768,39
+1725,1,210,28,Buenos Aires,51,clear,0,2381,51,clear,0,2351,51
+1725,1,210,29,Lisbon,51,clear,0,3639,51,clear,0,3383,51
+1725,1,210,30,Marrakesh,54,clear,0,2512,54,clear,0,2512,54
+1725,1,210,31,San Francisco,51,clear,0,2408,51,clear,0,2269,51
+1725,1,210,32,Paris,63,clear,0,4477,64,clear,0,4100,63
+1725,1,210,33,Seattle,45,clear,0,2436,45,clear,0,2409,45
+1725,1,210,34,Rotterdam,51,overload,0,1871,43,overload,5,2692,36
+1725,1,210,35,Dubai,57,clear,0,2193,57,clear,0,2079,57
+1725,1,210,36,Mumbai,60,clear,0,4679,60,clear,0,4555,60
+1725,1,210,37,Atlantic Road,57,clear,1,2894,57,clear,0,2633,57
+1725,1,210,38,Auckland,66,clear,0,3466,66,clear,0,3364,66
+1725,1,210,39,La Paz,42,clear,0,2438,42,clear,0,2403,42
+1725,1,210,40,Chongqing,51,clear,0,2124,52,clear,0,2008,51
+1725,1,210,41,Brusio,54,clear,0,3217,54,clear,0,3102,54
+1725,1,210,42,Sani Pass,54,clear,0,2481,54,clear,0,2459,54
+1725,1,210,43,Nikkō,60,clear,0,2449,60,clear,0,2403,60
+1725,1,210,44,Monte Carlo,63,clear,0,4590,63,clear,0,4342,63
+1725,1,210,45,Toronto,45,clear,0,1961,45,clear,1,1919,45
+1725,1,210,46,Dakar,51,clear,0,3243,51,clear,0,3200,51
+1725,1,210,47,Bogotá,54,clear,0,2991,54,clear,0,2823,54
+1725,1,210,48,Hong Kong,60,clear,0,3688,60,clear,1,3637,60
+1725,1,210,49,Addis Ababa,60,clear,0,4566,60,clear,0,4162,60
+1725,1,210,50,Mae Klong,63,clear,0,3825,63,clear,1,3651,63
+1725,1,210,51,Port Campbell,39,clear,0,3398,39,clear,0,3287,39
+1725,1,210,52,Nazca,45,clear,0,3086,45,clear,0,3086,45
+1725,1,210,53,Banff,51,overload,0,1460,22,clear,0,3613,51
+1725,1,210,54,Kruger,51,clear,0,3118,51,clear,1,3031,51
+1725,1,210,55,Milford Road,57,clear,0,3663,57,clear,0,3767,57
+1725,1,210,56,Guanajuato,63,clear,0,4155,63,clear,0,3985,63
+1725,1,210,57,New York,48,clear,0,2587,48,clear,0,2508,48
+1725,1,210,58,Adelaide,51,clear,0,4520,51,clear,0,4153,51
+1725,1,210,59,Cairo,57,clear,0,2152,57,clear,0,2126,57
+1725,1,210,60,Lagos,60,clear,0,3414,60,clear,1,3260,60
+1725,1,210,61,Singapore,60,clear,0,4635,60,clear,0,4314,60
+1725,1,210,62,São Paulo,66,clear,0,2912,66,clear,0,2797,66
+1725,1,210,63,Harderwijk,45,clear,0,2184,45,clear,0,1976,45
+1725,1,210,64,London,57,clear,0,3658,57,clear,0,3572,57
+1725,1,210,65,Gibraltar,57,clear,0,3269,57,clear,0,3245,57
+1725,1,210,66,Springfield,63,clear,0,4120,63,clear,1,3792,63
+1725,1,210,67,Kuala Lumpur,66,clear,0,2954,66,clear,0,2825,66
+1725,1,210,68,Swindon,69,clear,0,3998,69,clear,0,3798,69
+1725,1,300,21,Barcelona,48,clear,0,2495,48,clear,0,2436,48
+1725,1,300,22,Rio de Janeiro,54,clear,0,4743,54,clear,0,4645,54
+1725,1,300,23,Tokyo,54,clear,0,2241,54,gridlock,3,529,4
+1725,1,300,24,Cape Town,60,clear,0,3393,60,clear,0,3320,60
+1725,1,300,25,Chicago,66,overload,0,4102,62,clear,2,4099,66
+1725,1,300,26,Melbourne,54,overload,0,360,6,overload,4,1698,18
+1725,1,300,27,Dunedin,39,clear,0,1867,40,clear,3,1814,39
+1725,1,300,28,Buenos Aires,51,clear,0,2402,51,clear,0,2391,52
+1725,1,300,29,Lisbon,51,clear,0,3552,51,clear,2,4072,51
+1725,1,300,30,Marrakesh,54,clear,0,2602,54,clear,2,2380,54
+1725,1,300,31,San Francisco,51,clear,0,2360,51,clear,0,2280,51
+1725,1,300,32,Paris,63,clear,0,4567,64,clear,0,4095,63
+1725,1,300,33,Seattle,45,clear,0,2427,45,clear,0,2339,45
+1725,1,300,34,Rotterdam,51,clear,0,2220,51,clear,4,2372,51
+1725,1,300,35,Dubai,57,clear,0,2222,57,clear,0,2236,57
+1725,1,300,36,Mumbai,60,clear,0,4769,60,gridlock,3,4744,57
+1725,1,300,37,Atlantic Road,57,clear,0,2848,57,clear,0,2790,57
+1725,1,300,38,Auckland,66,clear,0,3518,66,gridlock,3,571,3
+1725,1,300,39,La Paz,42,clear,0,2336,42,clear,0,2298,42
+1725,1,300,40,Chongqing,51,clear,0,2093,51,clear,4,1986,51
+1725,1,300,41,Brusio,54,clear,0,3286,54,clear,1,2949,54
+1725,1,300,42,Sani Pass,54,clear,1,2809,54,clear,0,2483,54
+1725,1,300,43,Nikkō,60,clear,0,2467,60,clear,2,2357,60
+1725,1,300,44,Monte Carlo,63,clear,0,4778,63,clear,0,4374,63
+1725,1,300,45,Toronto,45,clear,0,2011,45,gridlock,3,490,4
+1725,1,300,46,Dakar,51,clear,0,3118,51,clear,0,3067,51
+1725,1,300,47,Bogotá,54,clear,0,2945,54,clear,0,2909,54
+1725,1,300,48,Hong Kong,60,clear,0,3669,60,clear,2,3674,61
+1725,1,300,49,Addis Ababa,60,clear,0,4572,60,clear,0,4225,60
+1725,1,300,50,Mae Klong,63,overload,0,3946,62,clear,2,3647,63
+1725,1,300,51,Port Campbell,39,clear,0,3543,39,clear,0,3410,39
+1725,1,300,52,Nazca,45,clear,0,3146,45,clear,0,3038,45
+1725,1,300,53,Banff,51,overload,0,1049,14,clear,0,3620,51
+1725,1,300,54,Kruger,51,clear,0,3117,52,clear,1,2953,51
+1725,1,300,55,Milford Road,57,clear,0,3900,57,clear,0,3718,57
+1725,1,300,56,Guanajuato,63,clear,0,4196,63,clear,1,4018,63
+1725,1,300,57,New York,48,clear,0,2592,48,clear,0,2467,48
+1725,1,300,58,Adelaide,51,clear,0,4699,51,clear,0,4264,51
+1725,1,300,59,Cairo,57,clear,0,2167,57,clear,1,2162,57
+1725,1,300,60,Lagos,60,clear,0,3410,60,clear,1,3276,60
+1725,1,300,61,Singapore,60,overload,0,3268,37,clear,0,4567,60
+1725,1,300,62,São Paulo,66,clear,0,2882,66,overload,5,5859,53
+1725,1,300,63,Harderwijk,45,clear,0,2081,46,clear,3,2081,46
+1725,1,300,64,London,57,clear,0,3648,57,clear,0,3579,57
+1725,1,300,65,Gibraltar,57,clear,0,3391,57,clear,1,3202,57
+1725,1,300,66,Springfield,63,clear,0,4010,63,clear,3,4193,63
+1725,1,300,67,Kuala Lumpur,66,clear,0,2960,66,overload,5,5869,52
+1725,1,300,68,Swindon,69,clear,0,4068,69,clear,2,3878,69
+1725,1,420,21,Barcelona,48,clear,0,2566,48,clear,2,2439,48
+1725,1,420,22,Rio de Janeiro,54,overload,0,360,0,clear,0,4730,54
+1725,1,420,23,Tokyo,54,overload,0,360,4,gridlock,3,586,4
+1725,1,420,24,Cape Town,60,overload,0,360,1,gridlock,3,2685,39
+1725,1,420,25,Chicago,66,overload,0,360,4,clear,2,4027,66
+1725,1,420,26,Melbourne,54,overload,0,360,6,overload,4,1110,10
+1725,1,420,27,Dunedin,39,overload,0,360,9,clear,3,1918,39
+1725,1,420,28,Buenos Aires,51,overload,0,360,9,clear,0,2391,52
+1725,1,420,29,Lisbon,51,overload,0,360,3,clear,2,3921,51
+1725,1,420,30,Marrakesh,54,overload,0,360,6,clear,2,2583,55
+1725,1,420,31,San Francisco,51,overload,0,360,2,clear,1,2352,51
+1725,1,420,32,Paris,63,overload,0,360,1,clear,1,4136,63
+1725,1,420,33,Seattle,45,overload,0,360,0,clear,0,2361,45
+1725,1,420,34,Rotterdam,51,overload,0,360,9,clear,3,2289,51
+1725,1,420,35,Dubai,57,overload,0,360,1,clear,1,2259,57
+1725,1,420,36,Mumbai,60,overload,0,360,3,clear,1,4765,60
+1725,1,420,37,Atlantic Road,57,overload,0,360,2,gridlock,3,2936,51
+1725,1,420,38,Auckland,66,overload,0,360,2,gridlock,3,610,3
+1725,1,420,39,La Paz,42,overload,0,360,2,clear,1,2333,42
+1725,1,420,40,Chongqing,51,overload,0,360,5,overload,4,1144,10
+1725,1,420,41,Brusio,54,overload,0,360,3,overload,2,3492,51
+1725,1,420,42,Sani Pass,54,overload,0,360,1,clear,1,2821,54
+1725,1,420,43,Nikkō,60,overload,0,360,6,clear,2,2398,60
+1725,1,420,44,Monte Carlo,63,overload,0,360,3,clear,1,4496,63
+1725,1,420,45,Toronto,45,overload,0,360,4,gridlock,3,586,4
+1725,1,420,46,Dakar,51,overload,0,360,3,clear,1,3204,51
+1725,1,420,47,Bogotá,54,overload,0,360,6,clear,1,2832,54
+1725,1,420,48,Hong Kong,60,overload,0,360,6,clear,4,4755,60
+1725,1,420,49,Addis Ababa,60,overload,0,360,3,overload,2,3927,52
+1725,1,420,50,Mae Klong,63,overload,0,360,6,clear,5,4673,63
+1725,1,420,51,Port Campbell,39,overload,0,360,0,clear,0,3890,39
+1725,1,420,52,Nazca,45,overload,0,360,3,clear,0,3085,45
+1725,1,420,53,Banff,51,overload,0,360,6,clear,0,3584,51
+1725,1,420,54,Kruger,51,overload,0,360,3,clear,1,3085,51
+1725,1,420,55,Milford Road,57,clear,0,3852,57,clear,1,3853,57
+1725,1,420,56,Guanajuato,63,overload,0,3257,41,overload,3,6007,40
+1725,1,420,57,New York,48,overload,0,360,6,clear,0,2543,48
+1725,1,420,58,Adelaide,51,overload,0,360,0,clear,2,4730,51
+1725,1,420,59,Cairo,57,overload,0,360,5,clear,2,2183,57
+1725,1,420,60,Lagos,60,overload,0,360,3,clear,1,3286,60
+1725,1,420,61,Singapore,60,overload,0,360,0,clear,1,4499,60
+1725,1,420,62,São Paulo,66,overload,0,360,9,overload,4,1130,11
+1725,1,420,63,Harderwijk,45,overload,0,360,9,clear,3,2077,45
+1725,1,420,64,London,57,overload,0,360,0,clear,3,3769,57
+1725,1,420,65,Gibraltar,57,overload,0,360,3,gridlock,3,2764,40
+1725,1,420,66,Springfield,63,clear,0,4071,63,overload,3,1248,9
+1725,1,420,67,Kuala Lumpur,66,overload,0,360,9,overload,4,1130,11
+1725,1,420,68,Swindon,69,overload,0,360,5,clear,2,3919,69
+1725,1,45,21,Barcelona,48,clear,0,2414,48,clear,0,2317,49
+1725,1,45,22,Rio de Janeiro,54,clear,0,4565,54,clear,0,4475,54
+1725,1,45,23,Tokyo,54,clear,0,2196,54,clear,0,2111,54
+1725,1,45,24,Cape Town,60,clear,0,3218,60,clear,0,3136,60
+1725,1,45,25,Chicago,66,clear,0,3892,66,clear,0,3651,66
+1725,1,45,26,Melbourne,54,clear,0,2848,54,clear,0,2935,54
+1725,1,45,27,Dunedin,39,clear,0,1708,39,clear,0,1692,39
+1725,1,45,28,Buenos Aires,51,clear,0,2317,51,clear,0,2229,51
+1725,1,45,29,Lisbon,51,clear,0,3458,51,clear,0,3316,51
+1725,1,45,30,Marrakesh,54,clear,0,2408,54,clear,0,2370,54
+1725,1,45,31,San Francisco,51,clear,0,2356,51,clear,0,2182,51
+1725,1,45,32,Paris,63,clear,0,4342,63,clear,0,4162,63
+1725,1,45,33,Seattle,45,clear,0,2452,46,clear,0,2333,45
+1725,1,45,34,Rotterdam,51,clear,0,2045,51,clear,0,2045,51
+1725,1,45,35,Dubai,57,clear,0,2099,57,clear,0,2092,58
+1725,1,45,36,Mumbai,60,clear,0,4682,60,clear,0,4555,60
+1725,1,45,37,Atlantic Road,57,clear,1,2693,57,clear,1,2542,57
+1725,1,45,38,Auckland,66,clear,0,3445,66,clear,0,3355,66
+1725,1,45,39,La Paz,42,clear,0,2354,42,clear,0,2272,42
+1725,1,45,40,Chongqing,51,clear,0,1928,51,clear,0,1900,51
+1725,1,45,41,Brusio,54,clear,0,3151,54,clear,0,3012,54
+1725,1,45,42,Sani Pass,54,clear,1,2627,54,clear,1,2816,54
+1725,1,45,43,Nikkō,60,clear,0,2381,60,clear,0,2345,60
+1725,1,45,44,Monte Carlo,63,clear,0,4517,63,clear,0,4410,63
+1725,1,45,45,Toronto,45,clear,0,2011,45,clear,0,1896,45
+1725,1,45,46,Dakar,51,clear,0,3041,51,clear,0,2931,51
+1725,1,45,47,Bogotá,54,clear,0,2947,54,clear,0,2767,54
+1725,1,45,48,Hong Kong,60,clear,0,3352,60,clear,0,3233,60
+1725,1,45,49,Addis Ababa,60,clear,0,4565,60,clear,0,4295,60
+1725,1,45,50,Mae Klong,63,clear,0,3622,63,clear,0,3442,63
+1725,1,45,51,Port Campbell,39,clear,0,3430,39,clear,0,3395,39
+1725,1,45,52,Nazca,45,clear,0,2963,45,clear,0,2812,45
+1725,1,45,53,Banff,51,clear,0,3485,51,clear,0,3350,51
+1725,1,45,54,Kruger,51,clear,0,2945,51,clear,0,2855,51
+1725,1,45,55,Milford Road,57,clear,0,3745,57,clear,0,3622,57
+1725,1,45,56,Guanajuato,63,clear,0,4133,63,clear,0,3974,63
+1725,1,45,57,New York,48,clear,0,2497,48,clear,0,2466,48
+1725,1,45,58,Adelaide,51,clear,0,4295,52,clear,0,4115,51
+1725,1,45,59,Cairo,57,clear,0,2108,57,clear,0,2041,57
+1725,1,45,60,Lagos,60,clear,0,3333,60,clear,0,3200,60
+1725,1,45,61,Singapore,60,clear,0,4537,60,clear,0,4342,60
+1725,1,45,62,São Paulo,66,clear,0,2838,66,clear,0,2722,66
+1725,1,45,63,Harderwijk,45,clear,0,2083,45,clear,0,2027,45
+1725,1,45,64,London,57,clear,0,3655,57,clear,0,3485,57
+1725,1,45,65,Gibraltar,57,clear,0,3380,57,clear,0,3151,57
+1725,1,45,66,Springfield,63,clear,0,3941,63,clear,0,3768,63
+1725,1,45,67,Kuala Lumpur,66,clear,0,2892,66,clear,0,2677,66
+1725,1,45,68,Swindon,69,clear,0,3972,69,clear,0,3695,69
+1725,1,single,21,Barcelona,48,clear,0,2460,48,clear,0,2257,48
+1725,1,single,22,Rio de Janeiro,54,clear,0,4595,54,clear,0,4370,54
+1725,1,single,23,Tokyo,54,clear,0,2345,54,clear,2,2480,54
+1725,1,single,24,Cape Town,60,clear,0,3293,60,clear,0,3313,60
+1725,1,single,25,Chicago,66,clear,0,4073,66,clear,0,4047,66
+1725,1,single,26,Melbourne,54,clear,0,2975,54,clear,0,2930,54
+1725,1,single,27,Dunedin,39,clear,0,1897,39,clear,0,1772,39
+1725,1,single,28,Buenos Aires,51,clear,0,2483,51,clear,0,2347,51
+1725,1,single,29,Lisbon,51,clear,0,3536,51,clear,0,3314,51
+1725,1,single,30,Marrakesh,54,clear,0,2437,54,clear,0,2347,54
+1725,1,single,31,San Francisco,51,clear,0,2355,51,clear,0,2212,51
+1725,1,single,32,Paris,63,clear,0,4327,63,clear,0,4100,63
+1725,1,single,33,Seattle,45,clear,0,2482,45,clear,0,2384,46
+1725,1,single,34,Rotterdam,51,clear,0,2335,51,clear,1,2300,51
+1725,1,single,35,Dubai,57,clear,0,2149,57,clear,0,2132,57
+1725,1,single,36,Mumbai,60,clear,0,4828,60,clear,0,4630,60
+1725,1,single,37,Atlantic Road,57,clear,0,2663,57,clear,0,2574,57
+1725,1,single,38,Auckland,66,clear,0,3460,66,clear,0,3608,66
+1725,1,single,39,La Paz,42,clear,0,2313,42,clear,0,2297,42
+1725,1,single,40,Chongqing,51,clear,0,1996,51,clear,0,1951,51
+1725,1,single,41,Brusio,54,clear,0,3183,54,clear,0,2970,54
+1725,1,single,42,Sani Pass,54,clear,0,2572,54,clear,0,2482,54
+1725,1,single,43,Nikkō,60,clear,0,2527,60,clear,0,2392,60
+1725,1,single,44,Monte Carlo,63,clear,0,4626,63,clear,0,4642,63
+1725,1,single,45,Toronto,45,clear,0,1956,45,clear,0,1940,45
+1725,1,single,46,Dakar,51,clear,0,3093,51,clear,0,2942,51
+1725,1,single,47,Bogotá,54,clear,0,2987,54,clear,0,2932,54
+1725,1,single,48,Hong Kong,60,clear,0,3437,60,clear,0,3450,60
+1725,1,single,49,Addis Ababa,60,clear,0,4378,60,clear,0,4270,60
+1725,1,single,50,Mae Klong,63,clear,0,3674,63,clear,0,3723,63
+1725,1,single,51,Port Campbell,39,clear,0,3505,39,clear,0,3370,39
+1725,1,single,52,Nazca,45,clear,0,2987,45,clear,0,2807,45
+1725,1,single,53,Banff,51,clear,0,3579,51,clear,0,3455,51
+1725,1,single,54,Kruger,51,clear,0,3095,51,clear,0,2944,51
+1725,1,single,55,Milford Road,57,clear,0,3736,57,clear,0,3795,57
+1725,1,single,56,Guanajuato,63,clear,0,4035,63,clear,0,4046,63
+1725,1,single,57,New York,48,clear,0,2580,48,clear,0,2598,48
+1725,1,single,58,Adelaide,51,clear,0,4280,51,clear,0,4368,51
+1725,1,single,59,Cairo,57,clear,0,2122,57,clear,0,2093,57
+1725,1,single,60,Lagos,60,clear,0,3448,60,clear,0,3380,60
+1725,1,single,61,Singapore,60,clear,0,4620,60,clear,0,4417,60
+1725,1,single,62,São Paulo,66,clear,0,2841,66,clear,0,2808,66
+1725,1,single,63,Harderwijk,45,clear,0,2210,45,clear,0,1967,45
+1725,1,single,64,London,57,clear,0,3648,57,clear,0,3650,57
+1725,1,single,65,Gibraltar,57,clear,0,3365,57,clear,0,3139,57
+1725,1,single,66,Springfield,63,clear,0,3920,63,clear,0,4038,63
+1725,1,single,67,Kuala Lumpur,66,clear,0,2897,66,clear,0,2870,66
+1725,1,single,68,Swindon,69,clear,0,3965,69,clear,0,3743,69
+1725,1,smart,21,Barcelona,48,clear,0,2327,48,clear,0,2264,48
+1725,1,smart,22,Rio de Janeiro,54,clear,0,4475,54,clear,0,4340,54
+1725,1,smart,23,Tokyo,54,clear,0,2151,54,clear,0,2151,54
+1725,1,smart,24,Cape Town,60,clear,0,3243,60,clear,0,3218,60
+1725,1,smart,25,Chicago,66,clear,0,3982,66,clear,0,3695,66
+1725,1,smart,26,Melbourne,54,clear,0,2877,54,clear,0,2845,54
+1725,1,smart,27,Dunedin,39,clear,0,1754,39,clear,0,1694,39
+1725,1,smart,28,Buenos Aires,51,clear,0,2317,52,clear,0,2255,51
+1725,1,smart,29,Lisbon,51,clear,0,3444,51,clear,0,3323,51
+1725,1,smart,30,Marrakesh,54,clear,0,2497,54,clear,0,2360,54
+1725,1,smart,31,San Francisco,51,clear,0,2296,51,clear,0,2255,51
+1725,1,smart,32,Paris,63,clear,0,4442,63,clear,0,4217,63
+1725,1,smart,33,Seattle,45,clear,0,2435,45,clear,0,2360,45
+1725,1,smart,34,Rotterdam,51,clear,0,2050,51,clear,0,2074,51
+1725,1,smart,35,Dubai,57,clear,0,2137,57,clear,0,2082,57
+1725,1,smart,36,Mumbai,60,clear,0,4677,60,clear,0,4563,61
+1725,1,smart,37,Atlantic Road,57,clear,0,2706,57,clear,0,2576,57
+1725,1,smart,38,Auckland,66,clear,0,3457,67,clear,0,3346,66
+1725,1,smart,39,La Paz,42,clear,0,2333,42,clear,0,2333,42
+1725,1,smart,40,Chongqing,51,clear,0,1928,51,clear,0,1957,51
+1725,1,smart,41,Brusio,54,clear,0,3127,54,clear,0,3000,54
+1725,1,smart,42,Sani Pass,54,clear,1,2570,54,clear,0,2407,54
+1725,1,smart,43,Nikkō,60,clear,0,2499,60,clear,0,2362,60
+1725,1,smart,44,Monte Carlo,63,clear,0,4619,63,clear,0,4269,63
+1725,1,smart,45,Toronto,45,clear,0,1892,45,clear,0,1910,45
+1725,1,smart,46,Dakar,51,clear,0,3127,51,clear,0,2973,51
+1725,1,smart,47,Bogotá,54,clear,0,2896,54,clear,0,2779,54
+1725,1,smart,48,Hong Kong,60,clear,0,3485,60,clear,0,3379,60
+1725,1,smart,49,Addis Ababa,60,clear,0,4262,60,clear,0,4068,60
+1725,1,smart,50,Mae Klong,63,clear,0,3537,63,clear,0,3495,63
+1725,1,smart,51,Port Campbell,39,clear,0,3382,39,clear,0,3340,39
+1725,1,smart,52,Nazca,45,clear,0,3053,45,clear,0,2902,45
+1725,1,smart,53,Banff,51,clear,0,3457,51,clear,0,3350,51
+1725,1,smart,54,Kruger,51,clear,0,3155,51,clear,0,3007,51
+1725,1,smart,55,Milford Road,57,clear,0,3622,57,clear,0,3560,57
+1725,1,smart,56,Guanajuato,63,clear,0,4117,63,clear,0,4088,63
+1725,1,smart,57,New York,48,clear,0,2504,48,clear,0,2445,48
+1725,1,smart,58,Adelaide,51,clear,0,4267,51,clear,0,4009,51
+1725,1,smart,59,Cairo,57,clear,0,2083,57,clear,0,2137,58
+1725,1,smart,60,Lagos,60,clear,0,3397,60,clear,0,3215,60
+1725,1,smart,61,Singapore,60,clear,0,4673,61,clear,0,4358,60
+1725,1,smart,62,São Paulo,66,clear,0,2786,66,clear,0,2669,66
+1725,1,smart,63,Harderwijk,45,clear,0,2000,45,clear,0,2090,45
+1725,1,smart,64,London,57,clear,0,3682,57,clear,0,3472,57
+1725,1,smart,65,Gibraltar,57,clear,0,3331,57,clear,0,3133,57
+1725,1,smart,66,Springfield,63,clear,0,3982,63,clear,0,3757,63
+1725,1,smart,67,Kuala Lumpur,66,clear,0,2874,66,clear,0,2755,66
+1725,1,smart,68,Swindon,69,clear,0,3884,69,clear,0,3740,69
+1725,2,120,21,Barcelona,64,clear,0,2511,64,clear,0,2485,65
+1725,2,120,22,Rio de Janeiro,72,overload,0,2035,30,clear,2,4771,72
+1725,2,120,23,Tokyo,72,clear,0,2675,72,overload,2,2151,64
+1725,2,120,24,Cape Town,80,overload,0,2604,54,clear,0,3374,80
+1725,2,120,25,Chicago,88,clear,0,4079,88,clear,0,3831,88
+1725,2,120,26,Melbourne,72,overload,0,3254,68,clear,0,3251,72
+1725,2,120,27,Dunedin,52,clear,0,2005,54,clear,0,1791,52
+1725,2,120,28,Buenos Aires,68,clear,0,2513,68,clear,0,2405,68
+1725,2,120,29,Lisbon,68,clear,0,3567,68,clear,0,3385,68
+1725,2,120,30,Marrakesh,72,clear,0,2605,73,clear,0,2527,72
+1725,2,120,31,San Francisco,68,clear,0,2631,68,clear,0,2431,68
+1725,2,120,32,Paris,84,overload,0,945,17,overload,2,4955,82
+1725,2,120,33,Seattle,60,clear,0,2605,60,clear,0,2405,60
+1725,2,120,34,Rotterdam,68,overload,0,2025,49,clear,2,2795,68
+1725,2,120,35,Dubai,76,clear,0,2393,77,clear,0,2200,76
+1725,2,120,36,Mumbai,80,overload,0,3716,53,clear,1,4838,80
+1725,2,120,37,Atlantic Road,76,clear,1,2896,76,clear,1,2804,76
+1725,2,120,38,Auckland,88,overload,0,1918,45,gridlock,3,2095,36
+1725,2,120,39,La Paz,56,clear,0,2425,56,clear,1,2418,56
+1725,2,120,40,Chongqing,68,clear,0,2125,69,clear,0,1951,68
+1725,2,120,41,Brusio,72,overload,0,2102,41,gridlock,3,3322,66
+1725,2,120,42,Sani Pass,72,clear,1,2891,72,clear,1,2702,72
+1725,2,120,43,Nikkō,80,clear,0,2633,80,clear,0,2431,80
+1725,2,120,44,Monte Carlo,84,overload,0,3448,54,clear,1,4554,84
+1725,2,120,45,Toronto,60,overload,0,1884,53,clear,1,2048,60
+1725,2,120,46,Dakar,68,clear,0,3445,68,clear,0,3228,68
+1725,2,120,47,Bogotá,72,overload,0,2993,68,clear,1,3002,72
+1725,2,120,48,Hong Kong,80,overload,0,1924,36,clear,2,4189,81
+1725,2,120,49,Addis Ababa,80,clear,0,4568,80,clear,1,4358,80
+1725,2,120,50,Mae Klong,84,overload,0,2980,56,clear,0,3925,84
+1725,2,120,51,Port Campbell,52,clear,0,3910,52,clear,0,3873,52
+1725,2,120,52,Nazca,60,overload,0,2636,49,clear,0,3284,60
+1725,2,120,53,Banff,68,overload,0,626,12,gridlock,3,4008,56
+1725,2,120,54,Kruger,68,overload,0,2738,50,overload,2,1290,23
+1725,2,120,55,Milford Road,76,clear,0,4646,76,clear,0,4193,76
+1725,2,120,56,Guanajuato,84,clear,0,4995,84,clear,0,4791,84
+1725,2,120,57,New York,64,clear,0,2753,64,clear,0,2660,64
+1725,2,120,58,Adelaide,68,clear,0,5083,68,clear,0,4835,68
+1725,2,120,59,Cairo,76,clear,0,2211,76,clear,0,2141,76
+1725,2,120,60,Lagos,80,overload,0,1983,40,overload,2,3422,74
+1725,2,120,61,Singapore,80,overload,0,2777,41,clear,1,4932,80
+1725,2,120,62,São Paulo,88,clear,0,3003,88,clear,0,2756,88
+1725,2,120,63,Harderwijk,60,clear,0,2180,60,clear,0,2125,61
+1725,2,120,64,London,76,overload,0,2594,50,clear,1,3653,76
+1725,2,120,65,Gibraltar,76,overload,0,2087,39,clear,0,3307,76
+1725,2,120,66,Springfield,84,overload,0,4173,69,clear,0,4460,84
+1725,2,120,67,Kuala Lumpur,88,clear,0,3029,88,clear,0,2873,88
+1725,2,120,68,Swindon,92,clear,0,4301,92,clear,5,4389,92
+1725,2,210,21,Barcelona,64,clear,0,2612,64,clear,0,2336,64
+1725,2,210,22,Rio de Janeiro,72,overload,0,2731,40,clear,0,4538,72
+1725,2,210,23,Tokyo,72,clear,0,2486,72,clear,1,2438,72
+1725,2,210,24,Cape Town,80,overload,0,2141,45,clear,0,3314,80
+1725,2,210,25,Chicago,88,overload,0,2500,46,gridlock,6,4081,55
+1725,2,210,26,Melbourne,72,overload,0,289,6,overload,3,1654,26
+1725,2,210,27,Dunedin,52,clear,0,1910,53,clear,3,1847,52
+1725,2,210,28,Buenos Aires,68,clear,0,2425,68,clear,1,2421,68
+1725,2,210,29,Lisbon,68,clear,0,3681,68,clear,3,4069,68
+1725,2,210,30,Marrakesh,72,clear,0,2657,72,clear,0,2605,73
+1725,2,210,31,San Francisco,68,clear,0,2686,68,clear,0,2477,68
+1725,2,210,32,Paris,84,overload,0,4301,81,gridlock,3,4468,79
+1725,2,210,33,Seattle,60,clear,0,2496,60,clear,0,2450,61
+1725,2,210,34,Rotterdam,68,overload,0,1943,49,gridlock,6,3529,35
+1725,2,210,35,Dubai,76,clear,0,2395,76,clear,0,2285,76
+1725,2,210,36,Mumbai,80,overload,0,5215,79,gridlock,3,4566,59
+1725,2,210,37,Atlantic Road,76,overload,0,2114,55,clear,0,2841,76
+1725,2,210,38,Auckland,88,overload,0,3725,85,clear,0,3395,88
+1725,2,210,39,La Paz,56,clear,0,2445,56,clear,0,2444,56
+1725,2,210,40,Chongqing,68,clear,0,2120,68,clear,0,2048,68
+1725,2,210,41,Brusio,72,overload,0,2130,40,gridlock,3,2921,48
+1725,2,210,42,Sani Pass,72,clear,1,2861,72,clear,1,2918,72
+1725,2,210,43,Nikkō,80,clear,0,2565,80,clear,1,2446,80
+1725,2,210,44,Monte Carlo,84,clear,0,4788,84,clear,2,4528,84
+1725,2,210,45,Toronto,60,clear,0,2057,60,clear,1,2045,60
+1725,2,210,46,Dakar,68,clear,0,3471,68,clear,1,3111,68
+1725,2,210,47,Bogotá,72,overload,0,2619,57,clear,1,2932,72
+1725,2,210,48,Hong Kong,80,overload,0,3010,51,clear,2,4178,80
+1725,2,210,49,Addis Ababa,80,clear,0,4573,80,clear,1,4262,80
+1725,2,210,50,Mae Klong,84,overload,0,3036,57,gridlock,6,5311,78
+1725,2,210,51,Port Campbell,52,clear,0,3886,52,clear,0,3733,52
+1725,2,210,52,Nazca,60,clear,0,3328,60,clear,1,3263,60
+1725,2,210,53,Banff,68,overload,0,645,12,overload,2,3434,52
+1725,2,210,54,Kruger,68,overload,0,479,8,overload,0,2584,52
+1725,2,210,55,Milford Road,76,overload,0,4204,65,clear,4,4701,76
+1725,2,210,56,Guanajuato,84,clear,0,4817,84,clear,0,4721,84
+1725,2,210,57,New York,64,clear,0,2730,64,clear,1,2663,64
+1725,2,210,58,Adelaide,68,clear,0,4993,68,clear,0,4697,68
+1725,2,210,59,Cairo,76,clear,0,2395,76,clear,1,2195,76
+1725,2,210,60,Lagos,80,overload,0,1904,37,overload,3,3757,74
+1725,2,210,61,Singapore,80,clear,0,4816,80,clear,0,4495,80
+1725,2,210,62,São Paulo,88,clear,0,3051,89,clear,2,2946,89
+1725,2,210,63,Harderwijk,60,clear,0,2244,60,clear,0,2185,60
+1725,2,210,64,London,76,clear,0,3832,76,clear,2,3753,76
+1725,2,210,65,Gibraltar,76,overload,0,2096,39,gridlock,3,2921,47
+1725,2,210,66,Springfield,84,overload,0,4011,67,clear,3,5045,84
+1725,2,210,67,Kuala Lumpur,88,clear,0,3082,88,clear,2,2944,88
+1725,2,210,68,Swindon,92,clear,0,4285,92,clear,1,4076,92
+1725,2,300,21,Barcelona,64,clear,0,2627,64,clear,0,2485,64
+1725,2,300,22,Rio de Janeiro,72,overload,0,250,0,overload,2,4013,55
+1725,2,300,23,Tokyo,72,overload,0,250,0,gridlock,3,514,4
+1725,2,300,24,Cape Town,80,overload,0,250,0,gridlock,3,3355,67
+1725,2,300,25,Chicago,88,overload,0,250,4,gridlock,6,4633,86
+1725,2,300,26,Melbourne,72,overload,0,250,5,overload,4,3139,28
+1725,2,300,27,Dunedin,52,overload,0,250,9,clear,3,1789,52
+1725,2,300,28,Buenos Aires,68,overload,0,250,12,gridlock,6,3159,67
+1725,2,300,29,Lisbon,68,overload,0,250,2,gridlock,4,3147,40
+1725,2,300,30,Marrakesh,72,overload,0,250,0,clear,4,3139,72
+1725,2,300,31,San Francisco,68,overload,0,250,0,gridlock,3,2785,63
+1725,2,300,32,Paris,84,overload,0,250,0,clear,0,4067,84
+1725,2,300,33,Seattle,60,overload,0,250,0,clear,0,2380,60
+1725,2,300,34,Rotterdam,68,overload,0,250,7,overload,4,1365,16
+1725,2,300,35,Dubai,76,overload,0,250,0,clear,0,2258,76
+1725,2,300,36,Mumbai,80,overload,0,250,4,overload,1,5028,79
+1725,2,300,37,Atlantic Road,76,overload,0,250,0,gridlock,3,3168,69
+1725,2,300,38,Auckland,88,overload,0,250,0,gridlock,3,582,3
+1725,2,300,39,La Paz,56,overload,0,250,0,gridlock,3,2714,54
+1725,2,300,40,Chongqing,68,overload,0,250,0,overload,5,1381,14
+1725,2,300,41,Brusio,72,overload,0,250,0,gridlock,3,2735,49
+1725,2,300,42,Sani Pass,72,overload,0,250,0,gridlock,3,2485,49
+1725,2,300,43,Nikkō,80,overload,0,250,2,clear,4,2652,80
+1725,2,300,44,Monte Carlo,84,overload,0,250,3,clear,1,4419,84
+1725,2,300,45,Toronto,60,overload,0,250,0,gridlock,3,514,4
+1725,2,300,46,Dakar,68,overload,0,250,4,clear,1,3136,68
+1725,2,300,47,Bogotá,72,overload,0,250,6,gridlock,5,3204,55
+1725,2,300,48,Hong Kong,80,overload,0,250,4,clear,5,4607,81
+1725,2,300,49,Addis Ababa,80,overload,0,250,4,overload,1,2980,49
+1725,2,300,50,Mae Klong,84,overload,0,250,4,gridlock,6,4696,72
+1725,2,300,51,Port Campbell,52,overload,0,250,0,gridlock,3,3838,40
+1725,2,300,52,Nazca,60,overload,0,250,0,clear,1,3101,60
+1725,2,300,53,Banff,68,overload,0,250,8,gridlock,3,1063,13
+1725,2,300,54,Kruger,68,overload,0,250,0,overload,1,3255,65
+1725,2,300,55,Milford Road,76,overload,0,4212,65,clear,2,4311,76
+1725,2,300,56,Guanajuato,84,clear,0,4901,84,clear,3,5636,84
+1725,2,300,57,New York,64,overload,0,250,0,clear,2,2806,64
+1725,2,300,58,Adelaide,68,overload,0,250,0,overload,2,4508,53
+1725,2,300,59,Cairo,76,overload,0,250,0,clear,1,2231,76
+1725,2,300,60,Lagos,80,overload,0,250,3,overload,3,2119,42
+1725,2,300,61,Singapore,80,overload,0,250,0,gridlock,4,4121,56
+1725,2,300,62,São Paulo,88,overload,0,250,2,overload,4,1383,15
+1725,2,300,63,Harderwijk,60,overload,0,250,2,gridlock,4,1249,21
+1725,2,300,64,London,76,overload,0,250,0,clear,2,3858,76
+1725,2,300,65,Gibraltar,76,overload,0,250,0,gridlock,3,2765,51
+1725,2,300,66,Springfield,84,clear,0,4746,84,overload,3,1481,12
+1725,2,300,67,Kuala Lumpur,88,overload,0,250,2,overload,4,1383,15
+1725,2,300,68,Swindon,92,overload,0,250,2,gridlock,6,5206,83
+1725,2,45,21,Barcelona,64,clear,0,2431,64,clear,0,2310,64
+1725,2,45,22,Rio de Janeiro,72,overload,0,4362,60,overload,2,3621,44
+1725,2,45,23,Tokyo,72,clear,0,2822,72,clear,0,2497,72
+1725,2,45,24,Cape Town,80,clear,0,3641,80,clear,0,3512,81
+1725,2,45,25,Chicago,88,clear,0,4148,88,clear,1,3937,88
+1725,2,45,26,Melbourne,72,overload,0,1568,33,overload,0,2410,47
+1725,2,45,27,Dunedin,52,clear,0,1880,54,clear,0,1780,52
+1725,2,45,28,Buenos Aires,68,clear,0,2406,68,clear,0,2292,68
+1725,2,45,29,Lisbon,68,overload,0,3902,63,clear,2,3967,68
+1725,2,45,30,Marrakesh,72,clear,0,2533,72,clear,0,2438,72
+1725,2,45,31,San Francisco,68,clear,0,2612,68,clear,0,2525,68
+1725,2,45,32,Paris,84,overload,0,1967,36,clear,0,4282,84
+1725,2,45,33,Seattle,60,clear,0,2627,60,clear,0,2499,60
+1725,2,45,34,Rotterdam,68,overload,0,1594,37,clear,4,3013,68
+1725,2,45,35,Dubai,76,clear,0,2334,76,clear,0,2236,77
+1725,2,45,36,Mumbai,80,overload,0,4714,65,clear,1,5327,80
+1725,2,45,37,Atlantic Road,76,clear,1,2960,76,clear,1,2810,76
+1725,2,45,38,Auckland,88,overload,0,1888,44,gridlock,3,2277,37
+1725,2,45,39,La Paz,56,clear,0,2478,56,clear,0,2380,56
+1725,2,45,40,Chongqing,68,clear,0,2099,68,clear,0,1946,68
+1725,2,45,41,Brusio,72,clear,0,3381,72,clear,1,3138,73
+1725,2,45,42,Sani Pass,72,clear,1,3089,72,clear,1,2856,72
+1725,2,45,43,Nikkō,80,clear,0,2600,80,clear,1,2510,80
+1725,2,45,44,Monte Carlo,84,overload,0,4171,69,clear,2,4860,84
+1725,2,45,45,Toronto,60,overload,0,1878,52,clear,0,2075,61
+1725,2,45,46,Dakar,68,clear,0,3380,68,clear,0,3187,68
+1725,2,45,47,Bogotá,72,clear,0,3009,72,clear,0,2996,72
+1725,2,45,48,Hong Kong,80,clear,0,4383,80,clear,1,4111,80
+1725,2,45,49,Addis Ababa,80,overload,0,4521,73,overload,0,3730,61
+1725,2,45,50,Mae Klong,84,clear,0,4194,84,clear,1,3937,84
+1725,2,45,51,Port Campbell,52,overload,0,3656,45,clear,0,3817,52
+1725,2,45,52,Nazca,60,clear,0,3234,60,clear,0,3062,60
+1725,2,45,53,Banff,68,overload,0,3973,62,gridlock,3,4404,65
+1725,2,45,54,Kruger,68,overload,0,591,11,overload,0,1079,19
+1725,2,45,55,Milford Road,76,clear,0,4565,76,clear,0,4274,76
+1725,2,45,56,Guanajuato,84,overload,0,4571,75,overload,2,4874,78
+1725,2,45,57,New York,64,clear,0,2663,64,clear,0,2613,64
+1725,2,45,58,Adelaide,68,clear,0,5150,68,clear,2,5126,68
+1725,2,45,59,Cairo,76,clear,0,2202,76,clear,0,2162,76
+1725,2,45,60,Lagos,80,overload,0,3453,75,clear,2,3636,80
+1725,2,45,61,Singapore,80,overload,0,3589,49,clear,0,5155,80
+1725,2,45,62,São Paulo,88,clear,0,3052,88,clear,0,2763,88
+1725,2,45,63,Harderwijk,60,overload,0,607,12,clear,0,2281,60
+1725,2,45,64,London,76,clear,0,3875,77,clear,1,3632,76
+1725,2,45,65,Gibraltar,76,clear,0,3411,76,clear,0,3355,76
+1725,2,45,66,Springfield,84,overload,0,2138,36,overload,3,4492,69
+1725,2,45,67,Kuala Lumpur,88,clear,0,3034,88,clear,0,2928,88
+1725,2,45,68,Swindon,92,clear,0,4486,92,overload,1,3670,79
+1725,2,jitter,21,Barcelona,64,clear,0,2447,64,clear,0,2271,64
+1725,2,jitter,22,Rio de Janeiro,72,overload,0,4168,60,overload,0,3283,48
+1725,2,jitter,23,Tokyo,72,clear,0,2731,73,gridlock,3,2688,66
+1725,2,jitter,24,Cape Town,80,overload,0,3203,70,gridlock,3,3089,59
+1725,2,jitter,25,Chicago,88,clear,0,4018,88,clear,2,3759,88
+1725,2,jitter,26,Melbourne,72,overload,0,500,8,overload,0,718,12
+1725,2,jitter,27,Dunedin,52,clear,0,1917,54,clear,0,1787,53
+1725,2,jitter,28,Buenos Aires,68,clear,0,2379,68,clear,0,2230,68
+1725,2,jitter,29,Lisbon,68,clear,0,3884,68,clear,2,4037,69
+1725,2,jitter,30,Marrakesh,72,clear,0,2501,72,clear,0,2494,72
+1725,2,jitter,31,San Francisco,68,clear,0,2623,68,clear,0,2540,68
+1725,2,jitter,32,Paris,84,overload,0,1932,36,overload,0,3703,71
+1725,2,jitter,33,Seattle,60,clear,0,2594,62,clear,0,2419,60
+1725,2,jitter,34,Rotterdam,68,clear,0,2655,68,clear,0,2578,68
+1725,2,jitter,35,Dubai,76,clear,0,2273,76,clear,0,2149,76
+1725,2,jitter,36,Mumbai,80,overload,0,3058,42,gridlock,3,5373,70
+1725,2,jitter,37,Atlantic Road,76,clear,1,2802,76,clear,1,2785,76
+1725,2,jitter,38,Auckland,88,clear,0,3887,88,gridlock,3,3483,73
+1725,2,jitter,39,La Paz,56,clear,0,2508,56,clear,0,2484,56
+1725,2,jitter,40,Chongqing,68,clear,1,2151,68,clear,0,1970,68
+1725,2,jitter,41,Brusio,72,clear,0,3149,72,gridlock,3,3490,71
+1725,2,jitter,42,Sani Pass,72,overload,1,1694,39,gridlock,3,2843,60
+1725,2,jitter,43,Nikkō,80,clear,0,2556,80,clear,0,2405,80
+1725,2,jitter,44,Monte Carlo,84,overload,0,4923,81,clear,2,4595,84
+1725,2,jitter,45,Toronto,60,clear,0,2181,60,clear,0,2275,60
+1725,2,jitter,46,Dakar,68,clear,0,3342,68,clear,0,3126,68
+1725,2,jitter,47,Bogotá,72,clear,0,3091,72,clear,0,2915,72
+1725,2,jitter,48,Hong Kong,80,overload,0,1939,36,clear,1,3971,80
+1725,2,jitter,49,Addis Ababa,80,overload,0,2816,44,gridlock,3,4434,64
+1725,2,jitter,50,Mae Klong,84,clear,0,4123,84,clear,1,3879,84
+1725,2,jitter,51,Port Campbell,52,clear,0,4017,52,overload,2,3970,45
+1725,2,jitter,52,Nazca,60,clear,0,3236,60,clear,0,3104,60
+1725,2,jitter,53,Banff,68,overload,0,4348,67,gridlock,3,4406,67
+1725,2,jitter,54,Kruger,68,overload,0,874,14,overload,0,1528,26
+1725,2,jitter,55,Milford Road,76,clear,0,4563,76,clear,0,4199,76
+1725,2,jitter,56,Guanajuato,84,overload,0,5265,83,clear,2,4936,84
+1725,2,jitter,57,New York,64,clear,0,2674,64,clear,0,2622,64
+1725,2,jitter,58,Adelaide,68,overload,0,4274,55,gridlock,3,5179,66
+1725,2,jitter,59,Cairo,76,clear,0,2182,76,clear,0,2108,76
+1725,2,jitter,60,Lagos,80,overload,0,3220,71,overload,4,4034,78
+1725,2,jitter,61,Singapore,80,clear,0,5268,80,clear,0,5268,80
+1725,2,jitter,62,São Paulo,88,clear,0,2939,88,clear,0,2792,88
+1725,2,jitter,63,Harderwijk,60,clear,0,2268,60,clear,0,2371,60
+1725,2,jitter,64,London,76,clear,0,3785,76,clear,0,3681,76
+1725,2,jitter,65,Gibraltar,76,clear,0,3404,76,gridlock,3,3349,68
+1725,2,jitter,66,Springfield,84,overload,0,1001,14,overload,1,1250,16
+1725,2,jitter,67,Kuala Lumpur,88,clear,0,2955,88,clear,0,2857,88
+1725,2,jitter,68,Swindon,92,overload,0,3638,74,overload,1,3170,65
+1725,2,single,21,Barcelona,64,clear,0,2553,64,clear,0,2224,64
+1725,2,single,22,Rio de Janeiro,72,overload,0,4694,67,overload,2,3835,53
+1725,2,single,23,Tokyo,72,clear,0,2740,72,clear,1,2693,72
+1725,2,single,24,Cape Town,80,clear,0,3588,80,clear,0,3500,80
+1725,2,single,25,Chicago,88,clear,0,4263,88,clear,2,4230,88
+1725,2,single,26,Melbourne,72,overload,0,1835,36,clear,3,3484,72
+1725,2,single,27,Dunedin,52,clear,0,1897,52,clear,0,1799,52
+1725,2,single,28,Buenos Aires,68,clear,0,2527,68,clear,0,2482,68
+1725,2,single,29,Lisbon,68,clear,0,3652,68,clear,0,3533,68
+1725,2,single,30,Marrakesh,72,clear,0,2617,72,clear,0,2500,72
+1725,2,single,31,San Francisco,68,clear,0,2609,68,clear,0,2541,68
+1725,2,single,32,Paris,84,clear,0,4406,84,clear,0,4106,84
+1725,2,single,33,Seattle,60,clear,0,2566,60,clear,0,2392,60
+1725,2,single,34,Rotterdam,68,clear,1,2707,68,clear,3,2819,68
+1725,2,single,35,Dubai,76,clear,0,2375,76,clear,0,2199,76
+1725,2,single,36,Mumbai,80,clear,0,5268,80,clear,0,5069,80
+1725,2,single,37,Atlantic Road,76,clear,1,2889,76,clear,1,2807,76
+1725,2,single,38,Auckland,88,clear,0,3808,88,gridlock,3,2946,67
+1725,2,single,39,La Paz,56,clear,0,2373,56,clear,0,2328,56
+1725,2,single,40,Chongqing,68,clear,1,2183,68,clear,0,2032,69
+1725,2,single,41,Brusio,72,clear,0,3228,72,clear,0,3094,72
+1725,2,single,42,Sani Pass,72,clear,1,2906,72,clear,1,2778,72
+1725,2,single,43,Nikkō,80,clear,0,2598,80,clear,0,2420,80
+1725,2,single,44,Monte Carlo,84,overload,0,3085,49,clear,1,4697,84
+1725,2,single,45,Toronto,60,overload,0,1977,52,clear,2,2435,60
+1725,2,single,46,Dakar,68,clear,0,3363,68,clear,0,3095,68
+1725,2,single,47,Bogotá,72,clear,0,3110,72,clear,0,2915,72
+1725,2,single,48,Hong Kong,80,clear,0,4306,80,clear,2,4130,80
+1725,2,single,49,Addis Ababa,80,clear,0,4667,80,clear,0,4460,80
+1725,2,single,50,Mae Klong,84,clear,0,4216,84,clear,1,3842,84
+1725,2,single,51,Port Campbell,52,clear,0,3947,52,clear,0,3740,52
+1725,2,single,52,Nazca,60,clear,0,3158,60,clear,0,3121,60
+1725,2,single,53,Banff,68,overload,0,1331,25,gridlock,3,4521,67
+1725,2,single,54,Kruger,68,clear,0,3379,68,clear,0,3230,68
+1725,2,single,55,Milford Road,76,clear,0,4738,76,clear,0,4400,76
+1725,2,single,56,Guanajuato,84,clear,0,4914,84,clear,0,4643,84
+1725,2,single,57,New York,64,clear,0,2753,64,clear,1,2753,64
+1725,2,single,58,Adelaide,68,overload,0,5125,66,clear,0,4685,68
+1725,2,single,59,Cairo,76,clear,0,2348,76,clear,0,2122,76
+1725,2,single,60,Lagos,80,clear,0,3782,80,clear,2,4373,80
+1725,2,single,61,Singapore,80,clear,0,4957,80,overload,0,2640,37
+1725,2,single,62,São Paulo,88,clear,0,3021,88,clear,0,2887,88
+1725,2,single,63,Harderwijk,60,clear,0,2375,60,clear,0,2327,60
+1725,2,single,64,London,76,overload,0,3504,68,clear,0,3695,76
+1725,2,single,65,Gibraltar,76,clear,0,3410,76,clear,0,3124,76
+1725,2,single,66,Springfield,84,clear,0,4803,84,clear,0,4574,84
+1725,2,single,67,Kuala Lumpur,88,clear,0,3048,88,clear,0,3022,88
+1725,2,single,68,Swindon,92,clear,0,4407,92,clear,0,4103,92
+1725,2,smart,21,Barcelona,64,clear,0,2470,64,clear,0,2232,64
+1725,2,smart,22,Rio de Janeiro,72,clear,0,4708,72,clear,0,4258,72
+1725,2,smart,23,Tokyo,72,clear,0,2690,72,clear,0,2295,72
+1725,2,smart,24,Cape Town,80,clear,0,3478,80,clear,0,3412,80
+1725,2,smart,25,Chicago,88,clear,0,4110,88,clear,4,4047,88
+1725,2,smart,26,Melbourne,72,clear,0,3403,72,clear,4,3871,72
+1725,2,smart,27,Dunedin,52,clear,0,1805,52,clear,0,1705,52
+1725,2,smart,28,Buenos Aires,68,clear,0,2435,68,clear,0,2316,68
+1725,2,smart,29,Lisbon,68,clear,0,3664,68,clear,0,3466,68
+1725,2,smart,30,Marrakesh,72,clear,0,2534,72,clear,0,2453,72
+1725,2,smart,31,San Francisco,68,clear,0,2695,68,clear,0,2476,68
+1725,2,smart,32,Paris,84,overload,0,2482,43,clear,1,4405,84
+1725,2,smart,33,Seattle,60,clear,0,2605,60,clear,0,2384,60
+1725,2,smart,34,Rotterdam,68,clear,0,2569,68,clear,0,2507,68
+1725,2,smart,35,Dubai,76,clear,0,2262,76,clear,0,2155,76
+1725,2,smart,36,Mumbai,80,clear,0,5185,80,clear,0,4856,80
+1725,2,smart,37,Atlantic Road,76,clear,1,2892,76,clear,1,2903,76
+1725,2,smart,38,Auckland,88,clear,0,3727,88,clear,1,3417,88
+1725,2,smart,39,La Paz,56,clear,0,2475,56,clear,0,2434,56
+1725,2,smart,40,Chongqing,68,clear,0,2081,68,clear,0,1936,68
+1725,2,smart,41,Brusio,72,clear,0,3259,72,clear,1,3102,72
+1725,2,smart,42,Sani Pass,72,clear,1,2846,72,gridlock,3,3053,71
+1725,2,smart,43,Nikkō,80,clear,0,2496,81,clear,3,2349,80
+1725,2,smart,44,Monte Carlo,84,clear,0,4765,84,clear,0,4496,84
+1725,2,smart,45,Toronto,60,clear,0,2063,61,clear,0,2018,61
+1725,2,smart,46,Dakar,68,clear,0,3370,68,clear,0,3150,68
+1725,2,smart,47,Bogotá,72,clear,0,3041,72,clear,0,2858,72
+1725,2,smart,48,Hong Kong,80,clear,0,4300,80,clear,1,4030,80
+1725,2,smart,49,Addis Ababa,80,overload,0,3833,63,gridlock,3,4934,75
+1725,2,smart,50,Mae Klong,84,overload,0,1888,36,clear,0,3780,84
+1725,2,smart,51,Port Campbell,52,clear,0,3835,52,clear,2,3692,52
+1725,2,smart,52,Nazca,60,clear,0,3234,60,clear,0,3009,60
+1725,2,smart,53,Banff,68,clear,0,4258,68,clear,2,4213,68
+1725,2,smart,54,Kruger,68,clear,0,3418,68,clear,0,3262,68
+1725,2,smart,55,Milford Road,76,clear,0,4523,76,clear,0,4259,76
+1725,2,smart,56,Guanajuato,84,clear,0,4868,84,clear,0,4659,84
+1725,2,smart,57,New York,64,clear,0,2663,64,clear,0,2650,64
+1725,2,smart,58,Adelaide,68,clear,0,5060,68,clear,0,4581,68
+1725,2,smart,59,Cairo,76,clear,0,2171,76,clear,4,2155,76
+1725,2,smart,60,Lagos,80,clear,0,3652,80,clear,0,3476,80
+1725,2,smart,61,Singapore,80,clear,0,4929,80,clear,1,5014,80
+1725,2,smart,62,São Paulo,88,clear,0,3010,88,clear,0,2676,88
+1725,2,smart,63,Harderwijk,60,clear,0,2200,61,clear,0,2158,60
+1725,2,smart,64,London,76,clear,0,3848,76,gridlock,4,4537,74
+1725,2,smart,65,Gibraltar,76,clear,0,3441,76,clear,0,3171,76
+1725,2,smart,66,Springfield,84,clear,0,4682,84,overload,3,4781,74
+1725,2,smart,67,Kuala Lumpur,88,clear,0,2993,88,clear,0,2795,88
+1725,2,smart,68,Swindon,92,clear,0,4466,92,clear,0,4064,92
+2547,2,210,21,Barcelona,64,overload,0,2552,63,clear,0,2358,64
+2547,2,210,22,Rio de Janeiro,72,overload,0,3120,47,clear,0,4277,72
+2547,2,210,23,Tokyo,72,clear,0,2492,72,gridlock,3,2348,52
+2547,2,210,24,Cape Town,80,clear,0,3655,80,gridlock,3,3310,70
+2547,2,210,25,Chicago,88,overload,0,2474,45,clear,2,4050,88
+2547,2,210,26,Melbourne,72,overload,0,289,6,overload,3,1741,28
+2547,2,210,27,Dunedin,52,clear,0,1910,53,clear,3,1793,52
+2547,2,210,28,Buenos Aires,68,overload,0,2515,67,gridlock,6,2587,43
+2547,2,210,29,Lisbon,68,clear,0,3635,68,clear,0,3376,68
+2547,2,210,30,Marrakesh,72,overload,0,2338,59,clear,0,2540,72
+2547,2,210,31,San Francisco,68,clear,0,2571,68,clear,0,2457,68
+2547,2,210,32,Paris,84,overload,0,2958,55,clear,1,4101,84
+2547,2,210,33,Seattle,60,clear,0,2467,60,clear,0,2423,60
+2547,2,210,34,Rotterdam,68,overload,0,1509,36,gridlock,6,2854,28
+2547,2,210,35,Dubai,76,clear,0,2395,77,clear,0,2121,76
+2547,2,210,36,Mumbai,80,clear,0,5257,80,clear,1,4827,80
+2547,2,210,37,Atlantic Road,76,clear,0,2871,76,clear,0,2684,76
+2547,2,210,38,Auckland,88,overload,0,2422,57,gridlock,3,3699,83
+2547,2,210,39,La Paz,56,clear,0,2438,56,clear,1,2434,56
+2547,2,210,40,Chongqing,68,clear,0,2157,68,clear,0,2022,68
+2547,2,210,41,Brusio,72,overload,0,2111,41,clear,2,4143,72
+2547,2,210,42,Sani Pass,72,clear,0,2788,72,clear,1,2498,72
+2547,2,210,43,Nikkō,80,clear,0,2605,80,clear,0,2446,80
+2547,2,210,44,Monte Carlo,84,clear,0,4815,84,clear,1,4395,84
+2547,2,210,45,Toronto,60,overload,0,1712,52,clear,1,2045,60
+2547,2,210,46,Dakar,68,clear,0,3445,69,clear,0,3125,68
+2547,2,210,47,Bogotá,72,clear,0,3049,72,clear,2,2920,72
+2547,2,210,48,Hong Kong,80,clear,0,4255,80,clear,2,4077,80
+2547,2,210,49,Addis Ababa,80,clear,0,4550,80,clear,1,4277,80
+2547,2,210,50,Mae Klong,84,overload,0,2769,51,clear,2,4075,84
+2547,2,210,51,Port Campbell,52,clear,0,3787,52,clear,0,3748,52
+2547,2,210,52,Nazca,60,clear,0,3328,60,clear,0,3041,60
+2547,2,210,53,Banff,68,overload,0,645,12,overload,2,3244,53
+2547,2,210,54,Kruger,68,overload,0,479,8,overload,1,1877,35
+2547,2,210,55,Milford Road,76,overload,0,1861,31,overload,0,2846,46
+2547,2,210,56,Guanajuato,84,clear,0,4838,84,clear,0,4433,84
+2547,2,210,57,New York,64,clear,0,2730,64,clear,1,2607,64
+2547,2,210,58,Adelaide,68,clear,0,5010,68,clear,0,4697,68
+2547,2,210,59,Cairo,76,clear,0,2211,76,clear,0,2096,76
+2547,2,210,60,Lagos,80,overload,0,1898,39,gridlock,6,4071,62
+2547,2,210,61,Singapore,80,clear,0,4799,80,clear,0,4521,80
+2547,2,210,62,São Paulo,88,clear,0,2956,88,clear,2,2815,88
+2547,2,210,63,Harderwijk,60,clear,0,2255,60,clear,0,2228,60
+2547,2,210,64,London,76,clear,0,3819,76,clear,3,3698,76
+2547,2,210,65,Gibraltar,76,overload,0,2106,41,clear,2,3350,76
+2547,2,210,66,Springfield,84,clear,0,4767,84,clear,1,4625,84
+2547,2,210,67,Kuala Lumpur,88,clear,0,3025,88,clear,2,2902,88
+2547,2,210,68,Swindon,92,clear,0,4462,92,clear,2,4261,92
+2547,2,45,21,Barcelona,64,clear,0,2534,64,clear,0,2315,64
+2547,2,45,22,Rio de Janeiro,72,overload,0,3222,45,overload,2,3136,41
+2547,2,45,23,Tokyo,72,clear,0,2627,72,clear,0,2464,72
+2547,2,45,24,Cape Town,80,overload,0,2888,63,clear,0,3425,80
+2547,2,45,25,Chicago,88,clear,0,4064,88,clear,0,4036,88
+2547,2,45,26,Melbourne,72,overload,0,918,18,overload,0,1242,23
+2547,2,45,27,Dunedin,52,clear,0,1837,52,clear,0,1779,52
+2547,2,45,28,Buenos Aires,68,clear,0,2480,68,clear,0,2316,68
+2547,2,45,29,Lisbon,68,clear,0,3865,68,clear,0,3858,68
+2547,2,45,30,Marrakesh,72,clear,0,2534,72,clear,0,2431,72
+2547,2,45,31,San Francisco,68,clear,0,2612,68,clear,0,2527,68
+2547,2,45,32,Paris,84,overload,0,4062,73,overload,0,3280,62
+2547,2,45,33,Seattle,60,clear,0,2578,60,clear,0,2409,60
+2547,2,45,34,Rotterdam,68,clear,0,2784,68,clear,0,2733,68
+2547,2,45,35,Dubai,76,clear,0,2251,76,clear,0,2126,76
+2547,2,45,36,Mumbai,80,clear,0,5515,80,clear,1,5327,80
+2547,2,45,37,Atlantic Road,76,overload,1,2980,74,clear,1,2732,76
+2547,2,45,38,Auckland,88,clear,0,3838,88,gridlock,3,3536,70
+2547,2,45,39,La Paz,56,clear,1,2525,56,clear,0,2478,56
+2547,2,45,40,Chongqing,68,clear,0,2099,68,clear,0,1976,68
+2547,2,45,41,Brusio,72,clear,0,3306,72,clear,0,3034,72
+2547,2,45,42,Sani Pass,72,clear,0,2975,72,clear,2,2790,72
+2547,2,45,43,Nikkō,80,clear,0,2510,80,clear,0,2484,80
+2547,2,45,44,Monte Carlo,84,clear,0,4828,84,clear,1,4732,84
+2547,2,45,45,Toronto,60,clear,0,2279,60,clear,0,2204,60
+2547,2,45,46,Dakar,68,clear,0,3462,68,clear,0,3187,68
+2547,2,45,47,Bogotá,72,clear,0,3085,72,clear,3,3126,72
+2547,2,45,48,Hong Kong,80,clear,0,4281,80,clear,1,4036,80
+2547,2,45,49,Addis Ababa,80,overload,0,3245,51,overload,0,3161,52
+2547,2,45,50,Mae Klong,84,overload,0,3101,60,clear,2,4044,84
+2547,2,45,51,Port Campbell,52,clear,0,4004,53,gridlock,3,3377,34
+2547,2,45,52,Nazca,60,clear,0,3399,60,clear,0,3101,60
+2547,2,45,53,Banff,68,overload,0,2488,41,gridlock,3,4053,60
+2547,2,45,54,Kruger,68,overload,0,591,11,overload,0,1033,18
+2547,2,45,55,Milford Road,76,clear,0,4513,76,clear,0,4215,76
+2547,2,45,56,Guanajuato,84,clear,0,4918,84,clear,0,4714,84
+2547,2,45,57,New York,64,clear,0,2635,64,clear,0,2559,64
+2547,2,45,58,Adelaide,68,clear,0,5150,68,clear,0,5225,68
+2547,2,45,59,Cairo,76,clear,0,2264,76,clear,1,2199,76
+2547,2,45,60,Lagos,80,overload,0,3187,68,clear,2,3750,80
+2547,2,45,61,Singapore,80,clear,0,5020,80,clear,0,5003,80
+2547,2,45,62,São Paulo,88,clear,0,2924,88,clear,0,2765,88
+2547,2,45,63,Harderwijk,60,overload,0,607,12,clear,2,2333,60
+2547,2,45,64,London,76,clear,0,3808,76,clear,0,3621,76
+2547,2,45,65,Gibraltar,76,clear,0,3458,76,clear,2,3347,76
+2547,2,45,66,Springfield,84,clear,0,4947,85,gridlock,4,5228,72
+2547,2,45,67,Kuala Lumpur,88,clear,0,2950,88,clear,0,2792,88
+2547,2,45,68,Swindon,92,clear,0,4515,92,clear,0,4065,92
+2547,2,jitter,21,Barcelona,64,clear,0,2447,64,clear,0,2276,64
+2547,2,jitter,22,Rio de Janeiro,72,overload,0,2890,41,overload,0,3253,47
+2547,2,jitter,23,Tokyo,72,overload,0,2159,63,gridlock,3,2363,57
+2547,2,jitter,24,Cape Town,80,clear,0,3636,80,clear,1,3408,80
+2547,2,jitter,25,Chicago,88,clear,0,4158,88,clear,1,3940,88
+2547,2,jitter,26,Melbourne,72,overload,0,632,10,clear,0,3557,72
+2547,2,jitter,27,Dunedin,52,clear,0,1806,52,clear,0,1791,52
+2547,2,jitter,28,Buenos Aires,68,clear,0,2426,68,clear,0,2322,68
+2547,2,jitter,29,Lisbon,68,clear,0,3775,68,clear,0,3676,68
+2547,2,jitter,30,Marrakesh,72,clear,0,2584,72,clear,0,2470,72
+2547,2,jitter,31,San Francisco,68,clear,0,2623,68,clear,0,2543,68
+2547,2,jitter,32,Paris,84,overload,0,3202,59,overload,2,3449,64
+2547,2,jitter,33,Seattle,60,clear,0,2542,60,clear,0,2422,60
+2547,2,jitter,34,Rotterdam,68,clear,0,2641,68,clear,0,2451,68
+2547,2,jitter,35,Dubai,76,clear,0,2262,76,clear,0,2147,77
+2547,2,jitter,36,Mumbai,80,overload,0,2914,39,gridlock,3,5635,70
+2547,2,jitter,37,Atlantic Road,76,clear,1,2929,76,clear,1,2898,76
+2547,2,jitter,38,Auckland,88,overload,0,1445,33,gridlock,3,2373,47
+2547,2,jitter,39,La Paz,56,clear,0,2501,56,clear,1,2475,56
+2547,2,jitter,40,Chongqing,68,clear,0,2144,68,clear,0,1943,68
+2547,2,jitter,41,Brusio,72,clear,0,3225,72,clear,0,3099,72
+2547,2,jitter,42,Sani Pass,72,overload,1,1926,42,gridlock,3,2804,61
+2547,2,jitter,43,Nikkō,80,clear,0,2551,80,clear,0,2422,80
+2547,2,jitter,44,Monte Carlo,84,clear,0,4821,84,clear,0,4534,84
+2547,2,jitter,45,Toronto,60,overload,0,1719,49,clear,1,2321,60
+2547,2,jitter,46,Dakar,68,clear,0,3347,68,clear,0,3138,68
+2547,2,jitter,47,Bogotá,72,clear,0,3114,72,gridlock,5,3744,59
+2547,2,jitter,48,Hong Kong,80,clear,0,4238,80,clear,1,3988,80
+2547,2,jitter,49,Addis Ababa,80,overload,0,2556,43,overload,2,3942,61
+2547,2,jitter,50,Mae Klong,84,clear,0,4140,84,clear,1,3998,84
+2547,2,jitter,51,Port Campbell,52,overload,0,4081,51,overload,2,3251,41
+2547,2,jitter,52,Nazca,60,clear,0,3240,60,clear,0,2984,60
+2547,2,jitter,53,Banff,68,overload,0,2539,41,overload,1,3634,55
+2547,2,jitter,54,Kruger,68,overload,0,1160,26,clear,1,3211,68
+2547,2,jitter,55,Milford Road,76,clear,0,4577,76,clear,0,4315,76
+2547,2,jitter,56,Guanajuato,84,clear,0,4899,84,clear,0,4708,84
+2547,2,jitter,57,New York,64,clear,0,2676,64,clear,0,2501,64
+2547,2,jitter,58,Adelaide,68,overload,0,4647,60,overload,2,4019,51
+2547,2,jitter,59,Cairo,76,clear,0,2213,76,clear,0,2097,76
+2547,2,jitter,60,Lagos,80,overload,0,1799,38,clear,2,3858,80
+2547,2,jitter,61,Singapore,80,clear,0,5159,80,clear,1,5063,81
+2547,2,jitter,62,São Paulo,88,clear,0,2927,89,clear,0,2678,89
+2547,2,jitter,63,Harderwijk,60,overload,0,648,12,gridlock,4,1138,15
+2547,2,jitter,64,London,76,clear,0,4003,76,clear,0,3630,76
+2547,2,jitter,65,Gibraltar,76,clear,0,3399,76,clear,0,3175,76
+2547,2,jitter,66,Springfield,84,clear,0,5174,84,overload,3,5294,74
+2547,2,jitter,67,Kuala Lumpur,88,clear,0,2878,88,clear,0,2697,88
+2547,2,jitter,68,Swindon,92,overload,0,3431,70,overload,1,3241,68
+2547,2,smart,21,Barcelona,64,clear,0,2515,64,clear,0,2223,64
+2547,2,smart,22,Rio de Janeiro,72,clear,0,4618,72,overload,2,4378,71
+2547,2,smart,23,Tokyo,72,clear,0,2489,72,clear,0,2450,72
+2547,2,smart,24,Cape Town,80,clear,0,3497,80,gridlock,3,3689,77
+2547,2,smart,25,Chicago,88,clear,0,4073,89,clear,1,3820,88
+2547,2,smart,26,Melbourne,72,clear,0,3499,72,clear,0,3313,72
+2547,2,smart,27,Dunedin,52,clear,0,1857,52,clear,0,1800,52
+2547,2,smart,28,Buenos Aires,68,clear,0,2425,68,clear,0,2381,68
+2547,2,smart,29,Lisbon,68,clear,0,3575,68,clear,0,3699,68
+2547,2,smart,30,Marrakesh,72,clear,0,2578,73,clear,0,2417,72
+2547,2,smart,31,San Francisco,68,clear,0,2556,68,clear,0,2504,68
+2547,2,smart,32,Paris,84,overload,0,3454,60,clear,1,4251,84
+2547,2,smart,33,Seattle,60,clear,0,2574,60,clear,0,2367,60
+2547,2,smart,34,Rotterdam,68,clear,0,2584,68,clear,0,2615,68
+2547,2,smart,35,Dubai,76,clear,0,2271,76,clear,0,2126,76
+2547,2,smart,36,Mumbai,80,clear,0,5037,80,clear,0,4760,80
+2547,2,smart,37,Atlantic Road,76,clear,1,2788,76,clear,1,2750,76
+2547,2,smart,38,Auckland,88,clear,0,3712,88,clear,0,3463,88
+2547,2,smart,39,La Paz,56,clear,0,2454,56,clear,0,2396,56
+2547,2,smart,40,Chongqing,68,clear,0,2081,68,clear,0,1937,68
+2547,2,smart,41,Brusio,72,clear,0,3182,72,clear,0,2944,72
+2547,2,smart,42,Sani Pass,72,clear,0,2839,72,gridlock,3,2414,47
+2547,2,smart,43,Nikkō,80,clear,0,2476,80,clear,3,2431,80
+2547,2,smart,44,Monte Carlo,84,clear,0,4791,84,clear,0,4378,84
+2547,2,smart,45,Toronto,60,clear,0,2233,60,clear,0,2045,60
+2547,2,smart,46,Dakar,68,clear,0,3376,68,clear,0,3087,68
+2547,2,smart,47,Bogotá,72,clear,0,2965,72,clear,0,2901,72
+2547,2,smart,48,Hong Kong,80,clear,0,4159,81,clear,0,4046,80
+2547,2,smart,49,Addis Ababa,80,clear,0,4528,80,overload,2,4195,67
+2547,2,smart,50,Mae Klong,84,clear,0,4112,84,clear,0,3868,84
+2547,2,smart,51,Port Campbell,52,clear,0,3728,52,clear,0,3484,52
+2547,2,smart,52,Nazca,60,clear,0,3279,60,clear,0,3082,60
+2547,2,smart,53,Banff,68,clear,0,4348,68,gridlock,3,3695,56
+2547,2,smart,54,Kruger,68,clear,0,3290,68,clear,2,3465,68
+2547,2,smart,55,Milford Road,76,clear,0,4445,76,clear,0,4073,76
+2547,2,smart,56,Guanajuato,84,clear,0,4956,84,clear,0,4591,84
+2547,2,smart,57,New York,64,clear,0,2695,64,clear,0,2555,64
+2547,2,smart,58,Adelaide,68,clear,0,4726,68,overload,2,4935,67
+2547,2,smart,59,Cairo,76,clear,0,2273,76,clear,4,2138,76
+2547,2,smart,60,Lagos,80,clear,0,3687,80,clear,0,3508,80
+2547,2,smart,61,Singapore,80,clear,0,4812,80,clear,0,4607,80
+2547,2,smart,62,São Paulo,88,clear,0,2808,88,clear,0,2656,88
+2547,2,smart,63,Harderwijk,60,clear,0,2185,60,clear,0,2123,60
+2547,2,smart,64,London,76,clear,0,3826,76,gridlock,4,3408,39
+2547,2,smart,65,Gibraltar,76,clear,0,3396,76,clear,1,3280,76
+2547,2,smart,66,Springfield,84,clear,0,4827,84,clear,3,4722,85
+2547,2,smart,67,Kuala Lumpur,88,clear,0,2946,88,clear,0,2746,88
+2547,2,smart,68,Swindon,92,clear,0,4485,92,clear,0,4128,92

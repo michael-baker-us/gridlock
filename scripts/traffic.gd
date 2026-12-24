@@ -2,7 +2,7 @@ class_name Traffic
 extends RefCounted
 ## Fixed-step lane simulation with shared directional input.
 
-const TUNING_VERSION := 24
+const TUNING_VERSION := 25
 const SCORE_VERSION := 3
 const QUICK_TICKS := 120
 const CARS_PER_TIER := 3
@@ -18,6 +18,9 @@ const START_DELAY := 180
 # meter in 5, 4 or 3 seconds, depending on the selected traffic rate.
 const QUEUE_LIMITS := [1500, 1200, 900]
 const ALERT_FRACTION := 0.5
+const TOUR_ALERT := 0.15
+const SPILL_FRACTION := 0.20
+const OUTLET_TICKS := 300
 const CRITICAL_FRACTION := 0.75
 const DT := 1.0 / 60.0
 const NORTH := 0
@@ -302,6 +305,7 @@ class Vehicle:
 	var service_cycle := -1
 	var destination := 0
 	var stalled := false
+	var exit_wait := 0
 	var length: float:
 		get: return units * UNIT - GAP
 	var rear: float:
@@ -374,6 +378,7 @@ var green_at: int:
 	get: return phase.green_at
 var signal_mode := 0
 var overloaded := false
+var spillback := false
 var due: Array[int] = []
 var upcoming: Array[int] = []
 var rng := RandomNumberGenerator.new()
@@ -420,7 +425,7 @@ func _init(run_seed: int = 1, board: int = 0, traffic_difficulty: int = ArrivalD
 		circle_direction = 1.0 if tour.left else -1.0
 		circle_scale = 1.45 if tour.feature == "arch" else (1.10 if tour.feature == "stadium" else 1.0)
 		# Serving one heading per swipe takes longer than serving both.
-		queue_limit = [1350, 1080, 1000][difficulty] if keep_flowing else [1500, 1380, 1300][difficulty]
+		queue_limit = [2250, 1950, 1800][difficulty] if keep_flowing else [2550, 2400, 2250][difficulty]
 		# A shared tunnel, crossover or hairpin can hold the feeder through
 		# more than one phase. Reserve recovery time at every difficulty.
 		if level in [55, 56, 66]:
@@ -1336,7 +1341,10 @@ func _lane_candidates(crossing: int, lane: int, follow_green: bool) -> Array[Veh
 		if not _compatible(crossing, lane, owner.lane) or (owner.lane == lane and not follow_green):
 			return result
 	var units := 0
-	var room := _exit_units(lane, segment)
+	# During district congestion a through driver can commit before the
+	# next block drains. Transfers and special junctions still need a gap.
+	var through := spillback and roads[lane].receiver < 0 and not tour.has("special")
+	var room := CAPACITY if through else _exit_units(lane, segment)
 	if crossing == shared_crossing:
 		room = mini(room,3)
 	for car: Vehicle in lanes[lane]:
@@ -1594,10 +1602,19 @@ func _reserve_transfer(car: Vehicle, crossing: int) -> void:
 	owners[crossing] = Reservation.new(lane, segment, [car])
 	events.append({"kind": "release", "phase": phase.switches, "tick": tick, "requested": phase.requested_at, "crossing": crossing, "lane": lane, "direction": direction_at(lane, segment), "cars": 1, "automatic": true, "following": false, "saved_queue": saved, "segment": segment})
 
+func outlet_for(lane: int) -> float:
+	return roads[lane].clearances.back() + UNIT
+
 func _limit(car: Vehicle) -> float:
 	var next := car.segment + int(car.granted)
 	if next < segment_count(car.lane):
 		return stop_for(car.lane, next)
+	# Surrounding blocks back up to one car length beyond each final
+	# crossing. Never pull departing traffic back into the playable area.
+	if spillback and roads[car.lane].receiver < 0 and car.exit_wait < OUTLET_TICKS:
+		var boundary := outlet_for(car.lane)
+		if car.front <= boundary:
+			return boundary
 	return exit_for(car.lane) + car.length + 1.0
 
 func _move() -> void:
@@ -1632,6 +1649,10 @@ func _move() -> void:
 				car.segment = 0
 				occupied += car.units
 			car.stalled = limit - car.front <= STALL_EPSILON
+			# One open junction lets the front of each exit trickle away.
+			# A fully stalled network has no such automatic escape.
+			if spillback and car.stalled and is_equal_approx(car.front, outlet_for(lane)) and blocked_count() < crossing_count():
+				car.exit_wait += 1
 			if distance < 0.00001:
 				car.speed = 0.0
 			leader = car
@@ -1865,12 +1886,14 @@ func pressure_active(lane: int, segment: int) -> bool:
 	var owner := owners[crossing]
 	if owner == null:
 		return true
+	if blocked_crossings[crossing]:
+		return false
 	if multi_lane() and held_exit_direction(lane, segment) >= 0:
 		return not continuous_flow or is_green(direction_at(lane, segment)) or is_green(direction_at(owner.lane, owner.segment))
 	# In continuous mode a red queue can build pressure during a green
 	# reservation. Changing the light in advance stops that charge while
 	# the previously released traffic safely clears.
-	return continuous_flow and not blocked_crossings[crossing] and is_green(direction_at(owner.lane, owner.segment)) and not is_green(direction_at(lane, segment))
+	return continuous_flow and is_green(direction_at(owner.lane, owner.segment)) and not is_green(direction_at(lane, segment))
 
 func pressure_limit(lane: int, segment: int) -> int:
 	if lane == hook_lane and segment == 0:
@@ -1897,6 +1920,8 @@ func _record_exit_hold(lane: int, segment: int) -> void:
 		events.append({"kind": "exit_open", "lane": lane, "segment": segment, "crossing": roads[lane].crossings[segment], "receiver": roads[lane].receiver if roads[lane].receiver >= 0 else lane, "wait_ticks": tick - since})
 
 func _pressure() -> void:
+	var first_busy := -1
+	spillback = false
 	for lane in range(lane_count()):
 		for segment in range(segment_count(lane)):
 			if level == STATION or not tour.is_empty():
@@ -1920,13 +1945,21 @@ func _pressure() -> void:
 			else:
 				warning[lane][segment] = 0
 			var crossing := roads[lane].crossings[segment]
-			if stopped == 0 or not pressure_active(lane, segment):
+			if stopped == 0:
+				continue
+			var limit := pressure_limit(lane, segment)
+			# Count distinct junctions, including frozen red queues. A lone
+			# neglected approach can overload but cannot jam the district.
+			if not tour.is_empty() and pressure[lane][segment] >= limit * SPILL_FRACTION:
+				if first_busy >= 0 and crossing != first_busy:
+					spillback = true
+				first_busy = crossing
+			if not pressure_active(lane, segment):
 				continue
 			# Pressure follows the queue at this stop. Other roads may share
 			# the swipe direction but only a real grant clears this meter.
 			var before: int = pressure[lane][segment]
 			var load := mini(stopped + outside, CAPACITY)
-			var limit := pressure_limit(lane, segment)
 			pressure[lane][segment] = mini(before + load, limit)
 			if pressure[lane][segment] >= limit:
 				overloaded = true
@@ -1934,16 +1967,19 @@ func _pressure() -> void:
 				failed_segment = segment
 				events.append({"kind": "loss", "reason": "overload", "lane": lane, "segment": segment, "crossing": crossing})
 				return
-			var alert := limit * ALERT_FRACTION
+			var alert := limit * warning_fraction()
 			if before < alert and pressure[lane][segment] >= alert:
 				events.append({"kind": "queue_alert", "lane": lane, "segment": segment, "crossing": crossing})
 
 func queue_pressure(lane: int, segment: int) -> float:
 	return float(pressure[lane][segment]) / pressure_limit(lane, segment)
 
+func warning_fraction() -> float:
+	return ALERT_FRACTION if tour.is_empty() else TOUR_ALERT
+
 func urgent_queue() -> Vector2i:
 	var urgent := Vector2i(-1, -1)
-	var highest := ALERT_FRACTION
+	var highest := warning_fraction()
 	for lane in range(lane_count()):
 		for segment in range(segment_count(lane)):
 			var amount := queue_pressure(lane, segment)

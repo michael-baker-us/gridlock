@@ -577,7 +577,7 @@ func _physics_process(_delta: float) -> void:
 		elif kind == "tow":
 			_show_feedback("Tow arrived · reopening sooner", -1)
 		elif kind == "loss":
-			loss_hold = 0.48 if model.overloaded and not reduced_motion else 0.0
+			loss_hold = 0.0 if reduced_motion else (0.48 if model.overloaded else 0.85)
 			if model.overloaded:
 				ring_pulses[event.crossing] = 1.0
 				ring_kinds[event.crossing] = "loss"

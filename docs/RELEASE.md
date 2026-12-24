@@ -1,4 +1,8 @@
-# Gridlock 1.35.0
+# Gridlock 1.36.0
+
+## World Tour congestion
+
+Build 50 advances traffic tuning to 25. Scoring stays at version 3. The [new pressure and exit rules](GAME_DESIGN.md#world-tour-congestion--136) apply to regular and daily World Tour runs. Existing records and Bonus and Special rules are preserved. The new spillback fixture runs against both source and the Web pack.
 
 ## Live city conditions
 
