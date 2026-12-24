@@ -557,14 +557,8 @@ func _highrise(model: String) -> void:
 			else:
 				_taper(0,0.22,0,1.03,0.62,2.52,BRICK,8)
 				_spire(0,2.74,0,0.87,1.06,CHARCOAL)
-			for i in (12 if wheel else 4):
-				var a := TAU*i/(12 if wheel else 4)+0.41
-				var end := Vector3(sin(a)*1.64,2.12+cos(a)*1.64,0.94)
-				_beam(Vector3(0,2.12,0.94),end,0.09 if wheel else 0.24,IVORY)
-				if wheel:
-					_box(end.x,end.y-0.21,end.z,0.51,0.44,0.57,RED)
-					_beam(end,Vector3(sin(a+PI/6)*1.64,2.12+cos(a+PI/6)*1.64,0.94),0.1,RED)
-				else: _box(end.x*0.68,2+(end.y-2.12)*0.68,0.94,0.41,0.98,0.09,STONE).rotation.z=-a
+			# The moving rim and sails live in CityLife on the same parcel.
+			_box(0,2.02,0.51,0.19,0.20,1.06,BRONZE)
 
 func _old_city(model: String) -> void:
 	_terrace()

@@ -1,4 +1,10 @@
-# Gridlock 1.48.0
+# Gridlock 1.49.0
+
+## Seasonal flights and stadium games · Build 65
+
+[Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.49.0) · [Motion preview](review/life/streets.mp4) · [Flight calendar](CITY_LIFE.md) · [Verification](ROADMAP.md)
+
+Look for passing flocks at selected stops, games on three pitches, rotating sails in Amsterdam and moving cabins in Vienna. Local dates guide five seasonal routes. These are seasonal estimates with offline support. Traffic tuning 31, score version 4, inputs and progression are unchanged.
 
 ## Score and trip progress · Build 64
 

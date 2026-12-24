@@ -1,8 +1,10 @@
-# Gridlock World Tour 1.48.0
+# Gridlock World Tour 1.49.0
 
-**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.48.0)** · [All 100 destinations and driving tips](docs/WORLD_TOUR_100.md) · [Release notes](docs/RELEASE.md)
+**[Play Gridlock in your browser](https://michael-baker-us.github.io/gridlock/?v=1.49.0)** · [All 100 destinations and driving tips](docs/WORLD_TOUR_100.md) · [Release notes](docs/RELEASE.md)
 
 Keep traffic moving with one thumb. A single swipe gives one axis the green at every intersection. Hold a green long enough to clear a busy street, then switch before the queues on the other roads fill up.
+
+**Watch the bay in San Francisco.** In clear daylight, pelicans glide past the Golden Gate. Look for football below Table Mountain, cricket at Adelaide Oval and the turning wheel in Vienna. Five destinations have migrations based on the local date. [Watch the short preview](docs/review/life/streets.mp4) · [Where and when to look](docs/CITY_LIFE.md)
 
 **Read your run at a glance.** The yellow taxi counts finished trips. The large number tracks your points. Every quick trip fills a mark beneath the multiplier. Pause to see which way traffic will move when you resume. [Compare the score display, pause screen and results](docs/SCORE_HUD.md).
 
@@ -163,7 +165,7 @@ The workflow downloads and caches the pinned Godot 4.7.2 editor and matching sin
 
 Gridlock uses typed GDScript, original 3D geometry and bundled audio. Native builds use Godot’s Mobile renderer. Open `project.godot` with Godot 4.7.2 stable and press F5 to play from source. Ordinary gameplay works offline.
 
-Build 64 includes 100 World Tour stops, 21 Bonus roads and three Specials. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
+Build 65 includes 100 World Tour stops, 21 Bonus roads and three Specials. Physical iPhone checks for glare, readability, sustained performance and touch latency remain open. See the [verification results](docs/ROADMAP.md) and [device checklist](docs/DEVICE_TEST.md).
 
 Run `python3 tools/road_sweep.py --workers 4` after importing the project to run the policy and endurance checks together. The suite stores each seed under `build/road-sweep/`. Repeat the same command to resume an interrupted run. Changing the engine or game scripts starts a fresh set of results.
 
@@ -221,16 +223,16 @@ The script saves 32 full frames and a brightness CSV under `user://district-stud
 
 ## Rebuild releases
 
-Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.48.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
+Install Godot 4.7.2 templates and Xcode, then run `python3 tools/build_release.py`. Use `--mac-only` or `--ios-only` to build one platform. The output directory is `build/release-1.49.0/`. The release builder creates and verifies static neighborhood scenes in its temporary source snapshot, so updates to procedural art are included automatically.
 
-On macOS, open `build/release-1.48.0/macos/Gridlock.app` or extract `build/release-1.48.0/Gridlock-macOS.zip`.
+On macOS, open `build/release-1.49.0/macos/Gridlock.app` or extract `build/release-1.49.0/Gridlock-macOS.zip`.
 
-For iPhone, open `build/release-1.48.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
+For iPhone, open `build/release-1.49.0/ios/Gridlock.xcodeproj` in Xcode and select your Apple development team and a connected trusted iPhone. The supplied iPhone bundle is unsigned. The Mac bundle has local ad-hoc signing. See [Final roadmap acceptance](docs/ROADMAP.md#current-roadmap-acceptance), [Device acceptance](docs/DEVICE_TEST.md) and [Release](docs/RELEASE.md) for the completed local gates and remaining physical and human checks.
 
 An opt-in stress run benchmarks the game using the actual renderer and a separate preferences file. Continuous Flow is the default. Add `--single-release` to benchmark individual directions.
 
 ```sh
-open -n -a "$PWD/build/release-1.48.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.48.0/verification/stress-repeat.json"
+open -n -a "$PWD/build/release-1.49.0/macos/Gridlock.app" --args --resolution 390x844 -- --level=1 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/release-1.49.0/verification/stress-repeat.json"
 ```
 
 ## Design

@@ -705,6 +705,7 @@ func _local_business_hours() -> void:
 	if town.activity == null: return
 	var now := int(Time.get_unix_time_from_system())
 	var sample := live.sample_for(level,now) if using_live() else {}
+	town.activity.set_date(town,now,sample)
 	town.activity.local_hour = -1 if sample.is_empty() else int(LiveConditions.clock_at(sample,now).left(2))
 
 func _apply_conditions() -> void:

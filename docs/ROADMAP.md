@@ -1,5 +1,14 @@
 # Roadmap
 
+## Version 1.49.0 · Build 65
+
+[Activity preview](review/life/streets.mp4) · [Seasonal routes and sources](CITY_LIFE.md) · [Device checks](DEVICE_TEST.md)
+
+- Replaced the uniform 16-second flock and the second landmark orbit. Thirteen stops have local flights. Five have seasonal passage based on the destination date. The remaining 82 have no bird pass. Cape Town and Garden Bend have football, Adelaide has cricket, Amsterdam has rotating sails and Vienna has moving cabins. The live offset reuses the weather response. No additional request, traffic rule, score, control or save change is required.
+- All 17 prior release suites passed on source and the exported Web pack, with 358,185 checks each including the intentional damaged-save errors. The new activity suite passed 1,182 checks on source, Web, Mac and unsigned iOS and now runs in the release checks. The suite samples both sides of local midnight, movements in March and October, quiet periods, adverse weather, pitch containment, offscreen entry and exit, and the instance budget. Traffic passed 6,424 checks, conditions 12,718, playtest logging 1,475, level routing 297 and the Python summary test passed.
+- Web passed 454,354 scenery and 1,196,533 layout checks. All three packs passed the 100-stop landmark, companion and fleet checks. All three visible swipe runs passed. Synthetic desktop p95 times were 33.2 ms from input to frame, 19.2 ms from grant to frame and 23.5 ms from retry to movement. WebKit and Chromium reached San Francisco, started traffic, scored, paused, switched tabs and resumed.
+- The Mac archive and unsigned generic iOS build succeeded. The exporter still warns about the boot splash property. The next phone check should cover visibility in daylight, possible confusion with pressure or traffic cues, sustained performance and human reactions to the frequency. The seasonal routes are estimates. This presentation pass did not repeat the full legacy policy or endurance matrices.
+
 ## Version 1.48.0 · Build 64
 
 [Score display and menu review](SCORE_HUD.md) · [Phone checklist](DEVICE_TEST.md)

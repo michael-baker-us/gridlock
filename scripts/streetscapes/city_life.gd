@@ -2,6 +2,15 @@ extends MultiMeshInstance3D
 ## Moving details share a single draw call. Positions come from the same site
 ## reservations and paved entrances as the baked or procedural buildings.
 const District := preload("res://scripts/streetscapes/tour_district.gd")
+const Flights := preload("res://scripts/streetscapes/bird_flights.gd")
+const Field := preload("res://scripts/streetscapes/field_play.gd")
+var flights := Flights.new()
+var field: Field
+var date_key := -1
+var run_seed := -1
+var last_weather := -1
+var last_light := -1
+var last_reduced := false
 var landmark := ""
 var parcel := Transform3D.IDENTITY
 var parcel_scale := 1.0
@@ -40,6 +49,10 @@ func build(town: Town) -> void:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material_override = material
+	if town.board.tour.is_empty():
+		field = Field.new()
+		field.park(town.landmark_bounds["sports-stadium"])
+		return
 	var companion: String = District.PLACES.get(town.board.tour.get("name",""),"")
 	var lots := {}
 	for site in town.scenery_sites:
@@ -52,6 +65,10 @@ func build(town: Town) -> void:
 			parcel_yaw = site.yaw
 			parcel = Transform3D(Basis(Vector3.UP,parcel_yaw).scaled(Vector3.ONE*parcel_scale),site.position)
 		match site.role:
+			"StadiumConcourse":
+				if town.board.tour.feature in ["oval","stadium"]:
+					field = Field.new()
+					field.stadium(site,town.board.tour.feature=="oval")
 			"Quay": harbor = site
 			"GreenRail": platform = site
 			"SpectatorForecourt": plaza = site
@@ -62,6 +79,15 @@ func build(town: Town) -> void:
 		var site: Dictionary = lots[path.id]
 		links.append({"door":path.door,"end":path.end,"yaw":site.yaw,"span":minf(1.1,site.size.x*0.38)})
 		if links.size()==10: break
+
+func set_date(town: Town, now: int, sample: Dictionary) -> void:
+	if town.board.tour.is_empty(): return
+	var key := Flights.local_date(town.board.tour.name,now,sample)
+	if key == date_key and run_seed == town.board.seed_value: return
+	date_key = key
+	run_seed = town.board.seed_value
+	flights.configure(town,key)
+	last = -1
 
 func block(at: Vector3, size: Vector3, color: Color, yaw := 0.0, tilt := 0.0) -> void:
 	if used >= multimesh.instance_count: return
@@ -116,12 +142,29 @@ func landmark_life(t: float) -> void:
 				person(parcel*Vector3(2.54*sin(t*0.23+i*0.66),0.23,1.74),i,t)
 			for i in 6:
 				prop(Vector3(2.41*sin(t*0.45+2.4*i),0.11,1.16-i*0.41),Vector3(0.42,0.02,0.07),IVORY)
+		"Mill":
+			# The hub is baked into the brick tower. Each sail turns with its spar.
+			var hub := Vector3(0,2.12,1.08)
+			for i in 4:
+				var a := i*PI/2+0.41+t*0.31
+				var radial := Vector3(sin(a),cos(a),0)
+				prop(hub+radial*0.89,Vector3(0.10,1.78,0.12),SLATE,-a)
+				prop(hub+radial*1.18+Vector3(cos(a),-sin(a),0)*0.16,Vector3(0.30,1.13,0.075),IVORY,-a)
+			prop(hub+Vector3.BACK*0.09,Vector3.ONE*0.32,Color("#bc4938"))
+		"PraterWheel":
+			var hub := Vector3(0,2.12,0.94)
+			for i in 12:
+				var a := i*TAU/12+0.41+t*0.105
+				var radial := Vector3(cos(a),sin(a),0)
+				var rim := hub+radial*1.64
+				prop(hub+radial*0.82,Vector3(1.64,0.074,0.07),IVORY,a)
+				var mid := a+PI/12
+				prop(hub+Vector3(cos(mid),sin(mid),0)*1.584,Vector3(0.092,0.858,0.1),SLATE,mid)
+				prop(rim-Vector3.UP*0.19,Vector3(0.48,0.43,0.54),Color("#c64735"))
+				prop(rim-Vector3.UP*0.11,Vector3(0.50,0.16,0.56),Color("#ffdbc2"))
 		"Chimneys","Andes","RanoKau","RiceFields","CliffPark","Acacias","HillSign","Urubamba","Siq","Cenote","LookoutCafe","GiraffeFamily","MountainLodge","Giza","PampaSpiral","AlpineChurch","BanffSprings","ValleySwingBridge":
-			for i in 2:
-				var a := t*0.74+i*0.53
-				var bird := Vector3(2.3*cos(a),3.9+0.25*sin(3*a),1.44*sin(a))
-				for wing in [-1,1]:
-					prop(bird+Vector3.RIGHT*wing*0.16,Vector3(0.36,0.055,0.15),SLATE,wing*sin(9*t+i)*0.52)
+			# Open countryside has no commuter loop.
+			pass
 		_:
 			var commuters := landmark in ["MarketTrain","ElevatedLoop","SuburbanRail","TransMilenio","QueenStreetcar","CarRapide","HeritageTram","OshodiTerminal"]
 			for i in 6:
@@ -133,7 +176,10 @@ func sync(town: Town, m: Traffic, reduced: bool) -> void:
 	var stamp := 0 if reduced else m.tick/3
 	var hour: int = local_hour if local_hour>=0 else [12,8,13,19,23][town.time_of_day]
 	var theme := m.city.seasonal_color
-	if last == stamp and last_hour == hour and last_theme == theme: return
+	if last == stamp and last_hour == hour and last_theme == theme and last_weather == town.weather and last_light == town.time_of_day and last_reduced == reduced: return
+	last_weather = town.weather
+	last_light = town.time_of_day
+	last_reduced = reduced
 	last_theme = theme
 	last = stamp
 	last_hour = hour
@@ -141,6 +187,13 @@ func sync(town: Town, m: Traffic, reduced: bool) -> void:
 	used = 0
 	var t := stamp*0.05
 	raining = town.weather == TownConditions.Weather.RAIN
+	if field != null and open and town.time_of_day != TownConditions.TimeOfDay.NIGHT and town.weather in [TownConditions.Weather.CLEAR,TownConditions.Weather.OVERCAST]:
+		var play_time := t+float(m.seed_value%97)*0.1
+		if field.cricket: field.delivery(self,play_time)
+		else: field.football(self,play_time)
+	if m.tour.is_empty():
+		multimesh.visible_instance_count = used
+		return
 	landmark_life(t)
 	if town.span_bridge and town.span_bridge.style!="GorgeBridge":
 		# Low launches fit under the deck. The water and the travel axis
@@ -262,12 +315,8 @@ func sync(town: Town, m: Traffic, reduced: bool) -> void:
 			var step := smoothstep(0,3.5, (m.tick-m.city.surge_start)*Traffic.DT-i*0.25) if not reduced else 0.75
 			var end: Vector3 = path.end+along*(i-1.5)*path.span*0.48
 			person(path.door.lerp(end,step)+Vector3.UP*0.07, i+1,t)
-	var flight := fposmod(t+float(m.level%4),16)
-	if flight<5.5 and not reduced:
-		for i in 3:
-			var p := m.centers[0]+Vector3(flight*4.8-14-i*0.65,1.4+flight*1.1,-5+i*0.68)
-			for side in [-1,1]:
-				block(p+Vector3.RIGHT*(0.13*side),Vector3(0.29,0.05,0.11),IVORY,0,side*sin(t*11+i)*0.62)
+	if not reduced:
+		flights.draw(self,t,town.time_of_day,town.weather)
 	multimesh.visible_instance_count = used
 
 

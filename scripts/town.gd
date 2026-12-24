@@ -319,7 +319,7 @@ func _ready() -> void:
 	_build_exit_paths()
 	_make_vehicle_shadows()
 	_make_atmosphere()
-	if not board.tour.is_empty():
+	if not board.tour.is_empty() or landmark_bounds.has("sports-stadium"):
 		activity = CityLife.new()
 		activity.build(self)
 	reflections = _glow_batch(48,Color(0.75,0.88,1.0,0.29))

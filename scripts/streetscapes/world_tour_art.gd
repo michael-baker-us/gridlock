@@ -294,9 +294,20 @@ func _stadium(feature: String) -> void:
 			var canopy:=town.box(group,Vector3(cos(angle)*lot.x*0.43,1.70,sin(angle)*lot.y*0.41),Vector3(0.51,0.15,0.82),Color("#d7e1db"))
 			canopy.rotation.y=-angle
 	town.box(group,Vector3(0,1.15,0),Vector3(lot.x*0.36,0.025,lot.y*0.42),Color("#70aa6e"))
-	town.box(group,Vector3(0,1.17,0),Vector3(0.045,0.014,lot.y*0.42),Color("#e8e4c9"))
-	if feature=="oval":
-		town.box(group,Vector3(0,1.2,0),Vector3(0.18,0.018,lot.y*0.48),Color("#d6b88b"))
+	var chalk := Color("#f8f3d9")
+	if feature=="stadium":
+		for end in [-1,0,1]:
+			town.box(group,Vector3(0,1.17,end*lot.y*0.21),Vector3(lot.x*0.36,0.014,0.033),chalk)
+			if end == 0: continue
+			town.box(group,Vector3(end*lot.x*0.18,1.17,0),Vector3(0.033,0.014,lot.y*0.42),chalk)
+			for side in [-1,1]:
+				town.box(group,Vector3(side*0.26,1.30,end*lot.y*0.21),Vector3(0.04,0.26,0.04),chalk)
+			town.box(group,Vector3(0,1.43,end*lot.y*0.21),Vector3(0.56,0.04,0.04),chalk)
+	else:
+		town.box(group,Vector3(0,1.2,0),Vector3(0.32,0.018,lot.y*0.38),Color("#d6b88b"))
+		for end in [-1,1]:
+			town.box(group,Vector3(0,1.214,end*lot.y*0.14),Vector3(0.43,0.012,0.036),chalk)
+			town.box(group,Vector3(0,1.29,end*lot.y*0.17),Vector3(0.085,0.16,0.034),chalk)
 
 func _river_office() -> void:
 	var group := _parcel("WaterfrontStructure",Vector2(3.2,3.1),4.3,Vector2(5,-7))

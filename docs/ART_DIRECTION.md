@@ -1,5 +1,9 @@
 # Art direction
 
+## Small movements · 1.49
+
+[City life](CITY_LIFE.md) replaces the repeated three-bird flyover and miniature landmark orbits. Keep most skies clear. Choose formations and routes for the destination, with long quiet gaps, no HUD labels and no gameplay effect. Attach sports to existing pitches. Where a mill or wheel turns, bake only the support and build moving parts in the registered parcel. Keep the Seattle cabins and Vienna cabins upright. Stop decorative animation with Reduce motion.
+
 ## City gardens and bridge lights · 1.47
 
 [Visual review and matched frames](TOUR_LIGHT.md) · [Phone checklist](DEVICE_TEST.md)
