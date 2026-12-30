@@ -79,11 +79,13 @@ def main():
 
         if args.web_only:
             run_godot(args.godot, "--headless", "--path", source, "--export-release", "Web", output / "game.html")
-            for asset in ("web/index.html", "web/audio-unlock.js", "assets/ui/gridlock.svg",
+            for asset in ("web/index.html", "web/audio-unlock.js", "web/favicon-16.png",
+                          "web/favicon-32.png", "assets/ui/gridlock.svg",
                           "assets/Nunito-Black.ttf", "assets/Nunito-OFL.txt"):
                 shutil.copy2(ROOT / asset, output)
             (output / ".nojekyll").touch()
-            for filename in ("index.html", "audio-unlock.js", "game.html", "game.js", "game.wasm", "game.pck"):
+            for filename in ("index.html", "audio-unlock.js", "game.html", "game.js", "game.wasm", "game.pck",
+                             "game.icon.png", "game.apple-touch-icon.png"):
                 if not (output / filename).is_file():
                     raise FileNotFoundError(f"Web export is missing {filename}")
         elif not args.ios_only:
