@@ -42,17 +42,27 @@ func release_scenes() -> void:
 		preview = null
 	preview_bounds = Rect2()
 
-func show_preview(hud: Control, game: Node3D, height: float, spin: Rect2) -> void:
-	if height < 40: return
-	var inset := minf(height * 0.25, hud.safe_top)
-	preview_bounds = Rect2(0, inset, hud.size.x, height-inset)
+func show_preview(hud: Control, game: Node3D, sheet: Rect2, spin: Rect2) -> void:
 	if not preview:
 		preview = TourPostcard.new()
 		hud.add_child(preview)
 		preview.create(game.town)
+	# A stacked sheet can be narrower than the window. Keep the sky behind
+	# the entire sheet and its side margins, independent of the landmark.
+	hud.draw_texture_rect(preview.sky_color, Rect2(Vector2.ZERO, hud.size), false)
+	if StreetLayout.wide(hud.size):
+		preview_bounds = Rect2(12, hud.safe_top, sheet.position.x - 24, spin.position.y - hud.safe_top)
+	else:
+		var height := sheet.position.y
+		if height < 40:
+			preview_bounds = Rect2()
+			return
+		var inset := minf(height * 0.25, hud.safe_top)
+		preview_bounds = Rect2(0, inset, hud.size.x, height-inset)
 	preview.display(game.town, selected, preview_bounds, game.reduced_motion)
-	hud.draw_texture_rect(preview.sky_color, Rect2(0,0,hud.size.x,height+24), false)
 	hud.draw_texture_rect(preview.get_texture(), preview_bounds, false)
+	if StreetLayout.wide(hud.size):
+		_destination_sign(hud, game, sheet.position.x)
 	if spin.has_area():
 		var at := spin.get_center()
 		var spin_depth: float = game.hud.motion.pressure("map_spin")
@@ -62,6 +72,28 @@ func show_preview(hud: Control, game: Node3D, height: float, spin: Rect2) -> voi
 		hud.draw_arc(at,10,0.25,TAU-0.6,32,INK,2.5,true)
 		hud.draw_polyline(PackedVector2Array([at+Vector2(9,-12),at+Vector2(9,-5),at+Vector2(2,-5)]),INK,2.5,true)
 		if game.focus_action=="map_spin": hud.draw_circle(at,21,INK,false,2,true)
+
+# Balance the landmark across the centered map with the selected stop's targets.
+func _destination_sign(hud: StreetCanvas, game: Node3D, margin: float) -> void:
+	var center := Vector2(hud.size.x - margin / 2, hud.size.y / 2)
+	var width := minf(320, margin - 32)
+	var face := Rect2(center - Vector2(width / 2, 100), Vector2(width, 164))
+	for side in [-1, 1]:
+		var post := center + Vector2(side * width * 0.32, 58)
+		hud.panel(Rect2(post - Vector2(6, 0), Vector2(12, 48)), INK, 3)
+		hud.panel(Rect2(post - Vector2(3, 0), Vector2(4, 45)), Color("#a1b5b4"), 1)
+	hud.panel(face.grow_individual(0,0,0,5), INK, 15)
+	hud.panel(face.grow(-3), PAPER, 12)
+	hud.panel(face.grow(-6), Color("#086c65"), 10)
+	hud.panel(Rect2(center - Vector2(55,116),Vector2(110,32)), INK, 8)
+	hud.label(center - Vector2(0,94), "STOP %02d" % (selected - WorldTour.FIRST + 1), 17, YELLOW, true, true)
+	var city := WorldTour.data(selected)
+	hud.fit_label(center - Vector2(0,44), city.name, 30, width - 24, PAPER, true)
+	hud.fit_label(center - Vector2(0,17), city.country, 19, width - 24, MINT, true)
+	hud.draw_line(center - Vector2(width/2 - 22, 1), center + Vector2(width/2 - 22, -1), MINT, 1)
+	var cars := roundi(city.goal * ArrivalDirector.TRAFFIC_RATES[game.difficulty])
+	var gold := DriveRecords.gold(selected, game.difficulty, game.continuous_flow)
+	hud.fit_label(center + Vector2(0,32), "%d cars   ·   Gold %d" % [cars,gold], 20, width - 24, PAPER, true)
 
 func reset_camera() -> void:
 	center = HOME
@@ -136,8 +168,11 @@ func activate(action: String) -> void:
 						area = area.expand(location(board))
 					# A cluster tap frames all its members, even for a pair
 					# very close together. Nothing launches until confirmed.
-					var fit := SPAN / area.size.max(Vector2.ONE)
-					zoom = minf(MAX_ZOOM, maxf(zoom * 2.0, minf(fit.x, fit.y) * 0.68))
+					var scale := SPAN / area.size.max(Vector2.ONE)
+					var fit := minf(scale.x, scale.y)
+					# Large touch targets can merge distant pins on short
+					# screens. Doubling the zoom would lose the outer pins.
+					zoom = minf(MAX_ZOOM, minf(fit * 0.99, maxf(zoom * 2.0, fit * 0.68)))
 					_move(area.get_center())
 					if selected not in boards:
 						selected = boards[0]
@@ -173,7 +208,10 @@ func _build_markers() -> void:
 		var at := project(location(board))
 		if not bounds.has_point(at): continue
 		markers.append({"at": _inside(at), "boards": [board], "action": "pin_%d" % board})
-	if zoom >= MAX_ZOOM:
+	# A tightly packed cluster may need a smaller final zoom to keep
+	# every member visible. Spread the pins as soon as they all fit.
+	var slots := (bounds.size / (_target + 1.0)).floor()
+	if zoom >= MAX_ZOOM * 0.5 and markers.size() <= slots.x * slots.y:
 		_separate_pins()
 		return
 	# Merge the closest conflicting hit boxes, not just their visible dots.

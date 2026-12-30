@@ -26,6 +26,10 @@ func _run() -> void:
 		town.board = Traffic.new(1701,level,0,false,true,"trial" if index >= Traffic.LEVEL_COUNT else "")
 		town.force_procedural = true
 		root.add_child(town)
+		if index == 0 and town.bake_vehicle_library() != OK:
+			push_error("Unable to bake vehicle templates")
+			quit(1)
+			return
 		if not town.scenery_bounds_errors.is_empty():
 			push_error("Level %d scenery footprint errors: %s" % [level + 1, town.scenery_bounds_errors])
 			town.queue_free()

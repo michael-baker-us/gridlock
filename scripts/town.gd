@@ -56,8 +56,8 @@ class CarVisual:
 	var local_shadow: Transform3D
 	var local_beam: Transform3D
 	var last_frame := 0
-	var police_marker: Node3D
-	var tow_marker: Node3D
+	var police_marker: MeshInstance3D
+	var tow_marker: MeshInstance3D
 
 var materials: Dictionary = {}
 var meshes: Dictionary = {}
@@ -84,6 +84,7 @@ var pavement_color := PAVING
 var tree_colors: Array[Color] = [Color("#4d995d"), Color("#6bb66a"), Color("#75b970")]
 var scenery_bounds := Rect2()
 var scenery_focus := Rect2()
+var entry_extensions := PackedFloat32Array()
 var landmark_bounds: Dictionary[String, Rect2] = {}
 var support_bounds: Array[Rect2] = []
 var scenery_composition := ""
@@ -120,7 +121,9 @@ var tour_leaves: Dictionary = {}
 var tour_awnings: Dictionary = {}
 var tram_visual: Node3D
 var passing_vehicle: Node3D
+const VEHICLE_LIBRARY := "res://assets/neighborhoods/vehicles.res"
 static var vehicle_templates: Dictionary = {}
+static var service_meshes: Dictionary = {}
 static var vehicle_variants: Dictionary = {}
 static var pending_scenery: Dictionary = {}
 
@@ -429,14 +432,31 @@ func fit_board(viewport: Vector2, top: float, bottom: float) -> void:
 	var offset := (top - bottom) * 0.5 * camera.size / viewport.y
 	var target := right * center.x + up * (center.y + offset)
 	camera.position = target + camera.global_basis.z * 36.0
+	# A wider crop can reveal a spawn point. Use only the decorative
+	# asphalt upstream of it, leaving garage doors and transfers alone.
+	entry_extensions.resize(board.lane_count())
+	entry_extensions.fill(0.0)
+	var half_view := viewport * (0.5 * camera.size / viewport.y) + Vector2.ONE
+	for lane in board.lane_count():
+		if board.is_receiver(lane) or (board.level == Traffic.GARAGE and lane == Traffic.GARAGE_LANE):
+			continue
+		var entry := board.entry_for(lane)
+		var start := entry
+		var limit := _road_limits(lane).x + 2.0 * Traffic.UNIT
+		while start > limit:
+			var relative := board.world(lane, start) - target
+			if absf(relative.dot(right)) > half_view.x or absf(relative.dot(up)) > half_view.y:
+				break
+			start = maxf(limit, start - 0.5)
+		entry_extensions[lane] = entry - start
 
 func _prepare_scenery_bounds() -> void:
 	# The terrain, streets and water always extend to the world boundary.
-	# Decorative meshes only need to cover the union of the current viewport
-	# and supported portrait shapes, plus a margin for tall roofs and shadows.
+	# Bake both orientations so rotation and browser resizing can reveal
+	# the side streets without regenerating the neighborhood.
 	var right := camera.global_basis.x
 	var up := camera.global_basis.y
-	var viewport_sizes := [Vector2(320, 568), Vector2(320, 693), Vector2(375, 667), Vector2(390, 932), Vector2(430, 932)]
+	var viewport_sizes := [Vector2(320, 568), Vector2(320, 693), Vector2(375, 667), Vector2(390, 932), Vector2(430, 932), Vector2(1920, 1080)]
 	for size: Vector2 in viewport_sizes:
 		if size.x < 1 or size.y < 1:
 			continue
@@ -1743,7 +1763,10 @@ func _advance_departures(delta: float) -> void:
 	for index in range(departing.size() - 1, -1, -1):
 		var node := departing[index]
 		var curve := exit_paths[node.lane]
-		var offset := minf(curve.get_baked_length(), node.exit_offset + 4.3 * delta)
+		# Carry the final simulated velocity onto the decorative road. Ease
+		# into cruising speed instead of jumping to it on the handoff frame.
+		node.last_speed = move_toward(node.last_speed, 4.3, 5.0 * delta)
+		var offset := minf(curve.get_baked_length(), node.exit_offset + node.last_speed * delta)
 		node.exit_offset = offset
 		node.position = curve.sample_baked(offset, true)
 		if board.roads[node.lane].route != null:
@@ -2493,6 +2516,57 @@ func _make_vehicle_template(units: int, style: String) -> ArrayMesh:
 	rig.queue_free()
 	return template
 
+# Release exports prepare the shared geometry and palette indices offline.
+# Procedural runs can still create a missing style from the same source.
+func _prepare_body(units: int, style: String) -> void:
+	var body := str(units) + style
+	if not vehicle_templates.has(body):
+		# Read back and classify marker vertices just once per body shape.
+		var source := _make_vehicle_template(units,style).surface_get_arrays(0)
+		var markers: PackedColorArray = source[Mesh.ARRAY_COLOR]
+		var slots := [BODY_SLOT,TourFleet.TRIM,ROOF_SLOT,BRAKE_SLOT]
+		var indices := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+		for i in markers.size():
+			var slot := slots.find(markers[i])
+			if slot >= 0: indices[slot].append(i)
+		vehicle_templates[body] = {"arrays":source,"indices":indices}
+
+# A separate box material used to trigger shader compilation the first
+# time a beacon entered the camera. Batch each accessory like the cars.
+func _service_mesh(tow: bool) -> ArrayMesh:
+	if service_meshes.has(tow): return service_meshes[tow]
+	var rig := Node3D.new()
+	add_child(rig)
+	var parts: Array[MeshInstance3D] = []
+	if tow:
+		parts.append(box(rig, Vector3(0, 0.68, -0.40), Vector3(0.37, 0.12, 0.17), Color("#efb94e")))
+		var boom := box(rig, Vector3(0, 0.84, 0.16), Vector3(0.14, 0.13, 0.80), Color("#596971"))
+		boom.rotation.x = -0.25
+		parts.append(boom)
+		parts.append(box(rig, Vector3(0, 0.66, 0.54), Vector3(0.08, 0.30, 0.08), Color("#d8dde0")))
+	else:
+		parts.append(box(rig, Vector3(0, 0.66, 0), Vector3(0.42, 0.10, 0.18), Color("#f4efda")))
+		parts.append(box(rig, Vector3(-0.12, 0.72, 0), Vector3(0.16, 0.09, 0.18), Color("#3982ee")))
+		parts.append(box(rig, Vector3(0.12, 0.72, 0), Vector3(0.16, 0.09, 0.18), Color("#ef8364")))
+	service_meshes[tow] = _colored_batch(rig, parts).mesh
+	rig.queue_free()
+	return service_meshes[tow]
+
+func bake_vehicle_library() -> Error:
+	for units in [1, 2]:
+		_prepare_body(units, "")
+	for fleet: Array in TourFleet.FLEETS.values():
+		_prepare_body(1, fleet[0])
+		_prepare_body(2, fleet[3])
+	for livery: Array in DriveRecords.Passport.LIVERIES:
+		_prepare_body(1, livery[0])
+	var library := Resource.new()
+	library.set_meta("templates", vehicle_templates)
+	_service_mesh(false)
+	_service_mesh(true)
+	library.set_meta("service_meshes", service_meshes)
+	return ResourceSaver.save(library, VEHICLE_LIBRARY, ResourceSaver.FLAG_COMPRESS)
+
 func _vehicle_mesh(units: int, tint: Color, stopped: bool, livery: Array = []) -> ArrayMesh:
 	var style := ""
 	var trim := tint
@@ -2504,16 +2578,11 @@ func _vehicle_mesh(units: int, tint: Color, stopped: bool, livery: Array = []) -
 	var key := "%s:%s:%s:%d" % [body, tint.to_html(), trim.to_html(), int(stopped)]
 	if vehicle_variants.has(key):
 		return vehicle_variants[key]
-	if not vehicle_templates.has(body):
-		# Read back and classify marker vertices just once per body shape.
-		var source := _make_vehicle_template(units,style).surface_get_arrays(0)
-		var markers: PackedColorArray = source[Mesh.ARRAY_COLOR]
-		var slots := [BODY_SLOT,TourFleet.TRIM,ROOF_SLOT,BRAKE_SLOT]
-		var indices := [[],[],[],[]]
-		for i in markers.size():
-			var slot := slots.find(markers[i])
-			if slot >= 0: indices[slot].append(i)
-		vehicle_templates[body] = {"arrays":source,"indices":indices}
+	if vehicle_templates.is_empty() and ResourceLoader.exists(VEHICLE_LIBRARY):
+		var library := load(VEHICLE_LIBRARY)
+		vehicle_templates = library.get_meta("templates")
+		service_meshes = library.get_meta("service_meshes", {})
+	_prepare_body(units, style)
 	var template: Dictionary = vehicle_templates[body]
 	var arrays: Array = template.arrays.duplicate()
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR].duplicate()
@@ -2620,6 +2689,8 @@ func set_conditions(time_choice: int, weather_choice: int) -> void:
 	for collection in [vehicles.values(), departing, pool[1], pool[2]]:
 		for node: CarVisual in collection:
 			node.solid.material_override = active_vehicle_material
+			if node.police_marker: node.police_marker.material_override = active_vehicle_material
+			if node.tow_marker: node.tow_marker.material_override = active_vehicle_material
 	lights_on = lamp_strength >= 0.2
 	var street_material := lamp_glows.material_override as StandardMaterial3D
 	street_material.albedo_color.a = lamp_strength * 0.28
@@ -2690,23 +2761,6 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 		node.add_child(node.rig)
 		node.solid = _mesh(node.rig, Vector3.ZERO, null, active_vehicle_material)
 	node.solid.material_override = active_vehicle_material
-	if beacon and node.police_marker == null:
-		node.police_marker = Node3D.new()
-		node.rig.add_child(node.police_marker)
-		box(node.police_marker, Vector3(0, 0.66, 0), Vector3(0.42, 0.10, 0.18), Color("#f4efda"))
-		box(node.police_marker, Vector3(-0.12, 0.72, 0), Vector3(0.16, 0.09, 0.18), Color("#3982ee"))
-		box(node.police_marker, Vector3(0.12, 0.72, 0), Vector3(0.16, 0.09, 0.18), Color("#ef8364"))
-	if car.service == 2 and node.tow_marker == null:
-		node.tow_marker = Node3D.new()
-		node.rig.add_child(node.tow_marker)
-		box(node.tow_marker, Vector3(0, 0.68, -0.40), Vector3(0.37, 0.12, 0.17), Color("#efb94e"))
-		var boom := box(node.tow_marker, Vector3(0, 0.84, 0.16), Vector3(0.14, 0.13, 0.80), Color("#596971"))
-		boom.rotation.x = -0.25
-		box(node.tow_marker, Vector3(0, 0.66, 0.54), Vector3(0.08, 0.30, 0.08), Color("#d8dde0"))
-	if node.police_marker != null:
-		node.police_marker.visible = beacon
-	if node.tow_marker != null:
-		node.tow_marker.visible = car.service == 2
 	node.lane = car.lane
 	node.length = car.length
 	node.local_shadow = Transform3D(Basis.from_scale(Vector3(0.96, 1, node.length + 0.42)), Vector3(0.035, -0.009, 0.045))
@@ -2723,6 +2777,14 @@ func _vehicle(car: Traffic.Vehicle) -> CarVisual:
 	node.rig.rotation.x = 0.0
 	node.stopped = car.speed < 0.2
 	_set_brake(node, node.stopped)
+	if beacon and node.police_marker == null:
+		node.police_marker = _mesh(node.rig, Vector3.ZERO, _service_mesh(false), active_vehicle_material)
+	if car.service == 2 and node.tow_marker == null:
+		node.tow_marker = _mesh(node.rig, Vector3.ZERO, _service_mesh(true), active_vehicle_material)
+	if node.police_marker != null:
+		node.police_marker.visible = beacon
+	if node.tow_marker != null:
+		node.tow_marker.visible = car.service == 2
 	return node
 
 func _set_brake(node: CarVisual, stopped: bool) -> void:
@@ -2757,7 +2819,13 @@ func sync(model: Traffic, alpha: float, reduced_motion: bool = false, delta: flo
 			if node.lane != lane:
 				node.lane = lane
 				node.rotation = Vector3(0, [0.0, -PI / 2.0, PI / 2.0, PI][model.roads[lane].direction], 0)
-			var progress := lerpf(car.previous, car.front, alpha) - car.length / 2.0
+			var front := lerpf(car.previous, car.front, alpha)
+			# Meet the simulated bumper at the queue boundary with matching
+			# speed. The same monotone mapping keeps following cars behind.
+			if car.segment == Traffic.INCOMING_SEGMENT and entry_extensions[lane] > 0:
+				var remaining := (model.entrance_boundary(lane) - front) / model.entry_length(lane)
+				front -= entry_extensions[lane] * remaining * remaining
+			var progress := front - car.length / 2.0
 			node.position = model.world(lane, progress)
 			node.position.y += 0.10
 			if model.roads[lane].turn != null or model.roads[lane].bend != null or model.roads[lane].route != null:

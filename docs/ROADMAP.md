@@ -1,5 +1,37 @@
 # Roadmap
 
+## Gameplay frame pacing · Unreleased
+
+- The [traffic clock](GAME_DESIGN.md#traffic-motion) smooths car positions between deterministic 60 Hz ticks. Recovery spans both halves of each slow step. Departing cars keep their speed as they leave the simulation. The title and recorded drives interpolate too. Repeating a learned swipe no longer schedules an unnecessary profile save.
+- Active Web frames follow the browser refresh. The Web canvas uses up to 1.6 million pixels. On Web and mobile, sustained late frames reduce 3D resolution in two steps. This can soften the town on dense screens. The camera, HUD layout and hit targets stay fixed.
+- On Barcelona seed 1725, the first emergency lights triggered 12 WebGL shader compilations near the 15-second mark in a WebKit trace. A Chrome trace showed a 76 ms callback there. Release builds now bake vehicle templates, roof lights and tow gear. Equipment shares the vehicle material in clear weather and rain. The Web pack used for timing was 78,507,056 bytes.
+- In separate instrumented drives, the standard deviation of a cruising car's travel per regular refresh was 0.8% of one tick of travel over 721 Chrome intervals and 0.2% over 691 WebKit intervals. These samples exclude dropped refreshes, Recovery and changes of car. The [benchmark](RELEASE.md#measuring-active-traffic) includes late frames in its timing results.
+- All 19 release suites passed on the Web pack with 494,834 checks, including 954 frame pacing checks. The damaged-save test triggered two expected parse errors. Separate layout, traffic, conditions, playtest and Python summary checks passed during development. Synthetic input on Mac Metal passed 50 presses, 50 grants and 10 retries. The 95th percentile times to a rendered frame were 17.22, 33.67 and 16.85 ms respectively.
+
+The [recorded drives](review/web/frame-times.json) used a Mac with an Apple M3, Continuous Flow and 20 seconds of active traffic after three seconds of warmup. The browser runs used a 1512 × 982 window at 2× density and a 390 × 844 phone viewport at 3×. All three updated browser runs recorded zero shader compilations after the loading screen.
+
+| Runtime and conditions | Average FPS | 99th percentile frame | Longest frame |
+| --- | ---: | ---: | ---: |
+| Chrome, clear day, original | 49.71 | 74.6 ms | 222.8 ms |
+| Chrome, clear day, updated | 59.96 | 17.9 ms | 19.5 ms |
+| Chrome, rainy night | 59.95 | 18.0 ms | 19.2 ms |
+| WebKit phone viewport, clear day, original | 59.61 | 26.0 ms | 100.0 ms |
+| WebKit phone viewport, clear day, updated | 59.90 | 22.0 ms | 49.0 ms |
+| Godot Mobile on Mac Metal, clear day | 59.96 | 17.2 ms | 33.2 ms |
+
+Long frames remain possible. A separate 45-second Chrome drive during development averaged 59.97 FPS with a 44.4 ms maximum. Check sustained play on physical iPhones in Safari and the native app, including thermal load, device rotation and high-refresh displays. Verify perceived smoothness and the clarity of small vehicles with human players.
+
+## Responsive Web layout · Unreleased
+
+- Fixed the [World Tour background at intermediate widths](review/web/tour-stacked.jpg). The sky covers the window when the landmark moves above the map or postcards. The rendered regression test found eight exposed areas on the old build at 850 × 720 and 620 × 790. All 317 scene checks and 703 map routes passed on the updated Web pack. Chrome and WebKit on Mac resized from 1280 × 720 to 390 × 844 and back with the Tour open.
+- The [browser layout](GAME_DESIGN.md#browser-layout) uses the full safe viewport. The dock and title share the horizontal centerline. Wide windows center the menu panels. The Tour map sits between the landmark and a road sign with the selected stop’s targets. The map keeps the cities at the edges of a group in view when zooming. The short landscape layout scales controls using the browser's CSS dimensions.
+- The [loading screen](review/web/loading.jpg) shows progress using a taxi and the game's title lettering. It stays in place until the first town frame renders. A failed download offers a retry. The web export includes the logo, Nunito Black and its license. A Chrome test blocked the first script request, clicked Try again, delayed the game pack and verified that the loader showed 33% before the title appeared.
+- Added a landscape view to the scenery bake. Where the wider camera reveals a traffic spawn, incoming vehicles use the available road before the spawn point and meet the simulation at the queue boundary. Traffic tuning, saves and scoring are unchanged.
+- Godot 4.7.2 exported the single-threaded Web build. The first responsive build grew from 64,287,004 to 78,319,868 bytes. Its 18 release suites passed 493,880 checks, including 703 map routes. The damaged-save fixture produces two expected parse errors. The layout suite passed 1,937,111 checks across eight sizes, including centered wide menus, separated footer targets in short landscape windows, van entry and queue alignment at 1920 × 1080. The rendered 390 × 844 motion fixture passed 45 checks. The Tour art fixture verified 100 landmarks, companion scenes and fleets.
+- Tested [the title](review/web/title.jpg), [Tour](review/web/tour.jpg), map zoom, keyboard controls, pause, resizing and mouse drags in Chrome and WebKit at 1280 × 720, 760 × 820 and 1520 × 680. Touch WebKit at 3× density rotated from 390 × 844 to 844 × 390 and back. At 844 × 390 the beginnings of 11 of 533 incoming roads were inside the camera view. A vehicle can appear at the visible end of the road on these wide screens.
+- The source scenery run passed 677,459 checks on the expanded scenery before the visual entry adjustment. The Python playtest summary test passed. A separate scenery run against an earlier Web pack was interrupted by replacing the pack during the test. The responsive Web checks above used a stable copy.
+- Check physical iPhone Safari rotation, the native portrait app and desktop play with human players. Review short-screen text, touch targets, the outer ends of roads on ultrawide screens and loading time on a mobile connection.
+
 ## Version 1.50.0 · Build 66
 
 [Matched Las Vegas screens](RELEASE.md#open-exits--build-66) · [Every road and control mode](review/exit-audit.csv) · [Phone checks](DEVICE_TEST.md)

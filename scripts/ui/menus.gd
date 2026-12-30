@@ -106,7 +106,9 @@ func layout() -> void:
 	if not overlay_visible():
 		if game.is_terminal():
 			inspection = true
-			actions["show_result"] = Rect2(18, hud.size.y - hud.safe_bottom - 64, hud.size.x - 36, 60)
+			var width := minf(hud.size.x - 36, 440)
+			var height := maxf(60, row_height)
+			actions["show_result"] = Rect2((hud.size.x-width)/2, hud.size.y - hud.safe_bottom - height - 4, width, height)
 		else:
 			actions["pause"] = hud.pause_rect()
 		return
@@ -129,13 +131,16 @@ func layout() -> void:
 				pause()
 	if footer.is_empty():
 		primary("dismiss", "Back to title" if game.at_title else ("View scene" if game.is_terminal() else "Resume"))
-	# All tabs use one bottom sheet, with room for the largest chapter.
+	# All tabs share a sheet, with room for the largest chapter.
 	# Header, body start, tab strip and footer are invariant within a viewport.
 	body_height = maxf(4.0 * maxf(row_height, 62.0) + row_height, 58.0 + 30.0 + 32.0 + 28.0 + 2.0 * row_height)
 	var footer_height := maxf(row_height, 62.0)
 	var total: float = 22.0 + row_height + header_height() + body_height + footer_height + hud.safe_bottom + 14.0
 	var width := minf(hud.size.x, 500.0)
 	box = Rect2((hud.size.x - width) / 2.0, hud.size.y - total, width, total)
+	if StreetLayout.wide(hud.size):
+		width = maxf(540.0, 8.0 * row_height + 48.0)
+		box = Rect2((hud.size - Vector2(width, total)) / 2, Vector2(width, total))
 	var tab_row := {"items": tabs, "height": row_height}
 	tab_bounds = row_rects(box.position.y + 22.0, tab_row)
 	for i in range(tabs.size()):
@@ -151,11 +156,15 @@ func layout() -> void:
 			if not action.is_empty():
 				actions[action] = rect
 	var y := heading_top + header_height()
+	# Leave a gap between the last row and the footer, even after rounding.
+	var footer_top := y + body_height + 2.0
 	if page=="card":
 		export_bounds = Rect2(box.position.x+10,heading_top,box.size.x-20,header_height()+190)
 	if tour_visible():
 		var touch := StreetLayout.touch_size(hud.get_viewport())
-		if box.position.y > hud.safe_top+touch+12:
+		if StreetLayout.wide(hud.size):
+			actions["map_spin"] = Rect2((box.position.x-touch)/2, hud.size.y-hud.safe_bottom-touch-24, touch, touch)
+		elif box.position.y > hud.safe_top+touch+12:
 			actions["map_spin"] = Rect2(box.end.x-touch-10, box.position.y-touch-10, touch, touch)
 	if map_visible():
 		var touch := StreetLayout.touch_size(hud.get_viewport())
@@ -169,7 +178,7 @@ func layout() -> void:
 			if not action.is_empty():
 				actions[action] = rects[i]
 		y += float(row.height)
-	footer_bounds = Rect2(box.position.x + 24.0, hud.size.y - hud.safe_bottom - 14.0 - footer_height, box.size.x - 48.0, footer_height)
+	footer_bounds = Rect2(box.position.x + 24.0, footer_top, box.size.x - 48.0, footer_height)
 	actions[footer.action] = footer_bounds
 
 func header_height() -> float:
@@ -185,8 +194,12 @@ func row_rects(y: float, row: Dictionary) -> Array[Rect2]:
 
 func layout_title() -> void:
 	var w := minf(hud.size.x - 48.0, 440.0)
+	var wide := StreetLayout.wide(hud.size)
 	var dock_height := maxf(68, row_height)
-	var dock := Rect2((hud.size.x - w) / 2, hud.size.y - hud.safe_bottom - dock_height - 6, w, dock_height)
+	var x := (hud.size.x - w) / 2
+	var bottom: float = hud.size.y - hud.safe_bottom - (24 if wide else 6)
+	if hud.keyboard_hints: bottom -= 52
+	var dock := Rect2(x, bottom - dock_height, w, dock_height)
 	var side := roundf(w * 0.218)
 	actions["arcade"] = Rect2(dock.end.x - 3 * side,dock.position.y,side,dock.size.y)
 	actions["tour"] = Rect2(dock.position, Vector2(w - 3 * side, dock.size.y))
@@ -328,9 +341,10 @@ func pause() -> void:
 		stats.values = [["CARS",progress],["POINTS",str(game.total_score())],["BEST",Book.clock(game.best) if model.city.mode=="survival" else (str(game.best) if game.best > 0 else "–")]]
 		add_row([stats],66)
 		if game.continuous_flow:
-			add_row([item("","Up / down","Swipe vertically","axis",0),item("","Left / right","Swipe sideways","axis",1)],58)
+			add_row([item("","Up / down","W / S" if hud.keyboard_hints else "Swipe vertically","axis",0),
+				item("","Left / right","A / D" if hud.keyboard_hints else "Swipe sideways","axis",1)],58)
 		else:
-			note("Swipe to send traffic in that direction.",42)
+			note("Use arrow keys or WASD to send traffic." if hud.keyboard_hints else "Swipe to send traffic in that direction.",42)
 		if not game.arcade.is_empty():
 			match model.city.mode:
 				"trial":
@@ -364,7 +378,7 @@ func pause() -> void:
 		elif not game.daily_date.is_empty():
 			add_row([item("leave_daily", "Return to road", "›")])
 	if not game.detour():
-		note("Tap outside or swipe down to close.",30)
+		note("Click outside or press Esc to close." if hud.keyboard_hints else "Tap outside or swipe down to close.",30)
 	if not game.at_title:
 		primary("resume", "Resume")
 
@@ -413,7 +427,10 @@ func map_levels() -> void:
 	var data := WorldTour.data(board)
 	eyebrow = "%d / %d   ·   DAILY IN CARDS" % [tour_cleared(), WorldTour.COUNT]
 	title = "World Tour"
-	subtitle = "Tap a number to zoom" if tour_map.zoom == 1.0 else "Tap a pin or drag the map"
+	if hud.keyboard_hints:
+		subtitle = "Scroll to zoom or drag the map"
+	else:
+		subtitle = "Tap a number to zoom" if tour_map.zoom == 1.0 else "Tap a pin or drag the map"
 	chapter_controls = [item("postcards", "Cards", "", "choice"), item("world_list", "List", "", "choice")]
 	add_row([
 		item("map_minus" if tour_map.zoom>1 else "", "−", "", "map_tool"),
@@ -588,7 +605,7 @@ func result() -> void:
 			note("Replay %+d points" % (shift.score - int(game.special_prior.score)), 28)
 		add_row([item("same_seed", "Same seed"), item("special_return", "Return to road")])
 		add_row([item("inspect", "View scene")])
-		primary("advance", "New shift", "Swipe up")
+		primary("advance", "New shift", "Up arrow" if hud.keyboard_hints else "Swipe up")
 		return
 	chapter_controls = [item("card","Share","","choice")]
 	if not model.completed and not game.film.frames.is_empty(): chapter_controls.append(item("watch","Watch","","choice"))
@@ -608,7 +625,7 @@ func result() -> void:
 		if model.city.mode=="mission": note(Traffic.City.MISSIONS[model.level][1])
 		add_row([item("rankings","Records"),item("same_seed","Same seed")])
 		add_row([item("leave_arcade","Return to road")])
-		primary("advance","New tour" if model.city.mode=="endless" else "Retry","Swipe up")
+		primary("advance","New tour" if model.city.mode=="endless" else "Retry","Up arrow" if hud.keyboard_hints else "Swipe up")
 		return
 	var on_tour: bool = WorldTour.contains(game.level) and game.daily_date.is_empty()
 	var victory := "Bonus cleared" if game.daily_date.is_empty() else "Daily cleared"
@@ -660,7 +677,7 @@ func result() -> void:
 		note(("Daily stamp + Local" if DriveRecords.skill_met(model) else "Daily stamp earned") if not game.daily_date.is_empty() else "Landmark earned", 28)
 	add_row([item("same_seed", "Same seed"), item("rankings","Records"), item("inspect", "View scene") if game.daily_date.is_empty() else item("leave_daily", "Return to road")])
 	var destination: int = game.next_destination() if model.completed and game.daily_date.is_empty() else -1
-	primary("advance", "Next · " + Traffic.LEVEL_NAMES[destination] if destination >= 0 else ("Replay" if model.completed or not game.daily_date.is_empty() else "Retry"), "Swipe up")
+	primary("advance", "Next · " + Traffic.LEVEL_NAMES[destination] if destination >= 0 else ("Replay" if model.completed or not game.daily_date.is_empty() else "Retry"), "Up arrow" if hud.keyboard_hints else "Swipe up")
 
 func action_at(at: Vector2) -> String:
 	layout()
@@ -685,10 +702,11 @@ func rect_for(action: String) -> Rect2:
 func sync_layers() -> void:
 	var open := overlay_visible()
 	if open or game.at_title or game.is_terminal(): layout()
-	motion.show_layers(open, game.at_title and not open, box.size.y, game.menu_drag_offset)
+	var travel := hud.size.y - box.position.y
+	motion.show_layers(open, game.at_title and not open, travel, game.menu_drag_offset)
 	if not open and not motion.sheet.visible: tour_map.release_scenes()
 	if motion.sheet.visible and not tour_visible() and box.size.y>0:
-		var fraction := 1.0-clampf(motion.sheet.position.y/box.size.y,0,1)
+		var fraction := 1.0-clampf(motion.sheet.position.y/maxf(1, travel),0,1)
 		hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(INK,0.32*fraction))
 	if open:
 		for i in range(tabs.size()):
@@ -705,7 +723,7 @@ func draw_backdrop() -> void:
 		draw_item(actions.show_result, item("show_result", "Results", "", "primary"))
 		return
 	if tour_visible():
-		tour_map.show_preview(hud, game, box.position.y, actions.get("map_spin",Rect2()))
+		tour_map.show_preview(hud, game, box, actions.get("map_spin",Rect2()))
 
 # A miniature of the region's actual two-tone reward in the passport.
 func _regional_vehicle(at: Vector2) -> void:
@@ -732,8 +750,9 @@ func _regional_vehicle(at: Vector2) -> void:
 func draw_sheet() -> void:
 	if not overlay_visible(): return
 	paint = motion.sheet
-	paint.panel(box.grow_individual(0,5,0,28), Color(INK,0.21), 26)
-	paint.panel(box.grow_individual(0,0,0,28), PAPER, 24)
+	var base := box if StreetLayout.wide(hud.size) else box.grow_individual(0,0,0,28)
+	paint.panel(base.grow_individual(0,5,0,5), Color(INK,0.21), 26)
+	paint.panel(base, PAPER, 24)
 	paint.panel(Rect2(box.get_center().x-21,box.position.y+9,42,5),Color("#92a49e"),3)
 	var rail: Rect2 = tab_bounds.front().merge(tab_bounds.back())
 	paint.panel(rail.grow_individual(3,-3,3,-3),Color("#e6e4d5"),12)
@@ -773,8 +792,9 @@ func draw_title() -> void:
 	var w := minf(hud.size.x - 36.0, 440)
 	var h := w * LOGO.get_height() / LOGO.get_width()
 	var top: float = hud.safe_top + 21.0
-	paint.draw_texture_rect(LOGO, Rect2((hud.size.x - w) / 2, top, w, h), false)
-	paint.tour_badge(Vector2(hud.size.x/2,top+h+12))
+	var center: float = actions.play.get_center().x
+	paint.draw_texture_rect(LOGO, Rect2(center - w/2, top, w, h), false)
+	paint.tour_badge(Vector2(center,top+h+12))
 	var goal: int = game.model.goal()
 	var place := board_title()
 	if WorldTour.contains(game.level):
@@ -794,7 +814,14 @@ func draw_title() -> void:
 	if game.best > 0:
 		place = board_title()
 		target = "Best %d" % game.best
-	draw_item(actions.play, item("play", "Swipe up to play", "%s · %s" % [place,target], "primary"))
+	draw_item(actions.play, item("play", "Play" if hud.keyboard_hints else "Swipe up to play", "%s · %s" % [place,target], "primary"))
+	if hud.keyboard_hints:
+		var dock: Rect2 = actions.tour.merge(actions.settings)
+		var hints := Rect2(dock.position.x+3,dock.end.y+10,dock.size.x-6,40)
+		paint.panel(hints,INK,10)
+		var guide := "Enter to play   ·   WASD or arrows to drive   ·   Esc to pause"
+		if hints.size.x < 390: guide = "Enter to play   ·   Arrows to drive   ·   Esc to pause"
+		paint.fit_label(hints.get_center()+Vector2(0,5),guide,15,hints.size.x-12,PAPER,true)
 	for key in ["tour","arcade","neighborhoods","settings"]:
 		var rect: Rect2 = actions[key]
 		var tint := Color("#086c65") if key=="tour" else Color("#21464e")

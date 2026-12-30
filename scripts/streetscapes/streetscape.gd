@@ -314,7 +314,7 @@ func extend_frontage(kind: String, maximum: int) -> void:
 	var right := town.camera.global_basis.x
 	var up := town.camera.global_basis.y
 	# Reserve adjoining parcels through the cropped edges as well as inside
-	# the union of the supported portrait views.
+	# the union of the supported views.
 	var frame := town.scenery_bounds.grow(1.55)
 	for lane in range(board.lane_count()):
 		var limits := town._road_limits(lane)

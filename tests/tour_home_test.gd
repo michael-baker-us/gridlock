@@ -121,6 +121,34 @@ func close() -> void:
 	game.queue_free()
 	await process_frame
 
+func keypress(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	game._input(event)
+
+func resize_and_drive() -> void:
+	game.hud.keyboard_hints = true
+	game.reduced_motion = false
+	keypress(KEY_RIGHT)
+	root.size = Vector2i(1440, 900)
+	await process_frame
+	var play: Rect2 = game.hud.action_rect("play")
+	check(is_equal_approx(play.get_center().x, game.hud.size.x / 2) and game.hud.menu_action_at(play.get_center()) == "play", "Wide title centers Play and its hit area")
+	check(game.at_title and is_zero_approx(game.town.camera.h_offset), "Resize settles the browsing camera")
+	keypress(KEY_ENTER)
+	var drive: Traffic = game.model
+	check(not game.at_title and drive.commands.size() == 1, "Enter starts one drive")
+	keypress(KEY_D)
+	check(drive.commands.size() == 2, "A horizontal key controls traffic")
+	keypress(KEY_ESCAPE)
+	check(game.suspended, "Escape pauses")
+	root.size = Vector2i(390, 844)
+	await process_frame
+	check(game.suspended and game.model == drive and drive.commands.size() == 2, "Resize preserves pause and traffic")
+	keypress(KEY_ESCAPE)
+	check(not game.suspended and game.model == drive, "Escape resumes the same drive")
+
 func run() -> void:
 	root.size = Vector2i(390,844)
 	await launch()
@@ -172,6 +200,9 @@ func run() -> void:
 		game.records.clears[str(board)] = true
 	game.hud.menus.layout()
 	check(game.hud.menus.title == "Tour complete" and game.next_destination() == -1, "All 100 stamps finish the tour")
+	await close()
+	await launch()
+	await resize_and_drive()
 	await close()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("Tour home: %d checks, %d errors" % [checks,errors])

@@ -108,6 +108,11 @@ var total_cars := 0
 var total_nonstop := 0
 var recovery_best := 0
 var leg := 0
+# Let requestAnimationFrame pace active Web frames. A second 60 FPS timer
+# can miss a refresh when the browser callback arrives slightly early.
+var active_fps := 0 if OS.has_feature("web") else 60
+var render_budget := preload("res://scripts/render_budget.gd").new() if OS.has_feature("web") or OS.has_feature("mobile") else null
+var traffic_clock := preload("res://scripts/traffic_clock.gd").new()
 var slow_ticks := 0
 var pullback := 0.0
 var card_status := ""
@@ -155,6 +160,7 @@ func _ready() -> void:
 		records.resize(Traffic.LEVEL_COUNT)
 		records.fill(0)
 	_configure_run()
+	_fit_browser()
 	get_tree().auto_accept_quit = false
 	_load()
 	add_child(live)
@@ -197,13 +203,15 @@ func _ready() -> void:
 	if at_title:
 		# Daily and bonus drives never replace the tour on the next launch.
 		level = tour_stop
-		Engine.max_fps = 30
+	Engine.max_fps = active_fps
 	_reset()
 	if requested_special in SpecialShift.KEYS and stress == null:
 		_start_special(requested_special, model.seed_value)
 	_update_safe_area()
 	get_viewport().size_changed.connect(_viewport_changed)
 	call_deferred("_update_safe_area")
+	if OS.has_feature("web"):
+		RenderingServer.frame_post_draw.connect(_browser_ready, CONNECT_ONE_SHOT)
 	if stress != null:
 		# A focus notification can arrive before command-line options are read.
 		# The explicit benchmark must start even when its window opens behind
@@ -517,7 +525,10 @@ func _update_safe_area() -> void:
 	if hud == null or town == null:
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	if OS.has_feature("mobile"):
+	if render_budget:
+		render_budget.resize(get_window())
+	# The Web shell already insets the frame on all four sides.
+	if OS.has_feature("mobile") and not OS.has_feature("web"):
 		var safe := DisplayServer.get_display_safe_area()
 		var window := DisplayServer.window_get_size()
 		if window.y > 0:
@@ -532,10 +543,33 @@ func _update_safe_area() -> void:
 			special_town.fit_special(viewport_size, top + 16.0, bottom + 18.0)
 		else:
 			town.fit_board(viewport_size, top, bottom)
+			if loss_hold > 0 and pullback > 0:
+				pullback = town.camera.size
 		hud.queue_redraw()
 
+func _browser_ready() -> void:
+	# Download completion precedes the first rendered town.
+	var browser := JavaScriptBridge.get_interface("window")
+	if browser != null and browser.gridlockReady != null:
+		browser.gridlockReady()
+
+func _fit_browser() -> void:
+	if not OS.has_feature("web"): return
+	var browser := JavaScriptBridge.get_interface("window")
+	if browser == null: return
+	var css_size := Vector2i(int(browser.innerWidth), int(browser.innerHeight))
+	if css_size.x < 1 or css_size.y < 1: return
+	var window := get_window()
+	StreetLayout.web_pixel_ratio = float(window.size.y) / css_size.y
+	var canvas := StreetLayout.web_canvas(css_size)
+	if window.content_scale_size != canvas:
+		window.content_scale_size = canvas
+
 func _viewport_changed() -> void:
+	_fit_browser()
 	_cancel_touch()
+	if at_title:
+		hud.motion.finish_browse()
 	_update_safe_area()
 
 func is_terminal() -> bool:
@@ -746,8 +780,8 @@ func _title_traffic(delta: float) -> void:
 	if reduced_motion or model.tour.is_empty():
 		_end_preview()
 		return
-	preview_elapsed += minf(delta,0.1)
-	if preview_elapsed < 1.0/30: return
+	var elapsed := minf(delta, 0.1)
+	preview_elapsed += elapsed
 	if preview == null or preview.failed_lane >= 0 or preview.tick > 5400:
 		town.clear_vehicles()
 		preview = Traffic.new(model.seed_value, level, 0, true, false, "preview")
@@ -760,7 +794,8 @@ func _title_traffic(delta: float) -> void:
 		preview.step()
 		preview.take_events()
 		preview_elapsed -= Traffic.DT
-	town.sync(preview,1.0,false,1.0/30.0)
+	var alpha := traffic_clock.sample(preview, preview_elapsed / Traffic.DT, elapsed)
+	town.sync(preview, alpha, false, traffic_clock.elapsed)
 	town.road_arrows.visible = false
 	if precipitation.visible:
 		weather_clock += delta
@@ -775,15 +810,27 @@ func _end_preview() -> void:
 	town.road_arrows.visible = true
 	town.sync(model,1.0,reduced_motion)
 
+# During the Recovery effect physics advances traffic every second tick.
+# Span both halves of that interval without repeating the first half.
+func _traffic_fraction(fraction: float) -> float:
+	return (float(slow_ticks % 2) + fraction) * 0.5 if slow_ticks > 0 else fraction
+
 func _process(delta: float) -> void:
 	if resetting or model == null or not window_active:
 		return
+	if render_budget:
+		if suspended or Engine.max_fps != active_fps:
+			render_budget.reset_sample()
+		elif render_budget.sample(Time.get_ticks_usec()):
+			get_viewport().scaling_3d_scale = render_budget.scale_for(get_window().size)
 	if suspended or at_title:
-		if at_title and not suspended: _title_traffic(delta)
+		if suspended: traffic_clock.reset()
+		elif at_title: _title_traffic(delta)
 		# Only refresh the visible city clock. Driving keeps its start conditions.
 		if suspended and menu == "conditions" and using_live() and int(Time.get_unix_time_from_system()) / 60 != live_minute:
 			_refresh_conditions()
-		Engine.max_fps = 60 if finger != -2 or hud.motion.animating() else 30
+		var moving := at_title and not suspended and preview != null
+		Engine.max_fps = active_fps if moving or finger != -2 or hud.motion.animating() else 30
 		return
 	if special != null:
 		if not special.terminal() and precipitation.visible and not reduced_motion:
@@ -819,9 +866,13 @@ func _process(delta: float) -> void:
 	if precipitation.visible and not reduced_motion and model.failed_lane < 0 and not model.completed:
 		weather_clock += delta
 		precipitation_material.set_shader_parameter("elapsed", weather_clock)
-	Engine.max_fps = 60 if running or animating or finger != -2 or stress != null else 30
+	Engine.max_fps = active_fps if running or animating or finger != -2 or stress != null else 30
 	if running or animating:
-		town.sync(model, Engine.get_physics_interpolation_fraction() if running else 1.0, reduced_motion, delta if running else 0.0)
+		var alpha := 1.0
+		if running:
+			var fraction := _traffic_fraction(Engine.get_physics_interpolation_fraction())
+			alpha = traffic_clock.sample(model, fraction, delta * (0.5 if slow_ticks > 0 else 1.0))
+		town.sync(model, alpha, reduced_motion, traffic_clock.elapsed if running else 0.0)
 		hud.queue_redraw()
 	if stress != null and stress.frame(model, get_viewport()):
 		_shutdown()
@@ -925,7 +976,7 @@ func _resume() -> void:
 	pending_overload = queue_overload
 	focus_action = ""
 	inspect_result = false
-	Engine.max_fps = 30 if at_title else 60
+	Engine.max_fps = active_fps
 	hud.queue_redraw()
 	if playtest != null:
 		if special != null:
@@ -1451,7 +1502,7 @@ func _begin(at: Vector2, id: int) -> void:
 		hud.queue_redraw()
 		return
 	finger = id
-	Engine.max_fps = 60
+	Engine.max_fps = active_fps
 	origin = at
 	committed = false
 	touch_moved = false
@@ -1506,7 +1557,7 @@ func _drag(at: Vector2, id: int) -> void:
 	if touch_preview and not menu_dismiss_drag and not menu_gesture_cancelled and hud.menus.tour_map.preview:
 		if touch_moved or (absf(movement.x)>=12 and absf(movement.x)>absf(movement.y)):
 			touch_moved = true
-			hud.menus.tour_map.preview.yaw = preview_yaw + movement.x*TAU/hud.size.x
+			hud.menus.tour_map.preview.yaw = preview_yaw + movement.x*TAU/hud.menus.tour_map.preview_bounds.size.x
 			hud.queue_redraw()
 			return
 	if touch_started_map:
@@ -1563,7 +1614,7 @@ func _attempt(direction: int, source: String) -> void:
 		_end_preview()
 		at_title = false
 		if using_live(): _refresh_conditions()
-		Engine.max_fps = 60
+		Engine.max_fps = active_fps
 	if special != null:
 		_special_attempt(direction)
 		return
@@ -1599,13 +1650,18 @@ func _attempt(direction: int, source: String) -> void:
 		if not repeat: _cue("ready")
 		hud.queue_redraw()
 	elif selected:
+		var prior_directions := learned_directions
+		var prior_multi := learned_multi
+		var prior_roundabout := learned_roundabout
 		if accepted > 0:
 			learned_directions |= 1 << direction
 			if model.continuous_flow:
 				learned_directions |= 1 << Traffic.OPPOSITE[direction]
 		learned_multi = learned_multi or accepted > 1
 		learned_roundabout = learned_roundabout or model.roundabout in ready
-		save_dirty = true
+		# Ordinary phase changes do not need to rewrite the profile and backup.
+		if prior_directions != learned_directions or prior_multi != learned_multi or prior_roundabout != learned_roundabout:
+			save_dirty = true
 		for crossing in ready:
 			ring_pulses[crossing] = 1.0
 			ring_kinds[crossing] = "release"
@@ -1764,7 +1820,7 @@ func _start_special(key: String, seed_override: int = -1, mode_override: int = -
 	inspect_result = false
 	suspended = false
 	menu = "pause"
-	Engine.max_fps = 60
+	Engine.max_fps = active_fps
 	_cancel_touch()
 	_update_safe_area()
 	special_log_open = true

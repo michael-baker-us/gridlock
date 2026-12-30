@@ -24,6 +24,24 @@ func draw_frame() -> void:
 	await process_frame
 	RenderingServer.force_draw()
 
+func check_tour_resize(map: TourMap) -> void:
+	# Shrink from side-by-side to a stacked preview with exposed margins.
+	for window_size in [Vector2i(960,720), Vector2i(850,720), Vector2i(620,790)]:
+		root.size = window_size
+		root.content_scale_size = StreetLayout.web_canvas(window_size)
+		await draw_frame()
+		await draw_frame()
+		if StreetLayout.wide(game.hud.size): continue
+		var sheet: Rect2 = game.hud.menus.box
+		check(sheet.position.x > 16 and map.preview_bounds.end.y <= sheet.position.y, "Stacked Tour leaves side margins")
+		var frame := root.get_texture().get_image()
+		for fraction in [0.65, 0.9]:
+			var sky := map.preview.sky_color.gradient.sample(fraction)
+			for x in [8, frame.get_width() - 9]:
+				var pixel := frame.get_pixel(x, int(frame.get_height() * fraction))
+				check(absf(pixel.r - sky.r) < 0.06 and absf(pixel.g - sky.g) < 0.06 and absf(pixel.b - sky.b) < 0.06,
+					"Tour sky covers the streets beside the sheet at %s, x=%d" % [window_size, x])
+
 func _run() -> void:
 	if DisplayServer.get_name()=="headless":
 		push_error("Tour scenes require a rendering display")
@@ -90,6 +108,7 @@ func _run() -> void:
 	await process_frame
 	check(pos!=preview.car.position and plane!=terrain.plane.position,"Car and plane travel")
 	check(game.model.tick==tick and game.model.commands.is_empty(),"Map never dispatches traffic")
+	await check_tour_resize(map)
 	game._menu_action("world_list")
 	await draw_frame()
 	await process_frame

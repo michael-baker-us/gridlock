@@ -10,8 +10,12 @@ var menus: StreetMenus
 var motion := StreetMotion.new()
 var readout_rect := Rect2()
 var notice_rect := Rect2()
+var keyboard_hints := false
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		var browser := JavaScriptBridge.get_interface("window")
+		keyboard_hints = browser != null and bool(browser.matchMedia("(pointer: fine)").matches)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	motion.setup(self, game)
@@ -340,7 +344,7 @@ func _opening(badge: Rect2, m: Traffic) -> void:
 	else:
 		direction_arrow(center,[Vector2.UP,Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN][heading],tint,0.78)
 	fit_label(Vector2(area.end.x-(4 if wide else 19),center.y+5),str(seconds),15,14,tint,true)
-	if wide: fit_label(center+Vector2(28,5),"Swipe",13,34,tint,true)
+	if wide: fit_label(center+Vector2(28,5),"Keys" if keyboard_hints else "Swipe",13,34,tint,true)
 
 func _draw_controls() -> void:
 	var center := pause_rect().get_center()

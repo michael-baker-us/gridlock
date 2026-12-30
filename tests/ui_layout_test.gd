@@ -25,11 +25,31 @@ func check_page(description: String) -> void:
 			if other != action:
 				check(not rect.intersects(actions[other]), "%s: separate targets %s/%s" % [description, action, other])
 	if hud.menus.overlay_visible():
+		if StreetLayout.wide(hud.size):
+			check(hud.menus.box.get_center().is_equal_approx(hud.size / 2), description + ": centered menu")
 		check(hud.menus.box.position.y >= hud.safe_top - 0.5, description + ": sheet fits safe area")
 		var used: float = 0.0
 		for row in hud.menus.rows:
 			used += float(row.height)
 		check(used <= hud.menus.body_height + 0.5, description + ": all content fits above the pinned footer")
+
+func check_wide_arrivals() -> void:
+	var model: Traffic = game.model
+	var town: Town = game.town
+	for lane in model.lane_count():
+		if model.is_receiver(lane) or not model.lane_enabled(lane): continue
+		if model.level == Traffic.GARAGE and lane == Traffic.GARAGE_LANE: continue
+		check(model._spawn_incoming(lane, 2), "Spawn an incoming van on each approach")
+		var van: Traffic.Vehicle = model.lanes[lane].back()
+		town.sync(model, 1.0, true)
+		var position: Vector3 = town.vehicles[van.id].position
+		check(not root.get_visible_rect().has_point(town.camera.unproject_position(position)),
+			"Level %d lane %d van enters from outside the desktop view" % [model.level, lane])
+		check(van.front == model.entry_for(lane), "Framing preserves simulation progress")
+		van.front = model.entrance_boundary(lane)
+		town.sync(model, 1.0, true)
+		var expected := model.world(lane, van.front - van.length/2) + Vector3.UP * 0.10
+		check(expected.is_equal_approx(town.vehicles[van.id].position), "Van meets the queue at its actual position")
 
 func run() -> void:
 	game = load("res://scenes/main.tscn").instantiate()
@@ -44,11 +64,15 @@ func run() -> void:
 	game.haptics_enabled = false
 	for level in range(Traffic.LEVEL_COUNT):
 		game._unlock_level(level)
-	for resolution in [Vector2i(320,568), Vector2i(320,693), Vector2i(375,667), Vector2i(390,844), Vector2i(430,932)]:
+	for resolution in [Vector2i(320,568), Vector2i(320,693), Vector2i(375,667), Vector2i(390,844), Vector2i(430,932),
+			Vector2i(844,390), Vector2i(1024,768), Vector2i(1920,1080)]:
 		root.size = resolution
+		root.content_scale_size = StreetLayout.web_canvas(resolution)
 		await process_frame
-		game.hud.safe_top = 60 if resolution.x >= 390 else 20
-		game.hud.safe_bottom = 34 if resolution.x >= 390 else 20
+		var inset: bool = resolution.x >= 390 and resolution.y > resolution.x
+		game.hud.safe_top = 60 if inset else 20
+		game.hud.safe_bottom = 34 if inset else 20
+		game.hud.keyboard_hints = resolution.x >= 1024
 		game.at_title = true
 		game.suspended = false
 		check_page("Title %s" % resolution)
@@ -72,6 +96,8 @@ func run() -> void:
 						var at := hud.screen(lane,progress)
 						var offset := hud.road_normal(lane,progress)*hud.road_offset(lane,progress)
 						check(visible.has_point(at+offset) and visible.has_point(at-offset), "%s level %d: queue %d/%d fits" % [resolution,level,lane,segment])
+			if resolution == Vector2i(1920,1080):
+				check_wide_arrivals()
 			game._suspend()
 			check_page("Pause %d %s" % [level,resolution])
 			var overlay: Rect2 = hud.menus.box

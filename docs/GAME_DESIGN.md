@@ -1,5 +1,23 @@
 # Game design
 
+## Traffic motion
+
+Target 60 frames per second during a drive. The simulation still advances in deterministic 1/60-second ticks. Car rendering uses a shared clock that smooths short and long frames and stays within the two most recent bumper positions. A dropped refresh resynchronizes to the current tick. During Recovery each traffic step spans two physics ticks. The title uses the same interpolation with its own traffic model. Results playback interpolates between its existing 15 Hz snapshots.
+
+Active browser frames follow the display refresh, including on high-refresh monitors. Native play targets 60 FPS. Set [Godot's physics jitter fix](https://docs.godotengine.org/en/stable/classes/class_engine.html#class-engine-property-physics-jitter-fix) to zero for this custom interpolation. Keep gameplay and scoring independent of [3D resolution scaling](https://docs.godotengine.org/en/stable/tutorials/3d/resolution_scaling.html).
+
+Keep the web canvas within 1.6 million pixels and fill the available CSS area. On mobile and web, render the town at up to 1.44 million pixels. When four or more frames take at least 25 ms in a 1.5-second sample, step down to 1.10 million and then 0.81 million pixels. Raise detail one step after ten steady samples. Background gaps and pauses do not count toward a downgrade. These thresholds are provisional. Changing 3D detail leaves the camera framing, HUD and touch coordinates alone.
+
+## Browser layout
+
+The browser uses the space inside the device safe area. Keep the full playable approaches and final crossings visible as the window changes shape. Resizing cancels an unfinished gesture and preserves the drive, score and pause state. The iPhone app keeps its portrait orientation.
+
+The web loading screen uses the title lettering and a taxi that tracks the download. Keep it visible while the first town is being drawn. The logo and start controls share the horizontal centerline in both orientations.
+
+Wide windows center every menu on the screen, with the Tour landmark on the left and a road sign showing the selected stop and targets on the right. Narrow windows keep the bottom sheet. The Tour sky fills the entire window behind the map and postcards, including the margins beside the sheet. Selecting a numbered map group keeps its outer cities in view. Closely spaced pins can spread out with lines to their real locations.
+
+Touch and mouse drags use the same gesture rules. With a mouse, the title also shows keyboard hints. Left and Right browse stops, Enter starts the selected stop, and WASD or arrow keys send the same commands as swipes. Escape pauses or dismisses the menu. Up retries or continues from results.
+
 ## Open exits · 1.50.0
 
 Traffic tuning 32 keeps cars moving on a clear road out of the district, even if every crossing shows a backup. Amber exit stripes slow the lead car for one vehicle space. On divided roads, cars reserve room in the next block before crossing, even when the district is congested. This prevents opposing queues from locking both ends of the same street. Monte Carlo, New York, São Paulo, Kuala Lumpur, Berlin and Lima also reserve room on a connector inside a short loop. A real queue, crossing reservation or blocked receiving lane can still stop a car. Only a physical deadlock can end a drive with Queue Overload off. Score version 4, progression and controls stay the same. The new speeds are provisional pending playtesting.

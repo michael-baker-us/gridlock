@@ -98,13 +98,18 @@ func _run() -> void:
 	var original: Traffic = game.model
 	tap("tour")
 	check(game.hud.menus.map_visible(),"World Tour opens the map")
-	for size in [Vector2i(320,568), Vector2i(320,693), Vector2i(375,667), Vector2i(390,844), Vector2i(430,932)]:
+	for size in [Vector2i(320,568), Vector2i(320,693), Vector2i(375,667), Vector2i(390,844), Vector2i(430,932),
+			Vector2i(844,390), Vector2i(1280,720)]:
 		root.size = size
+		root.content_scale_size = StreetLayout.web_canvas(size)
 		await process_frame
 		for board in range(WorldTour.FIRST,Traffic.LEVEL_COUNT):
 			locate(board)
 		game.hud.menus.layout()
 		var sheet: Rect2 = game.hud.menus.box
+		if size.x > size.y:
+			check(sheet.get_center().is_equal_approx(game.hud.size / 2), "Tour stays centered with the city beside it")
+			check(game.hud.action_rect("map_spin").end.x < sheet.position.x, "Spin stays beside the map")
 		var zoom := map.zoom
 		var center := map.center
 		tap("postcards")

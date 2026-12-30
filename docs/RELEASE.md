@@ -1,5 +1,28 @@
 # Gridlock 1.50.0
 
+## Measuring active traffic
+
+Run the [frame pacing fixture](../tests/frame_pacing_test.gd) with the pinned Godot build. It tests uneven frame delivery, interpolation limits, half-speed Recovery, the demo clock and changes to 3D resolution. The exported pack also checks the baked vehicle palette and brake-light slots.
+
+For a timed browser check, serve the Web export locally. Use a test environment with Node, Playwright, Chrome and Playwright’s WebKit installed. The game itself needs none of the test tools. Keep the browser in front, close other busy windows and run each sample separately.
+
+```sh
+python3 tools/build_release.py --web-only
+python3 -m http.server 8192 --bind 127.0.0.1 --directory build/web
+```
+
+In another terminal, run the following from the project root.
+
+```sh
+node tools/web_frame_test.cjs http://127.0.0.1:8192/ desktop 60 clear
+node tools/web_frame_test.cjs http://127.0.0.1:8192/ phone 60 clear
+node tools/web_frame_test.cjs http://127.0.0.1:8192/ desktop 60 rain
+```
+
+The runner uses Barcelona, seed 1725, Continuous Flow and the existing isolated stress profile. The clear drive runs by day and rain runs at night. The engine skips three seconds of warmup. The report includes average frame rate, interval percentiles, the worst gap and frames below 18 ms. These are process intervals. Physical display timing, thermal stability and touch latency require device tests. WebKit uses a phone viewport on the host CPU and GPU.
+
+Check `gameplay_shaders` as well as the frame times. It counts calls to WebGL's `compileShader` after the loading screen disappears, including the remaining warmup. For the first 20 seconds of these drives, expect zero. This route brings the first emergency beacon on screen at roughly 15 seconds. Compiling a new material here can cause a visible pause even when average FPS is close to 60.
+
 ## Open exits · Build 66
 
 [Play Gridlock](https://michael-baker-us.github.io/gridlock/?v=1.50.0) · [Exit audit](review/exit-audit.csv) · [Verification](ROADMAP.md)

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$GODOT_PROJECT_NAME</title>
+  $GODOT_HEAD_INCLUDE
+  <style>
+    @font-face { font-family: Nunito; src: url("Nunito-Black.ttf"); font-weight: 900; font-display: swap; }
+    body { margin: 0; background: #142e36; overflow: hidden; touch-action: none; }
+    canvas { display: block; width: 100vw; height: 100vh; outline: none; }
+    #status {
+      position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden;
+      background: radial-gradient(ellipse at center, #306863, #142e36 80%);
+      color: #fff8e6; font: 900 16px/1.2 Nunito, system-ui, sans-serif;
+      text-align: center; transition: opacity .24s ease-out;
+    }
+    #status.ready { opacity: 0; pointer-events: none; }
+    .streets {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: .45;
+      mask-image: radial-gradient(ellipse, transparent 12%, black 76%);
+    }
+    main { position: relative; width: min(83vw, 500px, 116vh); }
+    .logo { display: block; width: 100%; aspect-ratio: 632 / 174; }
+    h1 {
+      display: flex; justify-content: center; align-items: center; gap: .55em;
+      margin: -.25em auto 0; width: fit-content; padding: .34em .85em;
+      border-radius: .55em; background: #142e36; color: #adf7be;
+      box-shadow: 0 4px #0a202a; font-size: clamp(15px, 3.4vmin, 21px);
+    }
+    h1::before, h1::after {
+      content: ""; width: 1.25em; height: .75em;
+      background: repeating-linear-gradient(#ffc343 0 20%, transparent 20% 40%);
+      clip-path: polygon(0 0,100% 0,100% 100%,40% 100%);
+    }
+    h1::after { transform: scaleX(-1); }
+    .route { margin: clamp(28px, 8vh, 72px) auto 0; width: 86%; }
+    .road {
+      position: relative; border: 3px solid #142e36; border-radius: 20px;
+      box-shadow: 0 4px #0a202a; background: #142e36; padding: 0 21px;
+    }
+    .lane {
+      height: 28px; position: relative;
+      background: repeating-linear-gradient(90deg, #719492 0 12px, transparent 12px 23px) center left / 100% 3px no-repeat;
+    }
+    .lane::before {
+      content: ""; position: absolute; left: 0; top: 12px;
+      width: var(--progress, 0%); height: 4px; border-radius: 2px; background: #adf7be;
+    }
+    .taxi { position: absolute; width: 44px; height: 28px; left: var(--progress, 0%); margin-left: -22px; }
+    .lane::before, .taxi { transition: width .18s linear, left .18s linear; }
+    .caption { display: flex; justify-content: space-between; margin: 14px 6px 0; }
+    #percent { color: #ffc343; font-variant-numeric: tabular-nums; }
+    #failure { margin-top: 1.5em; overflow-wrap: anywhere; }
+    button { font: inherit; color: #142e36; background: #ffc343; border: 2px solid #142e36;
+      border-radius: 12px; padding: 10px 24px; box-shadow: 0 4px #e08a23; cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) {
+      #status, .lane::before, .taxi { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="Gridlock World Tour"></canvas>
+  <div id="status">
+    <svg class="streets" aria-hidden="true">
+      <defs>
+        <pattern id="blocks" width="332" height="332" patternUnits="userSpaceOnUse" patternTransform="matrix(.88 .62 -.88 .62 0 0)">
+          <rect width="332" height="332" fill="#102e36"/>
+          <g fill="#32615f" stroke="#53807a" stroke-width="3">
+            <rect x="15" y="15" width="136" height="136" rx="14"/>
+            <rect x="181" y="15" width="136" height="136" rx="14"/>
+            <rect x="15" y="181" width="136" height="136" rx="14"/>
+            <rect x="181" y="181" width="136" height="136" rx="14"/>
+          </g>
+          <path d="M0 166H332M166 0V332M1 0V332M0 1H332" stroke="#739893" stroke-width="2" stroke-dasharray="10 9"/>
+          <path d="M33 31H132V71H71V132H33ZM201 32H297V131H201ZM201 201H296V234H236V295H201Z" fill="#21494e"/>
+          <path d="M219 52H279V110H219Z" fill="#35605e"/>
+          <g fill="#4c8271">
+            <circle cx="55" cy="229" r="23"/><circle cx="105" cy="275" r="18"/><circle cx="107" cy="213" r="12"/>
+          </g>
+          <g fill="#ffcb67">
+            <rect x="78" y="155" width="20" height="10" rx="4"/>
+            <rect x="167" y="220" width="10" height="20" rx="4"/>
+          </g>
+          <rect x="227" y="3" width="20" height="10" rx="4" fill="#adf7be"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#blocks)"/>
+    </svg>
+    <main>
+      <img class="logo" src="gridlock.svg" alt="Gridlock">
+      <h1>WORLD TOUR</h1>
+      <div class="route" role="progressbar" aria-label="Loading Gridlock">
+        <div class="road">
+          <div class="lane">
+            <svg class="taxi" viewBox="0 0 44 28" aria-hidden="true">
+              <rect x="2" y="4" width="40" height="21" rx="6" fill="#e08a23"/>
+              <rect x="2" y="3" width="40" height="19" rx="6" fill="#ffc343"/>
+              <path d="M9 5H32Q37 12 32 20H9Q5 12 9 5Z" fill="#142e36"/>
+              <path d="M13 6H27V19H13Z" fill="#ffda78"/>
+              <path d="M29 7H32L33 13H30Z" fill="#86c8ce"/>
+              <path d="M18 9H23V16H18Z" fill="#fff8e6"/>
+              <path d="M40 6V10M40 15V19" stroke="#fff8e6" stroke-width="3"/>
+              <path d="M3 6V10M3 15V19" stroke="#ed573e" stroke-width="3"/>
+            </svg>
+          </div>
+        </div>
+        <div class="caption"><span id="phase">Loading streets…</span><span id="percent"></span></div>
+      </div>
+      <div id="failure" role="alert" hidden>
+        <p></p>
+        <button onclick="location.reload()">Try again</button>
+      </div>
+      <noscript>Enable JavaScript to play Gridlock.</noscript>
+    </main>
+  </div>
+  <script src="$GODOT_URL"></script>
+  <script>
+    // Size the backing store separately from the CSS hit area. Retina laptop
+    // and 4K windows otherwise composite 6–8 million pixels on every frame.
+    const canvas = document.getElementById("canvas");
+    function fitCanvas() {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      const ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(1600 * 1000 / (w * h)));
+      const width = Math.max(1, Math.round(w * ratio));
+      const height = Math.max(1, Math.round(h * ratio));
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+    }
+    fitCanvas();
+    window.addEventListener("resize", fitCanvas);
+
+    const overlay = document.getElementById("status");
+    const route = document.querySelector(".route");
+    const failure = document.getElementById("failure");
+
+    function showError(error) {
+      route.hidden = true;
+      failure.querySelector("p").textContent = error.message || String(error);
+      failure.hidden = false;
+    }
+
+    function progress(loaded, total) {
+      if (!total) return;
+      const percent = Math.min(100, Math.floor(100 * loaded / total));
+      route.style.setProperty("--progress", percent + "%");
+      route.setAttribute("aria-valuenow", percent);
+      document.getElementById("percent").textContent = percent + "%";
+      if (percent === 100) document.getElementById("phase").textContent = "Opening the city…";
+    }
+
+    // Keep the overlay through engine startup. Godot calls this after drawing the town.
+    window.gridlockReady = () => {
+      overlay.classList.add("ready");
+      setTimeout(() => overlay.remove(), 260);
+    };
+    try {
+      if (typeof Engine === "undefined") throw new Error("Couldn’t load Gridlock. Check your connection.");
+      const missing = Engine.getMissingFeatures({threads: $GODOT_THREADS_ENABLED});
+      if (missing.length) throw new Error("This browser needs " + missing.join(", ") + " to play Gridlock.");
+      const engine = new Engine($GODOT_CONFIG);
+      engine.startGame({onProgress: progress}).catch(showError);
+    } catch (error) {
+      showError(error);
+    }
+  </script>
+</body>
+</html>

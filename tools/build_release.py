@@ -63,6 +63,7 @@ def main():
         if args.web_only:
             # WebAssembly uses Compatibility/WebGL. Keep native rendering and
             # import configuration in the project's original files intact.
+            shutil.copytree(ROOT / "web", source / "web")
             project = source / "project.godot"
             settings = project.read_text()
             settings = settings.replace('config/features=PackedStringArray("4.7", "Mobile")', 'config/features=PackedStringArray("4.7", "GL Compatibility")')
@@ -78,8 +79,9 @@ def main():
 
         if args.web_only:
             run_godot(args.godot, "--headless", "--path", source, "--export-release", "Web", output / "game.html")
-            shutil.copy2(ROOT / "web" / "index.html", output / "index.html")
-            shutil.copy2(ROOT / "web" / "audio-unlock.js", output / "audio-unlock.js")
+            for asset in ("web/index.html", "web/audio-unlock.js", "assets/ui/gridlock.svg",
+                          "assets/Nunito-Black.ttf", "assets/Nunito-OFL.txt"):
+                shutil.copy2(ROOT / asset, output)
             (output / ".nojekyll").touch()
             for filename in ("index.html", "audio-unlock.js", "game.html", "game.js", "game.wasm", "game.pck"):
                 if not (output / filename).is_file():

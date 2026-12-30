@@ -12,7 +12,7 @@ func capture(m: Traffic) -> void:
 	var gates := []
 	for lane in m.lanes:
 		for c: Traffic.Vehicle in lane:
-			cars.append([c.id,c.lane,c.units,c.front,c.speed,c.tint,c.role])
+			cars.append([c.id,c.lane,c.units,c.front,c.speed,c.tint,c.role,c.segment,c.local_service])
 	for g in m.local_gates:
 		gates.append([g.state,g.started,g.due,g.deadline])
 	frames.append({"cars":cars,"gates":gates,"tick":m.tick,"phase":m.phase.current(m.tick) if m.continuous_flow else (-1 if m.commands.is_empty() else m.commands.back().y),
@@ -40,6 +40,12 @@ func update(town: Town, dt: float, reduced: bool) -> bool:
 		view.conversion_state = frame.conversion
 		view.blocked_crossings.assign(frame.blocks)
 		for lane in view.lanes: lane.clear()
+		# Interpolate the recorded lane coordinates, including on curves.
+		# A vehicle changing lanes must never blend unrelated coordinates.
+		var following := {}
+		if index + 1 < frames.size():
+			for data in frames[index + 1].cars:
+				following[data[0]] = data
 		for data in frame.cars:
 			var c := Traffic.Vehicle.new()
 			c.id = data[0]
@@ -50,6 +56,15 @@ func update(town: Town, dt: float, reduced: bool) -> bool:
 			c.speed = data[4]
 			c.tint = data[5]
 			c.role = data[6]
+			c.segment = data[7]
+			c.local_service = data[8]
+			if following.has(c.id):
+				var other: Array = following[c.id]
+				if other[1] == c.lane:
+					c.front = other[3]
+				elif view.roads[c.lane].receiver == other[1]:
+					var receiver := view.roads[c.lane].receiver_segment
+					c.front = other[3] + view.roads[c.lane].clearances.back() - view.clearance_for(other[1], receiver - 1)
 			view.lanes[c.lane].append(c)
 		for i in view.local_gates.size():
 			var g := view.local_gates[i]
@@ -58,5 +73,5 @@ func update(town: Town, dt: float, reduced: bool) -> bool:
 			g.started = data[1]
 			g.due = data[2]
 			g.deadline = data[3]
-		town.sync(view,1.0,reduced)
+	town.sync(view, clampf(elapsed * 15 - index, 0.0, 1.0), reduced)
 	return elapsed >= frames.size()/15.0 + 0.65

@@ -39,7 +39,7 @@ Nine fixed bridges carry traffic, ten intersections have pedestrian phases and 5
 3. **Watch the mint arrows.** With **Continuous Flow** on by default, new cars follow the green through successive intersections until you switch. Cars wait for crossing traffic, backups or closed gates and resume automatically if they still have green.
 4. **Reach the car target.** The taxi counter advances as cars clear their last crossing. Swipe up after a clear to continue or after a loss to retry. Tap **Same seed** to replay the same starting traffic. Your choices can change later arrivals.
 
-On desktop, drag with the mouse or use the arrow keys or WASD. Escape pauses or goes back. Tab selects a menu control and Enter activates it.
+On desktop, browse cities with **Left** and **Right**, then press **Enter** to play. Drag with the mouse or use **WASD** or the **arrow keys** to direct traffic. **Esc** pauses or goes back. **Tab** selects a menu control and **Enter** activates it.
 
 ### Read the street
 
@@ -141,7 +141,14 @@ Roundabouts release eligible queues on your swipe. Harbor Drawbridge and Rail Ya
 
 ## Play in a web browser
 
-Gridlock can be deployed to any static web host, including GitHub Pages. The web export uses Godot's single-threaded Compatibility renderer (WebGL 2) and a responsive portrait game frame. It retains directional swipes, mouse drags, keyboard controls and browser-local best scores. The initial page load requires a connection.
+Gridlock fills the browser window in portrait and landscape. The yellow taxi tracks the download while the game loads. Resize the window or rotate your phone during a drive to reframe the streets. In wide windows the Tour map opens between a rotating city preview and a sign showing the car and Gold targets. Drag the preview to turn it, or scroll over the map to zoom.
+
+<p>
+  <img src="docs/review/web/loading.jpg" width="49%" alt="Yellow taxi showing download progress beneath the Gridlock title">
+  <img src="docs/review/web/title.jpg" width="49%" alt="Barcelona fills the browser window with Play and keyboard hints centered below the title">
+</p>
+
+Gridlock can be deployed to any static web host, including GitHub Pages. The web export uses Godot's single-threaded Compatibility renderer (WebGL 2). Best scores stay in the browser. The initial page load requires a connection.
 
 The first tap or swipe activates browser audio. Tap Pause and Sound to mute or unmute the game. Safari's Web Audio output also follows the iPhone's Silent Mode setting.
 
@@ -203,6 +210,7 @@ godot --headless --path . --script tests/live_conditions_test.gd
 python3 tests/summarize_playtests_test.py
 godot --headless --path . --script tests/endurance_test.gd
 godot --headless --path . --script tests/policy_test.gd
+godot --headless --path . --script tests/frame_pacing_test.gd
 godot --headless --path . --script tests/ui_layout_test.gd
 godot --headless --path . --script tests/ui_navigation_test.gd
 godot --path . --resolution 390x844 --script tests/quiet_hud_test.gd
