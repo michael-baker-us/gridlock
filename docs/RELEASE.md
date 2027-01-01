@@ -1,5 +1,40 @@
 # Gridlock 1.50.0
 
+## Building and packaging
+
+Use [the pinned editor](DEVELOPMENT.md#install-and-run) with **matching 4.7.2 stable export templates**. Run from the repository root. The [builder](../tools/build_release.py) imports a temporary snapshot, bakes scenery and vehicles, validates license files and checks the exported packs. For a distributable build, use a clean output directory. Pass `--output` to choose a new one.
+
+### Web and GitHub Pages
+
+```sh
+python3 tools/build_release.py --web-only
+python3 tools/check_release.py --godot godot --pack build/web/game.pck
+python3 -m http.server 8765 --bind 127.0.0.1 --directory build/web
+```
+
+Open [the local preview](http://127.0.0.1:8765/) and check startup, first-gesture audio, a drive, reload and [the notices](http://127.0.0.1:8765/LICENSES.txt). Stop the server with Ctrl+C. Deploy the complete contents of `build/web/` together. The custom loader uses relative URLs and the single-threaded [Compatibility renderer](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html) with WebGL 2. The native project keeps the Mobile renderer.
+
+The [Pages workflow](../.github/workflows/pages.yml) tests changes targeting `main` and checks the exported web pack. Pushes and manual runs on `main` can **publish the site**. Pull requests and the weekly timing sweep do not deploy. For a new host, the repository owner can select **Settings → Pages → GitHub Actions** and use the URL from the deployment. See [Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). Review the [privacy and service terms](../SECURITY.md) before hosting.
+
+### Native builds on macOS
+
+Install Xcode with the iOS SDK and select it as the active developer directory. Run `python3 tools/build_release.py` for both platforms or add `--mac-only` or `--ios-only`. Default output for version 1.50.0 is `build/release-1.50.0/`.
+
+- **Mac** — launch `macos/Gridlock.app`. The builder verifies the local ad hoc signature and creates `Gridlock-macOS.zip`. Developer ID signing and notarization are separate distribution steps.
+- **iPhone** — open `ios/Gridlock.xcodeproj`. The generic Release compilation in `ios/DerivedData/Build/Products/Release-iphoneos/Gridlock.app` is unsigned. For device testing select a local team, a provisioned bundle identifier and a trusted phone in Xcode. The optional `--team` argument affects the exported project only. Check the privacy manifest, permission descriptions, signature and [device acceptance](DEVICE_TEST.md) before distribution. Keep credentials out of source and shared logs.
+
+For a separate local stress profile on a Mac, run
+
+```sh
+build/release-1.50.0/macos/Gridlock.app/Contents/MacOS/Gridlock --resolution 390x844 -- --level=22 --seed=1725 --stress-seconds=900 --stress-report="$PWD/build/stress-repeat.json"
+```
+
+### Version and license checks
+
+1. Update `config/version` in [project.godot](../project.godot), both native short versions, build numbers and export paths in [export_presets.cfg](../export_presets.cfg). Record changes in the [changelog](../CHANGELOG.md) and measurements in [the roadmap](ROADMAP.md). Run `python3 tools/check_repository.py`.
+2. On an engine change, review template dependencies, update the [notice manifest](../tools/notices.py), builder editor path, workflow version, cache key and official download digests. Review changes to the [notice index](../THIRD_PARTY_NOTICES.md), local license texts and asset hashes together. With Python 3.11 or later, run `python3 tools/notices.py --upstream` to compare the texts to pinned sources over HTTPS. This also regenerates the [Mac accessibility supplement](../tools/accesskit_notices.py) in memory, using crate checksums from upstream lockfiles. Review any differences before changing the checked-in copy. Normal builds use local files.
+3. Build with the release script. Each PCK carries the original notices. A readable `LICENSES.txt` also ships at the web root, in Mac bundle resources and in the iOS app. Keep it in archives and subsequent signed builds. Inspect the final package after any additional signing or repackaging. For an independent check, run `python3 tools/notices.py --output build/expected.txt --pack build/web/game.pck --godot godot` and compare the combined text to the shipped copy.
+
 ## Measuring active traffic
 
 Run the [frame pacing fixture](../tests/frame_pacing_test.gd) with the pinned Godot build. It tests uneven frame delivery, interpolation limits, half-speed Recovery, the demo clock and changes to 3D resolution. The exported pack also checks the baked vehicle palette and brake-light slots.

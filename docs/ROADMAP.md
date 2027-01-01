@@ -1,5 +1,12 @@
 # Roadmap
 
+## Open-source distribution · Unreleased
+
+- Added the [MIT license](../LICENSE), [third-party inventory](../THIRD_PARTY_NOTICES.md), [privacy and reporting guide](../SECURITY.md) and [contributor instructions](../CONTRIBUTING.md). A fresh Godot 4.7.2 import left the source tree unchanged outside the editor cache.
+- The [release builder](RELEASE.md#building-and-packaging) checked 13 notice files inside each Web, Mac and iPhone pack. The upstream comparison passed. A stale pack failed the check. The HTTP preview, extracted Mac ZIP and generic unsigned iPhone Release app contained byte-identical combined notices. The extracted app's ad hoc signature verified.
+- All 19 release suites passed from source (494,819 checks) and on the Web pack (494,834 checks). The Web scenery check covered 100 landmarks, 100 companion scenes and 100 fleets with zero errors. Additional source fixtures passed for traffic (6,389 checks), scenery across five portrait sizes (677,459), playtest logs (1,475) and conditions (12,718). Local repository, workflow, Python and JavaScript checks passed. History and source scans found no credential matches.
+- Before wider distribution, confirm the original Atlas map inputs and review the Live service terms for the intended use. The iOS template still warns about empty camera, microphone and photo usage descriptions and a splash property. Apple signing for distribution, physical iPhone testing and hosted workflow execution remain open. No release was published during this review.
+
 ## Gameplay frame pacing · Unreleased
 
 - The [traffic clock](GAME_DESIGN.md#traffic-motion) smooths car positions between deterministic 60 Hz ticks. Recovery spans both halves of each slow step. Departing cars keep their speed as they leave the simulation. The title and recorded drives interpolate too. Repeating a learned swipe no longer schedules an unnecessary profile save.

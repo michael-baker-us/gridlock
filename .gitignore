@@ -6,3 +6,30 @@ build/*
 
 __pycache__/
 *.pyc
+
+# Local signing, credentials and editor state
+.env
+.env.*
+!.env.example
+export_credentials.cfg
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+*.keychain-db
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.github/modernize/.runtime/
+
+# Optional developer tools and local game data
+.venv/
+node_modules/
+.ruff_cache/
+gridlock*.cfg
+gridlock*.cfg.bak
+gridlock*.cfg.damaged-*
+gridlock-stress-*.json
+playtests/*.jsonl

@@ -1,0 +1,8 @@
+# Preserve the exact upstream bytes checked by tools/notices.py.
+LICENSE text eol=lf
+THIRD_PARTY_NOTICES.md text eol=lf
+assets/*.txt -text
+licenses/*.txt -text -whitespace
+
+# Godot emits an empty line after the import parameter block.
+*.import whitespace=-blank-at-eof

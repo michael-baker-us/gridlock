@@ -1,40 +1,31 @@
-# Gridlock development guide
+# Repository Guidelines
 
-Gridlock is an iPhone-first portrait game in Godot 4.7.2 stable with typed GDScript and the Mobile renderer. Read the relevant approved design document in docs/ before changing its mechanics.
+## Project structure
 
-## Work conventions
+Gridlock is an iPhone-first portrait game. `scenes/main.tscn` starts `scripts/main.gd`. Keep deterministic 60 Hz rules in `scripts/traffic.gd` and dispatch models in `scripts/specials/`. Keep presentation in `town.gd`, `streetscapes/`, `hud.gd` and `ui/` under `scripts/`. Isolate phone services, audio and networking from rules. See [architecture](docs/ARCHITECTURE.md). Read the relevant approved design in `docs/` before changing mechanics. Update the design and roadmap when rules change.
 
-- Keep one primary gesture. A short swipe anywhere sends all eligible marked groups in one travel direction across the board. Continuous Flow is the default. Up and down share the vertical green phase, and left and right share the horizontal green phase. Eligible cars on both directions of the selected axis advance with the usual reservations until the player switches phases.
-- Make simulation rules deterministic at 60 Hz. Preserve separation between rules, presentation and phone services.
-- Use exclusive crossing reservations and bumper-based clearance, including the curved roundabout and its shorter approaches. Allow safe traffic spillback into a reserved crossing. Score exactly once per vehicle on final crossing clearance.
-- Keep full queues recoverable before their pressure bars fill. Queue Overload ends a run when a queue reaches its pressure limit. Timed gate approaches accumulate pressure while draining and closed, with a fixed larger pressure budget throughout the cycle. Declare Gridlock when all intersections contain stalled traffic and no swipe or automatic motion can free them. Preserve visual blockage cues, offline persistence and a one-swipe retry.
-- Keep time of day and weather independent of traffic rules and reusable across every neighborhood. Preserve road paint, vehicle colors and pressure cues, including at night and in precipitation.
-- Keep the complete board visible in portrait, with large targets, visual cues independent of sound/color and lightweight geometry. Preserve the angled orthographic composition and both projected-axis and cardinal swipes.
-- Preserve the original eight neighborhoods and their global directional controls. The separate new-neighborhood progression introduces selective long curved links and skewed straight crossings. Keep the game self-contained, without accounts or broad dependencies. Timed bridge and railway closures must drain any active reservation before closing, and their timers must freeze on pause.
-- Update the relevant design and roadmap when an implementation changes an approved rule. Treat tuning values as experimental until tested.
+## Build and test
 
-## Verification
-
-Use the pinned Godot release and templates. Import resources after asset changes.
+Use Godot 4.7.2 stable and matching templates. Import after asset changes. From the repository root run
 
 ```sh
 godot --headless --path . --editor --import --quit
-godot --headless --path . --script tests/traffic_test.gd
-godot --headless --path . --script tests/scenery_test.gd
-godot --headless --path . --script tests/policy_test.gd
-godot --headless --path . --script tests/playtest_test.gd
-godot --headless --path . --script tests/interaction_test.gd
-godot --headless --path . --script tests/progression_test.gd
-godot --headless --path . --script tests/rewards_test.gd
-godot --headless --path . --script tests/conditions_test.gd
+godot --path .
+python3 tools/check_release.py --godot godot
 python3 tests/summarize_playtests_test.py
-godot --headless --path . --script tests/endurance_test.gd
-godot --path . --script tests/playable_test.gd
-godot --path . --script tests/playable_test.gd -- --left-thumb
-godot --path . --script tests/playable_test.gd -- --projected-smoke
-godot --path . --script tests/responsiveness_test.gd
+python3 tools/build_release.py --web-only
 ```
 
-Add a focused fixture for rule regressions. Check a visible phone-sized game after HUD or interaction changes. Real-device and human playtest evidence are necessary to validate the design goals. Record actual results and outstanding checks in docs/ROADMAP.md.
+Serve `build/web/` over HTTP. See [development](docs/DEVELOPMENT.md) for focused tests, extended sweeps and native commands. Add deterministic regression fixtures in `tests/*_test.gd`. Check HUD and gesture changes in a visible phone-sized game. Record results and outstanding checks in `docs/ROADMAP.md`. Real-device and human playtests remain necessary. Treat tuning as experimental.
 
-Release exports use `python3 tools/build_release.py` and the pinned engine. For the web build, run `python3 tools/build_release.py --web-only` and serve `build/web/` over HTTP. The builder selects Compatibility in the Web snapshot and keeps threads disabled for GitHub Pages. The `--stress-seconds` and `--playtest` launch arguments use separate local data and remain opt-in. See docs/RELEASE.md for benchmark instructions.
+## Conventions and safeguards
+
+Use typed GDScript, tabs, snake_case files and functions, PascalCase classes and uppercase constants. Keep Continuous Flow as the default. A short cardinal or projected swipe anywhere gives both directions on the selected axis green until the next switch. Preserve one-swipe retries, all eight original neighborhoods and separate progression. Use long curves selectively. Keep the angled orthographic board visible in portrait with large targets, legible road paint and distinct vehicle colors in every weather and lighting preset. Use lightweight geometry and cues independent of color and sound.
+
+Preserve exclusive crossing reservations, compatible divided lanes, bumper clearance, recoverable spillback and scoring once on final rear clearance. Include shorter rotary approaches. Drain reservations before closures, freeze timers on pause and keep timed queues charging with a fixed larger budget through draining and closure. When enabled, Queue Overload ends play at the pressure limit. Gridlock requires every crossing stalled with no possible release or automatic recovery.
+
+Keep saves offline, weather independent of rules and playtest logging opt-in. Never commit keys, personal logs or exports. Preserve license notices.
+
+## Changes
+
+Use imperative commit subjects. Keep pull requests focused. Include motivation, checks run, device gaps and portrait evidence for visible changes. Follow [CONTRIBUTING.md](CONTRIBUTING.md). Pushing to main triggers Pages deployment.

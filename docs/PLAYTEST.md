@@ -1,14 +1,14 @@
 # Playtest guide
 
-Test whether first-time players understand that a swipe releases all eligible traffic traveling in that direction and whether managing multiple queues is enjoyable. Recruit ten players, including left-handed and casual players, and repeat on a physical iPhone when one is available.
+Test whether first-time players understand that a green phase serves both directions on an axis, and whether managing multiple queues is enjoyable. Recruit ten players, including left-handed and casual players, and repeat on a physical iPhone when one is available.
 
 ## Launch
 
-The current local app is `build/release-1.18.0/macos/Gridlock.app`. Start an isolated logged progression run with a reproducible seed. The optional level argument starts at a selected layout for a focused test.
+The default Mac export is `build/release-1.50.0/macos/Gridlock.app`. Use the ordinary app for title browsing and first-launch tests. An isolated logged session opens a drive directly. Global sessions start at Market Corner by default. Add `--level=22` for Barcelona or another [internal road number](DEVELOPMENT.md#reproduce-a-drive) for a focused test.
 
 ```sh
-open -n -a "$PWD/build/release-1.18.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
-open -n -a "$PWD/build/release-1.18.0/macos/Gridlock.app" --args -- --playtest=global --level=8 --seed=1701
+open -n -a "$PWD/build/release-1.50.0/macos/Gridlock.app" --args -- --playtest=global --seed=1701
+open -n -a "$PWD/build/release-1.50.0/macos/Gridlock.app" --args -- --playtest=global --level=22 --seed=1701
 ```
 
 Use a different starting seed for each participant. The old `single` and `linked` playtest arguments select starting levels one and two. The current game uses global swipes in either layout.
@@ -18,15 +18,15 @@ Continuous Flow is the default. Add `--single-release` for a paired classic sess
 ## Session
 
 1. Allow the player to start unaided. Record the time to first valid swipe and whether the player predicts all the affected groups.
-2. Let the player advance through the five chapters using the named next-neighborhood action. Compare first-attempt clears, retries and time to clear against the previous 1.17 route in a counterbalanced opening session. Record whether each new decision is understood without coaching. Observe whether they deliberately release parallel roads and recognize a blocked downstream block. Observe whether players recognize bridge and train closures, clear temporary backups after reopening, and understand the long curved links and skewed straight crossings in the new-neighborhood series. Note where each swipe begins and any unintended direction or extra contact.
-3. Observe whether the player notices the growing bars and rescues a queue. After an overload, ask which road waited too long and which swipe would have saved it. Observe partial spillback and how the player clears it. On gridlock, ask why all four intersections stopped and which earlier release could have prevented the loss. Record voluntary retries and preference among layouts.
+2. On World Tour, ask the player to choose a different city, clear a drive and try to beat their score with the same seed. For Bonus progression, follow the six chapters and record first-attempt clears, retries and time to clear. Record whether each new decision is understood without coaching. Observe whether they deliberately release parallel roads and recognize a blocked downstream block. Observe whether players recognize bridge and train closures, clear temporary backups after reopening, and understand the long curved links and skewed straight crossings in the new-neighborhood series. Note where each swipe begins and any unintended direction or extra contact.
+3. Observe whether the player notices the growing bars and rescues a queue. After an overload, ask which road waited too long and which swipe would have saved it. Observe partial spillback and how the player clears it. On gridlock, ask why all intersections stopped and which earlier release could have prevented the loss. Record voluntary retries and preference among layouts.
 4. Repeat with sound and haptics disabled and with both thumb grips. Record actual grip changes and missed input.
 
 The optional local JSONL logs contain tuning version, control mode, difficulty, level, seed, tick, direction, count of affected crossings, gesture outcome, scoring, congestion, overloads, gridlocks and completion. They contain no touch coordinates or player identity. Regular play creates no log. Playtest starts use separate preference files. Summarize local logs with `python3 tools/summarize_playtests.py "$HOME/Library/Application Support/Godot/app_userdata/Gridlock/playtests"`. Results are grouped by tuning version, difficulty and control mode. Older logs use single-release controls and logs without a difficulty use Normal.
 
 ## Current observation sheet
 
-Use anonymous participant IDs and record only observations from actual sessions. Start everyone in Market Corner with sound and haptics enabled, then repeat selected trials with feedback disabled. Let players reach and try the other layouts at their own pace and use isolated later-level launches for participants who do not unlock them during the allotted session. Record the preferred layout and actual voluntary retries without coaching. See the [current roadmap gates](ROADMAP.md#current-roadmap-acceptance) for the targets.
+Use anonymous participant IDs and record only observations from actual sessions. For the Bonus comparison, start everyone in Market Corner with sound and haptics enabled, then repeat selected trials with feedback disabled. Let players reach and try the other layouts at their own pace and use isolated later-level launches for participants who do not unlock them during the allotted session. Record the preferred layout and actual voluntary retries without coaching. See the [current roadmap gates](ROADMAP.md#current-roadmap-acceptance) for the targets.
 
 | ID | Seed | First swipe ≤5 s | Predicts affected groups | By run 3 chooses pressured direction / explains block | Explains roundabout | Identifies jam / saving move | Preferred layout | Voluntary retries | Grip changes / notes |
 | --- | ---: | --- | --- | --- | --- | --- | --- | ---: | --- |
@@ -44,7 +44,9 @@ Use anonymous participant IDs and record only observations from actual sessions.
 Score comprehension, anticipation, fairness and voluntary replay against the roadmap targets. Keep genuine human observations distinct from the automated policy and touch results. This sheet is intentionally awaiting participant data.
 
 
-## Feedback and replay comparison
+## Historical feedback and replay comparisons
+
+Current sessions use schema 6 with scoring version 4. Compare results within a scoring version. The following notes describe earlier study designs.
 
 Version 1.11.0 exposes the review's feedback, results, mastery, neighborhood and daily improvements. Use a baseline 1.10.1 build and counterbalance initial version order. Use the same seed for paired sessions. Add `--hide-mastery` to hide the nonstop prompts and results without changing traffic. A returning participant can use `--playtest=global --returning-profile=participant_01` to retain isolated settings and progress across launches. Fresh playtest launches have process-specific saves.
 
